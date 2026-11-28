@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Charges.Components;
 using Content.Shared.Chemistry.Components;
@@ -38,6 +39,8 @@ using Content.Shared.Explosion;
 using Content.Shared.Explosion.Components;
 using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.Gibbing;
+using Content.Shared.Hands.Components;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Item;
 using Content.Shared.Magic.Components;
 using Content.Shared.Maps;
@@ -85,6 +88,7 @@ public sealed class RuneCastContext
     public readonly RuneComposition? Composition;
     public readonly float PowerScale;
     public readonly Dictionary<EntityUid, float> Touched = new();
+    public readonly Dictionary<EntityUid, RuneMark> MarksBefore = new();
     public readonly HashSet<EntityUid> FreshlyDisplaced = new();
     public RuneActiveSpell? Active;
 
@@ -353,6 +357,9 @@ public sealed partial class RuneCasterSystem
             case RuneEmoteEffect emote:
                 ApplyEmote(ctx, emote);
                 break;
+            case RuneDefibEffect defib:
+                ApplyDefib(ctx, defib);
+                break;
             case RuneLightningStrikeEffect strike:
                 ApplyLightningStrike(ctx, strike);
                 break;
@@ -474,6 +481,9 @@ public sealed partial class RuneCasterSystem
                 break;
             case RuneHostileEffect hostile:
                 ApplyHostile(ctx, hostile);
+                break;
+            case RuneMayhemEffect mayhem:
+                ApplyMayhem(ctx, mayhem);
                 break;
             case RuneLightningEffect lightning:
                 ApplyLightning(ctx, lightning);
@@ -668,6 +678,35 @@ public sealed partial class RuneCasterSystem
 
             _faction.ClearFactions(target, false);
             _faction.AddFaction(target, FeralFaction.Id);
+        }
+    }
+
+    private void ApplyMayhem(RuneCastContext ctx, RuneMayhemEffect effect)
+    {
+        var duration = TimeSpan.FromSeconds(effect.Duration * ctx.DurationScale);
+        foreach (var target in Targets(ctx, effect))
+        {
+            if (target == ctx.Caster ||
+                _mobState.IsDead(target) ||
+                !HasComp<HandsComponent>(target) ||
+                HasComp<LavalandMayhemAffectedComponent>(target))
+                continue;
+
+            foreach (var held in _hands.EnumerateHeld(target).ToList())
+                _hands.TryDrop(target, held, checkActionBlocker: false);
+
+            var weapon = Spawn(effect.Weapon, Transform(target).Coordinates);
+            EnsureComp<UnremoveableComponent>(weapon);
+            EnsureComp<TimedDespawnComponent>(weapon).Lifetime = (float) duration.TotalSeconds;
+            _hands.PickupOrDrop(target, weapon, checkActionBlocker: false);
+
+            if (effect.Reagent is { } reagent)
+                Inject(target, reagent, effect.Amount * ctx.Power);
+
+            var affected = EnsureComp<LavalandMayhemAffectedComponent>(target);
+            affected.Weapon = weapon;
+            affected.EndsAt = Timing.CurTime + duration;
+            _popup.PopupEntity(Loc.GetString("lavaland-mayhem-start"), target, target, PopupType.LargeCaution);
         }
     }
 
@@ -939,19 +978,11 @@ public sealed partial class RuneCasterSystem
             return;
 
         var count = effect.PerTile ? positions.Count : effect.Count + ctx.Extra;
-        if (effect.OneTile)
-        {
-            var spot = positions[positions.Count / 2].Coords;
-            for (var i = 0; i < count; i++)
-                SpawnRandomAt(ctx, effect, spot);
-            return;
-        }
+        if (!effect.PerTile)
+            _random.Shuffle(positions);
 
         for (var i = 0; i < count; i++)
-        {
-            var (coords, _) = effect.PerTile ? positions[i] : _random.Pick(positions);
-            SpawnRandomAt(ctx, effect, coords);
-        }
+            SpawnRandomAt(ctx, effect, positions[i % positions.Count].Coords);
     }
 
     private void SpawnRandomAt(RuneCastContext ctx, RuneSpawnRandomEffect effect, EntityCoordinates coords)

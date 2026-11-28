@@ -338,10 +338,23 @@
     target: Auto
     radius: 3
     duration: 3
+  - !type:RuneMayhemEffect
+    target: Auto
+    radius: 3
+    duration: 3
+    reagent: Omnizine
+    amount: 5
   - !type:RuneStaminaEffect
     target: Auto
     radius: 3
     amount: 15
+  - !type:RuneSpawnRandomEffect
+    prototypes:
+    - PuddleBloodSmall
+    pattern: AreaAtPoint
+    size: 2
+    skipBlocked: true
+    count: 4
 
 - type: wizardRuneFusion
   id: RuneFusionCrimsonTide

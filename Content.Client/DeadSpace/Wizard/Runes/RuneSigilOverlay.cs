@@ -237,18 +237,15 @@ public sealed class RuneSigilOverlay : Overlay
                 if (!front)
                     break;
 
-                TextureBox(handle, RuneCircleArt.Ring(_clyde, 10f), new Vector2(0f, -0.02f), new Vector2(0.95f, 1.2f), Color.FromHex("#9be7ff").WithAlpha(0.55f));
-                TextureBox(handle, RuneCircleArt.Glow(_clyde), new Vector2(0f, -0.02f), new Vector2(1.2f, 1.5f), Color.FromHex("#9be7ff").WithAlpha(0.12f));
+                Texture(handle, RuneCircleArt.Glow(_clyde), Vector2.Zero, 1.7f, 0f, Color.FromHex("#63b7e6").WithAlpha(0.22f));
+                Texture(handle, RuneCircleArt.Ring(_clyde, 14f), Vector2.Zero, 1.15f, 0f, Color.FromHex("#b8ecff").WithAlpha(0.55f));
                 for (var i = 0; i < 4; i++)
                 {
                     var angle = i * MathF.Tau / 4f + seed;
                     var twinkle = MathF.Max(0f, MathF.Sin(now * 3f + i * 1.7f));
-                    var at = new Vector2(MathF.Cos(angle) * 0.47f, MathF.Sin(angle) * 0.6f - 0.02f);
+                    var at = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 0.45f;
                     Texture(handle, RuneCircleArt.Glow(_clyde), at, 0.14f, 0f, Color.White.WithAlpha(twinkle));
                 }
-
-                Texture(handle, RuneCircleArt.Glow(_clyde), Vector2.Zero, 1.7f, 0f, Color.FromHex("#63b7e6").WithAlpha(0.22f));
-                Texture(handle, RuneCircleArt.Ring(_clyde, 14f), Vector2.Zero, 1.15f, 0f, Color.FromHex("#b8ecff").WithAlpha(0.55f));
                 break;
 
             case "RuneAlertRegeneration":

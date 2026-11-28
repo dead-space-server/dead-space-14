@@ -4,9 +4,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
+using Content.Server.EUI;
+using Content.Server.Ghost;
 using Content.Server.Spawners.Components;
 using Content.Server.Temperature.Systems;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body.Components;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
@@ -17,10 +20,12 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.FixedPoint;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Speech;
 using Content.Shared.Temperature.Components;
+using Content.Shared.Traits.Assorted;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 
@@ -89,6 +94,8 @@ public sealed partial class RuneBlazeSeedComponent : Component
 public sealed partial class RuneCasterSystem
 {
     [Dependency] private readonly TemperatureSystem _temperature = default!;
+    [Dependency] private readonly SharedRottingSystem _rotting = default!;
+    [Dependency] private readonly EuiManager _eui = default!;
 
     private const float SoakSpeed = 1.2f;
     private const float SoakKnockdown = 1.2f;
@@ -269,7 +276,7 @@ public sealed partial class RuneCasterSystem
     private void ApplyInject(RuneCastContext ctx, RuneInjectEffect effect)
     {
         foreach (var target in Targets(ctx, effect))
-            Inject(target, effect.Reagent, effect.Amount * ctx.Power);
+            Inject(target, effect.Reagent, effect.Amount * ctx.Power * ctx.DamageScale);
     }
 
     private void Inject(EntityUid target, ProtoId<ReagentPrototype> reagent, float amount)
@@ -351,6 +358,30 @@ public sealed partial class RuneCasterSystem
         }
     }
 
+    private void ApplyDefib(RuneCastContext ctx, RuneDefibEffect effect)
+    {
+        var heal = effect.Heal * (ctx.Power * ctx.DamageScale);
+        foreach (var target in Targets(ctx, effect))
+        {
+            if (_rotting.IsRotten(target) || HasComp<UnrevivableComponent>(target))
+                continue;
+
+            _damageable.TryChangeDamage(target, heal, true, origin: ctx.Caster);
+            if (!TryComp<MobStateComponent>(target, out var state) ||
+                !_mobState.IsDead(target, state) ||
+                !TryComp<DamageableComponent>(target, out var damageable) ||
+                !_thresholds.TryGetThresholdForState(target, MobState.Dead, out var threshold) ||
+                damageable.TotalDamage >= threshold)
+                continue;
+
+            _mobState.ChangeMobState(target, MobState.Critical, state, ctx.Caster);
+            if (_mind.TryGetMind(target, out _, out var mind) &&
+                mind.CurrentEntity != target &&
+                _players.TryGetSessionById(mind.UserId, out var session))
+                _eui.OpenEui(new ReturnToBodyEui(mind, _mind, _players), session);
+        }
+    }
+
     private void ApplyLightningStrike(RuneCastContext ctx, RuneLightningStrikeEffect effect)
     {
         _lightningOwner = ctx.Caster;
@@ -410,7 +441,7 @@ public sealed partial class RuneCasterSystem
 
     private float StaminaAmount(RuneCastContext ctx, EntityUid target, RuneStaminaEffect effect)
     {
-        var amount = effect.Amount * ctx.Power * SoakedScale(target, effect.SoakedScale);
+        var amount = effect.Amount * ctx.Power * SoakedScale(ctx, target, effect.SoakedScale);
         if (effect.ResistAs is not { } type || !Proto.TryIndex(type, out var damageType))
             return amount * Touch(ctx, target);
 
@@ -425,8 +456,17 @@ public sealed partial class RuneCasterSystem
         return MathF.Max(0f, ev.Damage.GetTotal().Float());
     }
 
-    private float SoakedScale(EntityUid target, float scale)
+    private float SoakedScale(RuneCastContext ctx, EntityUid target, float scale)
     {
-        return scale > 1f && HasComp<RuneSoakedComponent>(target) ? scale : 1f;
+        return scale > 1f && IsSoaked(ctx, target) ? scale : 1f;
+    }
+
+    private bool IsSoaked(RuneCastContext ctx, EntityUid target)
+    {
+        if (HasComp<RuneSoakedComponent>(target))
+            return true;
+
+        var mark = ctx.MarksBefore.TryGetValue(target, out var before) ? before : CurrentMark(target);
+        return mark == RuneMark.Wet;
     }
 }

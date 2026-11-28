@@ -1238,9 +1238,13 @@
 - type: entity
   parent: Kudzu
   id: RuneBloom
+  name: целебная кудзу
+  description: Мягкие светящиеся лозы. Затягивают раны всем, кто сквозь них проходит.
   suffix: Маг
   categories: [ HideSpawnMenu ]
   components:
+  - type: Sprite
+    color: "#80f0ff"
   - type: Kudzu
     growthTickChance: 0
     spreadChance: 0

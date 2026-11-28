@@ -7,9 +7,11 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Standing;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Spawners;
 
 namespace Content.Server.DeadSpace.Wizard.Runes;
@@ -37,6 +39,7 @@ public sealed partial class RuneCasterSystem
     [Dependency] private readonly StandingStateSystem _standing = default!;
 
     private RuneCastContext? _scope;
+    private const int OpenHitSteps = 4;
 
     private void InitializeMarks()
     {
@@ -65,6 +68,7 @@ public sealed partial class RuneCasterSystem
             return cached;
 
         var before = CurrentMark(target);
+        ctx.MarksBefore[target] = before;
         var scale = ApplyMark(target, element);
         ctx.Touched[target] = scale;
         if (before != RuneMark.Displaced && CurrentMark(target) == RuneMark.Displaced)
@@ -132,7 +136,7 @@ public sealed partial class RuneCasterSystem
             return;
 
         var mob = HasComp<MobStateComponent>(args.Target);
-        var at = mob || !ent.Comp.OnLand ? Transform(args.Target).Coordinates : Transform(ent).Coordinates;
+        var at = mob ? Transform(args.Target).Coordinates : OpenHitPoint(ent);
         var ctx = new RuneCastContext(caster, at, args.Target, ent.Comp.Composition, ent.Comp.PowerScale);
         if (mob)
         {
@@ -144,6 +148,30 @@ public sealed partial class RuneCasterSystem
         ent.Comp.Spent = true;
         foreach (var effect in ent.Comp.OnHit)
             Apply(ctx, effect);
+    }
+
+    private EntityCoordinates OpenHitPoint(EntityUid projectile)
+    {
+        var map = _transform.GetMapCoordinates(projectile);
+        var back = TryComp<PhysicsComponent>(projectile, out var body) && body.LinearVelocity.LengthSquared() > 0.01f
+            ? -Vector2.Normalize(body.LinearVelocity)
+            : Vector2.Zero;
+
+        for (var step = 0; step <= OpenHitSteps; step++)
+        {
+            var at = new MapCoordinates(map.Position + back * step * 0.5f, map.MapId);
+            if (!_mapManager.TryFindGridAt(at, out var gridUid, out var grid))
+                return _transform.ToCoordinates(at);
+
+            var tile = _map.CoordinatesToTile(gridUid, grid, at);
+            if (!_turf.IsTileBlocked(gridUid, tile, CollisionGroup.Impassable, grid))
+                return _map.GridTileToLocal(gridUid, grid, tile);
+
+            if (back == Vector2.Zero)
+                break;
+        }
+
+        return Transform(projectile).Coordinates;
     }
 
     private void OnSourceLand(Entity<RuneSpellSourceComponent> ent, ref TimedDespawnEvent args)

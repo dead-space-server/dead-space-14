@@ -203,9 +203,6 @@ public sealed partial class RuneSpawnRandomEffect : RuneSpellEffect
     public bool PerTile;
 
     [DataField]
-    public bool OneTile;
-
-    [DataField]
     public int Span;
 
     [DataField]
@@ -289,6 +286,12 @@ public sealed partial class RuneEmoteEffect : RuneTargetedEffect
 {
     [DataField(required: true)]
     public LocId Emote;
+}
+
+public sealed partial class RuneDefibEffect : RuneTargetedEffect
+{
+    [DataField]
+    public DamageSpecifier Heal = new();
 }
 
 public sealed partial class RuneLightningStrikeEffect : RuneTargetedEffect
@@ -701,4 +704,19 @@ public sealed partial class RuneHostileEffect : RuneTargetedEffect
 {
     [DataField]
     public float Duration = 3f;
+}
+
+public sealed partial class RuneMayhemEffect : RuneTargetedEffect
+{
+    [DataField]
+    public EntProtoId Weapon = "Chainsaw";
+
+    [DataField]
+    public float Duration = 3f;
+
+    [DataField]
+    public ProtoId<ReagentPrototype>? Reagent;
+
+    [DataField]
+    public float Amount;
 }

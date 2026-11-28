@@ -74,7 +74,7 @@ public sealed partial class RuneCasterSystem
         var line = Loc.GetString(composition.Spell?.Name ?? composition.Element.Name);
         var loudness = ComputeLoudness(runes, composition.Spell);
         var absurdity = ComputeAbsurdity(runes, composition.Spell);
-        Shout(caster, line, loudness, absurdity, 7);
+        Shout(caster, SlipLine(caster, line), loudness, absurdity, 7);
         foreach (var target in crowd)
             Shout(target, line, loudness, absurdity, target.Id);
     }

@@ -515,7 +515,7 @@
     - ToyMouse
     pattern: AreaAtPoint
     span: 4
-    oneTile: true
+    skipBlocked: true
     count: 8
 
 # Молния
@@ -539,10 +539,16 @@
     ignoreResistances: true
     damage:
       groups:
-        Airloss: -10
         Brute: -10
       types:
         Shock: 3
+  - !type:RuneDefibEffect
+    target: Auto
+    radius: 2
+    includeCaster: true
+    heal:
+      types:
+        Asphyxiation: -40
   - !type:RuneEmoteEffect
     target: Auto
     radius: 2
@@ -771,9 +777,9 @@
     radius: 3
     time: 1
   - !type:RuneSpawnEffect
-    prototype: RuneWaterWall
-    pattern: RingAtPoint
-    size: 2
+    prototype: RuneWaterCurtain
+    pattern: AreaAtPoint
+    size: 3
     lifetime: 7
   formEffects:
     RuneFormWave:
@@ -794,7 +800,7 @@
       time: 5
       multiplier: 0.5
     - !type:RuneSpawnEffect
-      prototype: RuneWaterWall
+      prototype: RuneWaterCurtain
       pattern: RingAroundCaster
       size: 3
       lifetime: 5
@@ -817,11 +823,11 @@
     soakedScale: 3
     damage:
       types:
-        Shock: 12
+        Shock: 18
   - !type:RuneStaminaEffect
     target: Auto
     radius: 3
-    amount: 29
+    amount: 35
     soakedScale: 2
 
 - type: wizardRuneFusion
@@ -1143,8 +1149,9 @@
     - PlushieCarp
     - TrashBananaPeel
     - BikeHorn
-    pattern: Auto
-    oneTile: true
+    pattern: AreaAtPoint
+    span: 4
+    skipBlocked: true
     count: 8
   - !type:RuneSpeakEffect
     target: Auto

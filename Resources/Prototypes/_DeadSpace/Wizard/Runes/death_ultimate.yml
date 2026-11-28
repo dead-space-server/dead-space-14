@@ -76,9 +76,10 @@
     size: 1
     lifetime: 15
   - !type:RuneSpawnEffect
-    prototype: Window
+    prototype: RuneBurialGlass
     pattern: AtPoint
     skipBlocked: false
+    lifetime: 15
   - !type:RuneKnockdownEffect
     target: Auto
     radius: 1.5
@@ -171,6 +172,10 @@
       target: AroundCaster
       radius: 4
       lines: RuneOldAgeLines
+    - !type:RuneAgeEffect
+      target: AroundCaster
+      radius: 4
+      duration: 30
     RuneFormUltimate:
     - !type:RuneTimeStopEffect
       radius: 5
@@ -242,12 +247,10 @@
     damage:
       types:
         Asphyxiation: 22
-  - !type:RuneComponentsEffect
+  - !type:RuneKnockdownEffect
     target: Auto
     radius: 2.5
-    template: RuneSlipperyTemplate
-    duration: 3
-    alert: RuneAlertSlippery
+    time: 3
   - !type:RuneSlowEffect
     target: Auto
     radius: 2.5
@@ -762,6 +765,36 @@
         reagents:
         - ReagentId: Water
           Quantity: 30
+
+- type: entity
+  parent: Window
+  id: RuneBurialGlass
+  name: могильное стекло
+  description: Тонкое стекло над чужой могилой. Треснет от пары ударов.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Damageable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 25
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WindowShatter
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          ShardGlass:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: TimedDespawn
+    lifetime: 15
+  - type: StaticPrice
+    price: 0
 
 - type: localizedDataset
   id: RuneOldAgeLines

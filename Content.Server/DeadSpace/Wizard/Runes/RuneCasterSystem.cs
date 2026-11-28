@@ -381,7 +381,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
             runes.Add(composition.Second);
         runes.AddRange(composition.Modifiers);
         if (!spell.Effects.Exists(effect => effect is RuneTimeStopEffect or RuneMirrorCrowdEffect))
-            Shout(caster, Loc.GetString(spell.Name), ComputeLoudness(runes, spell), ComputeAbsurdity(runes, spell), 7);
+            Shout(caster, SlipLine(caster, Loc.GetString(spell.Name)), ComputeLoudness(runes, spell), ComputeAbsurdity(runes, spell), 7);
 
         var impact = ultimate ? LogImpact.High : LogImpact.Medium;
         var chain = string.Join(",", runes.Select(r => r.ID));

@@ -1,6 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using Content.Shared.Damage.Events;
+using Content.Shared.Damage.ForceSay;
+using Content.Shared.Dataset;
 using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
@@ -9,6 +12,7 @@ using Content.Shared.Stunnable;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
 namespace Content.Server.DeadSpace.Wizard.Runes;
@@ -17,6 +21,8 @@ public sealed partial class RuneCasterSystem
 {
     private readonly HashSet<EntityUid> _slipped = new();
     private readonly Dictionary<EntityUid, TimeSpan> _slipAttempts = new();
+    private static readonly ProtoId<LocalizedDatasetPrototype> SlipForceSay = "ForceSayStringDataset";
+    private bool _slipCasting;
 
     private void InitializeSlip()
     {
@@ -65,7 +71,18 @@ public sealed partial class RuneCasterSystem
         }
 
         _popup.PopupEntity(Loc.GetString("rune-slip-cast"), caster, caster, PopupType.MediumCaution);
-        if (!TryCast(caster, composition, SlipTarget(caster, composition), false))
+        bool cast;
+        _slipCasting = true;
+        try
+        {
+            cast = TryCast(caster, composition, SlipTarget(caster, composition), false);
+        }
+        finally
+        {
+            _slipCasting = false;
+        }
+
+        if (!cast)
         {
             StumbleSigil(caster);
             return;
@@ -73,6 +90,23 @@ public sealed partial class RuneCasterSystem
 
         if (TryComp<ActorComponent>(caster, out var actor))
             RaiseNetworkEvent(new RuneChainResetEvent(), actor.PlayerSession);
+    }
+
+    private string SlipLine(EntityUid caster, string line)
+    {
+        if (!_slipCasting || line.Length == 0)
+            return line;
+
+        var dataset = TryComp<DamageForceSayComponent>(caster, out var forceSay) ? forceSay.ForceSayStringDataset : SlipForceSay;
+        var ev = new BeforeForceSayEvent(dataset);
+        RaiseLocalEvent(caster, ev);
+        if (!Proto.Resolve(ev.Prefix, out var endings) || endings.Values.Count == 0)
+            return line;
+
+        var cut = Math.Clamp((int) MathF.Round(line.Length * _random.NextFloat(0.4f, 0.75f)), 1, line.Length);
+        return Loc.GetString("damage-force-say-message-wrap",
+            ("message", line[..cut].TrimEnd()),
+            ("suffix", Loc.GetString(_random.Pick(endings.Values))));
     }
 
     private EntityCoordinates SlipTarget(EntityUid caster, RuneComposition composition)

@@ -60,7 +60,7 @@ public sealed partial class RuneCasterSystem
 
         foreach (var target in Targets(ctx, effect))
         {
-            var soaked = effect.SoakedScale > 1f && HasComp<RuneSoakedComponent>(target) ? effect.SoakedScale : 1f;
+            var soaked = SoakedScale(ctx, target, effect.SoakedScale);
             var dealt = soaked > 1f ? rest * soaked : rest;
             var dealtGroups = groupHeals;
             if (soaked > 1f)
