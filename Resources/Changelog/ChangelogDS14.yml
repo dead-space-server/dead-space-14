@@ -10879,3 +10879,10 @@ Entries:
   changes:
   - type: Add
     message: боевые ножи теперь могут вскрывать люд
+- id: 1052
+  author: IvanKuvalda
+  time: '2026-11-28T14:16:25.881836+00:00'
+  pr: 2872
+  changes:
+  - type: Fix
+    message: Вскрытие груди теперь оставляет ожоги на персонаже
