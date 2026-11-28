@@ -75,6 +75,7 @@
     - id: ClothingMasksastr
     - id: WeaponProtoKineticAcceleratorsastr
     - id: WeaponCrushersastr
+    - id: Vsastr
   - type: TypingIndicatorClothing
     proto: TypingIndicatorsastr
   - type: Tag
@@ -1130,6 +1131,50 @@
     content: paper-law-sastr-ussp
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+
+- type: entity
+  parent: BasePlushie
+  id: Vsastr
+  name: рофлан лицо
+  description: Смайл-фейс.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/sastr/v.rsi
+    scale: 0.75 ,0.75
+    state: scarlett
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnTrigger
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: Edible
+    requiresSpecialDigestion: true
+    useSound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnActivate
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: MeleeWeapon
+    wideAnimationRotation: 180
+    attackRate: 0.888
+    soundHit:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+    damage:
+      types:
+        Blunt: 0
+  - type: UseDelay
+    delay: 10
 
 - type: customGhost
   id: sastr-ghost
