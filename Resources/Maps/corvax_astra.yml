@@ -180925,6 +180925,40 @@ entities:
       powerLoad: 0
 - proto: PoweredlightSodium
   entities:
+  - uid: 37800
+    components:
+    - type: Transform
+      parent: 37627
+      rot: -1.5707963267948966 rad
+      pos: -5.5,-4.5
+  - uid: 37801
+    components:
+    - type: Transform
+      parent: 37627
+      pos: -3.5,-6.5
+  - uid: 37802
+    components:
+    - type: Transform
+      parent: 37627
+      rot: 3.141592653589793 rad
+      pos: -3.5,-0.5
+  - uid: 37803
+    components:
+    - type: Transform
+      parent: 37627
+      rot: 3.141592653589793 rad
+      pos: 4.5,-0.5
+  - uid: 37804
+    components:
+    - type: Transform
+      parent: 37627
+      rot: 1.5707963267948966 rad
+      pos: 6.5,-4.5
+  - uid: 37805
+    components:
+    - type: Transform
+      parent: 37627
+      pos: 4.5,-6.5
   - uid: 962
     components:
     - type: Transform
@@ -180965,40 +180999,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 55.5,-100.5
-  - uid: 37800
-    components:
-    - type: Transform
-      parent: 37627
-      rot: -1.5707963267948966 rad
-      pos: -5.5,-4.5
-  - uid: 37801
-    components:
-    - type: Transform
-      parent: 37627
-      pos: -3.5,-6.5
-  - uid: 37802
-    components:
-    - type: Transform
-      parent: 37627
-      rot: 3.141592653589793 rad
-      pos: -3.5,-0.5
-  - uid: 37803
-    components:
-    - type: Transform
-      parent: 37627
-      rot: 3.141592653589793 rad
-      pos: 4.5,-0.5
-  - uid: 37804
-    components:
-    - type: Transform
-      parent: 37627
-      rot: 1.5707963267948966 rad
-      pos: 6.5,-4.5
-  - uid: 37805
-    components:
-    - type: Transform
-      parent: 37627
-      pos: 4.5,-6.5
 - proto: PoweredSmallLight
   entities:
   - uid: 26315

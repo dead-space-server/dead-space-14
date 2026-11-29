@@ -25393,7 +25393,7 @@ entities:
     - type: Transform
       parent: 2
       pos: 14.5,-15.5
-- proto: AlwaysPoweredLightExterior
+- proto: PoweredLightExterior
   entities:
   - uid: 881
     components:
