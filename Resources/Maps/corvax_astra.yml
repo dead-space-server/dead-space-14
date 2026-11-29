@@ -25100,6 +25100,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 35.5,-63.5
+- proto: AlwaysPoweredLightSodium
+  entities:
+  - uid: 968
+    components:
+    - type: Transform
+      parent: 2
+      pos: 51.5,-96.5
 - proto: AmbrosiaVulgarisSeeds
   entities:
   - uid: 972
@@ -180964,12 +180971,6 @@ entities:
     - type: Transform
       parent: 37627
       pos: 4.5,-6.5
-  entities:
-  - uid: 968
-    components:
-    - type: Transform
-      parent: 2
-      pos: 51.5,-96.5
 - proto: PoweredSmallLight
   entities:
   - uid: 26350
