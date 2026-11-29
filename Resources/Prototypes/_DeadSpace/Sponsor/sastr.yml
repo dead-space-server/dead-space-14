@@ -1129,6 +1129,7 @@
   id: Vsastr
   name: рофлан лицо
   description: Смайл-фейс.
+  categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     sprite: _DeadSpace/Sponsor/sastr/v.rsi
