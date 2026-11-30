@@ -12,7 +12,7 @@ namespace Content.Server.DeadSpace.TTS;
 
 public static class NttsSpeechSynthesis
 {
-    private static readonly Regex Parts = new(@"([^,.;:!?…]+)([,.;:!?…]*)", RegexOptions.Compiled);
+    private static readonly Regex Parts = new(@"([^,.;:!?…]+)([,.;:!?…](?:\s*[,.;:!?…])*)?", RegexOptions.Compiled);
     public readonly record struct Part(string Text, double Pause);
 
     public static List<Part> Split(string ssml)
@@ -42,7 +42,7 @@ public static class NttsSpeechSynthesis
     }
 
     public static async Task<byte[]> GenerateAsync(HttpClient client, string url, string token, string speaker,
-        string ssml, CancellationToken cancellation, bool pauses = true)
+        string ssml, TimeSpan timeout, bool pauses = true)
     {
         var parts = pauses ? Split(ssml) : [new Part(NttsSpeechRequest.PrepareText(ssml), 0)];
         if (parts.Count == 0)
@@ -50,6 +50,8 @@ public static class NttsSpeechSynthesis
         var chunks = new List<(byte[] Data, double Pause)>();
         foreach (var part in parts)
         {
+            using var deadline = new CancellationTokenSource(timeout);
+            var cancellation = deadline.Token;
             for (var attempt = 0; ; attempt++)
             {
                 using var request = NttsSpeechRequest.Create(url, token, speaker, new XElement("speak", part.Text).ToString());
@@ -62,14 +64,13 @@ public static class NttsSpeechSynthesis
                 }
                 response.EnsureSuccessStatusCode();
                 var data = await response.Content.ReadAsByteArrayAsync(cancellation);
-                if (data.Length < 4 || data[0] != 'O' || data[1] != 'g' || data[2] != 'g' || data[3] != 'S')
-                    throw new InvalidDataException("NTTS returned invalid Ogg audio");
                 chunks.Add((data, part.Pause));
                 break;
             }
         }
         // Keep one compressed stream: client playback, radio cues, echoes and the cache retain their existing behavior.
-        return chunks.Count == 1 ? chunks[0].Data
-            : await Task.Run(() => NttsAudioJoiner.Join(chunks, cancellation), cancellation);
+        using var audioDeadline = new CancellationTokenSource(timeout);
+        var audioCancellation = audioDeadline.Token;
+        return await Task.Run(() => NttsAudioJoiner.Join(chunks, audioCancellation), audioCancellation);
     }
 }

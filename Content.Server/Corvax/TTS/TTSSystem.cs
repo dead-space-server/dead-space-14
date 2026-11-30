@@ -85,7 +85,8 @@ public sealed partial class TTSSystem : EntitySystem
             return;
 
         // DS14-start
-        if (protoVoice.Provider != _cfg.GetCVar(TTSProviderCVars.Provider))
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
+        if (protoVoice.Provider != provider)
             return;
         // DS14-end
 
@@ -93,7 +94,7 @@ public sealed partial class TTSSystem : EntitySystem
             return;
 
         var previewText = _rng.Pick(_sampleText);
-        var soundData = await GenerateTTS(previewText, protoVoice.Speaker);
+        var soundData = await GenerateTTS(previewText, protoVoice.Speaker, provider); // DS14
         if (soundData is null)
             return;
 
@@ -102,7 +103,10 @@ public sealed partial class TTSSystem : EntitySystem
 
     private async void OnEntitySpoke(EntityUid uid, TTSComponent component, EntitySpokeEvent args)
     {
-        var voiceId = TTSVoices.GetVoice(component, _cfg.GetCVar(TTSProviderCVars.Provider)); // DS14
+        // DS14-start
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
+        var voiceId = TTSVoices.GetVoice(component, provider);
+        // DS14-end
         if (!_isEnabled ||
             args.Message.Length > MaxMessageChars ||
             voiceId == null)
@@ -112,21 +116,24 @@ public sealed partial class TTSSystem : EntitySystem
         RaiseLocalEvent(uid, voiceEv);
         voiceId = voiceEv.VoiceId;
 
-        if (TTSVoices.Resolve(_prototypeManager, _cfg.GetCVar(TTSProviderCVars.Provider), voiceId) is not { } protoVoice) // DS14
+        if (TTSVoices.Resolve(_prototypeManager, provider, voiceId) is not { } protoVoice) // DS14
             return;
 
         if (args.ObfuscatedMessage != null)
         {
-            HandleWhisper(uid, args.Message, args.LexiconMessage, args.LanguageId, args.ObfuscatedMessage, protoVoice.Speaker, args.IsRadioSpeech); // DS14
+            HandleWhisper(uid, args.Message, args.LexiconMessage, args.LanguageId, args.ObfuscatedMessage, protoVoice.Speaker, provider, args.IsRadioSpeech); // DS14
             return;
         }
 
-        HandleSay(uid, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, args.IsRadioSpeech); // DS14
+        HandleSay(uid, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, provider, args.IsRadioSpeech); // DS14
     }
 
     private async void OnEntitySpokeToEntity(EntityUid uid, TTSComponent component, EntitySpokeToEntityEvent args)
     {
-        var voiceId = TTSVoices.GetVoice(component, _cfg.GetCVar(TTSProviderCVars.Provider)); // DS14
+        // DS14-start
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
+        var voiceId = TTSVoices.GetVoice(component, provider);
+        // DS14-end
         if (!_isEnabled ||
             args.Message.Length > MaxMessageChars ||
             voiceId == null)
@@ -136,31 +143,32 @@ public sealed partial class TTSSystem : EntitySystem
         RaiseLocalEvent(uid, voiceEv);
         voiceId = voiceEv.VoiceId;
 
-        if (TTSVoices.Resolve(_prototypeManager, _cfg.GetCVar(TTSProviderCVars.Provider), voiceId) is not { } protoVoice) // DS14
+        if (TTSVoices.Resolve(_prototypeManager, provider, voiceId) is not { } protoVoice) // DS14
             return;
 
-        HandleDirectSay(args.Target, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker);
+        HandleDirectSay(args.Target, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, provider); // DS14
     }
 
     // DS14-start
     private void OnRadioSpokeEvent(RadioSpokeEvent args)
     {
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
         var receivers = new HashSet<EntityUid>(args.Receivers) { args.Source }.ToArray();
         if (!_isEnabled || args.Message.Length > MaxMessageChars ||
             !TryComp<TTSComponent>(args.Source, out var component) ||
-            TTSVoices.GetVoice(component, _cfg.GetCVar(TTSProviderCVars.Provider)) is not { } voiceId)
+            TTSVoices.GetVoice(component, provider) is not { } voiceId)
         {
             SendRadioCues(receivers);
             return;
         }
         var voiceEv = new TransformSpeakerVoiceEvent(args.Source, voiceId);
         RaiseLocalEvent(args.Source, voiceEv);
-        if (TTSVoices.Resolve(_prototypeManager, _cfg.GetCVar(TTSProviderCVars.Provider), voiceEv.VoiceId) is not { } protoVoice)
+        if (TTSVoices.Resolve(_prototypeManager, provider, voiceEv.VoiceId) is not { } protoVoice)
         {
             SendRadioCues(receivers);
             return;
         }
-        HandleRadio(args.Source, receivers, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker);
+        HandleRadio(args.Source, receivers, args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, provider);
     }
 
     private void SendRadioCues(EntityUid[] receivers)
@@ -209,13 +217,17 @@ public sealed partial class TTSSystem : EntitySystem
             voiceId = voiceEv.VoiceId;
         }
 
-        if (TTSVoices.Resolve(_prototypeManager, _cfg.GetCVar(TTSProviderCVars.Provider), voiceId) is not { } protoVoice) // DS14
+        // DS14-start
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
+        if (TTSVoices.Resolve(_prototypeManager, provider, voiceId) is not { } protoVoice)
             return;
 
-        Timer.Spawn(6000, () => HandleAnnounce(args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, args.Filter)); // Awful, but better than sending announce sound to client in resource file
+        // Keep the speaker and provider together while waiting for the announcement cue.
+        Timer.Spawn(6000, () => HandleAnnounce(args.Message, args.LexiconMessage, args.LanguageId, protoVoice.Speaker, provider, args.Filter));
+        // DS14-end
     }
 
-    private async void HandleSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, bool suppressEcho) // DS14
+    private async void HandleSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider, bool suppressEcho) // DS14
     {
         // DS14-start
         var recipientData = GetExpandedVoiceRecipients(uid, SharedChatSystem.VoiceRange);
@@ -227,13 +239,13 @@ public sealed partial class TTSSystem : EntitySystem
                 suitRecipients.Add(session);
         }
         // DS14-end
-        var soundData = await GenerateTTS(message, speaker);
+        var soundData = await GenerateTTS(message, speaker, provider); // DS14
 
         byte[]? soundLexiconData = null;
         var understanding = new HashSet<ICommonSession>(_language.GetUnderstanding(languageId));
 
         if (NeedsLexiconTTS(languageId, recipients, understanding))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker);
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
 
         if (soundData is null) return;
 
@@ -257,14 +269,14 @@ public sealed partial class TTSSystem : EntitySystem
 
     }
 
-    private async void HandleDirectSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker)
+    private async void HandleDirectSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider) // DS14
     {
-        var soundData = await GenerateTTS(message, speaker);
+        var soundData = await GenerateTTS(message, speaker, provider); // DS14
 
         byte[]? soundLexiconData = null;
 
         if (_language.NeedGenerateDirectTTS(uid, languageId))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker);
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
 
         if (soundData is null || !TryNetEntity(uid, out var netUid))
             return; //DS-14
@@ -280,14 +292,14 @@ public sealed partial class TTSSystem : EntitySystem
             RaiseNetworkEvent(new PlayTTSEvent(soundData, netUid), uid);
     }
 
-    private async void HandleRadio(EntityUid source, EntityUid[] uids, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker) // DS14
+    private async void HandleRadio(EntityUid source, EntityUid[] uids, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider) // DS14
     {
-        var soundData = await GenerateTTS(message, speaker);
+        var soundData = await GenerateTTS(message, speaker, provider); // DS14
 
         byte[]? soundLexiconData = null;
 
         if (_language.NeedGenerateRadioTTS(languageId, uids, out var understandings, out var notUnderstandings))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker);
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
 
         // DS14-start
         if (soundData is null)
@@ -318,15 +330,15 @@ public sealed partial class TTSSystem : EntitySystem
 
     }
 
-    private async void HandleAnnounce(string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, Filter filter)
+    private async void HandleAnnounce(string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider, Filter filter) // DS14
     {
-        var soundData = await GenerateTTS(message, speaker);
+        var soundData = await GenerateTTS(message, speaker, provider); // DS14
 
         byte[]? soundLexiconData = null;
         List<ICommonSession> understanding = new List<ICommonSession>();
 
         if (_language.NeedGenerateFilterTTS(languageId, filter, out understanding))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker);
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
 
         if (soundData is null) return;
 
@@ -344,7 +356,7 @@ public sealed partial class TTSSystem : EntitySystem
         }
     }
 
-    private async void HandleWhisper(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string obfMessage, string speaker, bool suppressEcho) // DS14
+    private async void HandleWhisper(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string obfMessage, string speaker, string provider, bool suppressEcho) // DS14
     {
         // DS14-start
         var recipientData = GetExpandedVoiceRecipients(uid, SpatialAudio.WhisperRange);
@@ -356,13 +368,13 @@ public sealed partial class TTSSystem : EntitySystem
                 suitRecipients.Add(session);
         }
         // DS14-end
-        var fullSoundData = await GenerateTTS(message, speaker, true);
+        var fullSoundData = await GenerateTTS(message, speaker, provider, true); // DS14
 
         byte[]? lexiconSoundData = null;
         var understanding = new HashSet<ICommonSession>(_language.GetUnderstanding(languageId));
 
         if (NeedsLexiconTTS(languageId, recipients, understanding))
-            lexiconSoundData = await GenerateTTS(lexiconMessage, speaker);
+            lexiconSoundData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
 
         // DS14-start: beyond clear whisper range, never deliver the full spoken text as audio.
         byte[]? obfuscatedSoundData = null;
@@ -370,7 +382,7 @@ public sealed partial class TTSSystem : EntitySystem
         {
             if ((data.AudioRangeOverride ?? data.Range) <= SharedChatSystem.WhisperClearRange)
                 continue;
-            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, true);
+            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, provider, true);
             break;
         }
         // DS14-end
@@ -468,9 +480,9 @@ public sealed partial class TTSSystem : EntitySystem
     }
 
     // ReSharper disable once InconsistentNaming
-    private async Task<byte[]?> GenerateTTS(string text, string speaker, bool isWhisper = false)
+    private async Task<byte[]?> GenerateTTS(string text, string speaker, string provider, bool isWhisper = false) // DS14
     {
-        var textSanitized = Sanitize(text);
+        var textSanitized = Sanitize(text, provider); // DS14
         if (textSanitized == "") return null;
         if (char.IsLetter(textSanitized[^1]))
             textSanitized += ".";
@@ -480,6 +492,6 @@ public sealed partial class TTSSystem : EntitySystem
             ssmlTraits = SoundTraits.PitchVerylow;
         var textSsml = ToSsmlText(textSanitized, ssmlTraits);
 
-        return await _ttsManager.ConvertTextToSpeech(speaker, textSsml);
+        return await _ttsManager.ConvertTextToSpeech(provider, speaker, textSsml); // DS14
     }
 }

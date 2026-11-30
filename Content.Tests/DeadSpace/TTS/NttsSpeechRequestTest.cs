@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 using System;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using Content.Server.DeadSpace.TTS;
@@ -37,6 +38,28 @@ public sealed class NttsSpeechRequestTest
             Assert.That(query["ext"], Is.EqualTo("ogg"));
             Assert.That(query["version"], Is.EqualTo("1"));
         });
+    }
+
+    [Test]
+    public void SplitKeepsSeparatedEllipsisInItsPause()
+    {
+        const string first = "Подтвердите получение сообщения по рации, ...";
+        const string second = "Теперь внимательно слушайте дальнейшие указания?";
+        var parts = NttsSpeechSynthesis.Split($"<speak>{first} {second}</speak>");
+        Assert.That(parts, Is.EqualTo(new[]
+        {
+            new NttsSpeechSynthesis.Part(first, 0.65),
+            new NttsSpeechSynthesis.Part(second, 0.4),
+        }));
+    }
+
+    [Test]
+    public void SingleAudioChunkMustBeComplete()
+    {
+        var audio = NttsAudioJoiner.Encode([new float[4800]], 24_000);
+        Assert.That(NttsAudioJoiner.Join([(audio, 0.0)]), Is.SameAs(audio));
+        Assert.Throws<InvalidDataException>(() => NttsAudioJoiner.Join([(audio[..4], 0.0)]));
+        Assert.Throws<InvalidDataException>(() => NttsAudioJoiner.Join([(audio[..^1], 0.0)]));
     }
 
     [Test]
