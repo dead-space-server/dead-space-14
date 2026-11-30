@@ -121,6 +121,29 @@ public sealed class TTSProviderTest
     }
 
     [Test]
+    public async Task NttsOnlyEntityVoiceFallsBackToSilero()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.ResolveDependency<IEntityManager>();
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            var toy = entities.SpawnEntity("MobAdminToy", MapCoordinates.Nullspace);
+            var tts = entities.EnsureComponent<TTSComponent>(toy);
+            tts.Voices[TTSVoices.Ntts] = "NTTSDs14TestVoice";
+
+            var fallbackVoice = TTSVoices.GetVoice(tts, TTSVoices.Silero);
+            var resolvedVoice = TTSVoices.Resolve(prototypes, TTSVoices.Silero, fallbackVoice);
+            Assert.That(resolvedVoice?.ID, Is.EqualTo("Ds14LegacyTestVoice"));
+            Assert.That(tts.Voices.ContainsKey(TTSVoices.Silero), Is.False);
+
+            entities.DeleteEntity(toy);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task EntityVoiceAndCloneRetainBothProviders()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });

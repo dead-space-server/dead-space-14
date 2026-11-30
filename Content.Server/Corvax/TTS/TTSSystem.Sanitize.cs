@@ -22,11 +22,11 @@ public sealed partial class TTSSystem
         args.Message = args.Message.Replace("+", "");
     }
 
-    private string Sanitize(string text)
+    private string Sanitize(string text, string provider) // DS14
     {
         text = text.Trim();
         // DS14-start
-        var allowed = _cfg.GetCVar(TTSProviderCVars.Provider) == TTSVoices.Ntts
+        var allowed = provider == TTSVoices.Ntts
             ? @"[^a-zA-ZäöüÄÖÜßіІїЇа-яА-ЯёЁ0-9,;:\-+?!.… \r\n]"
             : AllowedTtsCharsPattern;
         text = Regex.Replace(text, allowed, "");
