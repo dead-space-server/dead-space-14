@@ -1556,7 +1556,7 @@
   speaker: pharah
   # DS14-start
   fallbacks:
-    ntts: NTTSSarahLyonsFl3
+    ntts: NTTSPharah
   # DS14-end
 
 - type: ttsVoice

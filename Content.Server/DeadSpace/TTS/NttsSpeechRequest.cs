@@ -6,11 +6,11 @@ namespace Content.Server.DeadSpace.TTS;
 
 public static class NttsSpeechRequest
 {
-    public static HttpRequestMessage Create(string url, string token, string speaker, string text, string format = "ogg")
+    public static HttpRequestMessage Create(string url, string token, string speaker, string text)
     {
         var separator = url.Contains('?') ? "&" : "?";
         var request = new HttpRequestMessage(HttpMethod.Get,
-            $"{url}{separator}speaker={Uri.EscapeDataString(speaker)}&text={Uri.EscapeDataString(text)}&ext={Uri.EscapeDataString(format)}");
+            $"{url}{separator}speaker={Uri.EscapeDataString(speaker)}&text={Uri.EscapeDataString(text)}&ext=ogg");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.UserAgent.ParseAdd("DeadSpace14/1.0");
         return request;

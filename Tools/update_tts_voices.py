@@ -32,7 +32,8 @@ EXCLUDED_SPEAKERS = {
     "spongebob", "patrick", "plankton", "squidward",
     "mrkrabs/spongebob/en", "mrspuff/spongebob/en", "sandy/spongebob/en",
     "plankton+spongebob+en", "sbsp_squidward_en", "sbsp_patrick_en", "sbsp_spongebob_en",
-    "miside_dream",
+    "miside_dream", "miside_ghost",
+    "biden", "obama", "trump", "stalin", "lenin",
 }
 # DS14-end
 
