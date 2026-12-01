@@ -1,0 +1,237 @@
+# Voices made from the CC0 dialog samples: four takes each, one picked at random per syllable.
+
+- type: soundCollection
+  id: BarkMaleStandard
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/male_standard_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_standard_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_standard_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_standard_4.ogg
+
+- type: barkVoice
+  id: BarkMaleStandard
+  name: bark-voice-male-standard
+  sound:
+    collection: BarkMaleStandard
+  gap: 0.11
+
+- type: soundCollection
+  id: BarkMaleDeep
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/male_deep_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_deep_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_deep_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/male_deep_4.ogg
+
+- type: barkVoice
+  id: BarkMaleDeep
+  name: bark-voice-male-deep
+  sound:
+    collection: BarkMaleDeep
+  gap: 0.12
+
+- type: soundCollection
+  id: BarkFemaleStandard
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/female_standard_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_standard_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_standard_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_standard_4.ogg
+
+- type: barkVoice
+  id: BarkFemaleStandard
+  name: bark-voice-female-standard
+  sound:
+    collection: BarkFemaleStandard
+  gap: 0.11
+
+- type: soundCollection
+  id: BarkFemaleLight
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/female_light_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_light_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_light_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/female_light_4.ogg
+
+- type: barkVoice
+  id: BarkFemaleLight
+  name: bark-voice-female-light
+  sound:
+    collection: BarkFemaleLight
+  gap: 0.1
+
+- type: soundCollection
+  id: BarkQuick
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/quick_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/quick_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/quick_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/quick_4.ogg
+
+- type: barkVoice
+  id: BarkQuick
+  name: bark-voice-quick
+  sound:
+    collection: BarkQuick
+  gap: 0.075
+
+- type: soundCollection
+  id: BarkRobot
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/robot_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/robot_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/robot_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/robot_4.ogg
+
+- type: barkVoice
+  id: BarkRobot
+  name: bark-voice-robot
+  sound:
+    collection: BarkRobot
+  gap: 0.12
+  volume: -1
+
+- type: soundCollection
+  id: BarkDemon
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/demon_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/demon_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/demon_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/demon_4.ogg
+
+- type: barkVoice
+  id: BarkDemon
+  name: bark-voice-demon
+  sound:
+    collection: BarkDemon
+  gap: 0.13
+
+- type: soundCollection
+  id: BarkWhisper
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/whisper_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/whisper_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/whisper_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/whisper_4.ogg
+
+- type: barkVoice
+  id: BarkWhisper
+  name: bark-voice-whisper
+  sound:
+    collection: BarkWhisper
+  gap: 0.12
+  volume: 2
+
+# Voices made from the upstream speech sounds, with their own question and exclamation takes. The quiet ones use
+# copies brought up to the loudness of the rest, from _DeadSpace/Voice/Barks/Talk.
+
+- type: barkVoice
+  id: BarkSpeak1
+  name: bark-voice-speak-1
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_1.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_1_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_1_exclaim.ogg
+  gap: 0.15
+
+- type: barkVoice
+  id: BarkSpeak2
+  name: bark-voice-speak-2
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_2.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_2_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_2_exclaim.ogg
+  gap: 0.15
+
+- type: barkVoice
+  id: BarkSpeak3
+  name: bark-voice-speak-3
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_3.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_3_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_3_exclaim.ogg
+  gap: 0.15
+
+- type: barkVoice
+  id: BarkSpeak4
+  name: bark-voice-speak-4
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_4.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_4_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/speak_4_exclaim.ogg
+  gap: 0.2
+
+- type: barkVoice
+  id: BarkLizard
+  name: bark-voice-lizard
+  sound:
+    path: /Audio/Voice/Talk/lizard.ogg
+  askSound:
+    path: /Audio/Voice/Talk/lizard_ask.ogg
+  exclaimSound:
+    path: /Audio/Voice/Talk/lizard_exclaim.ogg
+  gap: 0.28
+
+- type: barkVoice
+  id: BarkVulp
+  name: bark-voice-vulp
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/vulp.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/vulp_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/vulp_exclaim.ogg
+  gap: 0.28
+
+- type: barkVoice
+  id: BarkVox
+  name: bark-voice-vox
+  sound:
+    path: /Audio/Voice/Talk/vox.ogg
+  askSound:
+    path: /Audio/Voice/Talk/vox_ask.ogg
+  exclaimSound:
+    path: /Audio/Voice/Talk/vox_exclaim.ogg
+  gap: 0.32
+
+- type: barkVoice
+  id: BarkArachnid
+  name: bark-voice-arachnid
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/arachnid.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/arachnid_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/arachnid_exclaim.ogg
+  gap: 0.3
+
+- type: barkVoice
+  id: BarkSlime
+  name: bark-voice-slime
+  sound:
+    path: /Audio/Voice/Talk/slime.ogg
+  askSound:
+    path: /Audio/Voice/Talk/slime_ask.ogg
+  exclaimSound:
+    path: /Audio/Voice/Talk/slime_exclaim.ogg
+  gap: 0.17
+  volume: -6
+
+- type: barkVoice
+  id: BarkPai
+  name: bark-voice-pai
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/pai.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/pai_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/pai_exclaim.ogg
+  gap: 0.12

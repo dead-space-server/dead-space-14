@@ -1,0 +1,26 @@
+humanoid-profile-editor-bark-label = Голос речи:
+humanoid-profile-editor-bark-off = Без голоса
+humanoid-profile-editor-bark-pitch-label = Высота голоса:
+humanoid-profile-editor-bark-speed-label = Скорость речи:
+ui-options-barks-volume = Громкость голосов речи
+ui-options-barks-hear = Слышать голоса речи (иначе обычный звук речи)
+bark-preview-phrase = Привет! Как ты там поживаешь сегодня?
+
+bark-voice-male-standard = Мужской
+bark-voice-male-deep = Мужской, низкий
+bark-voice-female-standard = Женский
+bark-voice-female-light = Женский, лёгкий
+bark-voice-quick = Быстрый
+bark-voice-robot = Робот
+bark-voice-demon = Демон
+bark-voice-whisper = Шёпот
+bark-voice-speak-1 = Бормотание 1
+bark-voice-speak-2 = Бормотание 2
+bark-voice-speak-3 = Бормотание 3
+bark-voice-speak-4 = Бормотание 4
+bark-voice-lizard = Ящер
+bark-voice-vulp = Вульп
+bark-voice-vox = Вокс
+bark-voice-arachnid = Арахнид
+bark-voice-slime = Слайм
+bark-voice-pai = ПИИ

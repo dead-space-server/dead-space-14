@@ -26,11 +26,15 @@
                     <ui:OptionSlider Name="SliderVolumeTts" Title="{Loc 'ui-options-tts-volume'}"/>
                     <ui:OptionSlider Name="SliderVolumeTtsRadio" Title="{Loc 'ui-options-tts-radio-volume'}"
                                      Margin="0 0 0 8" />
+                    <!-- DS14-barks -->
+                    <ui:OptionSlider Name="SliderVolumeBarks" Title="{Loc 'ui-options-barks-volume'}"
+                                     Margin="0 0 0 8" />
                     <ui:OptionSlider Name="SliderVolumeJukeboxMusic" Title="Громкость музыкальных плееров"
                                      Margin="0 0 0 8" />
                     <ui:OptionSlider Name="SliderVolumeJukeboxAuto" Title="Громкость музыкальных автоматов"
                                      Margin="0 0 0 8" />
                     <CheckBox Name="LobbyMusicCheckBox" Text="{Loc 'ui-options-lobby-music'}" />
+                    <CheckBox Name="BarksCheckBox" Text="{Loc 'ui-options-barks-hear'}" /> <!-- DS14-barks -->
                     <CheckBox Name="RestartSoundsCheckBox" Text="{Loc 'ui-options-restart-sounds'}" />
                     <CheckBox Name="EventMusicCheckBox" Text="{Loc 'ui-options-event-music'}" />
                     <CheckBox Name="BossMusicCheckBox" Text="{Loc 'ui-options-boss-music'}" />
