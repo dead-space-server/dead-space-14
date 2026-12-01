@@ -10886,3 +10886,10 @@ Entries:
   changes:
   - type: Fix
     message: Вскрытие груди теперь оставляет ожоги на персонаже
+- id: 1053
+  author: IvanKuvalda
+  time: '2026-12-01T13:48:33.552417+00:00'
+  pr: 2886
+  changes:
+  - type: Fix
+    message: устаревший контекст тулшед после релога
