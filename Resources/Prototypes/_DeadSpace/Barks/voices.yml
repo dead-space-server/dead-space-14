@@ -235,3 +235,97 @@
   exclaimSound:
     path: /Audio/_DeadSpace/Voice/Barks/Talk/pai_exclaim.ogg
   gap: 0.12
+
+# Voices by Aviu (CC0), six takes each.
+
+- type: soundCollection
+  id: BarkAviu1
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_4.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_5.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_6.ogg
+
+- type: barkVoice
+  id: BarkAviu1
+  name: bark-voice-aviu-impudent
+  sound:
+    collection: BarkAviu1
+  gap: 0.11
+
+- type: soundCollection
+  id: BarkAviu2
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_4.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_5.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_6.ogg
+
+- type: barkVoice
+  id: BarkAviu2
+  name: bark-voice-aviu-strong
+  sound:
+    collection: BarkAviu2
+  gap: 0.11
+
+- type: soundCollection
+  id: BarkAviu3
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_4.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_5.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_6.ogg
+
+- type: barkVoice
+  id: BarkAviu3
+  name: bark-voice-aviu-alien
+  sound:
+    collection: BarkAviu3
+  gap: 0.11
+
+- type: soundCollection
+  id: BarkAviu4
+  files:
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_1.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_2.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_3.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_4.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_5.ogg
+  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_6.ogg
+
+- type: barkVoice
+  id: BarkAviu4
+  name: bark-voice-aviu-ethereal
+  sound:
+    collection: BarkAviu4
+  gap: 0.11
+
+# Upstream borg voices, brought up to the loudness of the rest.
+
+- type: barkVoice
+  id: BarkBorg
+  name: bark-voice-borg
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/borg.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/borg_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/borg_exclaim.ogg
+  gap: 0.24
+
+- type: barkVoice
+  id: BarkSyndieBorg
+  name: bark-voice-syndie-borg
+  sound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/syndieborg.ogg
+  askSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/syndieborg_ask.ogg
+  exclaimSound:
+    path: /Audio/_DeadSpace/Voice/Barks/Talk/syndieborg_exclaim.ogg
+  gap: 0.24
