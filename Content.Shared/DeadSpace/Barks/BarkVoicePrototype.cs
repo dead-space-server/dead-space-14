@@ -8,7 +8,7 @@ namespace Content.Shared.DeadSpace.Barks;
 /// <summary>
 /// A voice a character babbles in when they talk: one short sound per syllable of what they say.
 /// </summary>
-[Prototype("barkVoice")]
+[Prototype]
 public sealed partial class BarkVoicePrototype : IPrototype
 {
     [IdDataField]

@@ -241,12 +241,12 @@
 - type: soundCollection
   id: BarkAviu1
   files:
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_1.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_2.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_3.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_4.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_5.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu1_6.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/1.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/2.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/3.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/4.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/5.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu1/6.ogg
 
 - type: barkVoice
   id: BarkAviu1
@@ -258,12 +258,12 @@
 - type: soundCollection
   id: BarkAviu2
   files:
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_1.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_2.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_3.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_4.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_5.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu2_6.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/1.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/2.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/3.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/4.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/5.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu2/6.ogg
 
 - type: barkVoice
   id: BarkAviu2
@@ -275,12 +275,12 @@
 - type: soundCollection
   id: BarkAviu3
   files:
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_1.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_2.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_3.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_4.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_5.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu3_6.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/1.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/2.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/3.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/4.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/5.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu3/6.ogg
 
 - type: barkVoice
   id: BarkAviu3
@@ -292,12 +292,12 @@
 - type: soundCollection
   id: BarkAviu4
   files:
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_1.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_2.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_3.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_4.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_5.ogg
-  - /Audio/_DeadSpace/Voice/Barks/Aviu/aviu4_6.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/1.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/2.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/3.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/4.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/5.ogg
+  - /Audio/_Goobstation/Voice/Barks/aviu4/6.ogg
 
 - type: barkVoice
   id: BarkAviu4
