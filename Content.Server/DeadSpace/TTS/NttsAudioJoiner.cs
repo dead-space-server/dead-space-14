@@ -1,92 +1,117 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using NVorbis;
 using OggVorbisEncoder;
 
 namespace Content.Server.DeadSpace.TTS;
 
 public static class NttsAudioJoiner
 {
-    public static byte[] Join(IReadOnlyList<(byte[] Data, double Pause)> chunks, CancellationToken cancellation = default)
+    private readonly record struct WavClip(ReadOnlyMemory<byte> Pcm, int Rate, int Channels)
     {
-        var samples = chunks.Count == 1 ? null : new List<float>();
-        var rate = 0;
-        var channels = 0;
-        var buffer = new float[4096];
+        public int Frames => Pcm.Length / (Channels * sizeof(short));
+    }
+
+    public static byte[] Join(IReadOnlyList<(byte[] Data, double Pause)> chunks, CancellationToken cancellation)
+    {
+        var clips = new WavClip[chunks.Count];
+        var totalFrames = 0;
         for (var i = 0; i < chunks.Count; i++)
         {
             cancellation.ThrowIfCancellationRequested();
-            ValidatePages(chunks[i].Data);
-            using var input = new MemoryStream(chunks[i].Data, false);
-            using var reader = new VorbisReader(input, false);
-            reader.Initialize();
-            if (i == 0)
-            {
-                rate = reader.SampleRate;
-                channels = reader.Channels;
-            }
-            if (reader.SampleRate != rate || reader.Channels != channels || channels is < 1 or > 2)
+            clips[i] = ReadWav(chunks[i].Data);
+            var clip = clips[i];
+            if (clip.Rate != clips[0].Rate || clip.Channels != clips[0].Channels)
                 throw new InvalidDataException("Inconsistent NTTS audio formats");
-            var totalSamples = reader.TotalSamples;
-            if (rate <= 0 || totalSamples <= 0 || totalSamples > rate * 120L - (samples?.Count ?? 0) / channels)
-                throw new InvalidDataException("Empty or excessive NTTS audio");
-            var remaining = totalSamples * channels;
-            // VorbisPizza returns frames, while its buffer contains interleaved channel values.
-            // Limit reads to declared length, as in the engine loader, to avoid malformed-file decoder loops.
-            while (remaining > 0)
+
+            totalFrames += clip.Frames + (int) Math.Round(clip.Rate * chunks[i].Pause);
+            if (totalFrames > clip.Rate * 120)
+                throw new InvalidDataException("Excessive NTTS audio duration");
+        }
+
+        var rate = clips[0].Rate;
+        var channels = clips[0].Channels;
+        var samples = Enumerable.Range(0, channels).Select(_ => new float[totalFrames]).ToArray();
+        var transitionFrames = rate * 4 / 1000;
+        const float pcmScale = 0.89125f / 32768; // Leave 1 dB of headroom before Vorbis encoding.
+        var offset = 0;
+        for (var i = 0; i < clips.Length; i++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var clip = clips[i];
+            var pcm = clip.Pcm.Span;
+            for (var frame = 0; frame < clip.Frames; frame++)
             {
-                cancellation.ThrowIfCancellationRequested();
-                var read = reader.ReadSamples(buffer.AsSpan(0, (int) Math.Min(buffer.Length, remaining))) * channels;
-                if (read == 0)
-                    throw new InvalidDataException("Incomplete NTTS audio");
-                samples?.AddRange(buffer.Take(read));
-                remaining -= read;
+                // Taper the edges at joins so cuts from non-zero samples cannot click.
+                var fadeIn = i > 0 ? Math.Min(1f, frame / (float) transitionFrames) : 1f;
+                var fadeOut = i + 1 < clips.Length ? Math.Min(1f, (clip.Frames - frame - 1) / (float) transitionFrames) : 1f;
+                var scale = pcmScale * Math.Min(fadeIn, fadeOut);
+                for (var channel = 0; channel < channels; channel++)
+                {
+                    var sample = BinaryPrimitives.ReadInt16LittleEndian(pcm[((frame * channels + channel) * sizeof(short))..]);
+                    samples[channel][offset + frame] = sample * scale;
+                }
             }
-            if (reader.ContainerWasteBits != 0)
-                throw new InvalidDataException("Invalid NTTS Ogg pages");
-            if (i < chunks.Count - 1)
-                samples?.AddRange(new float[(int) Math.Round(rate * chunks[i].Pause) * channels]);
-        }
-        if (samples == null)
-            return chunks[0].Data;
 
-        var planar = new float[channels][];
-        var frames = samples.Count / channels;
-        for (var channel = 0; channel < channels; channel++)
-        {
-            planar[channel] = new float[frames];
-            for (var frame = 0; frame < frames; frame++)
-                planar[channel][frame] = samples[frame * channels + channel];
+            offset += clip.Frames + (int) Math.Round(rate * chunks[i].Pause);
         }
-        return Encode(planar, rate, cancellation);
+
+        try
+        {
+            return Encode(samples, rate, cancellation);
+        }
+        catch (ArithmeticException ex)
+        {
+            throw new InvalidDataException("Unable to encode NTTS audio as Ogg Vorbis", ex);
+        }
     }
 
-    private static void ValidatePages(ReadOnlySpan<byte> data)
+    private static WavClip ReadWav(byte[] bytes)
     {
-        // Vorbis can decode earlier pages of a truncated file. Require a complete final Ogg page as well.
-        const int headerSize = 27;
-        const byte endOfStream = 0x04;
-        while (data.Length >= headerSize && data[..4].SequenceEqual("OggS"u8) && data[4] == 0)
-        {
-            var segmentCount = data[26];
-            var pageSize = headerSize + segmentCount;
-            if (pageSize > data.Length)
-                break;
-            foreach (var size in data.Slice(headerSize, segmentCount))
-                pageSize += size;
+        var data = bytes.AsSpan();
+        if (data.Length < 12 || !data[..4].SequenceEqual("RIFF"u8) || !data[8..12].SequenceEqual("WAVE"u8)
+            || BinaryPrimitives.ReadUInt32LittleEndian(data[4..]) != data.Length - 8)
+            throw new InvalidDataException("Invalid NTTS WAV header");
 
-            if (pageSize > data.Length)
-                break;
-            if (pageSize == data.Length && (data[5] & endOfStream) != 0)
-                return;
-            data = data[pageSize..];
+        var channels = 0;
+        var rate = 0;
+        ReadOnlyMemory<byte> pcm = default;
+        for (var offset = 12; offset < data.Length;)
+        {
+            var header = data[offset..];
+            if (header.Length < 8)
+                throw new InvalidDataException("Incomplete NTTS WAV chunk");
+
+            var length = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
+            if (length < 0 || length > header.Length - 8)
+                throw new InvalidDataException("Invalid NTTS WAV chunk size");
+
+            var chunk = header.Slice(8, length);
+            if (header[..4].SequenceEqual("fmt "u8))
+            {
+                if (length < 16 || BinaryPrimitives.ReadUInt16LittleEndian(chunk) != 1
+                    || BinaryPrimitives.ReadUInt16LittleEndian(chunk[14..]) != 16)
+                    throw new InvalidDataException("NTTS WAV must contain 16-bit PCM");
+                channels = BinaryPrimitives.ReadUInt16LittleEndian(chunk[2..]);
+                rate = BinaryPrimitives.ReadInt32LittleEndian(chunk[4..]);
+            }
+            else if (header[..4].SequenceEqual("data"u8))
+            {
+                pcm = bytes.AsMemory(offset + 8, length);
+            }
+            offset += 8 + length + (length & 1);
         }
-        throw new InvalidDataException("Incomplete or invalid NTTS Ogg stream");
+
+        if (channels is < 1 or > 2 || rate is < 8000 or > 48000 || pcm.Length == 0
+            || pcm.Length % (channels * sizeof(short)) != 0 || pcm.Length / (channels * sizeof(short)) > rate * 120)
+            throw new InvalidDataException("Invalid NTTS WAV audio data");
+
+        return new WavClip(pcm, rate, channels);
     }
 
-    public static byte[] Encode(float[][] samples, int sampleRate, CancellationToken cancellation = default)
+    private static byte[] Encode(float[][] samples, int sampleRate, CancellationToken cancellation = default)
     {
         using var output = new MemoryStream();
         var info = VorbisInfo.InitVariableBitRate(samples.Length, sampleRate, 0.9f);

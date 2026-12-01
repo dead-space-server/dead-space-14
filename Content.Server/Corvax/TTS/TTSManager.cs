@@ -38,8 +38,6 @@ public sealed partial class TTSManager
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private readonly HttpClient _httpClient = new();
-    private static readonly TimeSpan NttsQueueTimeout = TimeSpan.FromSeconds(15); // DS14
-    private readonly SemaphoreSlim _nttsRequests = new(1, 1); // DS14
 
     private ISawmill _sawmill = default!;
     private readonly object _cacheLock = new(); // DS14
@@ -66,7 +64,7 @@ public sealed partial class TTSManager
     /// </summary>
     /// <param name="provider">Provider used to resolve the speaker</param>
     /// <param name="speaker">Identifier of speaker</param>
-    /// <param name="text">SSML formatted text</param>
+    /// <param name="text">SSML for Silero or plain text for NTTS</param>
     /// <returns>OGG audio bytes or null if failed</returns>
     public async Task<byte[]?> ConvertTextToSpeech(string provider, string speaker, string text) // DS14
     {
@@ -81,7 +79,7 @@ public sealed partial class TTSManager
         var pauses = provider == TTSVoices.Ntts && _cfg.GetCVar(TTSProviderCVars.NttsPauses);
         // DS14-end
         WantedCount.Inc();
-        var cacheKey = GenerateCacheKey($"{provider}/{apiUrl}/{apiToken}/{speaker}/pauses-v3/{pauses}", text); // DS14
+        var cacheKey = GenerateCacheKey($"{provider}/{apiUrl}/{apiToken}/{speaker}/{pauses}", text); // DS14
         // DS14-start
         lock (_cacheLock)
         {
@@ -96,40 +94,27 @@ public sealed partial class TTSManager
 
         _sawmill.Verbose($"Generate new audio for '{text}' speech by '{speaker}' speaker");
 
-        var body = new GenerateVoiceRequest
-        {
-            ApiToken = apiToken, // DS14
-            Text = text,
-            Speaker = speaker,
-        };
-
         var reqTime = DateTime.UtcNow;
-        var nttsAcquired = false; // DS14
         try
         {
             // DS14-start
             var timeout = TimeSpan.FromSeconds(_cfg.GetCVar(CCCVars.TTSApiTimeout));
             byte[] soundData;
+            var cacheable = true;
             if (provider == TTSVoices.Ntts)
             {
-                // NTTS rejects concurrent synthesis for a key. Keep all parts of one utterance together.
-                if (!await _nttsRequests.WaitAsync(NttsQueueTimeout))
-                {
-                    RequestTimings.WithLabels("QueueTimeout").Observe((DateTime.UtcNow - reqTime).TotalSeconds);
-                    _sawmill.Warning("NTTS request expired while waiting to start synthesis");
-                    return null;
-                }
-
-                nttsAcquired = true;
-                byte[]? cached;
-                lock (_cacheLock)
-                    _cache.TryGetValue(cacheKey, out cached);
-                soundData = cached ?? await NttsSpeechSynthesis.GenerateAsync(
-                    _httpClient, apiUrl, apiToken, speaker, text, timeout, pauses);
+                (soundData, cacheable) = await NttsSpeechSynthesis.GenerateAsync(
+                    _httpClient, apiUrl, apiToken, speaker, text, pauses, timeout);
             }
             else
             {
                 using var cts = new CancellationTokenSource(timeout);
+                var body = new GenerateVoiceRequest
+                {
+                    ApiToken = apiToken,
+                    Text = text,
+                    Speaker = speaker,
+                };
                 using var response = await _httpClient.PostAsJsonAsync(apiUrl, body, cts.Token);
                 if (!response.IsSuccessStatusCode)
                 {
@@ -143,8 +128,14 @@ public sealed partial class TTSManager
                 }
                 var json = await response.Content.ReadFromJsonAsync<GenerateVoiceResponse>(cancellationToken: cts.Token);
                 soundData = Convert.FromBase64String(json.Results.First().Audio);
-                if (soundData.Length == 0)
-                    throw new InvalidDataException("Silero returned empty audio");
+            }
+
+            if (soundData.Length == 0)
+                throw new InvalidDataException($"{provider} returned empty audio");
+            if (!cacheable)
+            {
+                RequestTimings.WithLabels("NttsProviderOggFallback").Observe((DateTime.UtcNow - reqTime).TotalSeconds);
+                return soundData;
             }
             // DS14-end
 
@@ -207,13 +198,6 @@ public sealed partial class TTSManager
             _sawmill.Error($"Failed of request generation new sound for '{text}' speech by '{speaker}' speaker\n{e}");
             return null;
         }
-        // DS14-start
-        finally
-        {
-            if (nttsAcquired)
-                _nttsRequests.Release();
-        }
-        // DS14-end
     }
 
     public void ResetCache()

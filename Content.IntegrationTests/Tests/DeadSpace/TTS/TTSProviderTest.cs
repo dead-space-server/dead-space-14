@@ -23,7 +23,8 @@ namespace Content.IntegrationTests.Tests.DeadSpace.TTS;
 public sealed class TTSProviderTest
 {
     private static readonly ProtoId<TTSVoicePrototype> AlyxVoice = "NTTSAlyx";
-    private static readonly ProtoId<TTSVoicePrototype>[] ReservedVoices = ["NTTSGlados", "NTTSAdjutant", "NTTSHermaeusMora"];
+    private static readonly ProtoId<TTSVoicePrototype>[] ReservedVoices =
+        ["NTTSGlados", "NTTSAdjutant", "NTTSHermaeusMora", "NTTSVillager"];
 
     [TestPrototypes]
     private const string Prototypes = @"

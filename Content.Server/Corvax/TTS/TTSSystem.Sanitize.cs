@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Content.Server.Chat.Systems;
@@ -16,23 +18,56 @@ public sealed partial class TTSSystem
     private const string MultiWordReplacementPattern = @"(?<![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])(?:big ass|hyvää päivää)(?![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])";
     private const string LatinTranslitPattern = @"jsh|je|zh|ch|sh|hh|ih|jh|eh|ju|ja|[a-zA-ZіІїЇ]";
 
+    // DS14-start
+    private const string AllowedNttsCharsPattern = @"[^a-zA-ZäöüÄÖÜßіІїЇа-яА-ЯёЁ0-9,;:\-+?!.…%°− \t\r\n]";
+    private static readonly Regex NttsNumbers = new(
+        @"(?<![\p{L}\p{N}.,:/+\-−])(?<sign>[+\-−])?(?<whole>[0-9]{1,9})(?:[.,](?<fraction>[0-9]{1,3}))?(?: *(?<unit>°[CС]|°|км|кг|см|мм|мл|мг|м|г|%)(?![\p{L}\p{N}]))?(?![\p{L}\p{N}]|[.,:/+\-−][0-9])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Dictionary<string, (string One, string Few, string Many)> NttsUnits = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["км"] = ("километр", "километра", "километров"),
+        ["м"] = ("метр", "метра", "метров"),
+        ["см"] = ("сантиметр", "сантиметра", "сантиметров"),
+        ["мм"] = ("миллиметр", "миллиметра", "миллиметров"),
+        ["кг"] = ("килограмм", "килограмма", "килограммов"),
+        ["г"] = ("грамм", "грамма", "граммов"),
+        ["мг"] = ("миллиграмм", "миллиграмма", "миллиграммов"),
+        ["мл"] = ("миллилитр", "миллилитра", "миллилитров"),
+        ["%"] = ("процент", "процента", "процентов"),
+        ["°"] = ("градус", "градуса", "градусов"),
+        ["°C"] = ("градус Цельсия", "градуса Цельсия", "градусов Цельсия"),
+        ["°С"] = ("градус Цельсия", "градуса Цельсия", "градусов Цельсия"),
+    };
+    // DS14-end
+
     private void OnTransformSpeech(TransformSpeechEvent args)
     {
-        if (!_isEnabled) return;
+        if (!_isEnabled || _cfg.GetCVar(TTSProviderCVars.Provider) == TTSVoices.Ntts) return; // DS14
         args.Message = args.Message.Replace("+", "");
     }
 
-    private string Sanitize(string text, string provider) // DS14
+    internal static string Sanitize(string text, string provider) // DS14
     {
         text = text.Trim();
         // DS14-start
-        var allowed = provider == TTSVoices.Ntts
-            ? @"[^a-zA-ZäöüÄÖÜßіІїЇа-яА-ЯёЁ0-9,;:\-+?!.… \r\n]"
-            : AllowedTtsCharsPattern;
-        text = Regex.Replace(text, allowed, "");
+        var ntts = provider == TTSVoices.Ntts;
+        text = Regex.Replace(text, ntts ? AllowedNttsCharsPattern : AllowedTtsCharsPattern, "");
+        var unexpanded = text;
+        if (ntts)
+        {
+            text = Regex.Replace(text.ReplaceLineEndings("\n"), @"[^\S\n]+", " ").Trim();
+            text = Regex.Replace(text, @"(?<=[\p{L}\d])([,;!?…])(?=\p{L})", "$1 ");
+            text = Regex.Replace(text, @"(?<=[А-Яа-яЁё])\+(?=[АЕЁИОУЫЭЮЯаеёиоуыэюя])", "");
+            if (!Regex.IsMatch(text, "[А-Яа-яЁё]"))
+                return text.Any(char.IsLetterOrDigit) ? text : "";
+            unexpanded = text;
+            text = NttsNumbers.Replace(text, ReplaceNttsNumber);
+        }
         // DS14-end
         text = Regex.Replace(text, MultiWordReplacementPattern, ReplaceMatchedWord, RegexOptions.Multiline | RegexOptions.IgnoreCase);
         text = Regex.Replace(text, AllowedTtsWordPattern, ReplaceMatchedWord, RegexOptions.Multiline | RegexOptions.IgnoreCase);
+        if (ntts) return (text.Length < 500 ? text : unexpanded).Trim(); // DS14
         text = Regex.Replace(text, LatinTranslitPattern, ReplaceLat2Cyr, RegexOptions.Multiline | RegexOptions.IgnoreCase);
         text = Regex.Replace(text, @"(?<=[1-90])(\.|,)(?=[1-90])", " целых ");
         text = Regex.Replace(text, @"\d+", ReplaceWord2Num);
@@ -40,21 +75,59 @@ public sealed partial class TTSSystem
         return text;
     }
 
-    private string ReplaceLat2Cyr(Match oneChar)
+    // DS14-start
+    private static string ReplaceNttsNumber(Match match)
+    {
+        var digits = match.Groups["whole"].Value;
+        if (digits.Length > 1 && digits[0] == '0')
+            return match.Value;
+
+        var whole = int.Parse(digits, CultureInfo.InvariantCulture);
+        var fractionDigits = match.Groups["fraction"].Value;
+        var sign = match.Groups["sign"].Value switch
+        {
+            "+" => "плюс ",
+            "-" or "−" => "минус ",
+            _ => "",
+        };
+        var count = NttsPlural(whole);
+        var words = NumberConverter.NumberToText(whole, fractionDigits.Length == 0).TrimEnd();
+        if (fractionDigits.Length > 0)
+        {
+            var fraction = int.Parse(fractionDigits, CultureInfo.InvariantCulture);
+            var denominator = fractionDigits.Length switch
+            {
+                1 => NttsPlural(fraction) == 1 ? "десятая" : "десятых",
+                2 => NttsPlural(fraction) == 1 ? "сотая" : "сотых",
+                _ => NttsPlural(fraction) == 1 ? "тысячная" : "тысячных",
+            };
+            words = $"{words} {(count == 1 ? "целая" : "целых")} {NumberConverter.NumberToText(fraction, false).TrimEnd()} {denominator}";
+            count = 2;
+        }
+
+        if (NttsUnits.TryGetValue(match.Groups["unit"].Value, out var unit))
+            words += " " + (count == 1 ? unit.One : count is 2 or 3 or 4 ? unit.Few : unit.Many);
+        return sign + words;
+    }
+
+    private static int NttsPlural(int value) => value % 100 is >= 11 and <= 14 ? 0 : value % 10;
+    // DS14-end
+
+    private static string ReplaceLat2Cyr(Match oneChar) // DS14
     {
         if (ReverseTranslit.TryGetValue(oneChar.Value.ToLowerInvariant(), out var replace))
             return replace;
         return oneChar.Value;
     }
 
-    private string ReplaceMatchedWord(Match word)
+    private static string ReplaceMatchedWord(Match word) // DS14
     {
         if (WordReplacement.TryGetValue(word.Value.ToLowerInvariant(), out var replace))
             return replace;
         return word.Value;
     }
 
-    private string ReplaceWord2Num(Match word)
+    private static string ReplaceWord2Num(Match word) // DS14
     {
         if (!long.TryParse(word.Value, out var number))
             return word.Value;

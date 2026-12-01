@@ -179,13 +179,7 @@
   name: tts-ntts-voice-name-villager
   sex: Male
   speaker: "villager"
-
-- type: ttsVoice
-  id: NTTSSquidward
-  provider: ntts
-  name: tts-ntts-voice-name-squidward
-  sex: Male
-  speaker: "squidward"
+  roundStart: false
 
 - type: ttsVoice
   id: NTTSSentrybot
@@ -1631,13 +1625,6 @@
   name: tts-ntts-voice-name-mita
   sex: Female
   speaker: "mita"
-
-- type: ttsVoice
-  id: NTTSMitadream
-  provider: ntts
-  name: tts-ntts-voice-name-mitadream
-  sex: Female
-  speaker: "mitadream"
 
 - type: ttsVoice
   id: NTTSMitaghost

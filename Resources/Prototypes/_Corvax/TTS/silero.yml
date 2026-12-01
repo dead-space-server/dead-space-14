@@ -3538,18 +3538,6 @@
   # DS14-end
 
 - type: ttsVoice
-  id: Patrick
-  name: tts-voice-name-patrick
-  sex: Male
-  speaker: patrick
-
-- type: ttsVoice
-  id: Spongebob
-  name: tts-voice-name-spongebob
-  sex: Male
-  speaker: spongebob
-
-- type: ttsVoice
   id: Kapitan
   name: tts-voice-name-kapitan
   sex: Male
@@ -3660,12 +3648,6 @@
   name: tts-voice-name-vivienne
   sex: Female
   speaker: vivienne
-
-- type: ttsVoice
-  id: Plankton
-  name: tts-voice-name-plankton
-  sex: Male
-  speaker: plankton
 
 - type: ttsVoice
   id: Rochelle
@@ -3927,12 +3909,6 @@
   name: tts-voice-name-monkey
   sex: Male
   speaker: monkey
-
-- type: ttsVoice
-  id: Squidward
-  name: tts-voice-name-squidward
-  sex: Male
-  speaker: squidward
 
 - type: ttsVoice
   id: Ember
@@ -6365,18 +6341,6 @@
   speaker: "momo/kingpin/ru"
 
 - type: ttsVoice
-  id: MrKrabs
-  name: tts-voice-name-mrkrabs
-  sex: Male
-  speaker: "mrkrabs/spongebob/en"
-
-- type: ttsVoice
-  id: MrsPuff
-  name: tts-voice-name-mrspuff
-  sex: Female
-  speaker: "mrspuff/spongebob/en"
-
-- type: ttsVoice
   id: CrysisSuit
   name: tts-voice-name-crysissuit
   sex: Male
@@ -6411,12 +6375,6 @@
   name: tts-voice-name-rarity
   sex: Female
   speaker: "rarity/pony/en"
-
-- type: ttsVoice
-  id: Sandy
-  name: tts-voice-name-sandy
-  sex: Female
-  speaker: "sandy/spongebob/en"
 
 - type: ttsVoice
   id: Sceptile

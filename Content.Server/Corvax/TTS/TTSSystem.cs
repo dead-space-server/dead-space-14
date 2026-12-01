@@ -487,6 +487,9 @@ public sealed partial class TTSSystem : EntitySystem
         if (char.IsLetter(textSanitized[^1]))
             textSanitized += ".";
 
+        if (provider == TTSVoices.Ntts) // DS14
+            return await _ttsManager.ConvertTextToSpeech(provider, speaker, textSanitized); // DS14
+
         var ssmlTraits = SoundTraits.RateFast;
         if (isWhisper)
             ssmlTraits = SoundTraits.PitchVerylow;
