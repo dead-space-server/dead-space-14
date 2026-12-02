@@ -304,10 +304,10 @@ ent-PaperLawHolyPain = { entity-name-PaperLawHolyPain }
     .desc = { entity-description-PaperLawHolyPain }
 
 # Изумрудный сканнер масс HolyPain
-entity-name-BluespaceHandHeldMassScannerHolyPain = изумрудный сканнер масс
-entity-description-BluespaceHandHeldMassScannerHolyPain = Бронзовый сканнер с изумрудной подсветкой. Различает массы сквозь пустоту и обшивку: прятать от него добычу так же бесполезно, как спорить с её владельцем.
-ent-BluespaceHandHeldMassScannerHolyPain = { entity-name-BluespaceHandHeldMassScannerHolyPain }
-    .desc = { entity-description-BluespaceHandHeldMassScannerHolyPain }
+entity-name-HandHeldMassScannerHolyPain = изумрудный сканнер масс
+entity-description-HandHeldMassScannerHolyPain = Бронзовый портативный сканнер с изумрудной подсветкой. Показывает окружающие массы на экране.
+ent-HandHeldMassScannerHolyPain = { entity-name-HandHeldMassScannerHolyPain }
+    .desc = { entity-description-HandHeldMassScannerHolyPain }
 
 # Карманный дефибриллятор HolyPain
 entity-name-DefibrillatorCompactHolyPain = карманный изумрудный дефибриллятор
