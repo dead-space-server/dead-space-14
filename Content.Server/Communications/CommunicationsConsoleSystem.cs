@@ -337,7 +337,8 @@ namespace Content.Server.Communications
                 colorOverride:
                 comp.Color,
                 voice: voice,
-                languageId: languageId);
+                languageId: languageId, // DS14
+                ttsAuthor: message.Actor); // DS14
 
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(message.Actor):player} has sent the following station announcement: {msg}");
 

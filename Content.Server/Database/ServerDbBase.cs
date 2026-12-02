@@ -1498,7 +1498,14 @@ namespace Content.Server.Database
                 antags.ToHashSet(),
                 traits.ToHashSet(),
                 loadouts, profile.TtsVoices?.Deserialize<Dictionary<string, string>>() // DS14
-            );
+            )
+            {
+                // DS14-barks-start
+                BarkVoice = profile.BarkVoice,
+                BarkPitch = profile.BarkPitch,
+                BarkSpeed = profile.BarkSpeed,
+                // DS14-barks-end
+            };
         }
 
         private static Profile ConvertProfiles(HumanoidCharacterProfile humanoid, int slot, Profile? profile = null)
@@ -1517,6 +1524,11 @@ namespace Content.Server.Database
             profile.Species = humanoid.Species;
             profile.Voice = humanoid.Voice; // Corvax-TTS
             profile.TtsVoices = JsonSerializer.SerializeToDocument(humanoid.TtsVoices); // DS14
+            // DS14-barks-start
+            profile.BarkVoice = humanoid.BarkVoice;
+            profile.BarkPitch = humanoid.BarkPitch;
+            profile.BarkSpeed = humanoid.BarkSpeed;
+            // DS14-barks-end
             profile.Age = humanoid.Age;
             profile.Sex = humanoid.Sex.ToString();
             profile.Gender = humanoid.Gender.ToString();

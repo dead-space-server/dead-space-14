@@ -129,6 +129,7 @@ public sealed partial class SlimeFormSystem : EntitySystem
         newTts.Voices = TryComp<TTSComponent>(args.OldEntity, out var oldTts)
             ? new(oldTts.Voices)
             : new(appearance.TtsVoices);
+        newTts.VoiceOverride = oldTts?.VoiceOverride;
     }
 
     private bool StartChange(Entity<SlimeFormComponent> ent, bool dropLimbs)
