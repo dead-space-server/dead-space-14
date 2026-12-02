@@ -1,0 +1,39 @@
+- files:
+  - BagOpening_HolyPain.ogg
+  license: CC-BY-SA-3.0
+  copyright: HolyPain — адаптация и оформление набора
+  source: LuaCorp Omnitool
+- files:
+  - BagClosing_HolyPain.ogg
+  license: CC-BY-SA-3.0
+  copyright: HolyPain — адаптация и оформление набора
+  source: LuaCorp Omnitool
+- files:
+  - BagDelete_HolyPain.ogg
+  license: CC-BY-SA-3.0
+  copyright: HolyPain — адаптация и оформление набора
+  source: LuaCorp Omnitool
+- files:
+  - HardsuitEquip_HolyPain.ogg
+  license: Not specified
+  copyright: HolyPain — адаптация и оформление набора; исходное аудио предоставлено
+    пользователем
+  source: suit on.ogg
+- files:
+  - HardsuitUnequip_HolyPain.ogg
+  license: Not specified
+  copyright: HolyPain — адаптация и оформление набора; исходное аудио предоставлено
+    пользователем
+  source: suit off.ogg
+- files:
+  - HelmetEquip_HolyPain.ogg
+  license: Not specified
+  copyright: HolyPain — адаптация и оформление набора; исходное аудио предоставлено
+    пользователем
+  source: helm on.ogg
+- files:
+  - HelmetUnequip_HolyPain.ogg
+  license: Not specified
+  copyright: HolyPain — адаптация и оформление набора; исходное аудио предоставлено
+    пользователем
+  source: helm off.ogg

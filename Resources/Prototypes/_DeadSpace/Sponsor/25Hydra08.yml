@@ -1,0 +1,2347 @@
+# Ранговый комплект 25Hydra08.
+# Автор комплекта: 25Hydra08.
+
+- type: sponsorLoadout
+  id: 25Hydra08
+  entity: ClothingBackpackHip25Hydra08
+  sponsorOnly: true
+
+# Эсферато: плафеимы/вульпканин, два фасона. Только ресурсы, без C#.
+
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingNeckCloak25Hydra08
+  name: плащ-риг разведки Эсферато
+  description: В нановолоконную подкладку вшито крепление для лёгкого скафандра. Бронзитановые застёжки и эмблема на спине выдают снаряжение разведки Эсферато.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/cloak.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/cloak.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/cloak.rsi
+    slots: [NECK]
+    quickEquip: true
+    equippedPrefix: female
+    clothingVisuals:
+      neck:
+      - state: female-equipped-NECK-plaf-idle
+      - state: female-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-plaf:
+      - state: female-equipped-NECK-plaf-idle
+      - state: female-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-vox:
+      - state: female-equipped-NECK-idle-vox
+      - state: female-equipped-NECK-light-vox
+        shader: unshaded
+      neck-vulpkanin:
+      - state: female-equipped-NECK-vulpkanin-idle
+      - state: female-equipped-NECK-light-vulpkanin
+        shader: unshaded
+      neck-arachnid:
+      - state: female-equipped-NECK-arachnid-idle
+      - state: female-equipped-NECK-light-arachnid
+        shader: unshaded
+      neck-moth:
+      - state: female-equipped-NECK-moth
+      - state: female-equipped-NECK-light-moth
+        shader: unshaded
+  - type: HideLayerClothing
+    layers:
+      Special: NECK
+  - type: ToggleableClothing
+    clothingPrototype: ClothingOuterHardsuit25Hydra08
+    slot: outerClothing
+    requiredSlot: NECK
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:ContainerSlot {}
+  - type: HardsuitIdentification
+    nonlethal: true
+  - type: Tag
+    tags: []
+  - type: ChameleonClothing
+    slot: [NECK]
+    default: ClothingNeckCloakStyleFemale25Hydra08
+    requireTag: EsferatoAppearance
+    affectedByEmp: false
+    canBeSetByController: false
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
+
+- type: entity
+  parent: ClothingOuterHardsuitSecurity
+  id: ClothingOuterHardsuit25Hydra08
+  name: скафандр разведки Эсферато
+  description: Лёгкий скафандр из нановолокон и бронзитана. Белые нанокерамические пластины прикрывают гибкие сочленения, а небольшие кристаллы подсвечивают маркировку экипировки.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/hardsuit.rsi
+  - type: Item
+    size: Huge
+    sprite: _DeadSpace/Sponsor/25Hydra08/hardsuit.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/hardsuit.rsi
+    slots: [OUTERCLOTHING]
+    quickEquip: true
+    equippedPrefix: female
+    clothingVisuals:
+      outerClothing:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      outerClothing-plaf:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-plaf
+      outerClothing-vulpkanin:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vulpkanin
+      outerClothing-reptilian:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-reptilian
+      outerClothing-tajaran:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-felinid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-demon:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-demon
+      outerClothing-vox:
+      - state: female-equipped-OUTERCLOTHING-vox
+      - state: female-equipped-OUTERCLOTHING-light-vox
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vox
+      outerClothing-xenomorph:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-xeno
+      outerClothing-arachnid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-legs-arachnid
+    equipSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Gearup.ogg
+      params:
+        variation: 0.175
+    unequipSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Geardown.ogg
+      params:
+        variation: 0.175
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.6
+        Heat: 0.5
+        Radiation: 0.5
+        Caustic: 0.5
+  - type: PressureProtection
+    highPressureMultiplier: 0.5
+    lowPressureMultiplier: 1000
+  - type: TemperatureProtection
+    heatingCoefficient: 0.01
+    coolingCoefficient: 0.01
+  - type: ExplosionResistance
+    damageCoefficient: 0.4
+  - type: StaminaResistance
+    damageCoefficient: 0.6
+  - type: ClothingSpeedModifier
+    walkModifier: 0.9
+    sprintModifier: 0.9
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHelmetHardsuit25Hydra08
+  - type: HardsuitSpeedBuff
+  - type: PowerCellDraw
+    drawRate: 3.6
+    enabled: false
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+    fitsInCharger: false
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot {}
+      toggleable-clothing: !type:ContainerSlot {}
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellMicroreactor
+        disableEject: true
+        whitelist:
+          tags: [PowerCell]
+  - type: Tag
+    tags: []
+  - type: HideLayerClothing
+    layers:
+      Special: OUTERCLOTHING
+    slots: [Tail]
+    bodyLayers: [Chest, LArm, RArm, LHand, RHand, LLeg, RLeg, LFoot, RFoot, Tail]
+    clothingSlots: [jumpsuit, underweart, underwearb, socks]
+  - type: ChameleonClothing
+    slot: [OUTERCLOTHING]
+    default: ClothingOuterHardsuitStyleFemale25Hydra08
+    requireTag: EsferatoAppearance
+    affectedByEmp: false
+    canBeSetByController: false
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
+
+- type: entity
+  parent: ClothingHeadHardsuitBase
+  id: ClothingHeadHelmetHardsuit25Hydra08
+  name: шлем разведки Эсферато
+  description: Герметичный шлем с лицевым кристаллом. В покое кристалл слабо мерцает, при включении фонаря вспыхивает золотисто-оранжевым.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/helmet.rsi
+    layers:
+    - state: icon
+    - state: icon-glow-idle
+      shader: unshaded
+    - state: icon-glow-active
+      shader: unshaded
+      visible: false
+      map: [light]
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/helmet.rsi
+    slots: [HEAD]
+    quickEquip: false
+    equippedPrefix: female
+    clothingVisuals:
+      head:
+      - state: female-equipped-head-plaf
+      - state: female-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-plaf:
+      - state: female-equipped-head-plaf
+      - state: female-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-vox:
+      - state: female-equipped-head-vox
+      - state: female-equipped-head-unshaded-vox
+        shader: unshaded
+      head-vulpkanin:
+      - state: female-equipped-head-vulpkanin
+      - state: female-equipped-head-unshaded-vulpkanin
+        shader: unshaded
+    equipSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Helmup.ogg
+      params:
+        variation: 0.175
+    unequipSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Helmdown.ogg
+      params:
+        variation: 0.175
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.90
+        Slash: 0.90
+        Piercing: 0.95
+        Heat: 0.90
+        Radiation: 0.25
+  - type: PressureProtection
+    highPressureMultiplier: 0.3
+    lowPressureMultiplier: 1000
+  - type: TemperatureProtection
+    heatingCoefficient: 0.1
+    coolingCoefficient: 0.1
+  - type: PointLight
+    enabled: false
+    color: "#FF9B31"
+    radius: 7
+    energy: 8
+    mask: /Textures/Effects/LightMasks/cone.png
+    autoRot: true
+    netsync: false
+  - type: ToggleableVisuals
+    spriteLayer: light
+    clothingVisuals:
+      head:
+      - state: flash-equipped-head-plaf
+        shader: unshaded
+      head-plaf:
+      - state: flash-equipped-head-plaf
+        shader: unshaded
+      head-vox:
+      - state: flash-equipped-head-vox
+        shader: unshaded
+      head-vulpkanin:
+      - state: flash-equipped-head-vulpkanin
+        shader: unshaded
+  - type: ItemTogglePointLight
+  - type: Appearance
+  - type: HandheldLight
+    addPrefix: false
+  - type: Battery
+    maxCharge: 600
+    startingCharge: 600
+  - type: BatterySelfRecharger
+    autoRechargeRate: 2
+  - type: Tag
+    tags: []
+  - type: HideLayerClothing
+    slots: [Hair, Snout, HeadTop, HeadSide, FacialHair]
+    bodyLayers: [Head, Snout, Eyes, Hair, HeadTop, HeadSide, FacialHair]
+    clothingSlots: [mask]
+  - type: ChameleonClothing
+    slot: [HEAD]
+    default: ClothingHeadHelmetHardsuitStyleFemale25Hydra08
+    requireTag: EsferatoAppearance
+    affectedByEmp: false
+    canBeSetByController: false
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
+
+- type: entity
+  parent: [ClothingShoesBootsMag, ClothingSlotBase, BaseJetpack]
+  id: ClothingShoesBoots25Hydra08
+  name: магнитные сапоги «Когти» Эсферато
+  description: Нановолоконные лапы с бронзитановыми когтями. Магниты держат разведчика на обшивке, а встроенные сопла помогают двигаться в невесомости. При включении магнитов кристаллы переливаются золотисто-оранжевым.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/boots.rsi
+    layers:
+    - state: icon
+      map: ["enum.ToggleableVisuals.Layer"]
+    - state: icon-glow-active
+      shader: unshaded
+      visible: false
+      map: [paws-light]
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,1,1
+    sprite: _DeadSpace/Sponsor/25Hydra08/boots.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/boots.rsi
+    slots: [FEET]
+    quickEquip: true
+    equippedPrefix: female
+    clothingVisuals:
+      shoes:
+      - state: female-equipped-FEET-plaf
+      shoes-plaf:
+      - state: female-equipped-FEET-plaf
+      shoes-vox:
+      - state: female-equipped-FEET-vox
+      shoes-vulpkanin:
+      - state: female-equipped-FEET-vulpkanin
+  - type: ToggleableVisuals
+    spriteLayer: paws-light
+    clothingVisuals:
+      shoes:
+      - state: active-equipped-FEET-plaf
+        shader: unshaded
+      shoes-plaf:
+      - state: active-equipped-FEET-plaf
+        shader: unshaded
+      shoes-vox:
+      - state: active-equipped-FEET-vox
+        shader: unshaded
+      shoes-vulpkanin:
+      - state: active-equipped-FEET-vulpkanin
+        shader: unshaded
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        enum.ToggleableVisuals.Layer:
+          True: {state: icon}
+          False: {state: icon}
+  - type: ClothingSpeedModifier
+    walkModifier: 1
+    sprintModifier: 1
+  - type: ItemToggle
+    soundActivate:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/MagClawEngage.ogg
+      params:
+        volume: -5
+        maxDistance: 5
+  - type: GasTank
+    outputPressure: 42.6
+    air:
+      volume: 5
+      temperature: 293.15
+      moles:
+        Oxygen: 1.025689525
+        Nitrogen: 1.025689525
+  - type: Jetpack
+    moleUsage: 0.00085
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepTerskiyPaws
+      params:
+        variation: 0.125
+        volume: -7
+        maxDistance: 5
+  - type: HardsuitIdentification
+    nonlethal: true
+  - type: Tag
+    tags: []
+  - type: HideLayerClothing
+    bodyLayers: [LFoot, RFoot]
+  - type: ChameleonClothing
+    slot: [FEET]
+    default: ClothingShoesBootsStyleFemale25Hydra08
+    requireTag: EsferatoAppearance
+    affectedByEmp: false
+    canBeSetByController: false
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
+
+- type: soundCollection
+  id: FootstepTerskiyPaws
+  files:
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step1.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step2.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step3.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step4.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step5.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step6.ogg
+  - /Audio/_DeadSpace/Sponsor/25Hydra08/step7.ogg
+
+- type: Tag
+  id: EsferatoAppearance
+
+- type: entity
+  parent: ClothingNeckCloak25Hydra08
+  id: ClothingNeckCloakStyleFemale25Hydra08
+  name: плащ-риг разведки Эсферато (женский фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: female
+    clothingVisuals:
+      neck:
+      - state: female-equipped-NECK-plaf-idle
+      - state: female-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-plaf:
+      - state: female-equipped-NECK-plaf-idle
+      - state: female-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-vox:
+      - state: female-equipped-NECK-idle-vox
+      - state: female-equipped-NECK-light-vox
+        shader: unshaded
+      neck-vulpkanin:
+      - state: female-equipped-NECK-vulpkanin-idle
+      - state: female-equipped-NECK-light-vulpkanin
+        shader: unshaded
+      neck-arachnid:
+      - state: female-equipped-NECK-arachnid-idle
+      - state: female-equipped-NECK-light-arachnid
+        shader: unshaded
+      neck-moth:
+      - state: female-equipped-NECK-moth
+      - state: female-equipped-NECK-light-moth
+        shader: unshaded
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingNeckCloak25Hydra08
+  id: ClothingNeckCloakStyleMale25Hydra08
+  name: плащ-риг разведки Эсферато (мужской фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: male
+    clothingVisuals:
+      neck:
+      - state: male-equipped-NECK-plaf-idle
+      - state: male-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-plaf:
+      - state: male-equipped-NECK-plaf-idle
+      - state: male-equipped-NECK-light-plaf
+        shader: unshaded
+      neck-vox:
+      - state: male-equipped-NECK-idle-vox
+      - state: male-equipped-NECK-light-vox
+        shader: unshaded
+      neck-vulpkanin:
+      - state: male-equipped-NECK-vulpkanin-idle
+      - state: male-equipped-NECK-light-vulpkanin
+        shader: unshaded
+      neck-arachnid:
+      - state: male-equipped-NECK-arachnid-idle
+      - state: male-equipped-NECK-light-arachnid
+        shader: unshaded
+      neck-moth:
+      - state: male-equipped-NECK-moth
+      - state: male-equipped-NECK-light-moth
+        shader: unshaded
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingOuterHardsuit25Hydra08
+  id: ClothingOuterHardsuitStyleFemale25Hydra08
+  name: скафандр разведки Эсферато (женский фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: female
+    clothingVisuals:
+      outerClothing:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      outerClothing-plaf:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-plaf
+      outerClothing-vulpkanin:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vulpkanin
+      outerClothing-reptilian:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-reptilian
+      outerClothing-tajaran:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-felinid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-demon:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-demon
+      outerClothing-vox:
+      - state: female-equipped-OUTERCLOTHING-vox
+      - state: female-equipped-OUTERCLOTHING-light-vox
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vox
+      outerClothing-xenomorph:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-xeno
+      outerClothing-arachnid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-legs-arachnid
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingOuterHardsuit25Hydra08
+  id: ClothingOuterHardsuitStyleMale25Hydra08
+  name: скафандр разведки Эсферато (мужской фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: male
+    clothingVisuals:
+      outerClothing:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      outerClothing-plaf:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-plaf
+      outerClothing-vulpkanin:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-vulpkanin
+      outerClothing-reptilian:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-reptilian
+      outerClothing-tajaran:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-felinid:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-demon:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-demon
+      outerClothing-vox:
+      - state: male-equipped-OUTERCLOTHING-vox
+      - state: male-equipped-OUTERCLOTHING-light-vox
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-vox
+      outerClothing-xenomorph:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-xeno
+      outerClothing-arachnid:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-legs-arachnid
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuit25Hydra08
+  id: ClothingHeadHelmetHardsuitStyleFemale25Hydra08
+  name: шлем разведки Эсферато (женский фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: female
+    clothingVisuals:
+      head:
+      - state: female-equipped-head-plaf
+      - state: female-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-plaf:
+      - state: female-equipped-head-plaf
+      - state: female-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-vox:
+      - state: female-equipped-head-vox
+      - state: female-equipped-head-unshaded-vox
+        shader: unshaded
+      head-vulpkanin:
+      - state: female-equipped-head-vulpkanin
+      - state: female-equipped-head-unshaded-vulpkanin
+        shader: unshaded
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuit25Hydra08
+  id: ClothingHeadHelmetHardsuitStyleMale25Hydra08
+  name: шлем разведки Эсферато (мужской фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: male
+    clothingVisuals:
+      head:
+      - state: male-equipped-head-plaf
+      - state: male-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-plaf:
+      - state: male-equipped-head-plaf
+      - state: male-equipped-head-unshaded-plaf
+        shader: unshaded
+      head-vox:
+      - state: male-equipped-head-vox
+      - state: male-equipped-head-unshaded-vox
+        shader: unshaded
+      head-vulpkanin:
+      - state: male-equipped-head-vulpkanin
+      - state: male-equipped-head-unshaded-vulpkanin
+        shader: unshaded
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingShoesBoots25Hydra08
+  id: ClothingShoesBootsStyleFemale25Hydra08
+  name: магнитные сапоги «Когти» Эсферато (женский фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: female
+    clothingVisuals:
+      shoes:
+      - state: female-equipped-FEET-plaf
+      shoes-plaf:
+      - state: female-equipped-FEET-plaf
+      shoes-vox:
+      - state: female-equipped-FEET-vox
+      shoes-vulpkanin:
+      - state: female-equipped-FEET-vulpkanin
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingShoesBoots25Hydra08
+  id: ClothingShoesBootsStyleMale25Hydra08
+  name: магнитные сапоги «Когти» Эсферато (мужской фасон)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: male
+    clothingVisuals:
+      shoes:
+      - state: male-equipped-FEET-plaf
+      shoes-plaf:
+      - state: male-equipped-FEET-plaf
+      shoes-vox:
+      - state: male-equipped-FEET-vox
+      shoes-vulpkanin:
+      - state: male-equipped-FEET-vulpkanin
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingOuterHardsuit25Hydra08
+  id: ClothingOuterHardsuitStyleFemaleKobolt25Hydra08
+  name: скафандр разведки Эсферато (женский фасон, кобольт)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: female
+    clothingVisuals:
+      outerClothing:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      outerClothing-plaf:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-plaf
+      outerClothing-vulpkanin:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vulpkanin
+      outerClothing-reptilian:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-kobolt
+      outerClothing-tajaran:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-felinid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-demon:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-demon
+      outerClothing-vox:
+      - state: female-equipped-OUTERCLOTHING-vox
+      - state: female-equipped-OUTERCLOTHING-light-vox
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-vox
+      outerClothing-xenomorph:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-tail-xeno
+      outerClothing-arachnid:
+      - state: female-equipped-OUTERCLOTHING-plaf
+      - state: female-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: female-equipped-OUTERCLOTHING-legs-arachnid
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingOuterHardsuit25Hydra08
+  id: ClothingOuterHardsuitStyleMaleKobolt25Hydra08
+  name: скафандр разведки Эсферато (мужской фасон, кобольт)
+  categories: []
+  components:
+  - type: Clothing
+    equippedPrefix: male
+    clothingVisuals:
+      outerClothing:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      outerClothing-plaf:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-plaf
+      outerClothing-vulpkanin:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-vulpkanin
+      outerClothing-reptilian:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-kobolt
+      outerClothing-tajaran:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-felinid:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-cat
+      outerClothing-demon:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-demon
+      outerClothing-vox:
+      - state: male-equipped-OUTERCLOTHING-vox
+      - state: male-equipped-OUTERCLOTHING-light-vox
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-vox
+      outerClothing-xenomorph:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-tail-xeno
+      outerClothing-arachnid:
+      - state: male-equipped-OUTERCLOTHING-plaf
+      - state: male-equipped-OUTERCLOTHING-light-plaf
+        shader: unshaded
+      - state: male-equipped-OUTERCLOTHING-legs-arachnid
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoAppearance]
+
+- type: entity
+  parent: ClothingBackpack
+  id: ClothingBackpackHip25Hydra08
+  name: дрон-хранилище Эсферато
+  description: Компактный дрон с белым нанокерамическим корпусом и оранжевым кристаллом на антенне. Несёт полевой комплект разведки и при экипировке зависает рядом с владельцем.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/hip_bag.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/hip_bag.rsi
+    size: Huge
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/hip_bag.rsi
+  - type: Storage
+    grid:
+    - 0,0,13,5
+    maxItemSize: Huge
+  - type: StorageFill
+    contents:
+    - id: WeaponProtoKineticAcceleratorShotgun25Hydra08
+    - id: ClothingBeltFilled25Hydra08
+    - id: ClothingShoesBoots25Hydra08
+    - id: MedkitAdvancedFilled
+    - id: ClothingUniformScout25Hydra08
+    - id: DefibrillatorCompact25Hydra08
+    - id: ClothingNeckCloak25Hydra08
+    - id: PDA25Hydra08
+    - id: ClothingHeadset25Hydra08
+    - id: ClothingHandsGloves25Hydra08
+    - id: ClothingEyesMonovisor25Hydra08
+    - id: BluespaceBeaker25Hydra08
+    - id: PaperLaw25Hydra08
+    - id: PlushieAlliria25Hydra08
+    - id: Syringe25Hydra08
+    - id: PillCanisterBicaridine
+    - id: PillCanisterDylovene
+    - id: PillCanisterDermaline
+    - id: PillCanisterHyronalin
+    # Омнимед пока отложен. Прототип и спрайты сохранены.
+    # - id: OmnimedTool25Hydra08
+    - id: JetInjector25Hydra08
+    - id: ClothingUnderwearBoxers25Hydra08
+    - id: ClothingUnderwearPanties25Hydra08
+    - id: ClothingUnderwearBra25Hydra08
+    - id: ClothingUnderwearStockings25Hydra08
+    - id: AnomalyPistol25Hydra08
+    - id: AnomalyScanner25Hydra08
+    - id: TelescopicKanabo25Hydra08
+
+- type: entity
+  parent: ClothingBeltStorageBase
+  id: ClothingBelt25Hydra08
+  name: разгрузочный пояс Эсферато
+  description: Белый пояс разведки с отдельными креплениями для ручного инструмента.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/utility_belt.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/utility_belt.rsi
+    size: Huge
+    shape:
+    - 0,0,3,1
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/utility_belt.rsi
+  - type: Storage
+    grid:
+    - 0,0,9,1
+  - type: Appearance
+  - type: ItemMapper
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/utility_belt_tools.rsi
+    mapLayers:
+      jaws:
+        whitelist:
+          tags:
+          - JawsOfLife
+      drill:
+        whitelist:
+          tags:
+          - Powerdrill
+      welder:
+        whitelist:
+          components:
+          - Welder
+      multitool:
+        whitelist:
+          tags:
+          - Multitool
+      tray:
+        whitelist:
+          components:
+          - TrayScanner
+      holofan:
+        whitelist:
+          tags:
+          - HolofanProjector
+      gas:
+        whitelist:
+          components:
+          - GasAnalyzer
+      mass:
+        whitelist:
+          tags:
+          - HandHeldMassScanner
+          - BluespaceHandHeldMassScanner
+
+- type: entity
+  parent: ClothingBelt25Hydra08
+  id: ClothingBeltFilled25Hydra08
+  name: разгрузочный пояс Эсферато с инструментами
+  description: Полевой пояс с восемью инструментами разведки и продвинутым передатчиком для дистанционной подачи сигнала.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Clothing
+    clothingVisuals:
+      belt:
+      - state: equipped-BELT-loaded
+  - type: StorageFill
+    contents:
+    - id: JawsOfLife25Hydra08
+    - id: PowerDrill25Hydra08
+    - id: Welder25Hydra08
+    - id: Multitool25Hydra08
+    - id: TrayScanner25Hydra08
+    - id: HolofanProjector25Hydra08
+    - id: GasAnalyzer25Hydra08
+    - id: MassScanner25Hydra08
+    - id: RemoteSignallerAdvanced25Hydra08
+
+- type: entity
+  parent: ClothingHandsGlovesColorYellow
+  id: ClothingHandsGloves25Hydra08
+  name: перчатки «Объятия любимой»
+  description: Личные диэлектрические перчатки из комплекта Эсферато. Подкладка защищает руки от разрядов и контактных ожогов. На безымянном пальце золотое обручальное кольцо с рубином, подаренное Холи.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/gloves.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/gloves.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/gloves.rsi
+
+- type: entity
+  parent: ClothingEyesHudMultiversal
+  id: ClothingEyesMonovisor25Hydra08
+  name: моновизор «Янтарный дозор»
+  description: Полевой моновизор Эсферато в белой нанокерамической оправе. Полупрозрачная янтарная линза выводит медицинские данные и метки службы безопасности, а защитный фильтр гасит ослепляющие вспышки.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/monovisor.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/monovisor.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/monovisor.rsi
+    clothingVisuals:
+      eyes-vulpkanin:
+      - state: equipped-EYES-vulpkanin
+  - type: FlashImmunity
+  - type: EyeProtection
+    protectionTime: 5
+  - type: IdentityBlocker
+    coverage: EYES
+  - type: SolutionScanner
+  - type: Tag
+    tags: []
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
+
+- type: entity
+  parent: JetInjector
+  id: JetInjector25Hydra08
+  name: джет-инъектор «Первый импульс»
+  description: Безыгольный инъектор полевой медслужбы Эсферато. Белый нанокерамический корпус защищает резервуар, а оранжевая кнопка заметна даже при аварийном освещении.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jet_injector.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jet_injector.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+
+- type: entity
+  parent: [BaseItem, PowerCellSlotMediumItem]
+  id: OmnimedTool25Hydra08
+  name: омнимед «Полевой шов»
+  description: Полевой хирургический мультиинструмент Эсферато. В исходном режиме служит маркером. Нажатие Z в руке выдвигает хирургические насадки и зонд для разметки синтетиков. Для электрического разряда нужна заряженная батарея.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/omnimed.rsi
+    state: omnimed
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/omnimed.rsi
+  - type: Tag
+    tags: [SurgeryTool]
+  - type: SurgeryMarker
+    headBrainDelay: 3.8
+  - type: ComponentToggler
+    components:
+    - type: SurgeryTool
+      probe: true
+      precision: 1.0
+      slip: 0.02
+      wobble: 5
+      sawHits: 1
+      verbs: [Incise, Retract, Clamp, SawBone, Amputate, Cauterize, MendBone, Extract, PullEmbedded, Drill, Stanch, Shock, Chop]
+      machineVerbs: [Incise, Retract, Clamp, Amputate, Cauterize, Extract, PullEmbedded, Stanch]
+      plantVerbs: [Retract, Clamp, Amputate, Extract, PullEmbedded, Chop]
+      softVerbs: [Incise, Retract, Clamp, Amputate, Extract, PullEmbedded, Stanch]
+  - type: ItemToggle
+    onActivate: false
+    onUse: true
+    predictable: false
+    soundActivate:
+      path: /Audio/Items/Defib/defib_safety_on.ogg
+    soundDeactivate:
+      path: /Audio/Items/Defib/defib_safety_off.ogg
+  - type: PowerCellDraw
+    enabled: true
+    drawRate: 0
+    useCharge: 240
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Effects/drop.ogg
+      params:
+        volume: -4.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+
+- type: entity
+  parent: BaseItem
+  id: BluespaceBeaker25Hydra08
+  name: БС-колба «Кварц» Эсферато
+  description: Прозрачное стекло в белой нанокерамической оправе. Через клапан в крышке можно набирать и переливать раствор. Если открутить крышку, колба работает как обычная мензурка.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/bluespace_flask.rsi
+    layers:
+    - state: flask
+    - state: fill1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+    - state: glass-glint
+    - state: cap-closed
+      map: [flask-cap]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/bluespace_flask.rsi
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 200
+  - type: SolutionContainerVisuals
+    solutionName: beaker
+    maxFillLevels: 6
+    fillBaseName: fill
+    inHandsMaxFillLevels: 3
+    inHandsFillBaseName: -fill-
+  - type: ItemToggle
+    onUse: false
+    predictable: false
+    verbToggleOn: esferato-flask-unscrew
+    verbToggleOff: esferato-flask-screw
+    soundActivate:
+      collection: bottleOpenSounds
+    soundDeactivate:
+      collection: bottleCloseSounds
+  - type: ItemTogglePrefix
+    prefixOn: open
+  - type: ComponentToggler
+    components:
+    - type: Spillable
+      solution: beaker
+    - type: Edible
+      edible: Drink
+      solution: beaker
+      destroyOnEmpty: false
+      utensil: Spoon
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        flask-cap:
+          True: { visible: false }
+          False: { visible: true }
+  - type: Tag
+    tags:
+    - GlassBeaker
+  - type: MeleeWeapon
+    soundNoDamage:
+      path: "/Audio/Effects/Fluids/splat.ogg"
+    damage:
+      types:
+        Blunt: 0
+  - type: MixableSolution
+    solution: beaker
+  - type: FitsInDispenser
+    solution: beaker
+  - type: RefillableSolution
+    solution: beaker
+  - type: DrainableSolution
+    solution: beaker
+  - type: ExaminableSolution
+    solution: beaker
+    exactVolume: true
+  - type: DrawableSolution
+    solution: beaker
+  - type: InjectableSolution
+    solution: beaker
+  - type: SolutionTransfer
+    canChangeTransferAmount: true
+  - type: SolutionItemStatus
+    solution: beaker
+  - type: UserInterface
+    interfaces:
+      enum.TransferAmountUiKey.Key:
+        type: TransferAmountBoundUserInterface
+  - type: Appearance
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Glass
+  - type: StaticPrice
+    price: 30
+  - type: DnaSubstanceTrace
+
+- type: entity
+  parent: PaperPrintedCentcomm
+  id: PaperLaw25Hydra08
+  name: разрешение ЦК на комплект Эсферато
+  description: Именное разрешение Центрального Командования на ношение комплекта Эсферато, выданное Аллирии Хаумеа.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Paper
+    stampState: paper_stamp-centcom
+    stampedBy:
+    - stampedColor: '#006600FF'
+      stampedName: Центральное Командование
+    - stampedColor: '#C17A33FF'
+      stampedName: Аллирия Хаумеа
+    - stampedColor: '#00BE00FF'
+      stampedName: Одобрено
+    content: paper-law-esferato
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+      params:
+        volume: -6.0206
+
+- type: entity
+  parent: BasePlushieDeadSpaceMisc
+  id: PlushieAlliria25Hydra08
+  name: плюшевая Аллирия
+  description: Мягкая акулка в снаряжении Эсферато. На бирке вышито «Аллирия Хаумеа». Если нажать на игрушку, она поделится мнением о службе, чае или том, кто опять взял её омнитул.
+  categories: []
+  components:
+  - type: Construction
+    graph: EsferatoAlliriaDress
+    node: locked
+    deconstructionTarget: null
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/alliria_plushie.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/alliria_plushie.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/alliria_plushie.rsi
+    quickEquip: false
+    slots: [HEAD]
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [GeneralLanguage]
+  - type: SpeakOnTrigger
+    pack: EsferatoAlliriaPlushieSpeak
+  - type: TTS
+    voices:
+      silero: Mortred
+  - type: RoarAccent
+  - type: Tag
+    tags: [Payload, ClothMade]
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/Toys/rawr.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      path: /Audio/Items/Toys/rawr.ogg
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    wideAnimationRotation: 90
+    animation: WeaponArcBite
+    soundHit:
+      path: /Audio/Items/Toys/rawr.ogg
+      params:
+        volume: -6.0206
+
+- type: localizedDataset
+  id: EsferatoAlliriaPlushieSpeak
+  values:
+    prefix: esferato-alliria-plushie-
+    count: 53
+
+- type: entity
+  id: AlliriaPurchaseSpeech25Hydra08
+  name: плюшевая Аллирия
+  categories: [HideSpawnMenu]
+  components:
+  - type: Speech
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [GeneralLanguage]
+  - type: TTS
+    voices:
+      silero: Mortred
+  - type: TriggerOnSpawn
+    keyOut: alliria-purchase-start
+  - type: TimerTrigger
+    keysIn: [alliria-purchase-start]
+    keyOut: alliria-purchase-speak
+    examinable: false
+    popup: null
+  - type: SpeakOnTrigger
+    keysIn: [alliria-purchase-speak]
+    text: esferato-alliria-dress-purchase-confirmation
+  - type: TimedDespawn
+    lifetime: 60
+
+- type: constructionGraph
+  id: EsferatoAlliriaDress
+  start: locked
+  graph:
+  - node: start
+  - node: locked
+    entity: PlushieAlliria25Hydra08
+    edges:
+    - to: unlocked
+      steps:
+      - material: Credit
+        amount: 1000000
+      completed:
+      - !type:SpawnPrototype
+        prototype: AlliriaPurchaseSpeech25Hydra08
+  - node: unlocked
+    entity: PlushieAlliriaUnlocked25Hydra08
+
+- type: entity
+  parent: PlushieAlliria25Hydra08
+  id: PlushieAlliriaUnlocked25Hydra08
+  categories: []
+  components:
+  - type: Construction
+    graph: EsferatoAlliriaDress
+    node: unlocked
+    deconstructionTarget: null
+  - type: Sprite
+    layers:
+    - state: icon-naked
+      map: [alliria-bare]
+    - state: icon
+      map: [alliria-dressed]
+      visible: false
+  - type: Item
+    heldPrefix: bare
+  - type: Clothing
+    clothingVisuals:
+      head:
+      - state: bare-equipped-HELMET
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        alliria-bare:
+          True: { visible: false }
+          False: { visible: true }
+  - type: ToggleableVisuals
+    spriteLayer: alliria-dressed
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+  - type: ItemToggle
+    onUse: false
+    onActivate: false
+    predictable: false
+  - type: ItemTogglePrefix
+    prefixOn: null
+    prefixOff: bare
+  - type: ItemToggleOnTrigger
+    keysIn: [alliria-dress-changed]
+    predicted: false
+    showPopup: false
+  - type: TriggerOnInsertedIntoContainer
+    containerId: alliria_dress
+    keyOut: alliria-dress-changed
+  - type: TriggerOnRemovedFromContainer
+    containerId: alliria_dress
+    keyOut: alliria-dress-changed
+  - type: ItemSlots
+    slots:
+      alliria_dress:
+        startingItem: PlushieAlliriaDress25Hydra08
+        swap: false
+        insertSound: null
+        ejectSound: null
+        insertVerbText: esferato-alliria-dress-put-on
+        ejectVerbText: esferato-alliria-dress-take-off
+        whitelist:
+          tags: [EsferatoAlliriaPlushieDress]
+  - type: ContainerContainer
+    containers:
+      alliria_dress: !type:ContainerSlot {}
+
+- type: entity
+  parent: BaseItem
+  id: PlushieAlliriaDress25Hydra08
+  name: платье плюшевой Аллирии
+  description: Крошечное платье, сшитое по меркам плюшевой Аллирии.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/alliria_dress.rsi
+    state: icon
+  - type: Item
+    size: Tiny
+  - type: Tag
+    tags: [EsferatoAlliriaPlushieDress]
+
+- type: Tag
+  id: EsferatoAlliriaPlushieDress
+
+- type: entity
+  parent: WeaponProtoKineticAcceleratorShotgun
+  id: WeaponProtoKineticAcceleratorShotgun25Hydra08
+  name: протодробовик «Чешуйный страж»
+  description: Протокинетический дробовик Эсферато в нанокерамическом корпусе «Чешуйного стража». За один залп выпускает веер из пяти оранжевых импульсов.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/ScaleGuardianSprite.rsi
+    scale: 0.9, 0.9
+    layers:
+    - state: icon
+    - state: unshaded
+      shader: unshaded
+      map: [empty-icon]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/ScaleGuardianInHands.rsi
+    shape:
+    - 0,0,3,1
+    inhandVisuals:
+      left:
+      - state: wielded-inhand-left
+      - state: wielded-inhand-left-unshaded
+        shader: unshaded
+      right:
+      - state: wielded-inhand-right
+      - state: wielded-inhand-right-unshaded
+        shader: unshaded
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/ScaleGuardianEquipped.rsi
+    clothingVisuals:
+      suitstorage:
+      - state: equipped-back
+      - state: equipped-unshaded
+        shader: unshaded
+  - type: BasicEntityAmmoProvider
+    proto: KineticCrescentSpread25Hydra08
+  - type: GenericVisualizer
+    visuals:
+      enum.AmmoVisuals.HasAmmo:
+        empty-icon:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Gun
+    fireRate: 1.3333333
+    soundGunshot:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ScaleGuardianZap.ogg
+    soundEmpty:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/ScaleGuardian_empty.ogg
+      params:
+        volume: -6
+  - type: RechargeBasicEntityAmmo
+    rechargeCooldown: 2
+    rechargeSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ScaleGuardianRecharge.ogg
+
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ScaleGuardianPickup.ogg
+      params:
+        volume: -17.0412
+        maxDistance: 6
+  - type: TriggerOnGotUnequippedHand
+    keyOut: esferato-guardian-stow
+  - type: EmitSoundOnTrigger
+    keysIn: [esferato-guardian-stow]
+    predicted: true
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ScaleGuardianStow.ogg
+      params:
+        volume: -18.0412
+        maxDistance: 6
+
+- type: entity
+  parent: BulletKineticShotgun
+  id: KineticCrescent25Hydra08
+  name: кинетический полумесяц
+  categories: [HideSpawnMenu]
+  components:
+  - type: Projectile
+    impactEffect: GuardianImpactVortex25Hydra08
+  - type: PointLight
+    enabled: true
+    radius: 2
+    energy: 1.4
+    color: "#FF861F"
+  - type: Sprite
+    noRot: false
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/scale_guardian_crescent.rsi
+    layers:
+    - state: crescent
+      shader: unshaded
+
+- type: entity
+  parent: BulletKineticShotgunSpread
+  id: KineticCrescentSpread25Hydra08
+  name: кинетический полумесяц
+  categories: [HideSpawnMenu]
+  components:
+  - type: Projectile
+    impactEffect: GuardianImpactVortex25Hydra08
+  - type: Ammo
+    muzzleFlash: null
+  - type: TriggerOnSpawn
+    keyOut: esferato-guardian-flash
+  - type: SpawnOnTrigger
+    keysIn: [esferato-guardian-flash]
+    proto: GuardianMuzzleFlash25Hydra08
+    useMapCoords: true
+  - type: PointLight
+    enabled: true
+    radius: 2
+    energy: 1.4
+    color: "#FF861F"
+  - type: Sprite
+    noRot: false
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/scale_guardian_crescent.rsi
+    layers:
+    - state: crescent
+      shader: unshaded
+  - type: ProjectileSpread
+    proto: KineticCrescent25Hydra08
+
+- type: entity
+  id: GuardianMuzzleFlash25Hydra08
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/guardian_effects.rsi
+    layers:
+    - state: muzzle
+      shader: unshaded
+  - type: PointLight
+    enabled: true
+    radius: 2
+    energy: 4.8
+    color: "#FF731F"
+    netsync: false
+  - type: LightFade
+    duration: 0.16
+  - type: AnimationPlayer
+  - type: TimedDespawn
+    lifetime: 0.16
+  - type: Tag
+    tags: [HideContextMenu]
+
+- type: entity
+  parent: BulletImpactEffectKinetic
+  id: GuardianImpactVortex25Hydra08
+  categories: [HideSpawnMenu]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.27
+  - type: Sprite
+    layers:
+    - state: impact-vortex
+      sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/guardian_effects.rsi
+      map: ["enum.EffectLayers.Unshaded"]
+      shader: unshaded
+
+- type: entity
+  parent: Pen
+  id: Pen25Hydra08
+  name: ручка «Искра» Эсферато
+  description: Карманная ручка с белым нанокерамическим корпусом, тёмной рукояткой и оранжевым кристаллом на колпачке.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/pen.rsi
+    state: pen
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/pen.rsi
+    state: pen
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/pen.rsi
+    heldPrefix: pen
+
+- type: entity
+  parent: Syringe
+  id: Syringe25Hydra08
+  name: шприц «Капилляр» Эсферато
+  description: Прозрачный шприц на 30 единиц. Цвет раствора виден через стеклянный цилиндр с белыми нанокерамическими накладками.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/syringe.rsi
+    layers:
+    - state: icon
+      map: ["enum.SolutionContainerLayers.Base"]
+    - state: fill1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/syringe.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/syringe.rsi
+  - type: SolutionContainerManager
+    solutions:
+      injector:
+        maxVol: 30
+  - type: SolutionContainerVisuals
+    solutionName: injector
+    maxFillLevels: 4
+    fillBaseName: fill
+    changeColor: true
+    inHandsMaxFillLevels: 3
+    inHandsFillBaseName: -fill-
+- type: entity
+  parent: DefibrillatorCompact
+  id: DefibrillatorCompact25Hydra08
+  name: компактный дефибриллятор «Возвратный импульс»
+  description: Карманный реанимационный модуль разведки Эсферато. Белая нанокерамика защищает накопитель, а оранжевые кристаллы мерцают в ожидании разряда. На корпусе выгравировано «Сначала верни пульс. Остальное обсудим потом».
+  suffix: Заполненный
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Medical/defibrillator.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Medical/defibrillator.rsi
+  - type: Defibrillator
+    chargeSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Medical/defib_charge.ogg
+    zapSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Medical/defib_zap.ogg
+    readySound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Medical/defib_ready.ogg
+
+- type: entity
+  parent: [BaseWeaponBatterySmall, BaseScienceContraband]
+  id: AnomalyPistol25Hydra08
+  name: аномальный излучатель «Грань»
+  description: Личный излучатель разведчиков Эсферато для работы с аномальными сущностями. Белые пластины чешуйчатой нанокерамики защищают энергокристалл, видимый в окне корпуса. Для работы излучатель привязывают к ID-карте владельца.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/anomaly_pistol.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-unshaded-2
+      visible: false
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/anomaly_pistol.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/anomaly_pistol.rsi
+    storedOffset: 0,-6
+    inhandVisuals:
+      left: []
+      middle: []
+      right: []
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/anomaly_pistol.rsi
+  - type: Appearance
+  - type: MagazineVisuals
+    magState: mag
+    steps: 3
+    zeroVisible: false
+  - type: Gun
+    projectileSpeed: 10
+    fireRate: 1.5
+    soundGunshot: null
+    soundEmpty: null
+  - type: BatteryAmmoProvider
+    proto: AnomalousParticleDelta25Hydra08
+    fireCost: 100
+  - type: Dominator
+    fireModes:
+    - proto: AnomalousParticleDelta25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_delta.ogg
+    - proto: AnomalousParticleEpsilon25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_epsilon.ogg
+    - proto: AnomalousParticleZeta25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_zeta.ogg
+    - proto: AnomalousParticleSigma25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_sigma.ogg
+    setOwnerSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_owner_link.ogg
+    clearOwnerSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_owner_clear.ogg
+    emagSound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_compromised.ogg
+    lowBatterySound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_empty.ogg
+  - type: UseDelay
+    delay: 3.1
+  - type: Construction
+    graph: EsferatoAnomalyPistolUpgrade
+    node: start
+  - type: StaticPrice
+    price: 100
+
+- type: entity
+  parent: [AnomalyPistol25Hydra08, BaseSyndicateContraband]
+  id: AnomalyPistolUpgraded25Hydra08
+  categories: [HideSpawnMenu]
+  suffix: Модернизированный
+  components:
+  - type: Dominator
+    fireModes:
+    - proto: AnomalousParticleDelta25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_delta.ogg
+    - proto: AnomalousParticleEpsilon25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_epsilon.ogg
+    - proto: AnomalousParticleOmega25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_omega.ogg
+    - proto: AnomalousParticleZeta25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_zeta.ogg
+    - proto: AnomalousParticleSigma25Hydra08
+      fireCost: 100
+      switchSound:
+        path: /Audio/_DeadSpace/Sponsor/25Hydra08/Voice/Gran_mode_sigma.ogg
+
+- type: constructionGraph
+  id: EsferatoAnomalyPistolUpgrade
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: upgraded
+      steps:
+      - tag: WeaponPistolCHIMPUpgradeKit
+        name: construction-graph-tag-weapon-pistol-chimp-upgrade-kit
+        doAfter: 2
+  - node: upgraded
+    entity: AnomalyPistolUpgraded25Hydra08
+
+- type: entity
+  parent: AnomalyScanner
+  id: AnomalyScanner25Hydra08
+  name: сканер аномалий «Спектр»
+  description: Полевой прибор разведки Эсферато. За нанокерамической рамкой экрана видны показания активности аномалии, её стабильность и время до следующего импульса.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/anomaly_scanner.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/anomaly_scanner.rsi
+
+- type: entity
+  parent: ADTtelescopicBaton
+  id: TelescopicKanabo25Hydra08
+  name: телескопическое канабо «Бастион»
+  description: В рукояти из белой нанокерамики скрыто выдвижное древко. При раскладывании на его конце оказывается утяжелённый шар из тёмного сплава.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/telescopic_kanabo.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/telescopic_kanabo.rsi
+
+- type: entity
+  parent: AnomalousParticleDeltaStrong
+  id: AnomalousParticleDelta25Hydra08
+  name: дельта-частицы
+  categories: [HideSpawnMenu]
+  components:
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ModeAudio/GranShotDelta.ogg
+      params:
+        volume: -4
+
+- type: entity
+  parent: AnomalousParticleEpsilonStrong
+  id: AnomalousParticleEpsilon25Hydra08
+  name: эпсилон-частицы
+  categories: [HideSpawnMenu]
+  components:
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ModeAudio/GranShotEpsilon.ogg
+      params:
+        volume: -4
+
+- type: entity
+  parent: AnomalousParticleZetaStrong
+  id: AnomalousParticleZeta25Hydra08
+  name: дзета-частицы
+  categories: [HideSpawnMenu]
+  components:
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ModeAudio/GranShotZeta.ogg
+      params:
+        volume: -4
+
+- type: entity
+  parent: AnomalousParticleSigmaStrong
+  id: AnomalousParticleSigma25Hydra08
+  name: сигма-частицы
+  categories: [HideSpawnMenu]
+  components:
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ModeAudio/GranShotSigma.ogg
+      params:
+        volume: -4
+
+- type: entity
+  parent: AnomalousParticleOmegaStrong
+  id: AnomalousParticleOmega25Hydra08
+  name: омега-частицы
+  categories: [HideSpawnMenu]
+  components:
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/25Hydra08/ModeAudio/GranShotOmega.ogg
+      params:
+        volume: -4
+
+- type: entity
+  parent: ClothingHeadsetAlt
+  id: ClothingHeadset25Hydra08
+  name: гарнитура разведки Эсферато
+  description: Полевой переговорный модуль в белом нанокерамическом корпусе. Оранжевые кристаллы на чашке мягко переливаются.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/headset.rsi
+    state: icon_alt
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/headset.rsi
+    state: icon_alt
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/headset.rsi
+    equippedPrefix: alt
+  - type: Headset
+    color: "#B54D1B"
+    colorEnd: "#FFA526"
+
+- type: entity
+  parent: BasePDA
+  id: PDA25Hydra08
+  name: КПК разведки Эсферато
+  description: Белый КПК в защищённом корпусе. По тёмному экрану бежит золотистая маркировка, справа расположены оранжевые клавиши.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/pda.rsi
+    layers:
+    - state: pda
+      map: ["enum.PdaVisualLayers.Base"]
+    - state: screen-scroll
+      shader: unshaded
+    - state: light_overlay
+      map: ["enum.PdaVisualLayers.Flashlight"]
+      shader: unshaded
+      visible: false
+    - state: id_overlay
+      map: ["enum.PdaVisualLayers.IdLight"]
+      shader: unshaded
+      visible: false
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/pda.rsi
+    state: pda
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/pda.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      right:
+      - state: inhand-right
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/pda.rsi
+  - type: CartridgeLoader
+    uiKey: enum.PdaUiKey.Key
+    diskSpace: 99
+    preinstalled:
+    - CrewManifestCartridge
+    - NotekeeperCartridge
+    - NanoTaskCartridge
+    - NewsReaderCartridge
+    - MessengerCartridge
+    - BankCartridge
+    - PdaGamesCartridge
+    - MedTekCartridge
+    - AstroNavCartridge
+    cartridgeSlot:
+      priority: -1
+      name: device-pda-slot-component-slot-name-cartridge
+      ejectSound:
+        path: /Audio/Machines/id_swipe.ogg
+        params:
+          volume: -6.0206
+      insertSound:
+        path: /Audio/Machines/id_insert.ogg
+        params:
+          volume: -6.0206
+      whitelist:
+        components:
+          - Cartridge
+
+  - type: HealthAnalyzer
+    maxScanRange: null
+    scanDelay: 0
+    silent: true
+  - type: Pda
+    penSlot:
+      startingItem: Pen25Hydra08
+      priority: -1
+      whitelist:
+        tags: [Write]
+
+- type: entity
+  parent: RemoteSignallerAdvanced
+  id: RemoteSignallerAdvanced25Hydra08
+  name: продвинутый передатчик Эсферато
+  description: Полевой передатчик разведки в белом нанокерамическом корпусе. Оранжевые метки выделяют органы управления. Передаёт сигналы на расстояние до 50 метров.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/signaller.rsi
+    state: advanced
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Devices/signaller.rsi
+
+- type: entity
+  parent: JawsOfLife
+  id: JawsOfLife25Hydra08
+  name: челюсти жизни Эсферато
+  description: Штатный аварийный инструмент разведки. Сменные губки из тёмного металла режут решётки и разжимают заевшие двери.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/jawsoflife.rsi
+    state: jaws_pry
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/jawsoflife.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      right:
+      - state: inhand-right
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/jawsoflife.rsi
+  - type: MultipleTool
+    entries:
+    - behavior: [Prying]
+      sprite:
+        sprite: _DeadSpace/Sponsor/25Hydra08/Tools/jawsoflife.rsi
+        state: jaws_pry
+      useSound:
+        path: /Audio/Items/jaws_pry.ogg
+      changeSound:
+        path: /Audio/Items/change_jaws.ogg
+    - behavior: [Cutting]
+      sprite:
+        sprite: _DeadSpace/Sponsor/25Hydra08/Tools/jawsoflife.rsi
+        state: jaws_cutter
+      useSound:
+        path: /Audio/Items/jaws_cut.ogg
+      changeSound:
+        path: /Audio/Items/change_jaws.ogg
+
+- type: entity
+  parent: PowerDrill
+  id: PowerDrill25Hydra08
+  name: электродрель Эсферато
+  description: Полевой привод в нанокерамическом кожухе. Сменные насадки рассчитаны на винты и крепёж оборудования.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/powerdrill.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/powerdrill.rsi
+  - type: MultipleTool
+    entries:
+    - behavior: [Screwing]
+      sprite:
+        sprite: _DeadSpace/Sponsor/25Hydra08/Tools/powerdrill.rsi
+        state: drill_screw
+      useSound:
+        path: /Audio/Items/drill_use.ogg
+      changeSound:
+        path: /Audio/Items/change_drill.ogg
+    - behavior: [Anchoring]
+      sprite:
+        sprite: _DeadSpace/Sponsor/25Hydra08/Tools/powerdrill.rsi
+        state: drill_bolt
+      useSound:
+        path: /Audio/Items/drill_use.ogg
+      changeSound:
+        path: /Audio/Items/change_drill.ogg
+
+- type: entity
+  parent: WelderExperimental
+  id: Welder25Hydra08
+  name: экспериментальный сварочник Эсферато
+  description: Компактный сварочник для полевого ремонта. Белый нанокерамический кожух закрывает корпус вокруг тёмного сопла.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/welder.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/welder.rsi
+
+- type: entity
+  parent: Multitool
+  id: Multitool25Hydra08
+  name: мультитул Эсферато
+  description: Полевой прибор для работы с проводкой и машинными сигналами. Утопленная оранжевая клавиша различима даже в перчатках.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/multitool.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/multitool.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/multitool.rsi
+
+- type: entity
+  parent: trayScanner
+  id: TrayScanner25Hydra08
+  name: Т-лучевой сканер Эсферато
+  description: Разведчики используют его, чтобы найти скрытые под настилом коммуникации. У белого корпуса тёмная рамка вокруг датчика.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/trayscanner.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/trayscanner.rsi
+
+- type: entity
+  parent: HolofanProjector
+  id: HolofanProjector25Hydra08
+  name: атмосферный голопроектор Эсферато
+  description: Полевой проектор для временного перекрытия воздушного потока. Утопленный излучатель защищён нанокерамическим ободом.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/holofanprojector.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/holofanprojector.rsi
+  - type: LimitedHolosignProjector
+    signProto: HoloFan25Hydra08
+    maxBarriers: 6
+
+- type: entity
+  parent: HoloFan
+  id: HoloFan25Hydra08
+  name: атмосферный барьер Эсферато
+  description: Перекрывает поток воздуха. На белой панели переливаются предупреждения об атмосферных опасностях.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/atmos_barrier.rsi
+    scale: 0.5714286, 0.5714286
+    layers:
+    - state: icon
+    - state: alert
+      shader: unshaded
+
+- type: entity
+  parent: GasAnalyzer
+  id: GasAnalyzer25Hydra08
+  name: газоанализатор Эсферато
+  description: Прибор для проверки атмосферы перед входом в отсек. Пробы поступают к датчику через прорези на белом корпусе.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/gasanalyzer.rsi
+    layers:
+    - state: icon
+      map: ["analyzer", "enabled"]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/gasanalyzer.rsi
+
+- type: entity
+  parent: BluespaceHandHeldMassScanner
+  id: MassScanner25Hydra08
+  name: блюспейс-сканер массы Эсферато
+  description: Ручной сканер разведки с увеличенной дальностью. Помечает живые цели, предметы и снаряды на экране.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/massscanner.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Tools/massscanner.rsi
+
+- type: entity
+  parent: ClothingUnderwearBottomBase
+  id: ClothingUnderwearBoxers25Hydra08
+  name: боксёры Эсферато
+  description: Штатное бельё разведывательного комплекта. Тёмная ткань с белой окантовкой пояса.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/boxers.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/boxers.rsi
+
+- type: entity
+  parent: ClothingUnderwearBottomBase
+  id: ClothingUnderwearPanties25Hydra08
+  name: трусы Эсферато
+  description: Тёмное бельё разведывательного комплекта с тонкой белой окантовкой.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/panties.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/panties.rsi
+
+- type: entity
+  parent: ClothingUnderwearTopBase
+  id: ClothingUnderwearBra25Hydra08
+  name: бюстгальтер Эсферато
+  description: Тёмный предмет нательного комплекта разведки с белой окантовкой и белыми деталями на бретелях.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/bra.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/bra.rsi
+
+- type: entity
+  parent: ClothingUnderwearSocksBase
+  id: ClothingUnderwearStockings25Hydra08
+  name: чулки Эсферато
+  description: Тёмные чулки нательного комплекта разведки. Верхний край отделан узкой белой полосой.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/stockings.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Underwear/stockings.rsi
+
+# Одежда Эсферато. Новые предметы, исходники сборки сохранены.
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirt25Hydra08
+  name: юбка-комбинезон разведки Эсферато
+  description: Чёрная форма для работы на борту. На рукавах закреплены небольшие нашивки с оранжевыми энергокристаллами.
+  categories: []
+  components:
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoUniformAppearance]
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_jumpskirt.rsi
+    layers:
+    - state: icon
+    - state: icon-glow
+      shader: unshaded
+  - type: Clothing
+    slots: [INNERCLOTHING]
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_jumpskirt.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING-idle
+      - state: equipped-INNERCLOTHING-glow
+        shader: unshaded
+      jumpsuit-monkey:
+      - state: equipped-INNERCLOTHING-monkey
+      - state: equipped-INNERCLOTHING-glow-monkey
+        shader: unshaded
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_jumpskirt.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-glow
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-glow
+        shader: unshaded
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformTurtleneck25Hydra08
+  name: водолазка разведки Эсферато
+  description: Чёрная водолазка с брюками для работы на борту. Принадлежность к разведке обозначают кристальные нашивки на рукавах.
+  categories: []
+  components:
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoUniformAppearance]
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_turtleneck.rsi
+    layers:
+    - state: icon
+    - state: icon-glow
+      shader: unshaded
+  - type: Clothing
+    slots: [INNERCLOTHING]
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_turtleneck.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING-idle
+      - state: equipped-INNERCLOTHING-glow
+        shader: unshaded
+      jumpsuit-monkey:
+      - state: equipped-INNERCLOTHING-monkey
+      - state: equipped-INNERCLOTHING-glow-monkey
+        shader: unshaded
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/black_turtleneck.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-glow
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-glow
+        shader: unshaded
+
+- type: entity
+  parent: ClothingUniformJumpskirt25Hydra08
+  id: ClothingUniformJumpskirtWhite25Hydra08
+  name: светлая юбка-комбинезон разведки Эсферато
+  description: Бортовая форма Эсферато из ткани цвета слоновой кости со светло-серой юбкой. На рукавах мерцают оранжевые энергокристаллы.
+  categories: []
+  components:
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoUniformAppearance]
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_jumpskirt.rsi
+  - type: Clothing
+    slots: [INNERCLOTHING]
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_jumpskirt.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_jumpskirt.rsi
+
+- type: entity
+  parent: ClothingUniformTurtleneck25Hydra08
+  id: ClothingUniformTurtleneckWhite25Hydra08
+  name: светлая водолазка разведки Эсферато
+  description: Белая водолазка со светло-серыми брюками для работы на борту. Оранжевые кристальные нашивки на рукавах обозначают службу разведки.
+  categories: []
+  components:
+  - type: Tag
+    tags: [WhitelistChameleon, EsferatoUniformAppearance]
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_turtleneck.rsi
+  - type: Clothing
+    slots: [INNERCLOTHING]
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_turtleneck.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Uniforms/white_turtleneck.rsi
+- type: Tag
+  id: EsferatoUniformAppearance
+
+- type: entity
+  parent: ClothingUniformJumpskirt25Hydra08
+  id: ClothingUniformScout25Hydra08
+  name: одежда разведки Эсферато
+  description: Бортовая форма разведчика. Крой и цвет ткани выбираются через меню фасонов, а энергокристальные нашивки обозначают принадлежность к Эсферато.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Tag
+    tags: []
+  - type: ChameleonClothing
+    slot: [INNERCLOTHING]
+    default: ClothingUniformJumpskirt25Hydra08
+    requireTag: EsferatoUniformAppearance
+    affectedByEmp: false
+    canBeSetByController: false
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
