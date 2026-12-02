@@ -1,8 +1,5 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Content.Server.Chat.Systems;
-using Content.Shared.Chat;
-using Content.Shared.DeadSpace.TTS;
 
 #pragma warning disable RA0026
 
@@ -11,54 +8,21 @@ namespace Content.Server.Corvax.TTS;
 // ReSharper disable once InconsistentNaming
 public sealed partial class TTSSystem
 {
-    private const string AllowedTtsCharsPattern = @"[^a-zA-ZäöüÄÖÜßіІїЇа-яА-ЯёЁ0-9,\-+?!. ]";
-    private const string AllowedTtsWordPattern = @"(?<![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])[a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ]+?(?![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])";
+    private const string AllowedTtsWordPattern = @"(?<![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ\u0301])[a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ\u0301]+?(?![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ\u0301])"; // DS14: keep NTTS stress marks within their words.
     private const string MultiWordReplacementPattern = @"(?<![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])(?:big ass|hyvää päivää)(?![a-zA-ZäöüÄÖÜßіІїЇа-яёА-ЯЁ])";
-    private const string LatinTranslitPattern = @"jsh|je|zh|ch|sh|hh|ih|jh|eh|ju|ja|[a-zA-ZіІїЇ]";
-
-    private void OnTransformSpeech(TransformSpeechEvent args)
+    // DS14-start
+    internal static string ApplyPronunciationDictionary(string text)
     {
-        if (!_isEnabled) return;
-        args.Message = args.Message.Replace("+", "");
-    }
-
-    private string Sanitize(string text)
-    {
-        text = text.Trim();
-        // DS14-start
-        var allowed = _cfg.GetCVar(TTSProviderCVars.Provider) == TTSVoices.Ntts
-            ? @"[^a-zA-ZäöüÄÖÜßіІїЇа-яА-ЯёЁ0-9,;:\-+?!.… \r\n]"
-            : AllowedTtsCharsPattern;
-        text = Regex.Replace(text, allowed, "");
-        // DS14-end
         text = Regex.Replace(text, MultiWordReplacementPattern, ReplaceMatchedWord, RegexOptions.Multiline | RegexOptions.IgnoreCase);
-        text = Regex.Replace(text, AllowedTtsWordPattern, ReplaceMatchedWord, RegexOptions.Multiline | RegexOptions.IgnoreCase);
-        text = Regex.Replace(text, LatinTranslitPattern, ReplaceLat2Cyr, RegexOptions.Multiline | RegexOptions.IgnoreCase);
-        text = Regex.Replace(text, @"(?<=[1-90])(\.|,)(?=[1-90])", " целых ");
-        text = Regex.Replace(text, @"\d+", ReplaceWord2Num);
-        text = text.Trim();
-        return text;
+        return Regex.Replace(text, AllowedTtsWordPattern, ReplaceMatchedWord, RegexOptions.Multiline | RegexOptions.IgnoreCase);
     }
+    // DS14-end
 
-    private string ReplaceLat2Cyr(Match oneChar)
-    {
-        if (ReverseTranslit.TryGetValue(oneChar.Value.ToLowerInvariant(), out var replace))
-            return replace;
-        return oneChar.Value;
-    }
-
-    private string ReplaceMatchedWord(Match word)
+    private static string ReplaceMatchedWord(Match word) // DS14
     {
         if (WordReplacement.TryGetValue(word.Value.ToLowerInvariant(), out var replace))
             return replace;
         return word.Value;
-    }
-
-    private string ReplaceWord2Num(Match word)
-    {
-        if (!long.TryParse(word.Value, out var number))
-            return word.Value;
-        return NumberConverter.NumberToText(number);
     }
 
     private static readonly IReadOnlyDictionary<string, string> WordReplacement =
@@ -394,49 +358,6 @@ public sealed partial class TTSSystem
             {"ist", "Ыст"}, // Deutsche-end
         };
 
-    private static readonly IReadOnlyDictionary<string, string> ReverseTranslit =
-        new Dictionary<string, string>()
-        {
-            {"a", "а"},
-            {"b", "б"},
-            {"v", "в"},
-            {"w", "в"},
-            {"g", "г"},
-            {"d", "д"},
-            {"e", "е"},
-            {"je", "ё"},
-            {"zh", "ж"},
-            {"j", "дж"},
-            {"z", "з"},
-            {"i", "и"},
-            {"і", "и"}, // Ukrainian
-            {"ї", "йи"}, // Ukrainian
-            {"y", "й"},
-            {"k", "к"},
-            {"q", "к"},
-            {"l", "л"},
-            {"m", "м"},
-            {"n", "н"},
-            {"o", "о"},
-            {"p", "п"},
-            {"r", "р"},
-            {"s", "с"},
-            {"t", "т"},
-            {"u", "у"},
-            {"f", "ф"},
-            {"h", "х"},
-            {"c", "ц"},
-            {"x", "кс"},
-            {"ch", "ч"},
-            {"sh", "ш"},
-            {"jsh", "щ"},
-            {"hh", "ъ"},
-            {"ih", "ы"},
-            {"jh", "ь"},
-            {"eh", "э"},
-            {"ju", "ю"},
-            {"ja", "я"},
-        };
 }
 
 // Source: https://codelab.ru/s/csharp/digits2phrase

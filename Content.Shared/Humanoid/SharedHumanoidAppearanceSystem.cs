@@ -1,4 +1,5 @@
-﻿using System.IO;
+using Content.Shared.DeadSpace.TTS;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.Shared.CCVar;
@@ -563,7 +564,12 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
 
         humanoid.TtsVoices = voices != null ? new(voices) : new(); // DS14
         humanoid.Voice = voiceId;
-        comp.Voices = new(humanoid.TtsVoices); // DS14
+        // DS14-start
+        comp.VoiceOverride = null;
+        comp.Voices = new(humanoid.TtsVoices);
+        if (!string.IsNullOrEmpty(voiceId))
+            comp.Voices.TryAdd(TTSVoices.Silero, voiceId);
+        // DS14-end
     }
     // Corvax-TTS-End
 

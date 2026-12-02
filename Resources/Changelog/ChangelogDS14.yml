@@ -10872,3 +10872,37 @@ Entries:
   - type: Fix
     message: Игра не вылетает при прицельной стрельбе и при осмотре предмета, который
       пропал из вида. 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+- id: 1051
+  author: IvanKuvalda
+  time: '2026-11-28T11:52:03.099724+00:00'
+  pr: 2874
+  changes:
+  - type: Add
+    message: боевые ножи теперь могут вскрывать люд
+- id: 1052
+  author: IvanKuvalda
+  time: '2026-11-28T14:16:25.881836+00:00'
+  pr: 2872
+  changes:
+  - type: Fix
+    message: Вскрытие груди теперь оставляет ожоги на персонаже
+- id: 1053
+  author: IvanKuvalda
+  time: '2026-12-01T13:48:33.552417+00:00'
+  pr: 2886
+  changes:
+  - type: Fix
+    message: устаревший контекст тулшед после релога
+- id: 1054
+  author: CyberBobeks
+  time: '2026-12-02T06:59:08.084865+00:00'
+  pr: 2890
+  changes:
+  - type: Remove
+    message: TTS-голоса политиков.
+  - type: Remove
+    message: TTS-голоса из "Губки Боба".
+  - type: Remove
+    message: Иные TTS-голоса, которые звучали страшно или не очень.
+  - type: Fix
+    message: Частично исправлено звучание и работа /N/TTS.

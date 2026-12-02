@@ -195,6 +195,7 @@ public sealed partial class DrakeArmorSystem : EntitySystem
         var ttsVoices = TryComp<TTSComponent>(args.Performer, out var sourceTts)
             ? new Dictionary<string, string>(sourceTts.Voices)
             : null;
+        var voicePrototypeId = sourceTts?.VoiceOverride;
         var skeleton = _polymorph.PolymorphEntity(args.Performer, args.SkeletonPolymorph);
         if (skeleton is not { } skeletonUid)
             return;
@@ -204,6 +205,7 @@ public sealed partial class DrakeArmorSystem : EntitySystem
             TryComp<HumanoidAppearanceComponent>(skeletonUid, out var skeletonAppearance))
         {
             skeletonTts.Voices = new(ttsVoices);
+            skeletonTts.VoiceOverride = voicePrototypeId;
             skeletonAppearance.TtsVoices = new(ttsVoices);
         }
 
