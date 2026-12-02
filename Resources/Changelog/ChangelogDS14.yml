@@ -10893,3 +10893,16 @@ Entries:
   changes:
   - type: Fix
     message: устаревший контекст тулшед после релога
+- id: 1054
+  author: CyberBobeks
+  time: '2026-12-02T06:59:08.084865+00:00'
+  pr: 2890
+  changes:
+  - type: Remove
+    message: TTS-голоса политиков.
+  - type: Remove
+    message: TTS-голоса из "Губки Боба".
+  - type: Remove
+    message: Иные TTS-голоса, которые звучали страшно или не очень.
+  - type: Fix
+    message: Частично исправлено звучание и работа /N/TTS.
