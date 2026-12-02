@@ -45,6 +45,7 @@ public static class TTSVoices
     }
 
     public static string? GetVoice(TTSComponent component, string provider) =>
+        component.VoiceOverride ??
         component.Voices.GetValueOrDefault(provider) ??
         component.Voices.GetValueOrDefault(provider == Silero ? Ntts : Silero);
 }

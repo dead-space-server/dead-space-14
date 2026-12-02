@@ -1,4 +1,3 @@
-using Content.Shared.DeadSpace.TTS;
 using Robust.Shared.GameStates;
 
 namespace Content.Shared.Corvax.TTS;
@@ -10,22 +9,20 @@ namespace Content.Shared.Corvax.TTS;
 // ReSharper disable once InconsistentNaming
 public sealed partial class TTSComponent : Component
 {
+    // DS14-start
+    [DataField("voice")]
+    public string? VoiceOverride;
+
+    internal Func<TTSComponent, string?>? ResolveVoicePrototypeId;
+
     /// <summary>
-    /// Prototype of used voice for TTS.
+    /// Voice resolved for the current provider. Assigning a value overrides the saved choices.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("voice")]
-    // DS14-start
     public string? VoicePrototypeId
     {
-        get => Voices.GetValueOrDefault(TTSVoices.Silero);
-        set
-        {
-            if (value == null)
-                Voices.Remove(TTSVoices.Silero);
-            else
-                Voices[TTSVoices.Silero] = value;
-        }
+        get => ResolveVoicePrototypeId is { } resolve ? resolve(this) : VoiceOverride;
+        set => VoiceOverride = value;
     }
 
     [ViewVariables(VVAccess.ReadWrite)]
