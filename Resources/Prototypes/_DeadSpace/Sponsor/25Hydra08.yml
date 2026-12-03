@@ -1697,6 +1697,7 @@
     sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/telescopic_kanabo.rsi
   - type: Item
     sprite: _DeadSpace/Sponsor/25Hydra08/Weapons/telescopic_kanabo.rsi
+    heldPrefix: off
   - type: SwitchableWeapon
     staminaDamageOpen: 25
 
