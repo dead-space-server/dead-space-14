@@ -633,8 +633,7 @@
   fusion: true
   syllable: rune-modifier-fusion-syllable
   color: "#ffffff"
-  strain: 6
-  strainScale: 1.3
+  strain: 4
   loudness: 1
   order: 5
   stroke:

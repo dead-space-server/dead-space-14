@@ -8,6 +8,7 @@ using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Charges.Components;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
@@ -62,6 +63,7 @@ using Content.Shared.Tag;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization.Manager;
@@ -149,6 +151,10 @@ public sealed partial class RuneHostileComponent : Component
     public HashSet<ProtoId<NpcFactionPrototype>> Factions = new();
 
     public TimeSpan End;
+
+    public TimeSpan NextSwing;
+
+    public bool Combat;
 }
 
 [RegisterComponent]
@@ -201,8 +207,11 @@ public sealed partial class RuneCasterSystem
     [Dependency] private readonly AlertsSystem _alerts = default!;
     [Dependency] private readonly SharedItemSystem _item = default!;
     [Dependency] private readonly ISerializationManager _serialization = default!;
+    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private readonly SharedCombatModeSystem _combatMode = default!;
 
     private const float ProjectileReach = 12f;
+    private const float HostileSwingInterval = 0.5f;
     private const float AnimateHealthScale = 0.06f;
     private const float BlastWardTail = 3f;
     private const float AnimateNormalWeight = 4f;
@@ -618,6 +627,8 @@ public sealed partial class RuneCasterSystem
         damage.DamageDict["Slash"] = FixedPoint2.New(-heal * 0.25f);
         damage.DamageDict["Heat"] = FixedPoint2.New(-heal * 0.25f);
         _damageable.TryChangeDamage(ctx.Caster, damage, true, origin: ctx.Caster);
+        if (heal > 0f)
+            MendLimbs(ctx.Caster, heal, true);
         if (effect.BloodPerCorpse > 0f && TryNormalBlood(ctx.Caster, out var bloodstream, out var normal))
             _bloodstream.TryModifyBloodLevel((ctx.Caster, bloodstream), FixedPoint2.New(normal * effect.BloodPerCorpse * corpses));
     }
@@ -657,7 +668,7 @@ public sealed partial class RuneCasterSystem
         }
         else if (humanoid.Sex == Sex.Male)
         {
-            _humanoid.AddMarking(target, "HumanFacialHairAbe", white, true, true, humanoid);
+            _humanoid.AddMarking(target, "HumanFacialHairWise", white, true, true, humanoid);
         }
 
         Dirty(target, humanoid);
@@ -673,6 +684,8 @@ public sealed partial class RuneCasterSystem
 
             var hostile = EnsureComp<RuneHostileComponent>(target);
             hostile.End = end;
+            hostile.NextSwing = Timing.CurTime;
+            hostile.Combat = _combatMode.IsInCombatMode(target);
             if (TryComp<NpcFactionMemberComponent>(target, out var member))
                 hostile.Factions = new HashSet<ProtoId<NpcFactionPrototype>>(member.Factions);
 
@@ -731,13 +744,54 @@ public sealed partial class RuneCasterSystem
         while (query.MoveNext(out var uid, out var hostile))
         {
             if (now < hostile.End && !TerminatingOrDeleted(uid))
+            {
+                if (now >= hostile.NextSwing && HasComp<ActorComponent>(uid))
+                {
+                    hostile.NextSwing = now + TimeSpan.FromSeconds(HostileSwingInterval);
+                    HostileSwing(uid);
+                }
+
                 continue;
+            }
 
             _faction.ClearFactions(uid, false);
             if (hostile.Factions.Count > 0)
                 _faction.AddFactions(uid, hostile.Factions);
+            if (!hostile.Combat && HasComp<ActorComponent>(uid))
+                _combatMode.SetInCombatMode(uid, false);
             RemCompDeferred<RuneHostileComponent>(uid);
         }
+    }
+
+    private void HostileSwing(EntityUid uid)
+    {
+        if (_mobState.IsIncapacitated(uid) ||
+            !_melee.TryGetWeapon(uid, out var weaponUid, out var weapon) ||
+            weapon.NextAttack > Timing.CurTime)
+            return;
+
+        var from = _transform.GetMapCoordinates(uid);
+        EntityUid? victim = null;
+        var best = float.MaxValue;
+        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(from, weapon.Range))
+        {
+            if (mob.Owner == uid || _mobState.IsDead(mob, mob.Comp))
+                continue;
+
+            var distance = (_transform.GetWorldPosition(mob) - from.Position).LengthSquared();
+            if (distance >= best)
+                continue;
+
+            victim = mob;
+            best = distance;
+        }
+
+        if (victim is not { } target)
+            return;
+
+        _combatMode.SetInCombatMode(uid, true);
+        _rotateTo.TryFaceCoordinates(uid, _transform.GetWorldPosition(target));
+        _melee.AttemptLightAttack(uid, weaponUid, weapon, target);
     }
 
     private List<EntityUid> Targets(RuneCastContext ctx, RuneTargetedEffect effect)

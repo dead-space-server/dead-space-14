@@ -51,6 +51,17 @@ public sealed class RuneCastMessage : EntityEventArgs
 }
 
 [Serializable, NetSerializable]
+public sealed class RuneFaceMessage : EntityEventArgs
+{
+    public readonly Angle Rotation;
+
+    public RuneFaceMessage(Angle rotation)
+    {
+        Rotation = rotation;
+    }
+}
+
+[Serializable, NetSerializable]
 public sealed class RuneCastResultEvent : EntityEventArgs
 {
     public readonly bool Success;

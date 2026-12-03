@@ -103,9 +103,8 @@ public sealed partial class RuneCasterSystem
         if (!Proto.Resolve(ev.Prefix, out var endings) || endings.Values.Count == 0)
             return line;
 
-        var cut = Math.Clamp((int) MathF.Round(line.Length * _random.NextFloat(0.4f, 0.75f)), 1, line.Length);
         return Loc.GetString("damage-force-say-message-wrap",
-            ("message", line[..cut].TrimEnd()),
+            ("message", line.TrimEnd().TrimEnd('!', '.', '?')),
             ("suffix", Loc.GetString(_random.Pick(endings.Values))));
     }
 

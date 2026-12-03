@@ -92,7 +92,9 @@
   - type: Sprite
     sprite: _DeadSpace/Wizard/rune_scroll.rsi
     layers:
-    - state: scroll
+    - state: icon
+    - state: icon_shining
+      shader: unshaded
     - state: form-RuneFormProjectile
       map: [ "rune-form" ]
       visible: false

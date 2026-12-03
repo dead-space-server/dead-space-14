@@ -15,6 +15,7 @@ using Content.Shared.Physics;
 using Content.Shared.Magic.Components;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
+using Content.Shared.MouseRotator;
 using Content.Shared.Movement.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -49,6 +50,8 @@ public sealed class RuneCasterSystem : SharedRuneCasterSystem
     private const float TargetRadius = 0.9f;
     private const float SelfRadius = 0.6f;
     private const float QuickCastDelay = 0.4f;
+    private const float FaceInterval = 0.1f;
+    private const double FaceTolerance = 0.35;
     private static readonly ProtoId<ShaderPrototype> OutlineInRange = "SelectionOutlineInrange";
     private static readonly ProtoId<ShaderPrototype> OutlineOutOfRange = "SelectionOutline";
 
@@ -61,6 +64,7 @@ public sealed class RuneCasterSystem : SharedRuneCasterSystem
     private EntityUid? _chainOwner;
     private bool _inBlood;
     private float? _quickLeft;
+    private float _faceLeft;
     private readonly List<string> _chain = new();
     private readonly Dictionary<RuneKind, List<(string Id, Vector2[] Template)>> _templates = new();
 
@@ -99,6 +103,26 @@ public sealed class RuneCasterSystem : SharedRuneCasterSystem
         var aim = ComputeAim();
         _visuals.Aim = aim;
         SetOutline(aim?.Targets, aim is { InRange: true });
+        FaceAim(aim, frameTime);
+    }
+
+    private void FaceAim(RuneAim? aim, float frameTime)
+    {
+        _faceLeft -= frameTime;
+        if (aim == null || aim.Targeting == RuneTargeting.Self || _faceLeft > 0f || HasComp<MouseRotatorComponent>(aim.Caster))
+            return;
+
+        var from = _transform.GetMapCoordinates(aim.Caster);
+        var diff = aim.Point.Position - from.Position;
+        if (aim.Point.MapId != from.MapId || diff.LengthSquared() < 0.25f)
+            return;
+
+        var angle = Angle.FromWorldVec(diff);
+        if (Math.Abs(Angle.ShortestDistance(angle, _transform.GetWorldRotation(aim.Caster)).Theta) < FaceTolerance)
+            return;
+
+        _faceLeft = FaceInterval;
+        RaiseNetworkEvent(new RuneFaceMessage(angle));
     }
 
     private void UpdateQuickCast(float frameTime)

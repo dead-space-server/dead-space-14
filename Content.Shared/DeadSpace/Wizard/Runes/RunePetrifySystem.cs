@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.ActionBlocker;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Weapons.Parry;
 using Content.Shared.Emoting;
@@ -12,6 +13,8 @@ using Content.Shared.Item;
 using Content.Shared.Rotatable;
 using Content.Shared.Movement.Events;
 using Content.Shared.Speech;
+using Content.Shared.Standing;
+using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Robust.Shared.Network;
 
@@ -42,6 +45,9 @@ public sealed class RunePetrifySystem : EntitySystem
         SubscribeLocalEvent<RunePetrifiedComponent, IsEquippingAttemptEvent>(OnCancel);
         SubscribeLocalEvent<RunePetrifiedComponent, IsUnequippingAttemptEvent>(OnCancel);
         SubscribeLocalEvent<RunePetrifiedComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<RunePetrifiedComponent, TryingToSleepEvent>(OnSleep);
+        SubscribeLocalEvent<RunePetrifiedComponent, KnockDownAttemptEvent>(OnKnockDown);
+        SubscribeLocalEvent<RunePetrifiedComponent, DownAttemptEvent>(OnCancel);
         SubscribeLocalEvent<RuneTimeHeldComponent, BeforeDamageChangedEvent>(OnHeldDamage);
         SubscribeLocalEvent<RuneTimeHeldComponent, BeforeMeleeDamageEvent>(OnHeldMelee);
     }
@@ -59,6 +65,16 @@ public sealed class RunePetrifySystem : EntitySystem
     }
 
     private void OnConscious(Entity<RunePetrifiedComponent> ent, ref ConsciousAttemptEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnSleep(Entity<RunePetrifiedComponent> ent, ref TryingToSleepEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnKnockDown(Entity<RunePetrifiedComponent> ent, ref KnockDownAttemptEvent args)
     {
         args.Cancelled = true;
     }

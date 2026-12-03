@@ -348,13 +348,11 @@
     target: Auto
     radius: 3
     amount: 15
-  - !type:RuneSpawnRandomEffect
-    prototypes:
-    - PuddleBloodSmall
+  - !type:RuneSpawnEffect
+    prototype: PuddleBloodSmall
     pattern: AreaAtPoint
-    size: 2
-    skipBlocked: true
-    count: 4
+    span: 6
+    lifetime: 3
 
 - type: wizardRuneFusion
   id: RuneFusionCrimsonTide

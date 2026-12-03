@@ -20,6 +20,7 @@ using Content.Shared.Item;
 using Content.Shared.Physics;
 using Content.Shared.Magic.Components;
 using Content.Shared.Mobs.Components;
+using Content.Shared.MouseRotator;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -67,6 +68,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         SubscribeNetworkEvent<RuneDrawnMessage>(OnDrawn);
         SubscribeNetworkEvent<RuneFizzleMessage>(OnFizzle);
         SubscribeNetworkEvent<RuneCastMessage>(OnCast);
+        SubscribeNetworkEvent<RuneFaceMessage>(OnFace);
 
         InitializeEffects();
         InitializeTimeStop();
@@ -203,6 +205,14 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         caster.Comp.NextSyllable = Timing.CurTime + TimeSpan.FromSeconds(SyllableInterval);
         SetStrain(caster, caster.Comp, GetStrain(caster.Comp) + FizzleStrain);
         StumbleSigil(caster);
+    }
+
+    private void OnFace(RuneFaceMessage msg, EntitySessionEventArgs args)
+    {
+        if (!TryGetCaster(args, out var caster) || HasComp<MouseRotatorComponent>(caster) || !_blocker.CanInteract(caster, null))
+            return;
+
+        _rotateTo.TryFaceAngle(caster, msg.Rotation);
     }
 
     private void OnCast(RuneCastMessage msg, EntitySessionEventArgs args)

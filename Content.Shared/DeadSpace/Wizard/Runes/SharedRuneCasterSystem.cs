@@ -343,15 +343,24 @@ public abstract class SharedRuneCasterSystem : EntitySystem
             scale *= modifier.StrainScale;
         }
 
-        if (caster.Affinity == composition.Element.ID)
-            scale *= 0.75f;
-        else if (caster.Weakness == composition.Element.ID)
-            scale *= 1.35f;
+        var element = ElementScale(caster, composition.Element.ID);
+        if (composition.Second is { } second)
+            element = (element + ElementScale(caster, second.ID)) / 2f;
+
+        scale *= element;
 
         if (RepeatsElement(caster, composition))
             scale *= 1f + caster.FatigueStep * (caster.ElementStreak + 1);
 
         return strain * scale;
+    }
+
+    private static float ElementScale(RuneCasterComponent caster, string element)
+    {
+        if (caster.Affinity == element)
+            return 0.75f;
+
+        return caster.Weakness == element ? 1.35f : 1f;
     }
 
     public static (float Caster, float Point) EffectAreas(RuneSpell spell, RuneComposition composition)

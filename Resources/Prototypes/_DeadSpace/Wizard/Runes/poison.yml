@@ -404,6 +404,8 @@
   second: RuneElementWater
   strain: 12
   forbids:
+  - RuneModifierPower
+  - RuneModifierSwarm
   - RuneModifierEcho
   effects:
   - !type:RuneSpawnEffect
@@ -432,6 +434,7 @@
   strain: 14
   forbids:
   - RuneModifierPower
+  - RuneModifierSwarm
   - RuneModifierEcho
   effects:
   - !type:RuneSpawnEffect
