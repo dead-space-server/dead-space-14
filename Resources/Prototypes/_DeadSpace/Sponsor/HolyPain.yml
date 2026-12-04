@@ -12,7 +12,7 @@
 # HolyPain: базовая сумка, скрытый родитель новой сумки
 # Автор набора: HolyPain
 - type: entity
-  parent: ClothingBackpack
+  parent: ClothingBackpackDominator
   id: ClothingBackpackHolyPainBase
   name: блюспейс кристал HolyPain
   categories: [ HideSpawnMenu ]
@@ -125,7 +125,7 @@
 # HolyPain: базовый бронедоспех, скрытый родитель обновлённых доспехов
 # Автор набора: HolyPain
 - type: entity
-  parent: ClothingOuterHardsuitSecurity
+  parent: ClothingOuterHardsuitDominator
   id: ClothingOuterHardsuitHolyPainBase
   name: доспех HolyPain
   description: Адский кузнец, по горло набитый чужими дугами, без устали бьёт молотом под непрестанные вопли слабых. Вопросы морали и судьбы его не интересуют. Совестью пусть мучаются те, кому больше нечем заняться.
@@ -148,38 +148,6 @@
     clothingPrototype: ClothingHeadHelmetHardsuitHolyPainBase
   - type: Item
     size: Huge
-  - type: ClothingSpeedModifier
-    walkModifier: 0.9
-    sprintModifier: 0.9
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.6
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
-  - type: HardsuitSpeedBuff
-  - type: PowerCellDraw
-    drawRate: 3.6
-    enabled: false
-  - type: PowerCellSlot
-    cellSlotId: cell_slot
-    fitsInCharger: false
-  - type: ContainerContainer
-    containers:
-      cell_slot: !type:ContainerSlot
-      toggleable-clothing: !type:ContainerSlot {}
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellMicroreactor
-        disableEject: true
-        whitelist:
-          tags:
-          - PowerCell
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
   - type: EmitSoundOnCollide
@@ -216,7 +184,7 @@
 # HolyPain: базовый шлем, скрытый родитель обновлённого шлема
 # Автор набора: HolyPain
 - type: entity
-  parent: [ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase]
+  parent: ClothingHeadHelmetHardsuitDominator
   id: ClothingHeadHelmetHardsuitHolyPainBase
   name: энергошлем HolyPain
   description: Если вы хотите познать секреты вселенной — мыслите единицами измерения энергии, частоты и вибрации...
@@ -234,7 +202,6 @@
       path: /Audio/Mecha/mechmove03.ogg
       params:
         volume: -6.0206
-
   - type: PointLight
     color: "#2b7cd9"
     radius: 7
@@ -264,14 +231,6 @@
   - type: ClothingSpeedModifier
     walkModifier: 1
     sprintModifier: 1
-  - type: GasTank
-    outputPressure: 42.6
-    air:
-      volume: 5
-      temperature: 293.15
-      moles:
-        Oxygen: 1.025689525 # oxygen
-        Nitrogen: 1.025689525 # nitrogen
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
   - type: EmitSoundOnCollide
@@ -763,7 +722,6 @@
       params:
         volume: -15.0206
         variation: 0.125
-
   - type: ToggleableClothing
     clothingPrototype: ClothingOuterHardsuitHolyPain
     requiredSlot: BACK
@@ -790,7 +748,6 @@
       params:
         volume: -6.0206
         variation: 0.125
-
   - type: HardsuitIdentification
     nonlethal: true
     wrongOwnerSound:
@@ -940,25 +897,6 @@
       params:
         volume: -6.0206
         variation: 0.175
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.6
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
-  - type: PressureProtection
-    highPressureMultiplier: 0.5
-    lowPressureMultiplier: 1000
-  - type: TemperatureProtection
-    heatingCoefficient: 0.01
-    coolingCoefficient: 0.01
-  - type: ExplosionResistance
-    damageCoefficient: 0.4
-  - type: StaminaResistance
-    damageCoefficient: 0.6
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitHolyPain
   - type: EmitSoundOnCollide
@@ -1009,25 +947,9 @@
       params:
         volume: -6.0206
         variation: 0.175
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.65
-        Slash: 0.65
-        Piercing: 0.65
-        Heat: 0.65
-        Radiation: 0.25
-        Shock: 0.65
-        Cold: 0.65
-        Caustic: 0.65
-  - type: PressureProtection
-    highPressureMultiplier: 0.3
-    lowPressureMultiplier: 1000
-  - type: TemperatureProtection
-    heatingCoefficient: 0.1
-    coolingCoefficient: 0.1
   - type: PointLight
     color: "#78D878"
+
 # HolyPain: сапоги адского заката
 # Автор набора: HolyPain
 - type: entity

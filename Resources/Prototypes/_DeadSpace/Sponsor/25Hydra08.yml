@@ -75,7 +75,7 @@
         type: ChameleonBoundUserInterface
 
 - type: entity
-  parent: ClothingOuterHardsuitSecurity
+  parent: ClothingOuterHardsuitDominator
   id: ClothingOuterHardsuit25Hydra08
   name: скафандр разведки Эсферато
   description: Лёгкий скафандр из нановолокон и бронзитана. Белые нанокерамические пластины прикрывают гибкие сочленения, а небольшие кристаллы подсвечивают маркировку экипировки.
@@ -149,49 +149,8 @@
       path: /Audio/_DeadSpace/Sponsor/25Hydra08/Geardown.ogg
       params:
         variation: 0.175
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.6
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
-  - type: PressureProtection
-    highPressureMultiplier: 0.5
-    lowPressureMultiplier: 1000
-  - type: TemperatureProtection
-    heatingCoefficient: 0.01
-    coolingCoefficient: 0.01
-  - type: ExplosionResistance
-    damageCoefficient: 0.4
-  - type: StaminaResistance
-    damageCoefficient: 0.6
-  - type: ClothingSpeedModifier
-    walkModifier: 0.9
-    sprintModifier: 0.9
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuit25Hydra08
-  - type: HardsuitSpeedBuff
-  - type: PowerCellDraw
-    drawRate: 3.6
-    enabled: false
-  - type: PowerCellSlot
-    cellSlotId: cell_slot
-    fitsInCharger: false
-  - type: ContainerContainer
-    containers:
-      cell_slot: !type:ContainerSlot {}
-      toggleable-clothing: !type:ContainerSlot {}
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellMicroreactor
-        disableEject: true
-        whitelist:
-          tags: [PowerCell]
   - type: Tag
     tags: []
   - type: HideLayerClothing
@@ -212,7 +171,7 @@
         type: ChameleonBoundUserInterface
 
 - type: entity
-  parent: ClothingHeadHardsuitBase
+  parent: ClothingHeadHelmetHardsuitDominator
   id: ClothingHeadHelmetHardsuit25Hydra08
   name: шлем разведки Эсферато
   description: Герметичный шлем с лицевым кристаллом. В покое кристалл слабо мерцает, при включении фонаря вспыхивает золотисто-оранжевым.
@@ -258,23 +217,6 @@
       path: /Audio/_DeadSpace/Sponsor/25Hydra08/Helmdown.ogg
       params:
         variation: 0.175
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.65
-        Slash: 0.65
-        Piercing: 0.65
-        Heat: 0.65
-        Radiation: 0.25
-        Shock: 0.65
-        Cold: 0.65
-        Caustic: 0.65
-  - type: PressureProtection
-    highPressureMultiplier: 0.3
-    lowPressureMultiplier: 1000
-  - type: TemperatureProtection
-    heatingCoefficient: 0.1
-    coolingCoefficient: 0.1
   - type: PointLight
     enabled: false
     color: "#FF9B31"
@@ -298,15 +240,7 @@
       head-vulpkanin:
       - state: flash-equipped-head-vulpkanin
         shader: unshaded
-  - type: ItemTogglePointLight
   - type: Appearance
-  - type: HandheldLight
-    addPrefix: false
-  - type: Battery
-    maxCharge: 600
-    startingCharge: 600
-  - type: BatterySelfRecharger
-    autoRechargeRate: 2
   - type: Tag
     tags: []
   - type: HideLayerClothing
@@ -325,7 +259,7 @@
         type: ChameleonBoundUserInterface
 
 - type: entity
-  parent: [ClothingShoesBootsMag, ClothingSlotBase, BaseJetpack]
+  parent: ClothingShoesBootsMag
   id: ClothingShoesBoots25Hydra08
   name: магнитные сапоги «Когти» Эсферато
   description: Нановолоконные лапы с бронзитановыми когтями. Магниты держат разведчика на обшивке, а встроенные сопла помогают двигаться в невесомости. При включении магнитов кристаллы переливаются золотисто-оранжевым.
@@ -374,12 +308,6 @@
       shoes-vulpkanin:
       - state: active-equipped-FEET-vulpkanin
         shader: unshaded
-  - type: GenericVisualizer
-    visuals:
-      enum.ToggleableVisuals.Enabled:
-        enum.ToggleableVisuals.Layer:
-          True: {state: icon}
-          False: {state: icon}
   - type: ClothingSpeedModifier
     walkModifier: 1
     sprintModifier: 1
@@ -389,16 +317,6 @@
       params:
         volume: -5
         maxDistance: 5
-  - type: GasTank
-    outputPressure: 42.6
-    air:
-      volume: 5
-      temperature: 293.15
-      moles:
-        Oxygen: 1.025689525
-        Nitrogen: 1.025689525
-  - type: Jetpack
-    moleUsage: 0.00085
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepTerskiyPaws
@@ -406,8 +324,6 @@
         variation: 0.125
         volume: -7
         maxDistance: 5
-  - type: HardsuitIdentification
-    nonlethal: true
   - type: Tag
     tags: []
   - type: HideLayerClothing
@@ -1077,62 +993,6 @@
   - type: EmitSoundOnDrop
     sound:
       path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
-      params:
-        volume: -6.0206
-
-- type: entity
-  parent: [BaseItem, PowerCellSlotMediumItem]
-  id: OmnimedTool25Hydra08
-  name: омнимед «Полевой шов»
-  description: Полевой хирургический мультиинструмент Эсферато. В исходном режиме служит маркером. Нажатие Z в руке выдвигает хирургические насадки и зонд для разметки синтетиков. Для электрического разряда нужна заряженная батарея.
-  categories: [HideSpawnMenu]
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/omnimed.rsi
-    state: omnimed
-  - type: Item
-    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/omnimed.rsi
-  - type: Tag
-    tags: [SurgeryTool]
-  - type: SurgeryMarker
-    headBrainDelay: 3.8
-  - type: ComponentToggler
-    components:
-    - type: SurgeryTool
-      probe: true
-      precision: 1.0
-      slip: 0.02
-      wobble: 5
-      sawHits: 1
-      verbs: [Incise, Retract, Clamp, SawBone, Amputate, Cauterize, MendBone, Extract, PullEmbedded, Drill, Stanch, Shock, Chop]
-      machineVerbs: [Incise, Retract, Clamp, Amputate, Cauterize, Extract, PullEmbedded, Stanch]
-      plantVerbs: [Retract, Clamp, Amputate, Extract, PullEmbedded, Chop]
-      softVerbs: [Incise, Retract, Clamp, Amputate, Extract, PullEmbedded, Stanch]
-  - type: ItemToggle
-    onActivate: false
-    onUse: true
-    predictable: false
-    soundActivate:
-      path: /Audio/Items/Defib/defib_safety_on.ogg
-    soundDeactivate:
-      path: /Audio/Items/Defib/defib_safety_off.ogg
-  - type: PowerCellDraw
-    enabled: true
-    drawRate: 0
-    useCharge: 240
-  - type: EmitSoundOnCollide
-    sound:
-      collection: WeakHit
-      params:
-        volume: -6.0206
-  - type: EmitSoundOnLand
-    sound:
-      path: /Audio/Effects/drop.ogg
-      params:
-        volume: -4.0206
-  - type: DamageOnHighSpeedImpact
-    soundHit:
-      collection: MetalThud
       params:
         volume: -6.0206
 
