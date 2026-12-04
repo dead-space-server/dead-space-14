@@ -639,6 +639,7 @@
   - type: RuneInvertedControls
 
 - type: entity
+  abstract: true
   id: RuneSlipperyTemplate
   categories: [ HideSpawnMenu ]
   components:
