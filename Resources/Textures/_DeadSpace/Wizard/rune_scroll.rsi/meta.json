@@ -1,0 +1,87 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Made by Sargon_00 (discord) for Space Station 14 server Мёртвый Космос. Glyphs created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "icon_shining",
+            "directions": 1,
+            "delays": [
+                [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+            ]
+        },
+        {
+            "name": "form-RuneFormProjectile"
+        },
+        {
+            "name": "form-RuneFormWall"
+        },
+        {
+            "name": "form-RuneFormWave"
+        },
+        {
+            "name": "form-RuneFormTouch"
+        },
+        {
+            "name": "form-RuneFormSelf"
+        },
+        {
+            "name": "form-RuneFormAnimate"
+        },
+        {
+            "name": "form-RuneFormSummon"
+        },
+        {
+            "name": "form-RuneFormPolymorph"
+        },
+        {
+            "name": "form-RuneFormGrasp"
+        },
+        {
+            "name": "form-RuneFormUltimate"
+        },
+        {
+            "name": "element-RuneElementFire"
+        },
+        {
+            "name": "element-RuneElementIce"
+        },
+        {
+            "name": "element-RuneElementEarth"
+        },
+        {
+            "name": "element-RuneElementLightning"
+        },
+        {
+            "name": "element-RuneElementLife"
+        },
+        {
+            "name": "element-RuneElementVoid"
+        },
+        {
+            "name": "element-RuneElementChaos"
+        },
+        {
+            "name": "element-RuneElementWater"
+        },
+        {
+            "name": "element-RuneElementAir"
+        },
+        {
+            "name": "element-RuneElementBlood"
+        },
+        {
+            "name": "element-RuneElementDeath"
+        },
+        {
+            "name": "element-RuneElementPoison"
+        }
+    ]
+}

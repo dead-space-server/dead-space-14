@@ -435,6 +435,10 @@
         - NamesWizardFirst
         - NamesWizardLast
         nameFormat: name-format-wizard
+      - type: RuneCaster # DS14
+      - type: CustomNameOnSpawn # DS14
+        title: custom-name-on-start-wizard-title
+        prompt: custom-name-on-start-wizard-prompt
       mindRoles:
       - MindRoleWizard
 
