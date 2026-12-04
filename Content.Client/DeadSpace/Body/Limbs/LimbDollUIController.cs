@@ -9,6 +9,8 @@ using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.Ghost;
 using Content.Shared.Input;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Traits.Assorted;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
@@ -27,6 +29,7 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IInputManager _input = default!;
+    [UISystemDependency] private readonly StatusEffectsSystem _statusEffects = default!;
 
     private static readonly Color Normal = new(0.45f, 0.72f, 0.82f);
     private static readonly Color Gone = new(0.42f, 0.44f, 0.47f);
@@ -86,11 +89,7 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
 
         PinDoll();
         _hud.Doll.Selected = Current();
-        if (_health != null)
-        {
-            _health.Zones = Body();
-            _health.Pools = Pools();
-        }
+        RefreshHealth();
         if (_aim != null)
         {
             _aim.Aimed = Aiming();
@@ -227,6 +226,7 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
 
         var selected = Current();
         var body = Body();
+        var numb = Numb();
         var icons = new List<SurgeryFanIcon>();
         var picks = new List<LimbZone?>();
         foreach (var zone in RingOrder)
@@ -234,7 +234,7 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
             if (!LimbDollLayout.TryPart(zone, out var part))
                 continue;
 
-            var lost = Lost(body, zone);
+            var lost = !numb && Lost(body, zone);
             var color = selected == zone ? LimbDollPalette.Picked : lost ? Gone : Normal;
             var name = lost
                 ? Loc.GetString("limb-doll-lost", ("part", Loc.GetString(part.Short)))
@@ -296,11 +296,17 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
         PlaceHealth();
         PinDoll();
         _hud.Doll.Selected = Current();
-        if (_health != null)
-        {
-            _health.Zones = Body();
-            _health.Pools = Pools();
-        }
+        RefreshHealth();
+    }
+
+    private void RefreshHealth()
+    {
+        if (_health == null)
+            return;
+
+        _health.Hidden = Numb();
+        _health.Zones = Body();
+        _health.Pools = Pools();
     }
 
     private void ToggleAim()
@@ -326,6 +332,12 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
             return null;
 
         return target.Selected;
+    }
+
+    private bool Numb()
+    {
+        return _player.LocalEntity is { } uid
+               && _statusEffects.TryEffectsWithComp<PainNumbnessStatusEffectComponent>(uid, out _);
     }
 
     private IReadOnlyList<LimbZoneState>? Body()
