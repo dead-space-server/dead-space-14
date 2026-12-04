@@ -34,4 +34,25 @@
   - type: GhostRoleNotifys 
     groupPrototype: EventGroup
   #DS14-end
-  
+
+  #DS14-Start
+- type: entity
+  parent: MobGingerbread
+  id: MobGingerbreadCloset
+  name: gingerbread cookie
+  components:
+  - type: GhostRole
+    name: ghost-role-information-closet-gingerbread-name
+    description: ghost-role-information-closet-gingerbread-description
+    rules: ghost-role-information-nonantagonist-rules
+    mindRoles:
+    - MindRoleGhostRoleNeutral
+    raffle:
+      settings: default
+  - type: GhostTakeoverAvailable
+  - type: Loadout
+    prototypes: [LimitedPassengerGear]
+  - type: RandomHumanoidAppearance
+  - type: GhostRoleNotifys
+    groupPrototype: EventGroup
+  #DS14-End

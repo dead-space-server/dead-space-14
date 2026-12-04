@@ -130,6 +130,22 @@
       stampedColor: "#006600"
 
 - type: stationGoal
+  id: OrbitalGifts
+  text: "/Paperwork/StationGoal/OrbitalGifts.xml"
+  extraStamps:
+    - stampedName: "Г.В.С"
+      stampedColor: "#505050"
+      stampState: "paper_stamp-greytide"
+      stampPatternTexture: "/Textures/Interface/Stamps/deparmforce_print_pattern.png"
+      stampScale: 1
+      stampMainText: "Г.В.С"
+      stampTextMaxScale: 0.85
+      stampCanRotate: false
+    - stampedName: stamp-component-stamped-name-centcom
+      stampTexture: /Textures/Interface/Stamps/centralcommand_print.png
+      stampedColor: "#006600"
+
+- type: stationGoal
   id: Anomalies
   text: "/Paperwork/StationGoal/Anomalies.xml"
   extraStamps:
