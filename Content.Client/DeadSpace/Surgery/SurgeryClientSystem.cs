@@ -2075,7 +2075,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             break;
         }
 
-        var color = _proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White;
+        var color = operation.Color
+                    ?? (_proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White);
         return (color, name);
     }
 
