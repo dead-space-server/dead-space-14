@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "HolyPain — автор оформления и адаптации набора. Belt overlay states extracted for the HolyPain set; organized and attributed by HolyPain.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "drill_HolyPain"
+    },
+    {
+      "name": "jaws_HolyPain"
+    },
+    {
+      "name": "multitool_HolyPain"
+    }
+  ]
+}

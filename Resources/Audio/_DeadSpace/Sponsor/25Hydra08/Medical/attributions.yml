@@ -1,0 +1,9 @@
+- files:
+  - defib_charge.ogg
+  - defib_zap.ogg
+  - defib_ready.ogg
+  license: CC-BY-SA-3.0
+  copyright: Обработка штатных звуков дефибриллятора Space Station 14 для комплекта
+    Эсферато; исходные файлы в Resources/Audio/Items/Defib. Сохранены длительность
+    и события штатных звуков.
+  source: https://github.com/dead-space-server/dead-space-14/tree/master/Resources/Audio/Items/Defib
