@@ -6,5 +6,4 @@ namespace Content.Client.DeadSpace.Audio;
 public sealed partial class SpeechAudioComponent : Component
 {
     public float EchoGain = 1f;
-    public bool SuppressAllEffects;
 }
