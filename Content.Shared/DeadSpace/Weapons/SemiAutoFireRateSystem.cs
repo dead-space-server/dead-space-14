@@ -11,15 +11,20 @@ namespace Content.Shared.DeadSpace.Weapons;
 
 public sealed partial class SemiAutoFireRateSystem : EntitySystem
 {
+    private const float RefreshInterval = 0.1f;
+
     [Dependency] private SharedSandevistanSystem _sandevistan = default!;
     [Dependency] private SharedGunSystem _guns = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
 
     private readonly Dictionary<EntityUid, bool> _activeStates = new();
+    private float _accumulator;
 
     public override void Initialize()
     {
         base.Initialize();
+
+        SubscribeLocalEvent<SemiAutoFireRateComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<SemiAutoFireRateComponent, ComponentShutdown>(OnShutdown);
     }
 
@@ -27,6 +32,11 @@ public sealed partial class SemiAutoFireRateSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        _accumulator += frameTime;
+        if (_accumulator < RefreshInterval)
+            return;
+
+        _accumulator = 0f;
         var query = EntityQueryEnumerator<SemiAutoFireRateComponent>();
         while (query.MoveNext(out var uid, out _))
         {
@@ -51,6 +61,11 @@ public sealed partial class SemiAutoFireRateSystem : EntitySystem
         }
 
         args.FireRate *= MathF.Max(0f, fireRate.ActiveMultiplier);
+    }
+
+    private void OnStartup(Entity<SemiAutoFireRateComponent> ent, ref ComponentStartup args)
+    {
+        RefreshHeldGuns(ent.Owner);
     }
 
     private void OnShutdown(Entity<SemiAutoFireRateComponent> ent, ref ComponentShutdown args)
