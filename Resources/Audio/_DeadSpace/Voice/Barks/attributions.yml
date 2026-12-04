@@ -1,0 +1,36 @@
+- files:
+  - demon_1.ogg
+  - demon_2.ogg
+  - demon_3.ogg
+  - demon_4.ogg
+  - female_light_1.ogg
+  - female_light_2.ogg
+  - female_light_3.ogg
+  - female_light_4.ogg
+  - female_standard_1.ogg
+  - female_standard_2.ogg
+  - female_standard_3.ogg
+  - female_standard_4.ogg
+  - male_deep_1.ogg
+  - male_deep_2.ogg
+  - male_deep_3.ogg
+  - male_deep_4.ogg
+  - male_standard_1.ogg
+  - male_standard_2.ogg
+  - male_standard_3.ogg
+  - male_standard_4.ogg
+  - quick_1.ogg
+  - quick_2.ogg
+  - quick_3.ogg
+  - quick_4.ogg
+  - robot_1.ogg
+  - robot_2.ogg
+  - robot_3.ogg
+  - robot_4.ogg
+  - whisper_1.ogg
+  - whisper_2.ogg
+  - whisper_3.ogg
+  - whisper_4.ogg
+  license: "CC0-1.0"
+  copyright: "Dialog vocal samples by MirceaKitsune, made with eSpeak and Audacity"
+  source: "https://opengameart.org/content/dialog-vocal-samples"

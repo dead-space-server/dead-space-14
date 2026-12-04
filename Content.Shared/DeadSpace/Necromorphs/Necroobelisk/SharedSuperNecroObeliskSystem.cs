@@ -4,16 +4,17 @@ using Robust.Shared.Timing;
 using Content.Shared.DeadSpace.Necromorphs.Sanity;
 using Content.Shared.Mobs.Components;
 using System.Linq;
+using Robust.Shared.Player;
 
 namespace Content.Shared.DeadSpace.Necromorphs.Necroobelisk;
 
-public abstract class SharedSuperNecroobeliskSystem : EntitySystem
+public abstract partial class SharedSuperNecroobeliskSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _gameTiming = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedSanitySystem _sharedSanity = default!;
+    [Dependency] private IGameTiming _gameTiming = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedSanitySystem _sharedSanity = default!;
 
 
 
@@ -66,7 +67,9 @@ public abstract class SharedSuperNecroobeliskSystem : EntitySystem
                 component.MobsInRange.Remove(entity);
             }
         }
-        if (entities.Count > 8 && component.Percents > 20) component.Percents -= 10;
+        // Only a crowd of players knocks the obelisk's percent down; monkeys and other NPCs do not count.
+        var players = entities.Count(e => HasComp<ActorComponent>(e.Owner));
+        if (players > 8 && component.Percents > 20) component.Percents -= 10;
         if (component.Percents < 25)
         {
             ClearTrackedOverlays(uid, component.MobsInRange);

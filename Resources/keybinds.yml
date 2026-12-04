@@ -311,6 +311,9 @@ binds:
 - function: Parry
   type: State
   key: F
+- function: Salute
+  type: State
+  key: F
 - function: AimShot
   type: State
   key: MouseButton4

@@ -29,7 +29,7 @@
 
 # backpack.rsi
 - type: entity
-  parent: ClothingBackpack
+  parent: ClothingBackpackDominator
   id: ClothingBackpacksastr
   categories: [ HideSpawnMenu ]
   name: разведывательная сумка Klecsh //
@@ -75,6 +75,7 @@
     - id: ClothingMasksastr
     - id: WeaponProtoKineticAcceleratorsastr
     - id: WeaponCrushersastr
+    - id: Vsastr
   - type: TypingIndicatorClothing
     proto: TypingIndicatorsastr
   - type: Tag
@@ -82,15 +83,12 @@
 
 # belt.rsi
 - type: entity
-  parent: ClothingBeltStorageBase
+  parent: ClothingBeltDominatorFilled
   id: ClothingBeltMilitaryWebbingsastr
   name: разгрузочная нагрудная система Klecsh //
   description: Фиксированная разгрузочная система, содержащая все необходимые базовые подсумки.
   categories: [ HideSpawnMenu ]
   components:
-  - type: Storage
-    grid:
-    - 0,0,7,1
   - type: Sprite
     sprite: _DeadSpace/Sponsor/sastr/belt.rsi
     scale: 0.8, 0.8
@@ -102,8 +100,6 @@
       visible: false
   - type: Clothing
     sprite: _DeadSpace/Sponsor/sastr/belt.rsi
-  - type: Item
-    size: Huge
   - type: Appearance
   - type: Foldable
     canFoldInsideContainer: true
@@ -133,7 +129,7 @@
 
 # hardsuit.rsi
 - type: entity
-  parent: ClothingOuterHardsuitSecurity
+  parent: ClothingOuterHardsuitDominator
   id: ClothingOuterHardsuitsastr
   name: диверсионно-разведывательный скафандр Klecsh //
   categories: [ HideSpawnMenu ]
@@ -144,19 +140,6 @@
     sprite: _DeadSpace/Sponsor/sastr/hardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitsastr
-  - type: Item
-    size: Huge
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.6
-        Heat: 0.5
-        Cold: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
-        Stun: 0.65
   - type: PressureProtection
     highPressureMultiplier: 0.02
     lowPressureMultiplier: 1000
@@ -165,9 +148,6 @@
     coolingCoefficient: 0.01
   - type: ExplosionResistance
     damageCoefficient: 0.5
-  - type: ClothingSpeedModifier
-    walkModifier: 1.0
-    sprintModifier: 1.0
   - type: FireProtection
     reduction: 0.4
   - type: HideLayerClothing
@@ -180,7 +160,7 @@
 
 # helmet.rsi
 - type: entity
-  parent: [ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase]
+  parent: ClothingHeadHelmetHardsuitDominator
   categories: [ HideSpawnMenu ]
   id: ClothingHeadHelmetHardsuitsastr
   name: шлем диверсионно-разведывательного скафандра Klecsh //
@@ -193,17 +173,6 @@
     color: "#c5ff63"
     radius: 7
     energy: 3
-  - type: PressureProtection
-    highPressureMultiplier: 0.08
-    lowPressureMultiplier: 1000
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.9
-        Slash: 0.9
-        Piercing: 0.9
-        Heat: 0.9
-        Radiation: 0.5
   - type: HideLayerClothing
     slots:
     - Hair
@@ -711,13 +680,13 @@
     size: Normal
   - type: MultipleTool
     entries:
-      - behavior: Prying
+      - behavior: [ Prying ]
         sprite:
           sprite: _DeadSpace/Sponsor/sastr/tools_jawsoflife.rsi
           state: syn_jaws_pry
         useSound: /Audio/Items/jaws_pry.ogg
         changeSound: /Audio/Items/change_jaws.ogg
-      - behavior: Cutting
+      - behavior: [ Cutting ]
         sprite:
           sprite: _DeadSpace/Sponsor/sastr/tools_jawsoflife.rsi
           state: syn_jaws_cutter
@@ -744,7 +713,7 @@
   - type: MultipleTool
     statusShowBehavior: true
     entries:
-      - behavior: Screwing
+      - behavior: [ Screwing ]
         sprite:
           sprite: _DeadSpace/Sponsor/sastr/tools_powerdrill.rsi
           state: drill_screw
@@ -752,7 +721,7 @@
           path: /Audio/Items/drill_use.ogg
         changeSound:
           path: /Audio/Items/change_drill.ogg
-      - behavior: Anchoring
+      - behavior: [ Anchoring ]
         sprite:
           sprite: _DeadSpace/Sponsor/sastr/tools_powerdrill.rsi
           state: drill_bolt
@@ -826,7 +795,7 @@
 
 # tools_rcd.rci
 - type: entity
-  parent: RCDCE
+  parent: RCD
   id: RCDsastr
   name: РСУ Klecsh //
   categories: [ HideSpawnMenu ]
@@ -835,8 +804,6 @@
     sprite: _DeadSpace/Sponsor/sastr/tools_rcd.rsi
     layers:
     - state: icon
-  - type: AutoRecharge
-    rechargeDuration: 15
 
 # tools_mineralscanner.rsi
 - type: entity
@@ -1151,6 +1118,51 @@
     content: paper-law-sastr-ussp
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+
+- type: entity
+  parent: BasePlushie
+  id: Vsastr
+  name: рофлан лицо
+  description: Смайл-фейс.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/sastr/v.rsi
+    scale: 0.75 ,0.75
+    state: scarlett
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnTrigger
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: Edible
+    requiresSpecialDigestion: true
+    useSound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnActivate
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: MeleeWeapon
+    wideAnimationRotation: 180
+    attackRate: 0.888
+    soundHit:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+    damage:
+      types:
+        Blunt: 0
+  - type: UseDelay
+    delay: 10
 
 - type: customGhost
   id: sastr-ghost

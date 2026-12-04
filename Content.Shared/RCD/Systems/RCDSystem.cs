@@ -29,26 +29,26 @@ using System.Linq;
 namespace Content.Shared.RCD.Systems;
 
 // DS14 - pre-v288 engine
-public sealed class RCDSystem : EntitySystem
+public sealed partial class RCDSystem : EntitySystem
 {
-    [Dependency] private readonly INetManager _net = default!;
-    [Dependency] private readonly ISharedAdminLogManager _adminLogger = default!;
-    [Dependency] private readonly ITileDefinitionManager _tileDefMan = default!;
-    [Dependency] private readonly FloorTileSystem _floors = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedChargesSystem _sharedCharges = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
-    [Dependency] private readonly TileSystem _tile = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly IPrototypeManager _protoManager = default!;
-    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly TagSystem _tags = default!;
-    [Dependency] private readonly RcdBuildSiteSystem _sites = default!; //DS-14
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private ISharedAdminLogManager _adminLogger = default!;
+    [Dependency] private ITileDefinitionManager _tileDefMan = default!;
+    [Dependency] private FloorTileSystem _floors = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedChargesSystem _sharedCharges = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private TileSystem _tile = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IPrototypeManager _protoManager = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private RcdBuildSiteSystem _sites = default!; //DS-14
 
     private readonly int _instantConstructionDelay = 0;
     private readonly EntProtoId _instantConstructionFx = "EffectRCDConstruct0";
@@ -250,12 +250,14 @@ public sealed class RCDSystem : EntitySystem
         // DS14-end
 
         //DS-14 start
+        // A device with its own construction effect (the Architect's arm) keeps the old behaviour:
+        // its effect plays over the full delay and no build site is left behind.
         var fullDelay = delay;
-        if (delay > 0)
+        var deviceEffect = prototype.Mode != RcdMode.Deconstruct && component.ConstructionEffect != null;
+        if (delay > 0 && !deviceEffect)
             delay = _sites.RemainingDelay(gridUid.Value, position, prototype, component.ConstructionDirection, target, delay);
 
         EntityUid? effect = null;
-        var deviceEffect = prototype.Mode != RcdMode.Deconstruct && component.ConstructionEffect != null;
         if (fullDelay <= 0 || deviceEffect)
             effect = Spawn(effectPrototype, _mapSystem.ToCenterCoordinates(tile, mapGrid));
         //DS-14 end
@@ -288,7 +290,7 @@ public sealed class RCDSystem : EntitySystem
         }
 
         //DS-14 start
-        if (fullDelay > 0 && delay > 0)
+        if (fullDelay > 0 && delay > 0 && !deviceEffect)
             _sites.Begin(gridUid.Value, mapGrid, tile, position, prototype, component.ConstructionDirection, target, user, uid, fullDelay);
         //DS-14 end
     }

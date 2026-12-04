@@ -1,19 +1,22 @@
+using Content.Server.DeadSpace.Barks; // DS14-barks
 using Content.Shared.Chat;
 using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player; // DS14-barks
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server.Speech
 {
-    public sealed class SpeechSoundSystem : EntitySystem
+    public sealed partial class SpeechSoundSystem : EntitySystem
     {
-        [Dependency] private readonly IGameTiming _gameTiming = default!;
-        [Dependency] private readonly IPrototypeManager _protoManager = default!;
-        [Dependency] private readonly IRobustRandom _random = default!;
-        [Dependency] private readonly SharedAudioSystem _audio = default!;
+        [Dependency] private IGameTiming _gameTiming = default!;
+        [Dependency] private IPrototypeManager _protoManager = default!;
+        [Dependency] private IRobustRandom _random = default!;
+        [Dependency] private SharedAudioSystem _audio = default!;
+        [Dependency] private BarkSystem _bark = default!; // DS14-barks
 
         public override void Initialize()
         {
@@ -70,6 +73,15 @@ namespace Content.Server.Speech
 
             var sound = GetSpeechSound((uid, component), args.Message);
             component.LastTimeSoundPlayed = currentTime;
+
+            // DS14-barks-start: those who hear the babble do not also get the one speech sound.
+            if (_bark.Barks(uid))
+            {
+                _audio.PlayEntity(sound, Filter.Pvs(uid).RemoveWhere(_bark.HearsBarks), uid, true);
+                return;
+            }
+            // DS14-barks-end
+
             _audio.PlayPvs(sound, uid);
         }
     }

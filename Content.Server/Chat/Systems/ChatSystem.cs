@@ -1,3 +1,4 @@
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.DeadSpace.TTS;
 using System.Globalization;
 using System.Linq;
@@ -51,25 +52,25 @@ namespace Content.Server.Chat.Systems;
 /// </summary>
 public sealed partial class ChatSystem : SharedChatSystem
 {
-    [Dependency] private readonly IReplayRecordingManager _replay = default!;
-    [Dependency] private readonly IConfigurationManager _configurationManager = default!;
-    [Dependency] private readonly IChatManager _chatManager = default!;
-    [Dependency] private readonly IChatSanitizationManager _sanitizer = default!;
-    [Dependency] private readonly IAdminManager _adminManager = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly IAdminLogManager _adminLogger = default!;
-    [Dependency] private readonly ActionBlockerSystem _actionBlocker = default!;
-    [Dependency] private readonly StationSystem _stationSystem = default!;
-    [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
-    //[Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly ReplacementAccentSystem _wordreplacement = default!;
-    [Dependency] private readonly ExamineSystemShared _examineSystem = default!;
-    [Dependency] private readonly LanguageSystem _language = default!; // DS14-Languages
-    [Dependency] private readonly ServerGlobalSoundSystem _sound = default!; // DS14
-    [Dependency] private readonly PsychiatrySystem _psychiatry = default!; //DS-14
-    [Dependency] private readonly ListeningSystem _listening = default!; // DS-14
+    [Dependency] private IReplayRecordingManager _replay = default!;
+    [Dependency] private IConfigurationManager _configurationManager = default!;
+    [Dependency] private IChatManager _chatManager = default!;
+    [Dependency] private IChatSanitizationManager _sanitizer = default!;
+    [Dependency] private IAdminManager _adminManager = default!;
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private StationSystem _stationSystem = default!;
+    [Dependency] private MobStateSystem _mobStateSystem = default!;
+    //[Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private ReplacementAccentSystem _wordreplacement = default!;
+    [Dependency] private ExamineSystemShared _examineSystem = default!;
+    [Dependency] private LanguageSystem _language = default!; // DS14-Languages
+    [Dependency] private ServerGlobalSoundSystem _sound = default!; // DS14
+    [Dependency] private PsychiatrySystem _psychiatry = default!; //DS-14
+    [Dependency] private ListeningSystem _listening = default!; // DS-14
     private IServerChatFilter? _chatFilter; // DS14-chat-filter
 
     // DS14: last words must remain visible to their speaker despite critical hearing suppression.
@@ -535,7 +536,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         // DS14-start
         string? languageId = null,
         Filter? recipientFilter = null,
-        bool usePresetTTS = false)
+        bool usePresetTTS = false,
+        EntityUid? ttsAuthor = null)
         // DS14-end
     {
         languageId = string.IsNullOrEmpty(languageId) ? LanguageSystem.DefaultLanguageId : languageId;
@@ -589,7 +591,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
         else if (!string.IsNullOrEmpty(voice))
         {
-            var ev = new AnnounceSpokeEvent(voice, message, lexiconMessage, languageId, filterStation, null);
+            var aiAuthor = HasComp<StationAiHeldComponent>(ttsAuthor) ? ttsAuthor : null;
+            var ev = new AnnounceSpokeEvent(voice, message, lexiconMessage, languageId, filterStation, aiAuthor);
             RaiseLocalEvent(ev);
         }
         // DS14-end
