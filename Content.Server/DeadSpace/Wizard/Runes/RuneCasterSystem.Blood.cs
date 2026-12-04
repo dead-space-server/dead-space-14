@@ -10,7 +10,7 @@ namespace Content.Server.DeadSpace.Wizard.Runes;
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
 
     private const float BloodCheckInterval = 0.5f;
     private const float BloodSearchRange = 0.5f;

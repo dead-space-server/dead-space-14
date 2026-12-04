@@ -10,11 +10,11 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Wizard.Runes;
 
-public sealed class RuneScreenFlashOverlay : Overlay
+public sealed partial class RuneScreenFlashOverlay : Overlay
 {
-    [Dependency] private readonly IEntityManager _entity = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private const float FadeIn = 0.15f;
     private const float FadeOut = 0.35f;

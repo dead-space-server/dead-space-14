@@ -223,9 +223,9 @@ public sealed partial class RuneVanishOnCritComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly NPCSystem _npc = default!;
-    [Dependency] private readonly SharedPointLightSystem _pointLight = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private NPCSystem _npc = default!;
+    [Dependency] private SharedPointLightSystem _pointLight = default!;
 
     private const float SummonPortalDelay = 1f;
     private static readonly EntProtoId SummonVanishSmoke = "RuneMirrorSmoke";

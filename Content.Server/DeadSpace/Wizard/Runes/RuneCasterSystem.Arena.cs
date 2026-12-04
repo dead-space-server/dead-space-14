@@ -45,11 +45,11 @@ public sealed partial class RuneArenaFighterComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
-    [Dependency] private readonly ITileDefinitionManager _tileDefinitions = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly SharedEntityStorageSystem _entityStorage = default!;
-    [Dependency] private readonly NpcFactionSystem _faction = default!;
+    [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private ITileDefinitionManager _tileDefinitions = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private SharedEntityStorageSystem _entityStorage = default!;
+    [Dependency] private NpcFactionSystem _faction = default!;
 
     private const int ArenaHalf = 9;
     private const int RingHalf = 5;
@@ -85,7 +85,7 @@ public sealed partial class RuneCasterSystem
         moles[(int) Gas.Nitrogen] = Atmospherics.NitrogenMolesStandard;
         _atmosphere.SetMapAtmosphere(mapUid, false, new GasMixture(moles, Atmospherics.T20C));
 
-        var grid = _mapManager.CreateGridEntity(mapId);
+        var grid = _map.CreateGridEntity(mapId);
         BuildArena(grid);
 
         var arena = EnsureComp<RuneArenaComponent>(mapUid);

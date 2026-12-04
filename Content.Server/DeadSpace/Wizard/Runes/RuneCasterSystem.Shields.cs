@@ -28,7 +28,7 @@ public sealed partial class RuneOrbitShieldComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly StatusEffectsSystem _status = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
 
     private static readonly HashSet<string> ShieldedDamage = new()
     {

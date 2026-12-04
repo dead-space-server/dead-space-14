@@ -20,10 +20,10 @@ using Robust.Shared.Network;
 
 namespace Content.Shared.DeadSpace.Wizard.Runes;
 
-public sealed class RunePetrifySystem : EntitySystem
+public sealed partial class RunePetrifySystem : EntitySystem
 {
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly INetManager _net = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {

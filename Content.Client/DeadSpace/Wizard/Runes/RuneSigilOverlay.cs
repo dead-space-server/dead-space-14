@@ -12,7 +12,7 @@ using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 
 namespace Content.Client.DeadSpace.Wizard.Runes;
 
-public sealed class RuneSigilOverlay : Overlay
+public sealed partial class RuneSigilOverlay : Overlay
 {
     private static readonly ProtoId<ShaderPrototype> UnshadedShader = "unshaded";
     private static readonly ProtoId<ShaderPrototype> GlowShader = "RuneAdditive";
@@ -30,10 +30,10 @@ public sealed class RuneSigilOverlay : Overlay
     private const float GlyphDraw = 0.35f;
     private const float PixelsPerMeter = 32f;
 
-    [Dependency] private readonly IClyde _clyde = default!;
-    [Dependency] private readonly IEntityManager _entity = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private IClyde _clyde = default!;
+    [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     private static readonly SpriteSpecifier Rock = new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Weapons/Guns/Projectiles/meteor.rsi"), "large");
 

@@ -30,9 +30,9 @@ public sealed record RuneRegenerationEntry(
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly LimbWoundSystem _limbs = default!;
-    [Dependency] private readonly SurgeryLimbPort _limbPort = default!;
-    [Dependency] private readonly BloodstreamSystem _bloodstream = default!;
+    [Dependency] private LimbWoundSystem _limbs = default!;
+    [Dependency] private SurgeryLimbPort _limbPort = default!;
+    [Dependency] private BloodstreamSystem _bloodstream = default!;
 
     private const float LimbMendShare = 0.6f;
     private const float OrganMendShare = 1.5f;

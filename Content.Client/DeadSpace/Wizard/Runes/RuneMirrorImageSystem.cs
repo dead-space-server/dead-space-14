@@ -8,10 +8,10 @@ using Robust.Shared.Enums;
 
 namespace Content.Client.DeadSpace.Wizard.Runes;
 
-public sealed class RuneMirrorImageSystem : EntitySystem
+public sealed partial class RuneMirrorImageSystem : EntitySystem
 {
-    [Dependency] private readonly IOverlayManager _overlays = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     public override void Initialize()
     {
@@ -43,9 +43,9 @@ public sealed class RuneMirrorImageSystem : EntitySystem
     }
 }
 
-public sealed class RuneMirrorOverlay : Overlay
+public sealed partial class RuneMirrorOverlay : Overlay
 {
-    [Dependency] private readonly IEntityManager _entity = default!;
+    [Dependency] private IEntityManager _entity = default!;
 
     private static readonly string[] HiddenSlots = { "back", "belt" };
 

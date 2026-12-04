@@ -93,10 +93,10 @@ public sealed class RuneComposition
     public string Key => Spell?.CooldownKey ?? Spell?.ID ?? Form.ID + Element.ID;
 }
 
-public abstract class SharedRuneCasterSystem : EntitySystem
+public abstract partial class SharedRuneCasterSystem : EntitySystem
 {
-    [Dependency] protected readonly IPrototypeManager Proto = default!;
-    [Dependency] protected readonly IGameTiming Timing = default!;
+    [Dependency] protected IPrototypeManager Proto = default!;
+    [Dependency] protected IGameTiming Timing = default!;
 
     public const int MaxLoudness = 5;
     public const int MaxAbsurdity = 5;

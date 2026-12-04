@@ -371,6 +371,9 @@ public sealed partial class RuneTeleportEffect : RuneSpellEffect
     public float Reach = 2.5f;
 
     [DataField]
+    public bool FromTarget;
+
+    [DataField]
     public bool Pulse;
 
     [DataField]

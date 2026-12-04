@@ -1409,7 +1409,6 @@
     context: "ghost"
   - type: Examiner
     skipChecks: true
-  - type: CameraArchiveIgnore
 
 - type: polymorph
   id: RuneChaosCorgi
@@ -1430,6 +1429,42 @@
     forced: true
     transferName: false
     transferDamage: true
+    inventory: None
+    revertOnCrit: true
+    revertOnDeath: true
+    duration: 15
+
+- type: polymorph
+  id: RuneMutationChicken
+  configuration:
+    entity: MobChicken
+    forced: true
+    transferName: false
+    transferDamage: false
+    inventory: None
+    revertOnCrit: true
+    revertOnDeath: true
+    duration: 15
+
+- type: polymorph
+  id: RuneMutationCorgi
+  configuration:
+    entity: MobCorgi
+    forced: true
+    transferName: false
+    transferDamage: false
+    inventory: None
+    revertOnCrit: true
+    revertOnDeath: true
+    duration: 15
+
+- type: polymorph
+  id: RuneMutationMouse
+  configuration:
+    entity: MobMouse
+    forced: true
+    transferName: false
+    transferDamage: false
     inventory: None
     revertOnCrit: true
     revertOnDeath: true

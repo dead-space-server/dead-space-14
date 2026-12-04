@@ -93,9 +93,9 @@ public sealed partial class RuneBlazeSeedComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly TemperatureSystem _temperature = default!;
-    [Dependency] private readonly SharedRottingSystem _rotting = default!;
-    [Dependency] private readonly EuiManager _eui = default!;
+    [Dependency] private TemperatureSystem _temperature = default!;
+    [Dependency] private SharedRottingSystem _rotting = default!;
+    [Dependency] private EuiManager _eui = default!;
 
     private const float SoakSpeed = 1.2f;
     private const float SoakKnockdown = 1.2f;

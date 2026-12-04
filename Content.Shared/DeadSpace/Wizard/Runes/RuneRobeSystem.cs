@@ -35,9 +35,9 @@ public sealed partial class RuneScrollHatComponent : Component
     public TimeSpan Next;
 }
 
-public sealed class RuneRobeSystem : EntitySystem
+public sealed partial class RuneRobeSystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     public override void Initialize()
     {

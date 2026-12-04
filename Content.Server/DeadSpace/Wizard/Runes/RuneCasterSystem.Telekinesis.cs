@@ -11,7 +11,7 @@ namespace Content.Server.DeadSpace.Wizard.Runes;
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly ThrowingSystem _throwing = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
 
     private const float TelekinesisStop = 0.9f;
 

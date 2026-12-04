@@ -27,7 +27,7 @@ public sealed partial class RuneMirrorDisguiseComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly IdentitySystem _identity = default!;
+    [Dependency] private IdentitySystem _identity = default!;
 
     private void ApplyMirrorCrowd(RuneCastContext ctx, RuneMirrorCrowdEffect effect)
     {

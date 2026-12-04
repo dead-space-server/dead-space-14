@@ -11,7 +11,7 @@ namespace Content.Server.DeadSpace.Wizard.Runes;
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly LinkedEntitySystem _link = default!;
+    [Dependency] private LinkedEntitySystem _link = default!;
 
     private void ApplyPortal(RuneCastContext ctx, RunePortalEffect effect)
     {
@@ -49,7 +49,7 @@ public sealed partial class RuneCasterSystem
     private void ClearTile(EntityCoordinates coords)
     {
         var map = _transform.ToMapCoordinates(coords);
-        if (!_mapManager.TryFindGridAt(map, out var gridUid, out var grid))
+        if (!_map.TryFindGridAt(map, out var gridUid, out var grid))
             return;
 
         var tile = _map.CoordinatesToTile(gridUid, grid, map);

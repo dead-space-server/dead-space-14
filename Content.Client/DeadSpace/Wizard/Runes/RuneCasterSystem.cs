@@ -30,20 +30,19 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client.DeadSpace.Wizard.Runes;
 
-public sealed class RuneCasterSystem : SharedRuneCasterSystem
+public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 {
-    [Dependency] private readonly IEyeManager _eye = default!;
-    [Dependency] private readonly IInputManager _input = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IUserInterfaceManager _ui = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly RuneVisualsSystem _visuals = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
+    [Dependency] private IEyeManager _eye = default!;
+    [Dependency] private IInputManager _input = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private RuneVisualsSystem _visuals = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
 
     private const float MinStrokePixels = 16f;
     private const float RangeSlack = 0.5f;
@@ -267,7 +266,7 @@ public sealed class RuneCasterSystem : SharedRuneCasterSystem
         for (var i = -half; i <= half; i++)
         {
             var map = new MapCoordinates(to.Position + side * i + forward * row, to.MapId);
-            if (!_mapManager.TryFindGridAt(map, out var gridUid, out var grid))
+            if (!_map.TryFindGridAt(map, out var gridUid, out var grid))
             {
                 aim.Ghost.Add((map.Position, Angle.Zero, false));
                 continue;

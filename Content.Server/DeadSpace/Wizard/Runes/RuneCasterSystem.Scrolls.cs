@@ -19,7 +19,7 @@ namespace Content.Server.DeadSpace.Wizard.Runes;
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly SharedStorageSystem _storage = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
 
     private static readonly EntProtoId AshPrototype = "Ash";
     private const int ScrollRunes = 2;

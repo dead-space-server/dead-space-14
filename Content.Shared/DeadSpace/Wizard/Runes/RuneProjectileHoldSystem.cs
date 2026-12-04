@@ -8,10 +8,10 @@ using Robust.Shared.Physics.Systems;
 
 namespace Content.Shared.DeadSpace.Wizard.Runes;
 
-public sealed class RuneProjectileHoldSystem : EntitySystem
+public sealed partial class RuneProjectileHoldSystem : EntitySystem
 {
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {

@@ -217,6 +217,8 @@
   range: 2
   strain: 16
   cooldown: 8
+  forbids:
+  - RuneModifierPower
   loudness: 1
   allows:
   - RuneModifierDuration

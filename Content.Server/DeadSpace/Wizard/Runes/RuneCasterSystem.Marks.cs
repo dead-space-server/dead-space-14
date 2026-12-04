@@ -36,7 +36,7 @@ public sealed partial class RuneSpellSourceComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly StandingStateSystem _standing = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
 
     private RuneCastContext? _scope;
     private const int OpenHitSteps = 4;
@@ -160,7 +160,7 @@ public sealed partial class RuneCasterSystem
         for (var step = 0; step <= OpenHitSteps; step++)
         {
             var at = new MapCoordinates(map.Position + back * step * 0.5f, map.MapId);
-            if (!_mapManager.TryFindGridAt(at, out var gridUid, out var grid))
+            if (!_map.TryFindGridAt(at, out var gridUid, out var grid))
                 return _transform.ToCoordinates(at);
 
             var tile = _map.CoordinatesToTile(gridUid, grid, at);

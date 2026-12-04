@@ -21,6 +21,7 @@ using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Content.Server.Destructible;
 using Content.Server.Emp;
+using Content.Server.Explosion.EntitySystems;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Lightning;
 using Content.Server.Lightning.Components;
@@ -29,6 +30,7 @@ using Content.Server.NPC.HTN;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Prototypes;
 using Content.Server.Polymorph.Systems;
+using Content.Server.Spawners.Components;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Actions.Components;
 using Content.Shared.Alert;
@@ -60,6 +62,7 @@ using Content.Shared.Projectiles;
 using Content.Shared.RepulseAttract.Events;
 using Content.Shared.Stunnable;
 using Content.Shared.Tag;
+using Content.Shared.Trigger.Components.Triggers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
@@ -158,6 +161,16 @@ public sealed partial class RuneHostileComponent : Component
 }
 
 [RegisterComponent]
+public sealed partial class RuneScaledBlastComponent : Component
+{
+    public EntProtoId Prototype;
+
+    public float Power = 1f;
+
+    public EntityUid? Caster;
+}
+
+[RegisterComponent]
 public sealed partial class RuneTossedComponent : Component
 {
     public float Speed = 8f;
@@ -179,36 +192,36 @@ public sealed partial class RuneImmortalityComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
-    [Dependency] private readonly GunSystem _gun = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly SharedStaminaSystem _stamina = default!;
-    [Dependency] private readonly SharedStunSystem _stun = default!;
-    [Dependency] private readonly MovementModStatusSystem _movementMod = default!;
-    [Dependency] private readonly FlammableSystem _flammable = default!;
-    [Dependency] private readonly PolymorphSystem _polymorph = default!;
-    [Dependency] private readonly GibbingSystem _gibbing = default!;
-    [Dependency] private readonly MagicSystem _magic = default!;
-    [Dependency] private readonly LightningSystem _lightning = default!;
-    [Dependency] private readonly EmpSystem _emp = default!;
-    [Dependency] private readonly TagSystem _tag = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SatiationSystem _satiation = default!;
-    [Dependency] private readonly SharedHumanoidAppearanceSystem _humanoid = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _movement = default!;
-    [Dependency] private readonly SharedChargesSystem _charges = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly RejuvenateSystem _rejuvenate = default!;
-    [Dependency] private readonly SharedGodmodeSystem _godmode = default!;
-    [Dependency] private readonly AlertsSystem _alerts = default!;
-    [Dependency] private readonly SharedItemSystem _item = default!;
-    [Dependency] private readonly ISerializationManager _serialization = default!;
-    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
-    [Dependency] private readonly SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private GunSystem _gun = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private SharedStaminaSystem _stamina = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private MovementModStatusSystem _movementMod = default!;
+    [Dependency] private FlammableSystem _flammable = default!;
+    [Dependency] private PolymorphSystem _polymorph = default!;
+    [Dependency] private GibbingSystem _gibbing = default!;
+    [Dependency] private MagicSystem _magic = default!;
+    [Dependency] private LightningSystem _lightning = default!;
+    [Dependency] private EmpSystem _emp = default!;
+    [Dependency] private TagSystem _tag = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SatiationSystem _satiation = default!;
+    [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private SharedChargesSystem _charges = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private RejuvenateSystem _rejuvenate = default!;
+    [Dependency] private SharedGodmodeSystem _godmode = default!;
+    [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
+    [Dependency] private SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private ExplosionSystem _explosion = default!;
 
     private const float ProjectileReach = 12f;
     private const float HostileSwingInterval = 0.5f;
@@ -245,6 +258,19 @@ public sealed partial class RuneCasterSystem
         SubscribeLocalEvent<LightningComponent, ComponentInit>(OnWizardLightningInit);
         SubscribeLocalEvent<RuneBlastWardComponent, GetExplosionResistanceEvent>(OnBlastWard);
         SubscribeLocalEvent<RuneMorphDropComponent, PolymorphedEvent>(OnMorphReverted);
+        SubscribeLocalEvent<RuneScaledBlastComponent, TimedDespawnEvent>(OnScaledBlast);
+    }
+
+    private void OnScaledBlast(Entity<RuneScaledBlastComponent> ent, ref TimedDespawnEvent args)
+    {
+        var blast = EntityManager.CreateEntityUninitialized(ent.Comp.Prototype, Transform(ent).Coordinates);
+        var explosive = CompOrNull<ExplosiveComponent>(blast);
+        if (explosive != null)
+            RemComp<TriggerOnSpawnComponent>(blast);
+
+        EntityManager.InitializeAndStartEntity(blast);
+        if (explosive != null)
+            _explosion.TriggerExplosive(blast, explosive, totalIntensity: explosive.TotalIntensity * ent.Comp.Power, user: ent.Comp.Caster);
     }
 
     private void OnMorphReverted(Entity<RuneMorphDropComponent> ent, ref PolymorphedEvent args)
@@ -824,6 +850,8 @@ public sealed partial class RuneCasterSystem
         var count = effect.Count + ctx.Extra * 2;
         var radius = effect.Radius * ctx.RangeScale;
         var prototype = effect.Prototype;
+        var power = ctx.Power;
+        var caster = ctx.Caster;
 
         var ward = EnsureComp<RuneBlastWardComponent>(ctx.Caster);
         var end = Timing.CurTime + TimeSpan.FromSeconds(effect.Interval * count + BlastWardTail);
@@ -836,8 +864,18 @@ public sealed partial class RuneCasterSystem
             var at = new MapCoordinates(center.Position + offset, center.MapId);
             Robust.Shared.Timing.Timer.Spawn(TimeSpan.FromSeconds(effect.Interval * i), () =>
             {
-                if (_map.MapExists(at.MapId))
-                    Spawn(prototype, at);
+                if (!_map.MapExists(at.MapId))
+                    return;
+
+                var strike = Spawn(prototype, at);
+                if (MathF.Abs(power - 1f) <= 0.01f || !TryComp<SpawnOnDespawnComponent>(strike, out var spawn))
+                    return;
+
+                var scaled = EnsureComp<RuneScaledBlastComponent>(strike);
+                scaled.Prototype = spawn.Prototype;
+                scaled.Power = power;
+                scaled.Caster = caster;
+                RemComp<SpawnOnDespawnComponent>(strike);
             });
         }
     }
@@ -1176,7 +1214,7 @@ public sealed partial class RuneCasterSystem
         foreach (var world in offsets)
         {
             var map = new MapCoordinates(world, caster.MapId);
-            if (_mapManager.TryFindGridAt(map, out var gridUid, out var grid))
+            if (_map.TryFindGridAt(map, out var gridUid, out var grid))
             {
                 var tile = _map.CoordinatesToTile(gridUid, grid, map);
                 var blocked = _turf.IsTileBlocked(gridUid, tile, CollisionGroup.Impassable, grid);
@@ -1268,7 +1306,7 @@ public sealed partial class RuneCasterSystem
                 for (var attempt = 0; attempt < 8; attempt++)
                 {
                     var destination = new MapCoordinates(center.Position + _random.NextVector2(effect.Radius * 0.5f, effect.Radius), center.MapId);
-                    if (!_mapManager.TryFindGridAt(destination, out var gridUid, out var grid))
+                    if (!_map.TryFindGridAt(destination, out var gridUid, out var grid))
                         continue;
 
                     var tile = _map.CoordinatesToTile(gridUid, grid, destination);
@@ -1289,16 +1327,21 @@ public sealed partial class RuneCasterSystem
                     if (mob.Owner == ctx.Caster)
                         continue;
 
-                    var offset = _random.NextVector2(radius * 0.5f, radius);
-                    var destination = new MapCoordinates(center.Position + offset, center.MapId);
-                    if (!_mapManager.TryFindGridAt(destination, out var gridUid, out var grid))
-                        continue;
+                    var origin = effect.FromTarget ? _transform.GetMapCoordinates(mob).Position : center.Position;
+                    for (var attempt = 0; attempt < (effect.FromTarget ? 8 : 1); attempt++)
+                    {
+                        var offset = _random.NextVector2(radius * 0.5f, radius);
+                        var destination = new MapCoordinates(origin + offset, center.MapId);
+                        if (!_map.TryFindGridAt(destination, out var gridUid, out var grid))
+                            continue;
 
-                    var tile = _map.CoordinatesToTile(gridUid, grid, destination);
-                    if (_turf.IsTileBlocked(gridUid, tile, CollisionGroup.Impassable, grid))
-                        continue;
+                        var tile = _map.CoordinatesToTile(gridUid, grid, destination);
+                        if (_turf.IsTileBlocked(gridUid, tile, CollisionGroup.Impassable, grid))
+                            continue;
 
-                    _transform.SetCoordinates(mob, _map.GridTileToLocal(gridUid, grid, tile));
+                        _transform.SetCoordinates(mob, _map.GridTileToLocal(gridUid, grid, tile));
+                        break;
+                    }
                 }
                 break;
             }

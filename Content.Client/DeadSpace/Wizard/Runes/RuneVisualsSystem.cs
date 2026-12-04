@@ -53,15 +53,15 @@ public sealed class RuneStone
     public readonly Dictionary<SpriteComponent.Layer, (ShaderInstance? Shader, ProtoId<ShaderPrototype>? Prototype, bool Animated)> Layers = new();
 }
 
-public sealed class RuneVisualsSystem : EntitySystem
+public sealed partial class RuneVisualsSystem : EntitySystem
 {
-    [Dependency] private readonly IOverlayManager _overlays = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedPointLightSystem _lights = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedPointLightSystem _lights = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     public const float ImpactLength = 0.9f;
     private const string FormLayer = "rune-form";

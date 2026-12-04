@@ -157,6 +157,8 @@
   first: RuneElementBlood
   second: RuneElementFire
   strain: 12
+  forbids:
+  - RuneModifierDuration
   loudness: 2
   effects:
   - !type:RuneTemperatureEffect
@@ -349,7 +351,7 @@
     radius: 3
     amount: 15
   - !type:RuneSpawnEffect
-    prototype: PuddleBloodSmall
+    prototype: PuddleBlood
     pattern: AreaAtPoint
     span: 6
     lifetime: 3

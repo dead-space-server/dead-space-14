@@ -335,6 +335,7 @@
   - RuneModifierDuration
   - RuneModifierPower
   - RuneModifierEcho
+  - RuneModifierSwarm
   cooldown: 50
   loudness: 2
   effects:
@@ -404,6 +405,7 @@
   forbids:
   - RuneModifierPower
   - RuneModifierEcho
+  - RuneModifierDuration
   loudness: 1
   effects:
   - !type:RunePushEffect
@@ -564,9 +566,6 @@
   - RuneModifierDuration
   loudness: 1
   effects:
-  - !type:RuneTeleportEffect
-    mode: ScatterTargets
-    radius: 6
   - !type:RuneDamageEffect
     target: Auto
     radius: 2.5
@@ -578,6 +577,9 @@
     radius: 2.5
     amount: 52
     resistAs: Shock
+  - !type:RuneTeleportEffect
+    mode: ScatterTargets
+    radius: 6
 
 - type: wizardRuneFusion
   id: RuneFusionDisco
@@ -588,6 +590,7 @@
   forbids:
   - RuneModifierPower
   - RuneModifierEcho
+  - RuneModifierDuration
   absurdity: 3
   effects:
   - !type:RuneSpeakEffect
@@ -634,6 +637,11 @@
       types:
         Cold: 20
         Asphyxiation: 16
+  - !type:RuneStaminaEffect
+    target: Auto
+    radius: 2
+    amount: 52
+    resistAs: Shock
   - !type:RuneDamageEffect
     target: Caster
     ignoreResistances: true
@@ -660,17 +668,17 @@
     - !type:RunePolymorphEffect
       target: Auto
       radius: 1.5
-      polymorph: RuneChaosChicken
+      polymorph: RuneMutationChicken
       feral: true
     - !type:RunePolymorphEffect
       target: Auto
       radius: 1.5
-      polymorph: RuneChaosCorgi
+      polymorph: RuneMutationCorgi
       feral: true
     - !type:RunePolymorphEffect
       target: Auto
       radius: 1.5
-      polymorph: RuneChaosMouse
+      polymorph: RuneMutationMouse
       feral: true
 
 # Пустота
@@ -684,6 +692,13 @@
   forbids:
   - RuneModifierPower
   - RuneModifierEcho
+  - RuneModifierDuration
+  formForbids:
+    RuneFormTouch:
+    - RuneModifierPower
+    - RuneModifierSwarm
+    - RuneModifierDuration
+    - RuneModifierEcho
   formCooldowns:
     RuneFormTouch: 180
   absurdity: 2
@@ -1065,6 +1080,7 @@
   forbids:
   - RuneModifierPower
   - RuneModifierEcho
+  - RuneModifierDuration
   cooldown: 75
   loudness: 3
   effects:
@@ -1140,9 +1156,6 @@
   - RuneModifierDuration
   absurdity: 3
   effects:
-  - !type:RuneTeleportEffect
-    mode: ScatterTargets
-    radius: 5
   - !type:RuneSpawnRandomEffect
     prototypes:
     - ToyRubberDuck
@@ -1157,3 +1170,11 @@
     target: Auto
     radius: 3
     lines: RuneChaosLines
+  - !type:RuneComponentsEffect
+    target: Auto
+    radius: 3
+    template: RuneInvertControlsTemplate
+    duration: 5
+  - !type:RuneTeleportEffect
+    mode: ScatterTargets
+    radius: 5

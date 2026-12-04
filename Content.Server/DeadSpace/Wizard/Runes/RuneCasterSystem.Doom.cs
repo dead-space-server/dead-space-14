@@ -61,8 +61,8 @@ public sealed partial class RuneDanceComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly GhostSystem _ghost = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private GhostSystem _ghost = default!;
 
     private const float DanceFollowGap = 1.2f;
     private const int LastWordsKept = 5;

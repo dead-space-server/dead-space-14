@@ -53,7 +53,7 @@ public sealed partial class RuneFrozenComponent : Component
 
 public sealed partial class RuneCasterSystem
 {
-    [Dependency] private readonly HTNSystem _htn = default!;
+    [Dependency] private HTNSystem _htn = default!;
 
     private static readonly EntProtoId TimeStopField = "RuneTimeStopField";
     private static readonly EntProtoId TimeStopTile = "RuneTimeStopTile";

@@ -685,6 +685,8 @@
   targeting: Self
   strain: 24
   cooldown: 30
+  allows:
+  - RuneModifierPower
   effects:
   - !type:RuneRegenerationEffect
     target: Caster
@@ -722,6 +724,8 @@
   cooldown: 30
   absurdity: 2
   holdCooldown: false
+  allows:
+  - RuneModifierRange
   effects:
   - !type:RuneMirrorCrowdEffect
     radius: 7

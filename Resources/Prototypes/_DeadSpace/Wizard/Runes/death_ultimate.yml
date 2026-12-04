@@ -142,7 +142,13 @@
   - !type:RuneAgeEffect
     target: Auto
     radius: 2.5
-    duration: 30
+    duration: 15
+  - !type:RuneDamageEffect
+    target: Auto
+    radius: 2.5
+    damage:
+      types:
+        Cellular: 5
   formEffects:
     RuneFormSelf:
     - !type:RuneDamageEffect
@@ -274,7 +280,11 @@
     radius: 2.5
     damage:
       types:
-        Asphyxiation: 20
+        Asphyxiation: 30
+  - !type:RunePushEffect
+    auto: true
+    speed: 14
+    radius: 3
   - !type:RuneDamageEffect
     target: Caster
     ignoreResistances: true
@@ -319,6 +329,8 @@
   range: 12
   strain: 45
   cooldown: 5
+  forbids:
+  - RuneModifierDuration
   loudness: 5
   effects:
   - !type:RuneBarrageEffect
@@ -403,6 +415,10 @@
   range: 3
   strain: 40
   cooldown: 5
+  forbids:
+  - RuneModifierPower
+  - RuneModifierSwarm
+  - RuneModifierEcho
   loudness: 3
   effects:
   - !type:RuneReviveEffect
@@ -426,6 +442,11 @@
   range: 12
   strain: 30
   cooldown: 1
+  forbids:
+  - RuneModifierPower
+  - RuneModifierSwarm
+  - RuneModifierDuration
+  - RuneModifierEcho
   loudness: 3
   effects:
   - !type:RunePortalEffect
@@ -438,6 +459,8 @@
   range: 14
   strain: 30
   cooldown: 5
+  forbids:
+  - RuneModifierPower
   loudness: 5
   absurdity: 5
   effects:
@@ -464,6 +487,9 @@
   range: 10
   strain: 45
   cooldown: 5
+  forbids:
+  - RuneModifierPower
+  - RuneModifierDuration
   loudness: 4
   effects:
   - !type:RunePushEffect
@@ -491,12 +517,15 @@
   range: 10
   strain: 45
   cooldown: 5
+  forbids:
+  - RuneModifierDuration
   loudness: 4
   effects:
   - !type:RuneTeleportEffect
     mode: ScatterTargets
-    radius: 10
+    radius: 20
     reach: 6
+    fromTarget: true
   - !type:RuneSpawnEffect
     prototype: WizardSmoke
     pattern: AtPoint
@@ -517,7 +546,12 @@
     radius: 7
     damage:
       types:
-        Bloodloss: 25
+        Slash: 20
+  - !type:RuneBloodEffect
+    target: AroundPoint
+    radius: 7
+    fraction: -0.15
+    drink: 1
   - !type:RuneDamageEffect
     target: Caster
     ignoreResistances: true
