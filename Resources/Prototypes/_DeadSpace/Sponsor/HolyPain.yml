@@ -213,7 +213,7 @@
 # HolyPain: базовые сапоги, скрытый родитель обновлённых сапог
 # Автор набора: HolyPain
 - type: entity
-  parent: [ClothingShoesBootsMag, ClothingSlotBase, BaseJetpack]
+  parent: ClothingShoesBootsMag
   id: ClothingShoesBootsHolyPainBase
   name: сапоги HolyPain
   description: Сапоги, разработанные для аэродинамических прыжков, ударов и громких воплей слабаков.
