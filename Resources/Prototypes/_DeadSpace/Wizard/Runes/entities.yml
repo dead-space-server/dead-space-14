@@ -1401,6 +1401,12 @@
   name: астральная проекция
   categories: [ HideSpawnMenu ]
   components:
+  - type: Sprite
+    sprite: Mobs/Ghosts/ghost_human.rsi
+    color: "#fff8"
+    layers:
+    - state: animated
+      shader: unshaded
   - type: ContentEye
     maxZoom: 1.44,1.44
   - type: Eye
