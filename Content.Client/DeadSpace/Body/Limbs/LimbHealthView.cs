@@ -13,6 +13,7 @@ public sealed class LimbHealthView : Control
 {
     public IReadOnlyList<LimbZoneState>? Zones;
     public LimbBodyComponent? Pools;
+    public bool Hidden;
 
     private RSI? _sheet;
 
@@ -27,6 +28,9 @@ public sealed class LimbHealthView : Control
 
     protected override void Draw(DrawingHandleScreen handle)
     {
+        if (Hidden)
+            return;
+
         var box = UIBox2.FromDimensions(Vector2.Zero, PixelSize);
         foreach (var icon in LimbDollLayout.Icons)
         {
