@@ -2110,6 +2110,7 @@
         Oxygen: 0.4307896005
         Nitrogen: 1.6205894495
   - type: Clothing
+    netsync: false
     sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
   - type: GenericVisualizer
     visuals:

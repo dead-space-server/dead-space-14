@@ -2581,9 +2581,12 @@
   components:
   - type: Item
     sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+    shape:
+    - 0,0,1,1
   - type: Sprite
     sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
   - type: Clothing
+    netsync: false
     sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
     slots:
     - Back
