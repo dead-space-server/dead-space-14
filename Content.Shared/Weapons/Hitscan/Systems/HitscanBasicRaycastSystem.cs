@@ -53,22 +53,23 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         var ignored = args.IgnoredEntities;
         // DS14-start
         var executionTarget = args.ExecutionTarget;
-        var result = executionTarget != null
-            ? rayCastResults.FirstOrNull(hit =>
-                ignored?.Contains(hit.HitEntity) != true &&
-                (hit.HitEntity == executionTarget ||
-                 !HasComp<MobStateComponent>(hit.HitEntity) &&
-                  CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true))
-            : _container.IsEntityOrParentInContainer(shooter)
-                ? rayCastResults.FirstOrNull(hit => ignored?.Contains(hit.HitEntity) != true)
-                : rayCastResults.FirstOrNull(hit =>
+        RayCastResults? SelectResult()
+        {
+            return executionTarget != null
+                ? rayCastResults.FirstOrNull(hit =>
                     ignored?.Contains(hit.HitEntity) != true &&
-                    (hit.HitEntity == target || CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true));
-        // DS14-end
+                    (hit.HitEntity == executionTarget ||
+                     !HasComp<MobStateComponent>(hit.HitEntity) &&
+                      CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true))
+                : _container.IsEntityOrParentInContainer(shooter)
+                    ? rayCastResults.FirstOrNull(hit => ignored?.Contains(hit.HitEntity) != true)
+                    : rayCastResults.FirstOrNull(hit =>
+                        ignored?.Contains(hit.HitEntity) != true &&
+                        (hit.HitEntity == target || CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true));
+        }
 
-        var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
-        var hold = 0f; //DS-14
-        var stopInside = TryStopHitscan(ent, mapCords, ref args, ref result, ref distanceTried, out hold); //DS-14
+        var result = SelectResult();
+        // DS14-end
 
         // DS14-start: aggregate the visual trace and render it after reflection handling.
         var isRoot = false;
@@ -77,33 +78,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             args.OutputTrace = [];
             isRoot = true;
         }
-
-        if (GenerateTraceStep(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), result?.HitEntity) is { } trace)
-        {
-            trace.HoldSeconds = hold;
-            args.OutputTrace.Add(trace);
-        }
-
-        if (stopInside)
-        {
-            if (isRoot)
-                FireEffects(ent.Owner, args.OutputTrace);
-
-            return;
-        }
         // DS14-end
-
-        // Do visuals without an event. They should always happen and putting it on the attempt event is weird!
-        // If more stuff gets added here, it should probably be turned into an event.
-        // DS14: visuals are fired after the hit attempt so reflected traces can be rendered together.
-
-        // Admin logging
-        if (result?.HitEntity != null && !HasComp<HitscanBasicDamageComponent>(ent.Owner)) // DS14
-        {
-            _log.Add(LogType.HitScanHit,
-                $"{ToPrettyString(shooter):user} hit {ToPrettyString(result.Value.HitEntity):target}"
-                + $" using {ToPrettyString(args.Gun):entity}.");
-        }
 
         var data = new HitscanRaycastFiredData
         {
@@ -119,13 +94,60 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             ExecutionTarget = executionTarget, // DS14
         };
 
+        // DS14-start
+        while (data.HitEntity is { } dodgeTarget)
+        {
+            var dodgeEvent = new HitscanDodgeAttemptEvent { Data = data };
+            RaiseLocalEvent(dodgeTarget, ref dodgeEvent);
+            if (!dodgeEvent.Cancelled)
+                break;
+
+            ignored = ignored == null
+                ? new List<EntityUid> { dodgeTarget }
+                : new List<EntityUid>(ignored) { dodgeTarget };
+            result = SelectResult();
+            data.HitEntity = result?.HitEntity;
+            data.HitPosition = result is { } dodgeHit ? new MapCoordinates(dodgeHit.HitPos, mapCords.MapId) : null;
+            data.IgnoredEntities = ignored;
+        }
+        // DS14-end
+
+        var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
+        var hold = 0f; //DS-14
+        var stopInside = TryStopHitscan(ent, mapCords, ref args, ref result, ref distanceTried, out hold); //DS-14
+        if (GenerateTraceStep(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), result?.HitEntity) is { } trace)
+        {
+            trace.HoldSeconds = hold;
+            args.OutputTrace!.Add(trace);
+        }
+
+        if (stopInside)
+        {
+            if (isRoot)
+                FireEffects(ent.Owner, args.OutputTrace!);
+
+            return;
+        }
+
+        // Do visuals without an event. They should always happen and putting it on the attempt event is weird!
+        // If more stuff gets added here, it should probably be turned into an event.
+        // DS14: visuals are fired after the hit attempt so reflected traces can be rendered together.
+
+        // Admin logging
+        if (result?.HitEntity != null && !HasComp<HitscanBasicDamageComponent>(ent.Owner)) // DS14
+        {
+            _log.Add(LogType.HitScanHit,
+                $"{ToPrettyString(shooter):user} hit {ToPrettyString(result.Value.HitEntity):target}"
+                + $" using {ToPrettyString(args.Gun):entity}.");
+        }
+
         var attemptEvent = new AttemptHitscanRaycastFiredEvent { Data = data };
         RaiseLocalEvent(ent, ref attemptEvent);
 
         if (attemptEvent.Cancelled)
         {
             if (isRoot)
-                FireEffects(ent.Owner, args.OutputTrace);
+                FireEffects(ent.Owner, args.OutputTrace!);
 
             return;
         }
@@ -140,7 +162,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         }
 
         if (isRoot)
-            FireEffects(ent.Owner, args.OutputTrace);
+            FireEffects(ent.Owner, args.OutputTrace!);
     }
 
     // DS14-start: hitscan trace visuals.
