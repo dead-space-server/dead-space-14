@@ -98,7 +98,7 @@ public sealed partial class AttachmentBonusDamage : AttachmentEffect
     }
 }
 
-/// <summary>Damages and pushes back living things around the user. Ash drake tail spike.</summary>
+/// <summary>Damages and pushes back living things around the marked target. Ash drake tail spike.</summary>
 public sealed partial class AttachmentAreaBlast : AttachmentEffect
 {
     [DataField]
@@ -107,7 +107,7 @@ public sealed partial class AttachmentAreaBlast : AttachmentEffect
     [DataField(required: true)]
     public DamageSpecifier Damage = new();
 
-    /// <summary>How far victims are pushed away from the user, in tiles.</summary>
+    /// <summary>How far victims are pushed away from the marked target, in tiles.</summary>
     [DataField]
     public float Push = 1f;
 
@@ -130,7 +130,7 @@ public sealed partial class AttachmentAreaBlast : AttachmentEffect
         var throwing = entMan.System<ThrowingSystem>();
         var audio = entMan.System<SharedAudioSystem>();
 
-        var center = transform.GetMapCoordinates(args.User);
+        var center = transform.GetMapCoordinates(args.Target);
         foreach (var victim in lookup.GetEntitiesInRange<MobStateComponent>(center, Radius))
         {
             if (victim.Owner == args.User || mobState.IsDead(victim, victim.Comp))
