@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Polymorph;
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -54,7 +55,7 @@ public sealed partial class RuneCasterComponent : Component
     public TimeSpan StrainChanged;
 
     [DataField]
-    public float MaxStrain = 100f;
+    public float MaxStrain = 200f;
 
     [DataField]
     public float Decay = 4f;
@@ -130,6 +131,18 @@ public sealed partial class RuneCasterComponent : Component
 
     [DataField, AutoNetworkedField]
     public EntityUid? CircleActionEntity;
+
+    [DataField]
+    public EntProtoId AstralAction = "ActionWizardAstral";
+
+    [DataField, AutoNetworkedField]
+    public EntityUid? AstralActionEntity;
+
+    [DataField]
+    public ProtoId<PolymorphPrototype> AstralPolymorph = "Jaunt";
+
+    [DataField]
+    public int AstralDuration = 5;
 
     [AutoNetworkedField]
     public ProtoId<RunePrototype>? LastElement;

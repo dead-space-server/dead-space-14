@@ -12,6 +12,10 @@ public sealed partial class RuneCircleActionEvent : InstantActionEvent
 {
 }
 
+public sealed partial class RuneAstralActionEvent : InstantActionEvent
+{
+}
+
 public sealed partial class RuneDispelAlertEvent : BaseAlertEvent;
 
 [Serializable, NetSerializable]

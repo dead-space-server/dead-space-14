@@ -17,6 +17,22 @@
   - type: InstantAction
     event: !type:RuneCircleActionEvent
 
+- type: entity
+  parent: BaseAction
+  id: ActionWizardAstral
+  name: Уход в астрал
+  description: То же, что форма «Я» и пустота. Тело растворяется в эфире на 5 секунд. Откат 30 секунд.
+  components:
+  - type: Action
+    useDelay: 30
+    itemIconStyle: BigAction
+    priority: -19
+    icon:
+      sprite: Objects/Magic/magicactions.rsi
+      state: jaunt
+  - type: InstantAction
+    event: !type:RuneAstralActionEvent
+
 # Свиток и перо
 
 - type: entity

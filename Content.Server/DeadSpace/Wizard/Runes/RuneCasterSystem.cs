@@ -113,6 +113,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
     private void OnMapInit(Entity<RuneCasterComponent> ent, ref MapInitEvent args)
     {
         _actions.AddAction(ent, ref ent.Comp.CircleActionEntity, ent.Comp.CircleAction);
+        _actions.AddAction(ent, ref ent.Comp.AstralActionEntity, ent.Comp.AstralAction);
         ent.Comp.Home ??= Transform(ent).Coordinates;
 
         var pool = ent.Comp.AffinityPool.ToList();
@@ -129,6 +130,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
     private void OnShutdown(Entity<RuneCasterComponent> ent, ref ComponentShutdown args)
     {
         _actions.RemoveAction(ent.Owner, ent.Comp.CircleActionEntity);
+        _actions.RemoveAction(ent.Owner, ent.Comp.AstralActionEntity);
     }
 
     private void OnLearn(Entity<RuneCasterComponent> ent, ref RuneLearnProductEvent args)
