@@ -230,7 +230,7 @@
 - type: entity
   parent: FoodSnackBase
   id: FoodPacketMarmaladeWorms
-  name: Мармеладные Червячки
+  name: мармеладные червячки
   description: Один из них уже пытается сбежать. Успей съесть его
   components:
   - type: Sprite
@@ -267,7 +267,7 @@
   categories: [ HideSpawnMenu ]
   parent: FoodPacketTrash
   id: FoodPacketMarmaladeWormsTrash
-  name: Мармеладные Червячки
+  name: мармеладные червячки
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Consumable/Food/marmaladeworms.rsi
