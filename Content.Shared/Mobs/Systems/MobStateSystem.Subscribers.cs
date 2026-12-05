@@ -184,7 +184,6 @@ public partial class MobStateSystem
             }
             // DS14-start
             case MobState.PreCritical:
-                DisableJetpack(target);
                 ClearWeightlessMoveInput(target);
                 EnsureComp<WormComponent>(target);
                 _standing.Down(target);
@@ -285,15 +284,24 @@ public partial class MobStateSystem
 
     private void OnJetpackAttempt(Entity<MobStateComponent> ent, ref AttemptActivateJetpackHandledEvent args)
     {
-        if (!args.Enabled || ent.Comp.CurrentState != MobState.PreCritical)
+        if (!args.Enabled) // DS14
             return;
 
-        args.Handled = true;
+        // DS14-Start
+        switch (ent.Comp.CurrentState)
+        {
+            case MobState.Critical:
+            case MobState.Dead:
+                args.Handled = true;
+                break;
+        }
+        // DS14-End
     }
 
     private void OnMoveInput(Entity<MobStateComponent> ent, ref MoveInputEvent args)
     {
         if (ent.Comp.CurrentState != MobState.PreCritical ||
+            IsJetpackFlying(ent.Owner) || // DS14
             !_gravity.IsWeightless(ent.Owner))
         {
             return;
@@ -306,6 +314,9 @@ public partial class MobStateSystem
     {
         // DS14-start
         if (ent.Comp.CurrentState != MobState.PreCritical)
+            return;
+
+        if (IsJetpackFlying(ent.Owner))  
             return;
 
         if (_timing.ApplyingState)
@@ -325,9 +336,16 @@ public partial class MobStateSystem
 
     private void OnCanWeightlessMove(Entity<MobStateComponent> ent, ref CanWeightlessMoveEvent args)
     {
-        if (ent.Comp.CurrentState == MobState.PreCritical)
+        if (ent.Comp.CurrentState == MobState.PreCritical && !IsJetpackFlying(ent.Owner)) // DS14
             args.CanMove = false;
     }
+
+    // DS14-Start
+    private bool IsJetpackFlying(EntityUid uid)
+    {
+        return HasComp<JetpackUserComponent>(uid);
+    }
+    // DS14-End
 
     private void DisableJetpack(EntityUid uid)
     {
