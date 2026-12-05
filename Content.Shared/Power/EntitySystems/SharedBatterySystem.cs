@@ -58,12 +58,6 @@ public abstract partial class SharedBatterySystem : EntitySystem
     private void OnEmpPulse(Entity<BatteryComponent> ent, ref EmpPulseEvent args)
     {
         args.Affected = true;
-
-        // DS14-start
-        if (HasComp<EmpBatteryShieldComponent>(ent))
-            return;
-        // DS14-end
-
         UseCharge(ent.AsNullable(), args.EnergyConsumption);
     }
 

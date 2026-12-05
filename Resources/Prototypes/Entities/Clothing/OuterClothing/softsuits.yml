@@ -207,6 +207,4 @@
       Steel: 100
       Durathread: 600
       Plastic: 500
-  - type: ExplosionResistance
-    damageCoefficient: 0.6
   # DS14-end

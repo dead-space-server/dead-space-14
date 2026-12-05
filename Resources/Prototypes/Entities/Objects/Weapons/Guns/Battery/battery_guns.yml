@@ -345,9 +345,6 @@
   - type: Battery
     maxCharge: 2000
     startingCharge: 2000
-  - type: BatterySelfRecharger
-    autoRechargeRate: 10 # DS14-value
-    autoRechargePauseTime: 5 # DS14-value
 
 - type: entity
   name: pulse carbine
@@ -386,7 +383,6 @@
   - type: Battery
     maxCharge: 5000
     startingCharge: 5000
-  - type: EmpBatteryShield
 
 - type: entity
   name: pulse rifle
@@ -423,7 +419,6 @@
   - type: Battery
     maxCharge: 40000
     startingCharge: 40000
-  - type: EmpBatteryShield
 
 - type: entity
   name: laser cannon
@@ -961,8 +956,8 @@
       fireCost: 35 #DS14
       pacifismAllowedMode: true
   - type: BatterySelfRecharger
-    autoRechargeRate: 24 # DS14-value
-    autoRechargePauseTime: 10 # DS14-value
+    autoRechargeRate: 48
+    # autoRechargePauseTime: 10 #DS14
 
 - type: entity
   name: temperature gun
