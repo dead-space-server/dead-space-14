@@ -171,6 +171,8 @@ public sealed class PvsDetailTest
         await pair.RunTicksSync(90);
         Assert.That(Seen(cEntMan, netItem), Is.True, "Items from an opened storage are hidden from far away.");
 
+        // Stop state replication before the pool restores the server's original PVS settings.
+        await pair.Disconnect();
         await pair.CleanReturnAsync();
     }
 
