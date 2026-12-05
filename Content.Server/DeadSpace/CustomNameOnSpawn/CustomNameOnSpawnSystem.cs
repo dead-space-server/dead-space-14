@@ -58,13 +58,15 @@ public sealed partial class CustomNameOnSpawnSystem : EntitySystem
     {
         var maxNameLength = _cfgManager.GetCVar(CCVars.MaxNameLength);
 
-        var dialogTitle = component.NamePrefix != null
-            ? Loc.GetString("custom-name-on-start-dialog-title-prefix", ("prefix", component.NamePrefix))
-            : Loc.GetString("custom-name-on-start-dialog-title");
+        var dialogTitle = component.Title is { } title
+            ? Loc.GetString(title)
+            : component.NamePrefix != null
+                ? Loc.GetString("custom-name-on-start-dialog-title-prefix", ("prefix", component.NamePrefix))
+                : Loc.GetString("custom-name-on-start-dialog-title");
 
         _quickDialog.OpenDialog(player,
             dialogTitle,
-            Loc.GetString("custom-name-on-start-dialog-newname-text"),
+            Loc.GetString(component.Prompt ?? "custom-name-on-start-dialog-newname-text"),
             (string newName) =>
             {
                 newName = newName.Trim();

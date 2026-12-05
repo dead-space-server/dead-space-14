@@ -502,12 +502,13 @@ public sealed partial class RevenantSystem
         {
             string oldTTSProto = "";
 
-            if (!string.IsNullOrEmpty(targetTTS.VoicePrototypeId))
-                oldTTSProto = targetTTS.VoicePrototypeId;
+            if (!string.IsNullOrEmpty(targetTTS.VoiceOverride))
+                oldTTSProto = targetTTS.VoiceOverride;
 
             // DS14-start
             comp.ReturnTtsVoices = new(targetTTS.Voices);
             targetTTS.Voices = new(revTTS.Voices);
+            targetTTS.VoiceOverride = revTTS.VoiceOverride;
             // DS14-end
 
             comp.ReturnTTSPrototype = oldTTSProto;

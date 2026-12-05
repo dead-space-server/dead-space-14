@@ -308,6 +308,7 @@ public sealed partial class AdminToySystem : EntitySystem
             return;
 
         var tts = EnsureComp<TTSComponent>(toy);
+        tts.VoiceOverride = null;
         tts.Voices[IoCManager.Resolve<IConfigurationManager>().GetCVar(TTSProviderCVars.Provider)] = voice;
         Dirty(toy, tts);
     }

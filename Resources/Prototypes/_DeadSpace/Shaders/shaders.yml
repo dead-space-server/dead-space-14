@@ -30,6 +30,29 @@
 
 # Legs and head a plasma cutter took off a necromorph, cut out of all of its sprite layers (suits and helmets too).
 - type: shader
+  id: RuneCrust
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/rune_crust.swsl"
+  params:
+    tint: 0.6,0.9,1.0
+    strength: 0.4
+
+- type: shader
   id: NecromorphSeveredMask
   kind: source
   path: "/Textures/_DeadSpace/Shaders/severed_mask.swsl"
+
+- type: shader
+  id: ArchitectMvpAdditive
+  kind: canvas
+  blend_mode: Add
+
+- type: shader
+  id: CardinalScream
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/cardinal_scream.swsl"
+
+- type: shader
+  id: CardinalScreamTint
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/cardinal_scream_tint.swsl"

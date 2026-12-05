@@ -43,9 +43,9 @@ public sealed class CCCVars
         CVarDef.Create("tts.api_token", "", CVar.SERVERONLY | CVar.CONFIDENTIAL);
 
     /// <summary>
-    /// Amount of seconds before timeout for API
+    /// Timeout in seconds for Silero requests and for NTTS synthesis and audio processing.
     /// </summary>
-    public static readonly CVarDef<int> TTSApiTimeout =
+    public static readonly CVarDef<int> TTSApiTimeout = // DS14
         CVarDef.Create("tts.api_timeout", 5, CVar.SERVERONLY | CVar.ARCHIVE);
 
     /// <summary>

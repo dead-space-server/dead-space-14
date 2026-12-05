@@ -96,9 +96,9 @@ public sealed partial class RevenantMindCapturedSystem : EntitySystem
         {
             tts.Voices = new(comp.ReturnTtsVoices);
             if (!string.IsNullOrEmpty(comp.ReturnTTSPrototype))
-                tts.VoicePrototypeId = comp.ReturnTTSPrototype;
+                tts.VoiceOverride = comp.ReturnTTSPrototype;
             else
-                tts.VoicePrototypeId = null;
+                tts.VoiceOverride = null;
         }
 
         if (TryComp<LanguageComponent>(uid, out var language))

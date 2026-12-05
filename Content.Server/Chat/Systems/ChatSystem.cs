@@ -1,3 +1,4 @@
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.DeadSpace.TTS;
 using System.Globalization;
 using System.Linq;
@@ -535,7 +536,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         // DS14-start
         string? languageId = null,
         Filter? recipientFilter = null,
-        bool usePresetTTS = false)
+        bool usePresetTTS = false,
+        EntityUid? ttsAuthor = null)
         // DS14-end
     {
         languageId = string.IsNullOrEmpty(languageId) ? LanguageSystem.DefaultLanguageId : languageId;
@@ -589,7 +591,8 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
         else if (!string.IsNullOrEmpty(voice))
         {
-            var ev = new AnnounceSpokeEvent(voice, message, lexiconMessage, languageId, filterStation, null);
+            var aiAuthor = HasComp<StationAiHeldComponent>(ttsAuthor) ? ttsAuthor : null;
+            var ev = new AnnounceSpokeEvent(voice, message, lexiconMessage, languageId, filterStation, aiAuthor);
             RaiseLocalEvent(ev);
         }
         // DS14-end

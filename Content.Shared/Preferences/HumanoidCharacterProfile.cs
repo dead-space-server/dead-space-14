@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Content.Shared.CCVar;
 using Content.Shared.Corvax.TTS;
+using Content.Shared.DeadSpace.Barks; // DS14
 using Content.Shared.DeadSpace.TTS;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
@@ -95,6 +96,21 @@ namespace Content.Shared.Preferences
             TtsVoices.GetValueOrDefault(provider) ?? TTSVoices.Resolve(prototypes, provider, Voice, Sex)?.ID ??
             TTSVoices.DefaultVoice(provider, Sex);
         // DS14-end
+
+        // DS14-barks-start
+        /// <summary>
+        /// The <see cref="BarkVoicePrototype"/> the character babbles in; empty picks the default for their sex, and
+        /// <see cref="BarkSettings.Off"/> keeps them to the usual speech sound.
+        /// </summary>
+        [DataField]
+        public string BarkVoice { get; set; } = string.Empty;
+
+        [DataField]
+        public float BarkPitch { get; set; } = 1f;
+
+        [DataField]
+        public float BarkSpeed { get; set; } = 1f;
+        // DS14-barks-end
 
         [DataField]
         public int Age { get; set; } = 20;
@@ -214,6 +230,11 @@ namespace Content.Shared.Preferences
                 new HashSet<ProtoId<TraitPrototype>>(other.TraitPreferences),
                 new Dictionary<string, RoleLoadout>(other.Loadouts), other.TtsVoices) // DS14
         {
+            // DS14-barks-start
+            BarkVoice = other.BarkVoice;
+            BarkPitch = other.BarkPitch;
+            BarkSpeed = other.BarkSpeed;
+            // DS14-barks-end
         }
 
         /// <summary>
@@ -289,6 +310,14 @@ namespace Content.Shared.Preferences
             }
             // DS14-end
 
+            // DS14-barks-start
+            var barkVoices = prototypeManager.EnumeratePrototypes<BarkVoicePrototype>()
+                .Where(bark => bark.RoundStart).ToArray();
+            var barkVoice = barkVoices.Length > 0
+                ? random.Pick(barkVoices).ID
+                : BarkSettings.DefaultVoice(sex).Id;
+            // DS14-barks-end
+
             var gender = Gender.Epicene;
 
             switch (sex)
@@ -311,6 +340,7 @@ namespace Content.Shared.Preferences
                 Gender = gender,
                 Species = species,
                 TtsVoices = ttsVoices, // DS14
+                BarkVoice = barkVoice, // DS14-barks
                 Appearance = HumanoidCharacterAppearance.Random(species, sex),
             };
         }
@@ -360,6 +390,13 @@ namespace Content.Shared.Preferences
             return profile;
         }
         // DS14-end
+
+        // DS14-barks-start
+        public HumanoidCharacterProfile WithBark(string voice, float pitch, float speed)
+        {
+            return new(this) { BarkVoice = voice, BarkPitch = pitch, BarkSpeed = speed };
+        }
+        // DS14-barks-end
 
         public HumanoidCharacterProfile WithCharacterAppearance(HumanoidCharacterAppearance appearance)
         {
@@ -534,6 +571,7 @@ namespace Content.Shared.Preferences
             if (Voice != other.Voice) return false;
             if (TtsVoices.Count != other.TtsVoices.Count ||
                 TtsVoices.Any(pair => !other.TtsVoices.TryGetValue(pair.Key, out var voice) || voice != pair.Value)) return false;
+            if (BarkVoice != other.BarkVoice || !BarkPitch.Equals(other.BarkPitch) || !BarkSpeed.Equals(other.BarkSpeed)) return false; // DS14-barks
             // DS14-end
             if (PreferenceUnavailable != other.PreferenceUnavailable) return false;
             if (SpawnPriority != other.SpawnPriority) return false;
@@ -746,6 +784,15 @@ namespace Content.Shared.Preferences
                 TtsVoices[provider] = id;
             }
             // DS14-end
+
+            // DS14-barks-start
+            if (BarkVoice != BarkSettings.Off &&
+                (!prototypeManager.TryIndex<BarkVoicePrototype>(BarkVoice, out var bark) || !bark.RoundStart))
+                BarkVoice = BarkSettings.DefaultVoice(sex);
+
+            BarkPitch = BarkSettings.ClampPitch(BarkPitch);
+            BarkSpeed = BarkSettings.ClampSpeed(BarkSpeed);
+            // DS14-barks-end
         }
 
         // Corvax-TTS-Start
@@ -844,6 +891,11 @@ namespace Content.Shared.Preferences
                 hashCode.Add(voice);
             }
             // DS14-end
+            // DS14-barks-start
+            hashCode.Add(BarkVoice);
+            hashCode.Add(BarkPitch);
+            hashCode.Add(BarkSpeed);
+            // DS14-barks-end
             hashCode.Add(Age);
             hashCode.Add((int)Sex);
             hashCode.Add((int)Gender);

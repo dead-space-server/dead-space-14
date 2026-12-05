@@ -255,6 +255,8 @@ namespace Content.Client.Lobby.UI
             #endregion
             // Corvax-TTS-End
 
+            InitializeBarks(); // DS14-barks
+
             RefreshSpecies();
 
             SpeciesButton.OnItemSelected += args =>
@@ -1272,6 +1274,7 @@ namespace Content.Client.Lobby.UI
             UpdateEyePickers();
             UpdateSaveButton();
             UpdateTTSVoicesControls(); // Corvax-TTS
+            UpdateBarkControls(); // DS14-barks
             UpdateMarkings();
             UpdateHairPickers();
             UpdateCMarkingsHair();

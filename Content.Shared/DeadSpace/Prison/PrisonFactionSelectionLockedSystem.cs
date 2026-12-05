@@ -18,7 +18,7 @@ public sealed partial class PrisonFactionSelectionLockedSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentShutdown>(OnComponentChanged);
+        SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, UseAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, PickupAttemptEvent>(OnAttempt);
@@ -41,12 +41,11 @@ public sealed partial class PrisonFactionSelectionLockedSystem : EntitySystem
         _blocker.UpdateCanMove(uid);
     }
 
-    private void OnComponentChanged(
-        EntityUid uid,
-        PrisonFactionSelectionLockedComponent component,
-        EntityEventArgs args)
+    private void OnShutdown(
+        Entity<PrisonFactionSelectionLockedComponent> ent,
+        ref ComponentShutdown args)
     {
-        _blocker.UpdateCanMove(uid);
+        _blocker.UpdateCanMove(ent);
     }
 
     private void OnUpdateCanMove(

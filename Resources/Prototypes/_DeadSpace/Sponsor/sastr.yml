@@ -75,6 +75,7 @@
     - id: ClothingMasksastr
     - id: WeaponProtoKineticAcceleratorsastr
     - id: WeaponCrushersastr
+    - id: Vsastr
   - type: TypingIndicatorClothing
     proto: TypingIndicatorsastr
   - type: Tag
@@ -147,9 +148,6 @@
     coolingCoefficient: 0.01
   - type: ExplosionResistance
     damageCoefficient: 0.5
-  - type: ClothingSpeedModifier
-    walkModifier: 1.0
-    sprintModifier: 1.0
   - type: FireProtection
     reduction: 0.4
   - type: HideLayerClothing
@@ -175,14 +173,6 @@
     color: "#c5ff63"
     radius: 7
     energy: 3
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.9
-        Slash: 0.9
-        Piercing: 0.9
-        Heat: 0.9
-        Radiation: 0.5
   - type: HideLayerClothing
     slots:
     - Hair
@@ -805,7 +795,7 @@
 
 # tools_rcd.rci
 - type: entity
-  parent: RCDCE
+  parent: RCD
   id: RCDsastr
   name: РСУ Klecsh //
   categories: [ HideSpawnMenu ]
@@ -814,8 +804,6 @@
     sprite: _DeadSpace/Sponsor/sastr/tools_rcd.rsi
     layers:
     - state: icon
-  - type: AutoRecharge
-    rechargeDuration: 15
 
 # tools_mineralscanner.rsi
 - type: entity
@@ -1130,6 +1118,51 @@
     content: paper-law-sastr-ussp
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+
+- type: entity
+  parent: BasePlushie
+  id: Vsastr
+  name: рофлан лицо
+  description: Смайл-фейс.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/sastr/v.rsi
+    scale: 0.75 ,0.75
+    state: scarlett
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnTrigger
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: Edible
+    requiresSpecialDigestion: true
+    useSound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnActivate
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: MeleeWeapon
+    wideAnimationRotation: 180
+    attackRate: 0.888
+    soundHit:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+    damage:
+      types:
+        Blunt: 0
+  - type: UseDelay
+    delay: 10
 
 - type: customGhost
   id: sastr-ghost

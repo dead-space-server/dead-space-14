@@ -1,6 +1,4 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
-using System;
-using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Content.Server.Database;
@@ -22,34 +20,22 @@ public sealed class TtsVoicesMigrationTest
             .Options;
         await using var db = new SqliteServerDbContext(options);
         await db.Database.OpenConnectionAsync();
-        await db.Database.MigrateAsync();
-        db.Profile.Add(new Profile
-        {
-            CharacterName = "Старый персонаж",
-            FlavorText = "Описание",
-            Age = 25,
-            Sex = "Male",
-            Gender = "Male",
-            Species = "Human",
-            Voice = "Eugene",
-            HairName = "Bald",
-            FacialHairName = "Shaved",
-            HairColor = "#000000",
-            FacialHairColor = "#000000",
-            EyeColor = "#000000",
-            SkinColor = "#000000",
-            HairGradientColor = "#000000",
-            Preference = new Preference { UserId = Guid.NewGuid(), AdminOOCColor = "#FFFFFF" },
-        });
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-        Assert.That((await db.Profile.SingleAsync()).TtsVoices, Is.Null);
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20260909145529_LowPlayerPreset");
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO preference
+                (preference_id, user_id, selected_character_slot, admin_ooc_color, construction_favorites, favorite_antags)
+            VALUES (1, '00000000-0000-0000-0000-000000000001', 0, '#FFFFFF', '[]', '[]');
 
-        var migrations = db.Database.GetMigrations().ToArray();
-        var previous = migrations[Array.FindIndex(migrations, name => name.EndsWith("_TtsVoices")) - 1];
-        await db.GetService<IMigrator>().MigrateAsync(previous);
-        db.ChangeTracker.Clear();
-        await db.Database.MigrateAsync();
+            INSERT INTO profile
+                (profile_id, preference_id, slot, char_name, flavor_text, age, sex, gender, species, voice, spawn_priority,
+                 pref_unavailable, hair_name, facial_hair_name, hair_color, facial_hair_color, eye_color, skin_color,
+                 hair_gradient_color, hair_gradient_enabled)
+            VALUES (1, 1, 0, 'Старый персонаж', 'Описание', 25, 'Male', 'Male', 'Human', 'Eugene', 0, 0,
+                    'Bald', 'Shaved', '#000000', '#000000', '#000000', '#000000', '#000000', 0);
+            """);
+
+        await migrator.MigrateAsync("20261012105708_TtsVoices");
         var profile = await db.Profile.SingleAsync();
         Assert.Multiple(() =>
         {

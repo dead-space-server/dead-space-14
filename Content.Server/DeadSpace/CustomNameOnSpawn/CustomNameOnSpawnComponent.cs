@@ -12,4 +12,10 @@ public sealed partial class CustomNameOnSpawnComponent : Component
     /// </summary>
     [DataField]
     public string? NamePrefix;
+
+    [DataField]
+    public LocId? Title;
+
+    [DataField]
+    public LocId? Prompt;
 }

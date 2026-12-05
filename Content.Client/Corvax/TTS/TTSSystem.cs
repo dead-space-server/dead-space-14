@@ -30,7 +30,7 @@ public sealed partial class TTSSystem : EntitySystem
     [Dependency] private AreaEchoSystem _echo = default!;
     [Dependency] private IAudioManager _audioManager = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
-    private readonly Dictionary<EntityUid, (AudioStream Stream, bool Radio)> _streams = new();
+    private readonly Dictionary<EntityUid, (AudioStream Stream, bool ApplyRadioFilter)> _streams = new();
     private readonly List<Transmission> _transmissions = new();
     [Dependency] private IGameTiming _timing = default!;
     private readonly List<EntityUid> _finished = new();
@@ -110,7 +110,7 @@ public sealed partial class TTSSystem : EntitySystem
             if (TryComp<AudioComponent>(uid, out var audio))
             {
                 // Positional processing resets occlusion every frame. Apply the receiver filter afterwards.
-                if (stream.Radio)
+                if (stream.ApplyRadioFilter)
                     audio.Occlusion = RadioSpeech.FilterStrength;
                 continue;
             }
@@ -139,7 +139,8 @@ public sealed partial class TTSSystem : EntitySystem
                     if (transmission.Event.RadioCueOnly)
                         stream.Dispose();
                     else
-                        PlaySpeech(stream, transmission.Source, transmission.Params, transmission.Event.IsWhisper, true);
+                        PlaySpeech(stream, transmission.Source, transmission.Params, transmission.Event.IsWhisper, true,
+                            radioFiltered: transmission.Event.RadioFiltered);
                 }
                 transmission.NextAt = now + duration;
                 if (duration > TimeSpan.Zero)
@@ -184,7 +185,7 @@ public sealed partial class TTSSystem : EntitySystem
     }
 
     private void PlaySpeech(AudioStream stream, EntityUid? source, AudioParams parameters, bool whisper, bool radio,
-        bool cue = false, bool suppressEcho = false)
+        bool cue = false, bool suppressEcho = false, bool radioFiltered = false)
     {
         EntityUid? soundUid = null;
         try
@@ -203,10 +204,11 @@ public sealed partial class TTSSystem : EntitySystem
                 return;
             }
             soundUid = sound.Entity;
-            _streams.Add(sound.Entity, (stream, radio && !cue));
+            var applyRadioFilter = radio && !cue && !radioFiltered;
+            _streams.Add(sound.Entity, (stream, applyRadioFilter));
             // Configure the receiver before making it audible, including short opening/closing cues.
             _echo.ConfigureSpeech((sound.Entity, sound.Component), whisper, radio, suppressEcho);
-            if (radio && !cue)
+            if (applyRadioFilter)
                 sound.Component.Occlusion = RadioSpeech.FilterStrength;
             _audio.SetVolume(sound.Entity, parameters.Volume, sound.Component);
         }
@@ -266,7 +268,6 @@ public sealed partial class TTSSystem : EntitySystem
 
             if (data.Length > 0)
             {
-                // Only the engine may access the Vorbis decoder from a sandboxed client assembly.
                 using var input = new System.IO.MemoryStream(data, false);
                 stream = _audioManager.LoadAudioOggVorbis(input);
             }
