@@ -3538,6 +3538,18 @@
   # DS14-end
 
 - type: ttsVoice
+  id: Patrick
+  name: tts-voice-name-patrick
+  sex: Male
+  speaker: patrick
+
+- type: ttsVoice
+  id: Spongebob
+  name: tts-voice-name-spongebob
+  sex: Male
+  speaker: spongebob
+
+- type: ttsVoice
   id: Kapitan
   name: tts-voice-name-kapitan
   sex: Male

@@ -16,6 +16,7 @@ internal static class NttsTextSanitizer
     private static readonly Regex Whitespace = new(@"\s+");
     private static readonly Regex InlineStress = new(@"\+(?=[АЕЁИОУЫЭЮЯаеёиоуыэюя])");
     private static readonly Regex Unsupported = new(@"[^a-zA-ZäöüÄÖÜßіІїЇґҐєЄа-яА-ЯёЁ0-9,;:\-+?!.…%°−/\u0301\n ]+");
+    private static readonly Regex IsolatedSigns = new(@"(?:-+|(?<![\p{L}\d\u0301]))[ьъЬЪ]+(?:[ -]+[ьъЬЪ]+)*(?![\p{L}\d\u0301])");
     private static readonly Regex MissingSpace = new(@"(?<=[\p{L}\d\u0301.!?…])([.,;:!?…]+)(?=\p{L})");
     private static readonly Regex SentenceCommas = new(@"(?<!\d),(?!\s*[.!?…])|,(?!\d|\s*[.!?…])");
     private static readonly Regex Cyrillic = new("[А-Яа-яЁё]");
@@ -47,6 +48,8 @@ internal static class NttsTextSanitizer
         text = UnsupportedMarks.Replace(text, "");
         text = HorizontalSpace.Replace(text, " ");
         text = Unsupported.Replace(text, " ");
+        // NTTS reads isolated signs by name, including repeated signs in stuttered speech.
+        text = IsolatedSigns.Replace(text, "");
         text = SentenceNewline.Replace(text, ". ");
         text = Whitespace.Replace(text, " ").Trim();
         if (!text.Any(char.IsLetterOrDigit))

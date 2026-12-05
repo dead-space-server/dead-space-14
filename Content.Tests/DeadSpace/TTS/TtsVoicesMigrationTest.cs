@@ -35,7 +35,7 @@ public sealed class TtsVoicesMigrationTest
                     'Bald', 'Shaved', '#000000', '#000000', '#000000', '#000000', '#000000', 0);
             """);
 
-        await migrator.MigrateAsync("20261012105708_TtsVoices");
+        await migrator.MigrateAsync();
         var profile = await db.Profile.SingleAsync();
         Assert.Multiple(() =>
         {

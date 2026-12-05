@@ -13,7 +13,7 @@ namespace Content.Server.Speech.EntitySystems
         [Dependency] private IRobustRandom _random = default!;
 
         // Regex of characters to stutter.
-        private static readonly Regex Stutter = new(@"[b-df-hj-np-tv-wxyz-б-вд-к-лмн-прст]", // Corvax-Localization
+        private static readonly Regex Stutter = new(@"[b-df-hj-np-tv-zбвгджзйклмнпрстфхцчшщ]", // DS14: fix Corvax-Localization ranges
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public override void Initialize()

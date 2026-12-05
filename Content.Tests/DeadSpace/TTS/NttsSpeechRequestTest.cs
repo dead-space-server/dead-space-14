@@ -62,6 +62,11 @@ public sealed class NttsSpeechRequestTest
     [TestCase("Это она́\nОна́", "Это она́. Она́.")]
     [TestCase("Сумма 12+30", "Сумма 12 плюс 30")]
     [TestCase("Temperature +23", "Temperature plus 23")]
+    [TestCase("ь", "")]
+    [TestCase("ь-ь--ь!", "")]
+    [TestCase("Ждать ь-ь--ь у подъезда.", "Ждать у подъезда.")]
+    [TestCase("Открой дверь-Ь-Ь!", "Открой дверь!")]
+    [TestCase("Съешь Ъ ъ ещё булочку.", "Съешь ещё булочку.")]
     public void NttsPreparationProducesOnePlainText(string message, string expected)
     {
         Assert.That(NttsTextSanitizer.Prepare(message), Is.EqualTo(expected));
