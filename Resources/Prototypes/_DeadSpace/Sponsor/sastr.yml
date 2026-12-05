@@ -150,6 +150,9 @@
     damageCoefficient: 0.5
   - type: FireProtection
     reduction: 0.4
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
   - type: HideLayerClothing
     clothingSlots: 
     - belt
@@ -795,7 +798,7 @@
 
 # tools_rcd.rci
 - type: entity
-  parent: RCD
+  parent: RCDCE
   id: RCDsastr
   name: РСУ Klecsh //
   categories: [ HideSpawnMenu ]
@@ -804,6 +807,8 @@
     sprite: _DeadSpace/Sponsor/sastr/tools_rcd.rsi
     layers:
     - state: icon
+  - type: AutoRecharge
+    rechargeDuration: 15
 
 # tools_mineralscanner.rsi
 - type: entity
@@ -1166,8 +1171,16 @@
 
 - type: customGhost
   id: sastr-ghost
-  login: YameteKudasai
+  login: Gryaznulka
   spritePath: _DeadSpace/Sponsor/sastr/s.rsi
   alpha: 0.6
+  name: / / / 
+  description: / / /   
+
+- type: customGhost
+  id: sastr2-ghost
+  login: Killy
+  spritePath: _DeadSpace/Sponsor/sastr/s2.rsi
+  alpha: 0.8
   name: / / / 
   description: / / /   
