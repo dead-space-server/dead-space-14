@@ -798,9 +798,9 @@
   id: WeaponHandHook
   description: ЭТО КТО ЗАШЁЛ НА УЖИН?!
   components:
-  - type: Tag
-    tags:
-    - AshWalkerUsableGun
+    - type: Tag
+      tags:
+        - AshWalkerUsableGun
     - type: MeleeWeapon
       attackRate: 2
       animation: WeaponArcClaw
