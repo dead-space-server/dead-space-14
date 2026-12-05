@@ -46,6 +46,7 @@
   components:
   - type: Tag
     tags:
+    - WizardWand
     - AshWalkerUsableGun
   - type: Sprite
     layers:
@@ -127,6 +128,7 @@
   components:
   - type: Tag
     tags:
+    - WizardWand
     - AshWalkerUsableGun
   - type: Sprite
     layers:
