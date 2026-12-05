@@ -6,6 +6,7 @@ using Content.Shared.Input;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Localizations;
+using Content.Shared.DeadSpace;//DS14
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -207,7 +208,8 @@ public abstract partial class SharedHandsSystem : EntitySystem
     private void HandleExamined(EntityUid examinedUid, HandsComponent handsComp, ExaminedEvent args)
     {
         var heldItemNames = EnumerateHeld((examinedUid, handsComp))
-            .Where(entity => !HasComp<VirtualItemComponent>(entity))
+            .Where(entity => !HasComp<VirtualItemComponent>(entity)
+            && (!TryComp<HideFromExamineInHandsComponent>(entity, out var comp) || !comp.Hide)) //DS14 
             .Select(item => FormattedMessage.EscapeText(Identity.Name(item, EntityManager)))
             .Select(itemName => Loc.GetString("comp-hands-examine-wrapper", ("item", itemName)))
             .ToList();

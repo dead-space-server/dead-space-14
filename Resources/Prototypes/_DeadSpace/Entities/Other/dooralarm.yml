@@ -1,0 +1,25 @@
+- type: entity
+  name: Дверная сигнализация
+  parent: BaseItem
+  # CMO-only bud, don't add more.
+  id: DoorAlarm
+  description: A hand-held crew monitor displaying the status of suit sensors.
+  components:
+  - type: DoorAlarm
+    whitelist:
+      requireAll: true
+      components:
+        - Airlock
+        - Door
+  - type: Item
+    size: Small
+    shape:
+      - 0,0,1,0
+  - type: Sprite
+    sprite: _DeadSpace/Items/dooralarm.rsi
+    state: icon
+  - type: StaticPrice
+    price: 500
+  - type: Tag
+    tags:
+    - HighRiskItem
