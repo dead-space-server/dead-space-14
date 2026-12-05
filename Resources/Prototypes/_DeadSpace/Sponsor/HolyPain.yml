@@ -967,6 +967,9 @@
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
   - type: Item
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
+  - type: ContainerContainer
+    containers:
+      item: !type:ContainerSlot {}
   - type: ItemSlots
     slots:
       item:
