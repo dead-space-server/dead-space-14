@@ -185,6 +185,16 @@
     - type: Clothing
       sprite: _Corvax/Sponsor/NEKISH/Clothing/Head/Hats/hoscap.rsi
     # DS14-start
+    - type: Armor
+      modifiers:
+        coefficients:
+          Blunt: 0.7
+          Slash: 0.7
+          Piercing: 0.7
+          Heat: 0.7
+    - type: LimbCover
+      zones:
+      - Head
     - type: PhysicalComposition
       materialComposition:
         Cloth: 100
