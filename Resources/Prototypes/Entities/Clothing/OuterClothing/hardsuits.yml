@@ -344,6 +344,8 @@
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitBrigmedic
   # DS14-start
+  - type: ExplosionResistance
+    damageCoefficient: 0.6
   - type: PhysicalComposition
     materialComposition:
       Steel: 200
