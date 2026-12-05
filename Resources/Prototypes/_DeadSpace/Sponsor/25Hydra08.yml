@@ -262,7 +262,7 @@
   parent: ClothingShoesBootsMag
   id: ClothingShoesBoots25Hydra08
   name: магнитные сапоги «Когти» Эсферато
-  description: Нановолоконные лапы с бронзитановыми когтями. Магниты держат разведчика на обшивке, а встроенные сопла помогают двигаться в невесомости. При включении магнитов кристаллы переливаются золотисто-оранжевым.
+  description: Нановолоконные сапоги в форме лап с бронзитановыми когтями. Магниты удерживают разведчика на обшивке. При включении магнитов кристаллы переливаются золотисто-оранжевым.
   categories: [HideSpawnMenu]
   components:
   - type: Sprite
@@ -787,6 +787,7 @@
     contents:
     - id: WeaponProtoKineticAcceleratorShotgun25Hydra08
     - id: ClothingBeltFilled25Hydra08
+    - id: JetpackEsferato25Hydra08
     - id: ClothingShoesBoots25Hydra08
     - id: MedkitAdvancedFilled
     - id: ClothingUniformScout25Hydra08
@@ -2078,3 +2079,44 @@
     interfaces:
       enum.ChameleonUiKey.Key:
         type: ChameleonBoundUserInterface
+
+- type: entity
+  parent: JetpackVoidFilled
+  id: JetpackEsferato25Hydra08
+  name: джетпак «Скарабей» Эсферато
+  description: Редкий экспериментальный модуль Эсферато для короткого планирования в планетарных условиях. Под нанокерамическими надкрыльями скрыты складные крылья и сопла. Модуль разогревает запасённый газ и выпускает его направленной струёй, помогая носителю удержаться в воздухе. В космосе прототип не испытывали.
+  suffix: Filled
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+    layers:
+    - state: icon
+      map: ["enum.JetpackVisuals.Layer"]
+    - state: glow-icon-on
+      shader: unshaded
+      visible: false
+      map: ["esferato-fuel-glow"]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+    shape:
+    - 0,0,1,1
+  - type: GasTank
+    outputPressure: 42.6
+    air:
+      volume: 5
+      temperature: 293.15
+      moles:
+        Oxygen: 0.4307896005
+        Nitrogen: 1.6205894495
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+  - type: GenericVisualizer
+    visuals:
+      enum.JetpackVisuals.Enabled:
+        enum.JetpackVisuals.Layer:
+          True: {state: icon-on}
+          False: {state: icon}
+        esferato-fuel-glow:
+          True: {visible: true}
+          False: {visible: false}
