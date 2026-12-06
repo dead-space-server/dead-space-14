@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Pinpointer;
+using Content.Server.Power.EntitySystems;
 using Content.Server.Construction;
 using Content.Server.Radio.EntitySystems;
 using Content.Shared.Destructible;
@@ -74,7 +75,7 @@ public sealed partial class DoorAlarmSystem : EntitySystem
 
         var locationInfo = FormattedMessage.RemoveMarkupOrThrow(_navMap.GetNearestBeaconString(ent.Owner));
         string? user = null;
-        if (args.User != null)
+        if (args.User != null && this.IsPowered(ent, EntityManager))
         {
             user = _idExaminableSystem.GetInfo(args.User.Value);
         }
