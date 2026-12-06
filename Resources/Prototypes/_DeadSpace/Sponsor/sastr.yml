@@ -150,9 +150,6 @@
     damageCoefficient: 0.5
   - type: FireProtection
     reduction: 0.4
-  - type: ClothingSpeedModifier
-    walkModifier: 1.0
-    sprintModifier: 1.0
   - type: HideLayerClothing
     clothingSlots: 
     - belt
@@ -798,7 +795,7 @@
 
 # tools_rcd.rci
 - type: entity
-  parent: RCDCE
+  parent: RCD
   id: RCDsastr
   name: РСУ Klecsh //
   categories: [ HideSpawnMenu ]
@@ -807,8 +804,6 @@
     sprite: _DeadSpace/Sponsor/sastr/tools_rcd.rsi
     layers:
     - state: icon
-  - type: AutoRecharge
-    rechargeDuration: 15
 
 # tools_mineralscanner.rsi
 - type: entity
