@@ -350,7 +350,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
                 _rotateTo.TryFaceCoordinates(caster, to.Position);
         }
 
-        var entity = FindTarget(caster, target, spell.Targeting == RuneTargeting.EntityOrSelf);
+        var entity = FindTarget(caster, target, spell.Targeting == RuneTargeting.EntityOrSelf, spell.SnapRadius);
         if (entity == null && spell.Targeting is RuneTargeting.Entity or RuneTargeting.EntityOrSelf)
         {
             return Fail(caster, Loc.GetString("rune-cast-no-target"));
@@ -556,7 +556,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         return any;
     }
 
-    private EntityUid? FindTarget(EntityUid caster, EntityCoordinates point, bool includeSelf)
+    private EntityUid? FindTarget(EntityUid caster, EntityCoordinates point, bool includeSelf, float radius)
     {
         if (includeSelf)
         {
@@ -570,7 +570,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         var bestDistance = float.MaxValue;
         var map = _transform.ToMapCoordinates(point);
 
-        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(map, 0.9f))
+        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(map, radius))
         {
             if (mob.Owner == caster)
                 continue;
