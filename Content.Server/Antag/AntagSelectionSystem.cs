@@ -580,7 +580,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         RoleLoadout? selectedAntagLoadout = null;
         RoleLoadoutPrototype? selectedAntagLoadoutPrototype = null;
         if (session != null && _pref.TryGetCachedPreferences(session.UserId, out var preferences) &&
-            preferences.SelectedCharacter is HumanoidCharacterProfile profile)
+            (_ghostRole.GetRoleLoadoutProfile(session) ?? preferences.SelectedCharacter) is HumanoidCharacterProfile profile) // DS14
         {
             foreach (var antagId in def.PrefRoles.Concat(def.FallbackRoles))
             {

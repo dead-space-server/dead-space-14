@@ -195,7 +195,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
         UpdateGhostRoleCount();
         UpdateRaffles(frameTime);
     }
-
     /// <summary>
     /// Handles sending count update for the ghost role button in ghost UI, if ghost role count changed.
     /// </summary>
@@ -781,6 +780,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         _openUis.Clear();
         _ghostRoles.Clear();
         _ghostRoleRaffles.Clear();
+        _ghostRoleCharacters.Clear(); // DS14
         _nextRoleIdentifier = 0;
     }
 

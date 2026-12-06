@@ -9,6 +9,14 @@
     <BoxContainer Orientation="Vertical"
                   Margin="8">
 
+        <!-- DS14-start -->
+        <Button Name="SelectCharacterButton"
+                Text="{Loc 'ghost-roles-character-picker-button'}"
+                HorizontalExpand="True"
+                MinSize="0 36"
+                Margin="0 0 0 6" />
+        <!-- DS14-end -->
+
         <ScrollContainer HorizontalExpand="True"
                          VScrollEnabled="False"
                          HScrollEnabled="True"
