@@ -303,6 +303,7 @@
   name: бинокль CriticalForce
   parent: Binoculars
   id: BinocularsMysticalRay
+  categories: [ HideSpawnMenu ]
   description: Самое то для разведки обстановки.
   components:
   - type: Sprite
