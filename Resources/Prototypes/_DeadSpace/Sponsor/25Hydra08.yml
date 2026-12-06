@@ -225,8 +225,6 @@
     mask: /Textures/Effects/LightMasks/cone.png
     autoRot: true
     netsync: false
-  - type: HandheldLight
-    addPrefix: false
   - type: ToggleableVisuals
     spriteLayer: light
     clothingVisuals:
