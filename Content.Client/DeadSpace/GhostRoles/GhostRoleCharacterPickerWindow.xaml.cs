@@ -12,8 +12,8 @@ namespace Content.Client.DeadSpace.GhostRoles
     [GenerateTypedNameReferences]
     public sealed partial class GhostRoleCharacterPickerWindow : DefaultWindow
     {
-        [Dependency] private readonly IEntityManager _entManager = default!;
-        [Dependency] private readonly IClientPreferencesManager _preferencesManager = default!;
+        [Dependency] private IEntityManager _entManager = default!;
+        [Dependency] private IClientPreferencesManager _preferencesManager = default!;
 
         public event Action<int>? OnCharacterSelected;
 
