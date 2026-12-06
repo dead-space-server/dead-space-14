@@ -339,7 +339,7 @@ public abstract partial class SharedChameleonProjectorSystem : EntitySystem
     /// <summary>
     /// Try to get a single component from the source entity/prototype.
     /// </summary>
-    private bool GetSrcComp<T>(ChameleonDisguiseComponent comp, [NotNullWhen(true)] out T? src) where T : Component, new()
+    protected bool GetSrcComp<T>(ChameleonDisguiseComponent comp, [NotNullWhen(true)] out T? src) where T : Component, new() // DS14
     {
         if (TryComp(comp.SourceEntity, out src))
             return true;
@@ -352,6 +352,28 @@ public abstract partial class SharedChameleonProjectorSystem : EntitySystem
 
         return proto.TryGetComponent(out src, EntityManager.ComponentFactory);
     }
+
+    // DS14-Start
+    protected bool GetSrcEntity<T>(ChameleonDisguiseComponent comp, out Entity<T?> src) where T: Component, new()
+    {
+        if (TryComp<T>(comp.SourceEntity, out var liveComp))
+        {
+            src = (comp.SourceEntity, liveComp);
+            return true;
+        }
+
+        if (comp.SourceProto is { } protoId
+            && _proto.TryIndex<EntityPrototype>(protoId, out var proto)
+            && proto.TryGetComponent<T>(out var protoComp, EntityManager.ComponentFactory))
+        {
+            src = (EntityUid.Invalid, protoComp);
+            return true;
+        }
+
+        src = default;
+        return false;
+    }
+    // DS14-End
 }
 
 /// <summary>
