@@ -344,7 +344,10 @@
   - type: PointLight
     enabled: true
     radius: 1.5
-    color: "#6600FF"
+    color: "#b60505"
+  - type: Headset
+    color: "#bd1515"
+    colorEnd: "#880000"
   - type: Tag
     tags: []
 
@@ -456,6 +459,16 @@
   - type: Sprite
     sprite: _DeadSpace/Sponsor/AnarchistVanity/toy.rsi
     state: toy
+  - type: TTS
+    voice: MDarkElf
+  - type: SpeakOnTrigger
+    pack: PlushieAnarchistVanityPack
+
+- type: localizedDataset
+  id: PlushieAnarchistVanityPack
+  values:
+    prefix: plushies-AnarchistVanity-
+    count: 4
 
 # medkit
 - type: entity
