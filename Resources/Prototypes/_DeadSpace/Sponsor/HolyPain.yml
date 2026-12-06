@@ -2595,5 +2595,7 @@
     - Back
     - suitStorage
     - Belt
+  - type: ClothingVisualLayerAnchor
+    slot: neck
   - type: Tag
     tags: []
