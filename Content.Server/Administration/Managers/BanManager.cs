@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -291,11 +293,56 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         // DS14-bans-weebhook-end
     }
 
+    private async Task OmitSharedHostAddresses(CreateBanInfo banInfo)
+    {
+        // VPN and CGNAT put unrelated accounts on one host address.
+        // Keep the user and HWID match, but do not ban the whole endpoint.
+        if (banInfo.AddressRanges.Count == 0)
+            return;
+
+        if (banInfo.Users.Count == 0 && banInfo.HWIds.Count == 0)
+            return;
+
+        var seenAfter = DateTime.UtcNow.AddHours(-24);
+        var drop = new List<(IPAddress Address, int Mask)>();
+        foreach (var range in banInfo.AddressRanges)
+        {
+            var address = range.Address.IsIPv4MappedToIPv6 ? range.Address.MapToIPv4() : range.Address;
+            var singleHost = address.AddressFamily == AddressFamily.InterNetwork
+                ? range.Mask >= 32
+                : range.Mask >= 128;
+            if (!singleHost)
+                continue;
+
+            var recent = await _db.CountPlayersWithLastAddress(address, seenAfter);
+            var onlineIds = new HashSet<NetUserId>();
+            foreach (var session in _playerManager.Sessions)
+            {
+                if (session.Status is not (SessionStatus.Connected or SessionStatus.InGame))
+                    continue;
+
+                var remote = session.Channel.RemoteEndPoint.Address;
+                if (remote.IsIPv4MappedToIPv6)
+                    remote = remote.MapToIPv4();
+                if (remote.Equals(address))
+                    onlineIds.Add(session.UserId);
+            }
+
+            if (Math.Max(recent, onlineIds.Count) >= 3)
+                drop.Add(range);
+        }
+
+        foreach (var range in drop)
+            banInfo.AddressRanges.Remove(range);
+    }
+
     private async Task<(BanDef Ban, DateTimeOffset? Expires)> CreateBanDef(
         CreateBanInfo banInfo,
         BanType type,
         ImmutableArray<BanRoleDef>? roleBans)
     {
+        await OmitSharedHostAddresses(banInfo);
+
         if (banInfo.Users.Count == 0 && banInfo.HWIds.Count == 0 && banInfo.AddressRanges.Count == 0)
             throw new ArgumentException("Must specify at least one user, HWID, or address range");
 

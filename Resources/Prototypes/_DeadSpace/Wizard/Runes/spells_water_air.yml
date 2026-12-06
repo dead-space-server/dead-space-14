@@ -227,7 +227,7 @@
     amount: 25
   - !type:RuneVacuumEffect
     time: 60
-    airlossPerSecond: 0.5
+    airlossPerSecond: 0.25
 
 - type: wizardRuneSpell
   id: RuneSpellRecall

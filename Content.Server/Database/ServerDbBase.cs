@@ -1940,6 +1940,15 @@ namespace Content.Server.Database
             return record == null ? null : MakePlayerRecord(record);
         }
 
+        public async Task<int> CountPlayersWithLastAddress(IPAddress address, DateTime seenAfter, CancellationToken cancel)
+        {
+            await using var db = await GetDb();
+
+            return await db.DbContext.Player.CountAsync(
+                p => p.LastSeenAddress == address && p.LastSeenTime >= seenAfter,
+                cancel);
+        }
+
         protected async Task<bool> PlayerRecordExists(DbGuard db, NetUserId userId)
         {
             return await db.DbContext.Player.AnyAsync(p => p.UserId == userId);
