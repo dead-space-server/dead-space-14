@@ -41,6 +41,7 @@ using Content.Shared.Destructible.Thresholds.Triggers;
 using Content.Shared.Explosion;
 using Content.Shared.Explosion.Components;
 using Content.Shared.DeadSpace.Wizard.Runes;
+using Content.Shared.Ghost;
 using Content.Shared.Gibbing;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction.Components;
@@ -1617,6 +1618,10 @@ public sealed partial class RuneCasterSystem
         if (result is not { } morphed)
             return;
 
+        ScaleMorphHealth(target, morphed);
+        if (TerminatingOrDeleted(morphed))
+            return;
+
         RemComp<GhostRoleComponent>(morphed);
         RemComp<GhostTakeoverAvailableComponent>(morphed);
         EnsureComp<RuneMorphDropComponent>(morphed);
@@ -1630,6 +1635,29 @@ public sealed partial class RuneCasterSystem
 
         if (effect.Feral && morphed != ctx.Caster)
             MakeFeral(morphed);
+    }
+
+    private const float MorphHealthFraction = 0.5f;
+
+    private void ScaleMorphHealth(EntityUid original, EntityUid morphed)
+    {
+        if (HasComp<SpectralComponent>(morphed) ||
+            !TryComp<MobThresholdsComponent>(original, out var source) ||
+            !TryComp<MobThresholdsComponent>(morphed, out var morphThresholds) ||
+            !TryComp<DamageableComponent>(original, out var damage) ||
+            !_thresholds.TryGetThresholdForState(original, MobState.Dead, out var dead, source) ||
+            dead <= 0)
+            return;
+
+        var scaled = new SortedDictionary<FixedPoint2, MobState>();
+        foreach (var (threshold, state) in source.Thresholds)
+            scaled[threshold * MorphHealthFraction] = state;
+
+        if (!scaled.ContainsValue(MobState.Dead))
+            return;
+
+        _thresholds.SetMobStateThresholds(morphed, scaled, morphThresholds);
+        _damageable.SetDamage(morphed, damage.Damage * MorphHealthFraction);
     }
 
     private void MakeFeral(EntityUid morphed)
