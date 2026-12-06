@@ -31,6 +31,12 @@ public sealed partial class RuneAstralProjectionComponent : Component
     public TimeSpan End;
 }
 
+[RegisterComponent]
+public sealed partial class RuneAstralMarkerComponent : Component
+{
+    public EntityUid Body;
+}
+
 public sealed partial class RuneCasterSystem
 {
     private void InitializeOrb()
@@ -65,6 +71,8 @@ public sealed partial class RuneCasterSystem
             return;
 
         _container.TryRemoveFromContainer(morphed, true);
+        var marker = Spawn(ent.Comp.AstralMarker, Transform(morphed).Coordinates);
+        EnsureComp<RuneAstralMarkerComponent>(marker).Body = morphed;
         args.Handled = true;
     }
 
@@ -103,6 +111,18 @@ public sealed partial class RuneCasterSystem
             }
 
             QueueDel(uid);
+        }
+
+        var markers = EntityQueryEnumerator<RuneAstralMarkerComponent>();
+        while (markers.MoveNext(out var marker, out var mark))
+        {
+            if (TerminatingOrDeleted(mark.Body))
+            {
+                QueueDel(marker);
+                continue;
+            }
+
+            _transform.SetCoordinates(marker, Transform(mark.Body).Coordinates);
         }
     }
 }

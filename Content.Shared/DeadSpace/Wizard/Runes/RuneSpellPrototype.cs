@@ -89,6 +89,12 @@ public sealed class RuneSpell
     public int MaxActive;
     public float DamageScale = 1f;
 
+    public const float TargetSnapRadius = 0.9f;
+    public const float TouchSnapRadius = 0.5f;
+    public const string TouchFormId = "RuneFormTouch";
+
+    public float SnapRadius => Form == TouchFormId ? TouchSnapRadius : TargetSnapRadius;
+
     public const string LifeElement = "RuneElementLife";
     public const string DeathElement = "RuneElementDeath";
     public const float FusionCooldown = 30f;

@@ -46,7 +46,6 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
     private const float MinStrokePixels = 16f;
     private const float RangeSlack = 0.5f;
-    private const float TargetRadius = 0.9f;
     private const float SelfRadius = 0.6f;
     private const float QuickCastDelay = 0.4f;
     private const float FaceInterval = 0.1f;
@@ -314,7 +313,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
         EntityUid? best = null;
         var bestDistance = float.MaxValue;
-        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(to, TargetRadius))
+        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(to, spell.SnapRadius))
         {
             if (mob.Owner == caster)
                 continue;

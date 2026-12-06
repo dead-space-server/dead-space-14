@@ -21,10 +21,10 @@
   parent: BaseAction
   id: ActionWizardAstral
   name: Уход в астрал
-  description: То же, что форма «Я» и пустота. Тело растворяется в эфире на 5 секунд. Откат 30 секунд.
+  description: То же, что форма «Я» и пустота. Тело растворяется в эфире на 5 секунд. Остальные видят летающий шар. Откат 50 секунд.
   components:
   - type: Action
-    useDelay: 30
+    useDelay: 50
     itemIconStyle: BigAction
     priority: -19
     icon:
@@ -32,6 +32,26 @@
       state: jaunt
   - type: InstantAction
     event: !type:RuneAstralActionEvent
+
+- type: entity
+  id: RuneAstralMarker
+  name: астральный шар
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Structures/Power/Generation/Tesla/energy_miniball.rsi
+    noRot: true
+    offset: 0, 0.4
+    drawdepth: Effects
+    overrideContainerOcclusion: true
+    layers:
+    - state: tesla_projectile
+      shader: unshaded
+      color: "#c9b6ff"
+  - type: PointLight
+    color: "#b07bff"
+    radius: 1.6
+    energy: 2
 
 # Свиток и перо
 
