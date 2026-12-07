@@ -2279,6 +2279,7 @@
   - verb: Cauterize
     layer: Skin
     undo: Incise
+    optional: true
 
 - type: surgeryOperation
   id: GraftSkin
@@ -2364,8 +2365,6 @@
     layer: Skin
   - verb: MendBone
     layer: Bone
-  - verb: Cauterize
-    layer: Skin
 
 - type: surgeryOperation
   id: CureInfection

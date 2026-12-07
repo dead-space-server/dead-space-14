@@ -206,7 +206,7 @@ public partial class SharedBodySystem
         )
         {
             // TODO BODY SYSTEM KILL : remove this when wounding and required parts are implemented properly
-            var damage = new DamageSpecifier(Prototypes.Index(BloodlossDamageType), 300);
+            var damage = new DamageSpecifier(Prototypes.Index(BloodlossDamageType), 20);
             Damageable.ChangeDamage(bodyEnt.Owner, damage);
         }
     }
