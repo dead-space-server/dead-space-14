@@ -12,6 +12,8 @@ namespace Content.Server.DeadSpace.TTS;
 
 internal static class NttsAudioProcessor
 {
+    internal const string NaturalFilter = "alimiter=limit=0.841:level=false:latency=true";
+
     public static async Task<byte[]> ProcessAsync(string executable, byte[] input, TtsAudioProfile profile,
         CancellationToken cancellation)
     {
@@ -26,7 +28,7 @@ internal static class NttsAudioProcessor
                 FormattableString.Invariant($"asetrate={Math.Round(rate * 0.955)},aresample={rate},") +
                 "highpass=f=160,lowpass=f=4100,acrusher=bits=5:mix=0.65:mode=log,tremolo=f=28:d=0.18," +
                 "aecho=0.85:0.9:44:0.18,loudnorm=I=-13:LRA=7:TP=-1.5",
-            _ => "alimiter=limit=0.841:level=false:latency=true",
+            _ => NaturalFilter,
         };
         // Build a continuous timeline from the filtered samples before encoding Vorbis.
         filter += ",asetpts=N/SR/TB";

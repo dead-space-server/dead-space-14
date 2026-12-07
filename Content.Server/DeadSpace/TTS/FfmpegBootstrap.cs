@@ -28,6 +28,14 @@ internal static class FfmpegBootstrap
             "https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl",
             67998765, "4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1",
             "imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2"),
+        ["osx-arm64"] = new(
+            "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
+            22625837, "113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3",
+            "imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v9.0"),
+        ["osx-x64"] = new(
+            "https://files.pythonhosted.org/packages/9a/ba/3fec33193ac1ac28eb1a096d753955fa1db6cb09affc9eb935f3f6abbb2f/imageio_ffmpeg-0.8.2-py3-none-macosx_10_13_x86_64.whl",
+            26974745, "f9cbd6416cf0238f0e94167d91b3326b22d4588eeae1fd788c2e7cac9fc0c7c5",
+            "imageio_ffmpeg/binaries/ffmpeg-macos-x86_64-v9.0.2"),
     };
 
     internal static async Task<string?> PrepareAsync(HttpClient client, ISawmill log, string configuredPath,
@@ -37,10 +45,10 @@ internal static class FfmpegBootstrap
         {
             if (configuredPath != DefaultExecutable)
             {
-                if (!string.IsNullOrWhiteSpace(configuredPath) && await HasVorbisAsync(configuredPath).ConfigureAwait(false))
+                if (!string.IsNullOrWhiteSpace(configuredPath) && await CanProcessNttsAsync(configuredPath).ConfigureAwait(false))
                     return configuredPath;
 
-                log.Warning("Configured FFmpeg is unavailable or lacks libvorbis. Check tts.ntts_ffmpeg_path.");
+                log.Warning("Configured FFmpeg cannot process NTTS audio. Check tts.ntts_ffmpeg_path, libvorbis and alimiter latency support.");
                 return null;
             }
 
@@ -53,31 +61,31 @@ internal static class FfmpegBootstrap
                     continue;
 
                 var file = Path.Combine(directory, binaryName);
-                if (File.Exists(file) && await HasVorbisAsync(file).ConfigureAwait(false))
+                if (File.Exists(file) && await CanProcessNttsAsync(file).ConfigureAwait(false))
                     return file;
             }
 
             var rid = RuntimeInformation.RuntimeIdentifier;
             if (userData is null || !Archives.TryGetValue(rid, out var archive))
             {
-                log.Warning($"FFmpeg with libvorbis was not found. Configure tts.ntts_ffmpeg_path for {rid}.");
+                log.Warning($"Compatible FFmpeg was not found. Configure tts.ntts_ffmpeg_path for {rid}.");
                 return null;
             }
 
             var installDir = Path.Combine(userData, "tools", "ffmpeg", PackageVersion, rid);
             var installed = Path.Combine(installDir, binaryName);
-            if (File.Exists(installed) && await HasVorbisAsync(installed).ConfigureAwait(false))
+            if (File.Exists(installed) && await CanProcessNttsAsync(installed).ConfigureAwait(false))
                 return installed;
 
             if (!autoInstall)
             {
-                log.Warning("FFmpeg with libvorbis was not found. Check PATH or tts.ntts_ffmpeg_path.");
+                log.Warning("Compatible FFmpeg was not found. Check PATH or tts.ntts_ffmpeg_path.");
                 return null;
             }
 
             log.Info($"Downloading FFmpeg for {rid}.");
             await InstallAsync(client, archive, installDir, installed).ConfigureAwait(false);
-            log.Info($"FFmpeg with libvorbis is ready at '{installed}'.");
+            log.Info($"FFmpeg for NTTS is ready at '{installed}'.");
             return installed;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or HttpRequestException
@@ -131,11 +139,11 @@ internal static class FfmpegBootstrap
                 await input.CopyToAsync(output, cancellation).ConfigureAwait(false);
             }
 
-            if (OperatingSystem.IsLinux())
+            if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
                 File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-            if (!await HasVorbisAsync(executable).ConfigureAwait(false))
-                throw new InvalidDataException("Downloaded FFmpeg cannot run or lacks libvorbis");
+            if (!await CanProcessNttsAsync(executable).ConfigureAwait(false))
+                throw new InvalidDataException("Downloaded FFmpeg cannot process NTTS audio");
 
             File.Move(executable, destination, overwrite: true);
         }
@@ -145,7 +153,7 @@ internal static class FfmpegBootstrap
         }
     }
 
-    private static async Task<bool> HasVorbisAsync(string executable)
+    private static async Task<bool> CanProcessNttsAsync(string executable)
     {
         var start = new ProcessStartInfo(executable)
         {
@@ -154,8 +162,15 @@ internal static class FfmpegBootstrap
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
-        start.ArgumentList.Add("-hide_banner");
-        start.ArgumentList.Add("-encoders");
+        // Older FFmpeg can advertise libvorbis and still lack alimiter's latency option.
+        string[] arguments =
+        [
+            "-hide_banner", "-loglevel", "error", "-xerror", "-nostdin",
+            "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.05",
+            "-af", NttsAudioProcessor.NaturalFilter, "-c:a", "libvorbis", "-f", "ogg", "pipe:1",
+        ];
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
 
         using var process = new Process { StartInfo = start };
         try
@@ -171,11 +186,10 @@ internal static class FfmpegBootstrap
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try
         {
-            var output = process.StandardOutput.ReadToEndAsync(deadline.Token);
-            var error = process.StandardError.ReadToEndAsync(deadline.Token);
+            var output = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, deadline.Token);
+            var error = process.StandardError.BaseStream.CopyToAsync(Stream.Null, deadline.Token);
             await Task.WhenAll(output, error, process.WaitForExitAsync(deadline.Token)).ConfigureAwait(false);
-            return process.ExitCode == 0 &&
-                   (await output.ConfigureAwait(false)).Contains(" libvorbis ", StringComparison.Ordinal);
+            return process.ExitCode == 0;
         }
         catch (OperationCanceledException)
         {
