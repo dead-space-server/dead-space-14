@@ -497,6 +497,9 @@ public sealed partial class RuneCasterSystem
             case RuneTimeStopEffect timeStop:
                 StartTimeStop(ctx, timeStop);
                 break;
+            case RuneEtherFloorEffect floor:
+                GrantEtherFloor(ctx.Caster, floor.Duration * ctx.DurationScale);
+                break;
             case RunePortalEffect portal:
                 ApplyPortal(ctx, portal);
                 break;

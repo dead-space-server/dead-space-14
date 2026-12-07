@@ -96,7 +96,7 @@ public sealed partial class RuneCasterSystem
             if (sigil.State == RuneSigilState.Drawing)
             {
                 var down = HasComp<KnockedDownComponent>(uid);
-                if (!TryComp<ActorComponent>(uid, out var actor) || !HasComp<RuneCasterComponent>(uid) || (!_blocker.CanInteract(uid, null) && !down))
+                if (!TryComp<ActorComponent>(uid, out var actor) || !HasComp<RuneCasterComponent>(uid) || (!CanWeave(uid) && !down))
                 {
                     EndSigil(uid, RuneSigilState.Fade);
                     if (actor != null)
