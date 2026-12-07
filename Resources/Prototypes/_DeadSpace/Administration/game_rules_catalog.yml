@@ -27,6 +27,7 @@
     - RandomSentience
     - GreytideVirus
     - LowVirusPandemic
+    - MachineMalfunctionEvent
     - GameRuleMeteorSwarmSmall
 
 - type: gameRuleCategory
@@ -216,6 +217,10 @@
 - type: gameRuleDisplayName
   id: LowVirusPandemic
   name: Слабая пандемия вируса
+
+- type: gameRuleDisplayName
+  id: MachineMalfunctionEvent
+  name: Сбой оборудования
 
 - type: gameRuleDisplayName
   id: PowerGridCheck

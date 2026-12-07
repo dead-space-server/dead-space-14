@@ -1,0 +1,62 @@
+- type: gizmoGameSprite
+  id: apple
+  name: gizmo-game-sprite-apple
+  sprite:
+    sprite: Objects/Specific/Hydroponics/apple.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: banana
+  name: gizmo-game-sprite-banana
+  sprite:
+    sprite: Objects/Specific/Hydroponics/banana.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: orange
+  name: gizmo-game-sprite-orange
+  sprite:
+    sprite: Objects/Specific/Hydroponics/orange.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: lemon
+  name: gizmo-game-sprite-lemon
+  sprite:
+    sprite: Objects/Specific/Hydroponics/lemon.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: melon
+  name: gizmo-game-sprite-melon
+  sprite:
+    sprite: Objects/Specific/Hydroponics/watermelon.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: tomato
+  name: gizmo-game-sprite-tomato
+  sprite:
+    sprite: Objects/Specific/Hydroponics/tomato.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: berries
+  name: gizmo-game-sprite-berries
+  sprite:
+    sprite: Objects/Specific/Hydroponics/berries.rsi
+    state: produce
+
+- type: gizmoGameSprite
+  id: hamster
+  name: gizmo-game-sprite-hamster
+  sprite:
+    sprite: Mobs/Pets/hamlet.rsi
+    state: hamster-0
+
+- type: gizmoGameSprite
+  id: pipe
+  name: gizmo-game-sprite-pipe
+  sprite:
+    sprite: Structures/Piping/Atmospherics/pipe.rsi
+    state: pipeStraight

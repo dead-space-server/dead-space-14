@@ -48,6 +48,7 @@
             SeniorResearcher: [ 1, 1 ]
             Scientist: [ 6, 8 ]
             ResearchAssistant: [ 3, 4 ]
+            TechEngineer: [ 1, 1 ] # DS14
             # eng
             ChiefEngineer: [ 1, 1 ]
             SeniorEngineer: [ 1, 1 ]

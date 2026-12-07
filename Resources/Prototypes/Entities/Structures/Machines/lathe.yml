@@ -54,6 +54,8 @@
   - type: PowerState
     idlePowerDraw: 150
     workingPowerDraw: 1000
+  - type: Malfunctionable # DS14
+  - type: GizmoInfectable # DS14
 
 # a lathe that can be sped up with space lube / slowed down with glue
 - type: entity
@@ -200,6 +202,7 @@
     staticPacks:
     - ChemistryStatic
     - SurgeryStatic
+    - GizmoProstheticsStatic # DS14
     dynamicPacks:
     - AdvancedTools
     - ScienceEquipment
@@ -268,6 +271,7 @@
     - MedicalBoardsStatic
     - EngineeringBoardsStatic
     - CraftStationCircuits # DS14
+    - GizmoMachineBoardsStatic # DS14
     dynamicPacks:
     - EngineeringBoards
     - CargoBoards

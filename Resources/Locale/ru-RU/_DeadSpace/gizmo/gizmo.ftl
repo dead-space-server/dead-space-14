@@ -1,0 +1,538 @@
+job-name-tech-engineer = Техник-инженер
+job-description-tech-engineer = Собирайте гизмосы: печатайте платы, разводите дорожки, травите, паяйте и программируйте. Чините сломанную технику и лечите её от вирусов.
+JobTechEngineer = Техник-инженер
+
+stack-gizmo-solder = припой
+
+gizmo-slot-board = Плата
+gizmo-slot-iron = Паяльник
+gizmo-slot-disk = Диск
+gizmo-slot-game = Картридж игры
+
+## Детали
+
+gizmo-part-battery = Батарея
+gizmo-part-processor = Микроконтроллер
+gizmo-part-button = Кнопка
+gizmo-part-sensor = Датчик движения
+gizmo-part-microphone = Микрофон
+gizmo-part-light = Светодиод
+gizmo-part-speaker = Динамик
+gizmo-part-display = Экранчик
+gizmo-part-motor = Сервопривод
+gizmo-part-shocker = Электрошок
+gizmo-part-heater = Нагреватель
+gizmo-part-flasher = Вспышка
+gizmo-part-charge = Заряд
+
+gizmo-role-battery = питание
+gizmo-role-processor = процессор
+gizmo-role-button = кнопка
+gizmo-role-sensor = датчик
+gizmo-role-microphone = микрофон
+gizmo-role-light = свет
+gizmo-role-speaker = динамик
+gizmo-role-display = экран
+gizmo-role-motor = мотор
+gizmo-role-shocker = электрошок
+gizmo-role-heater = нагрев
+gizmo-role-flasher = вспышка
+gizmo-role-charge = заряд
+
+## Язык
+
+gizmo-script-eof = конец программы
+gizmo-script-error-string = Строка не закрыта кавычкой.
+gizmo-script-error-symbol = Непонятный символ «{ $symbol }».
+gizmo-script-error-too-long = Программа слишком длинная.
+gizmo-script-error-expected = Ожидалось «{ $expected }», а встретилось «{ $found }».
+gizmo-script-error-name = Ожидалось имя, а встретилось «{ $found }».
+gizmo-script-error-no-part = Детали «{ $part }» нет на плате или она не подключена к процессору.
+gizmo-script-error-picture = Картинки «{ $picture }» нет в списке.
+gizmo-script-error-wrong-part = Деталь «{ $part }» не умеет этого.
+gizmo-script-error-event = Неизвестное событие «{ $found }».
+gizmo-script-error-depth = Слишком глубокая вложенность.
+gizmo-script-error-statement = Здесь должна быть команда, а встретилось «{ $found }».
+gizmo-script-error-drive = Неизвестный режим движения «{ $found }».
+gizmo-script-error-expression = Ожидалось значение, а встретилось «{ $found }».
+gizmo-script-error-number = Неверное число «{ $found }».
+gizmo-script-error-function = Неизвестная функция «{ $found }».
+gizmo-script-error-budget = Процессор перегружен: слишком много действий за одно событие.
+gizmo-script-error-loop = Цикл оборван после { $max } кругов.
+gizmo-script-error-break = break стоит вне цикла.
+gizmo-script-error-variables = Закончилась память под переменные.
+
+## Сбой оборудования
+
+machine-malfunction-blocked = Экран мигает и гаснет. Машина сломана.
+machine-malfunction-examine = [color=orange]Из корпуса летят искры. Машина неисправна, нужен мультитул.[/color]
+machine-malfunction-repaired = Машина снова работает.
+station-event-machine-malfunction-announcement = Внимание: зафиксирован скачок напряжения в сети станции. Часть оборудования вышла из строя. Инженерам и техникам НИО необходимо провести ремонт.
+
+## Монтажный стол
+
+gizmo-workbench-title = Монтажный стол
+gizmo-workbench-full = В столе больше нет места.
+gizmo-workbench-stored = Вы кладёте { $item } в стол.
+gizmo-workbench-saved = Разводка сохранена на плату.
+gizmo-workbench-no-iron = Вставьте паяльник.
+gizmo-workbench-missing-part = Не хватает детали: { $part }.
+gizmo-workbench-no-solder = Нужно { $count } ед. припоя.
+gizmo-workbench-soldered = Все детали запаяны.
+gizmo-workbench-soldered-cold = Детали запаяны, но холодных паек: { $count }.
+gizmo-workbench-eject-board = Достать плату
+gizmo-workbench-eject-iron = Достать паяльник
+gizmo-workbench-eject-parts = Выгрузить детали
+gizmo-workbench-save = Сохранить разводку
+gizmo-workbench-wipe = Стереть разводку
+gizmo-workbench-no-board = Вставьте заготовку платы.
+gizmo-workbench-status = Плата: { $stage }. Паяльник: { $iron }. Припой: { $solder }.
+gizmo-yes = есть
+gizmo-no = нет
+
+gizmo-layout-error-none = Всё в порядке.
+gizmo-layout-error-outofbounds = Что-то вышло за край платы.
+gizmo-layout-error-partoverlap = Детали наезжают друг на друга.
+gizmo-layout-error-unknownpart = Неизвестная деталь.
+gizmo-layout-error-duplicatename = Имена деталей повторяются.
+gizmo-layout-error-tracetoolong = Дорожка должна идти от точки к соседней точке.
+gizmo-layout-error-tracethroughpart = На верхнем слое дорожка не может идти под корпусом детали.
+gizmo-layout-error-tracecrossing = Дорожки пересекаются крест-накрест.
+gizmo-layout-error-copperbudget = На плате закончилась медь.
+gizmo-layout-error-toomanyparts = На плату не влезет столько деталей.
+
+gizmo-stage-blank = чистая
+gizmo-stage-drawn = разведена
+gizmo-stage-etched = вытравлена
+gizmo-stage-soldered = запаяна
+gizmo-stage-burnt = сгорела
+
+gizmo-tool-trace = Дорожка
+gizmo-tool-via = Переход
+gizmo-tool-erase = Ластик
+gizmo-tool-place = Деталь
+gizmo-tool-move = Двигать
+gizmo-tool-undo = Отменить
+gizmo-tool-clear = Очистить
+gizmo-tool-hint = ПКМ: удалить. Плюс и минус нельзя соединять.
+gizmo-layer-top = Слой: верх
+gizmo-layer-bottom = Слой: низ
+
+gizmo-legend-plus = Плюс (питание)
+gizmo-legend-minus = Минус (земля)
+gizmo-legend-signal = Сигнал
+gizmo-legend-short = Короткое замыкание
+gizmo-warnings = Проверка схемы:
+gizmo-warn-unsaved = Разводка не сохранена.
+gizmo-warn-short = Плюс и минус соединены! Плата сгорит.
+gizmo-warn-unpowered = { $part } без питания.
+gizmo-warn-unlinked = { $part } ни к чему не подключена.
+gizmo-warn-will-not-link = { $part } не подключена к процессору. После травления дорожку уже не поправить.
+gizmo-warn-no-battery = Нет батареи.
+gizmo-warn-no-processor = Нет процессора: сработают только прямые связи.
+gizmo-warn-ok = Схема выглядит рабочей.
+gizmo-copper = Медь: { $used } / { $max }. Детали: { $parts } / { $maxParts }.
+gizmo-palette = Детали (в столе):
+gizmo-palette-entry = { $name } ({ $stored })
+gizmo-palette-tip = Ножки: { $pins }. На плате: { $used }.
+
+gizmo-solder-start = Начать пайку
+gizmo-solder-strike = Паять!
+gizmo-solder-finish = Закончить пайку
+gizmo-solder-info = Кликните по ножке на плате. Каждая ножка паяется отдельно, без таймера.
+gizmo-solder-progress = Припаяно { $done } / { $total }. Кликните по ещё не запаянной ножке.
+gizmo-solder-perfect = Идеально!
+gizmo-solder-good = Неплохо
+gizmo-solder-cold = Холодная пайка
+gizmo-solder-hot = Перегрев
+
+## Травильная ванна
+
+gizmo-etch-title = Травильная ванна
+gizmo-etch-start = Опустить в кислоту
+gizmo-etch-pull = Достать!
+gizmo-etch-eject = Забрать плату
+gizmo-etch-no-board = Кислоты: { $acid } ед. (нужно { $need }). Вставьте разведённую плату.
+gizmo-etch-status = Плата: { $stage }. Кислоты: { $acid } ед. (нужно { $need }).
+gizmo-etch-last = Качество травления: { $quality }%.
+gizmo-etch-not-drawn = Сначала разведите дорожки на монтажном столе.
+gizmo-etch-no-acid = Нужно хотя бы { $need } ед. серной или фторсерной кислоты.
+gizmo-etch-under = Недотрав: между дорожками осталась медь ({ $count } перемычек).
+gizmo-etch-over = Перетрав: кислота съела { $count } участков дорожек.
+gizmo-etch-perfect = Идеальное травление!
+gizmo-etch-unlinked-header = До травления терминал не увидит:
+
+## Терминал
+
+gizmo-terminal-title = Терминал программирования
+gizmo-terminal-hacked-banner = ⚠ ПРОТОКОЛЫ БЕЗОПАСНОСТИ ОТКЛЮЧЕНЫ ⚠
+gizmo-terminal-eject-board = Достать плату
+gizmo-terminal-parts = Детали платы:
+gizmo-terminal-part = { $name } - { $role } ({ $linked })
+gizmo-terminal-linked = подключена
+gizmo-terminal-unlinked = не подключена
+gizmo-terminal-link-ok = подключена
+gizmo-terminal-link-cold = холодная пайка
+gizmo-terminal-link-short = короткое замыкание
+gizmo-terminal-link-unpowered = нет питания
+gizmo-terminal-link-missing = нет дорожки до процессора
+gizmo-terminal-short = Плюс и минус сошлись. Так бывает, если плату достали из кислоты слишком рано.
+gizmo-terminal-errors = Ошибки:
+gizmo-terminal-tab-blocks = Блоки
+gizmo-terminal-tab-code = Код
+gizmo-terminal-tab-disks = Диски
+gizmo-terminal-upload-blocks = Прошить блоками
+gizmo-terminal-upload-code = Прошить кодом
+gizmo-terminal-from-blocks = Взять код из блоков
+gizmo-terminal-code-locked = Редактор кода закрыт. Вскройте панель терминала отвёрткой.
+gizmo-terminal-no-board = Вставьте запаянную плату.
+gizmo-terminal-status = Плата: { $stage }. Панель: { $panel }.
+gizmo-terminal-panel-state-open = вскрыта
+gizmo-terminal-panel-state-closed = закрыта
+gizmo-terminal-panel-open = Вы вскрываете сервисную панель терминала.
+gizmo-terminal-panel-closed = Вы закрываете сервисную панель.
+gizmo-terminal-examine-panel = Сервисная панель снята.
+gizmo-terminal-no-processor = На плате нет запитанного процессора.
+gizmo-terminal-safety = Протокол безопасности: программа управляет опасной деталью.
+gizmo-terminal-uploaded = Прошивка загружена.
+gizmo-terminal-failed = Ошибка прошивки.
+gizmo-terminal-no-disk = Диск не вставлен.
+gizmo-terminal-disk = На диске: { $kind }.
+gizmo-terminal-write-antivirus = Записать антивирус
+gizmo-terminal-write-anti-virusspider = Собрать антивирус «Паук»
+gizmo-terminal-write-anti-virusglitch = Собрать антивирус «Глитч»
+gizmo-terminal-write-anti-virusadware = Собрать антивирус «Блокировщик»
+gizmo-terminal-write-virusspider = Записать вирус «Паук»
+gizmo-terminal-write-virusglitch = Записать вирус «Глитч»
+gizmo-terminal-write-virusadware = Записать вирус «Блокировщик»
+gizmo-terminal-eject-disk = Достать диск
+
+gizmo-terminal-help =
+    ▸ [bold]ГизмоСкрипт[/bold]
+    Программа - набор обработчиков событий:
+    ▸ [color=#9cffb0]on press button1[/color] ... [color=#9cffb0]end[/color]
+
+    ▸ [bold]События[/bold]
+    start - при включении
+    tick - раз в секунду
+    press <кнопка> - нажатие
+    sense <датчик> - кто-то рядом
+    hear <микрофон> - услышал речь, текст в heard
+    timer <имя> - сработал таймер
+    scan - сканер получил цель, имя в scanned
+    signal <радио|модуль|порт> - пришёл сигнал, текст в signal
+    type <клавиатура> - набран текст, он в typed
+    money - внесли деньги, сумма в amount
+
+    ▸ [bold]Команды[/bold]
+    x = выражение
+    if условие then ... elif ... then ... else ... end
+    while условие ... end, repeat число ... end, break. Цикл обрывается после 64 кругов.
+    out <деталь> значение - свет, опасные детали
+    say <динамик> "текст"
+    show <экран> значение
+    beep <динамик>
+    timer <имя> секунды
+    drive <мотор> stop|wander|follow|flee|home|attack
+    stop - выйти из обработчика
+    send <радио|модуль> текст, tune <радио> частота
+    pulse <порт> - сигнал устройствам станции
+    play <синтезатор> "beep|ding|buzz|alarm|honk|chime|click|boop"
+    point <указка>, pull <захват>, release <захват>
+    target nearest|holder|none - выбрать цель
+    door open|close|toggle|bolt|unbolt - шлюзовой модуль
+    dispense - раздатчик, pay сумма - банкомат
+    fire - оружейный корпус, только после взлома
+
+    ▸ [bold]Выражения[/bold]
+    + - * / %, == != < > <= >=, and or not
+    in(деталь), rand(1, 6), time(), abs(), round(), min(), max()
+    read(датчик) и read(датчик, "поле"): gps x/y, здоровье alive/crit/dead/brute/burn/name, атмос pressure/temp/oxygen/plasma, реагенты list или id, ID name/job/access:Medical, пеленгатор distance, обзор names, USB name
+    floor, ceil, sqrt, sin, cos, atan2
+    строки: len, upper, lower, contains, replace, sub, num, str, split
+    списки через запятую: count, item, push, find
+    bin, hex, fromhex
+    Текст в кавычках складывается через +.
+    # - комментарий
+
+    ▸ [bold]Пример: будильник[/bold]
+    on press button1
+      timer wake 60
+      show display1 "Будильник: 60 с"
+    end
+    on timer wake
+      beep speaker1
+      say speaker1 "Подъём!"
+    end
+
+## Блоки
+
+gizmo-block-event = Когда
+gizmo-block-set = Задать
+gizmo-block-add = Прибавить
+gizmo-block-if = Если
+gizmo-block-else = Иначе
+gizmo-block-out = Вывод
+gizmo-block-toggle = Переключить
+gizmo-block-say = Сказать
+gizmo-block-show = Показать
+gizmo-block-beep = Пискнуть
+gizmo-block-timer = Таймер
+gizmo-block-drive = Ехать
+gizmo-block-stop = Стоп
+gizmo-block-then = то
+gizmo-block-preview = Код, который получится:
+gizmo-block-default-text = Привет!
+gizmo-block-hint-name = имя
+gizmo-block-hint-operand = 1, x, "текст", in(деталь)
+gizmo-block-hint-text = текст
+gizmo-block-hint-seconds = секунды
+
+gizmo-event-start = включение
+gizmo-event-tick = каждую секунду
+gizmo-event-press = нажатие
+gizmo-event-sense = движение рядом
+gizmo-event-hear = услышал речь
+gizmo-event-timer = таймер
+
+gizmo-drive-stop = стоять
+gizmo-drive-wander = бродить
+gizmo-drive-follow = следовать
+gizmo-drive-flee = убегать
+gizmo-drive-home = домой
+gizmo-drive-attack = атаковать
+
+gizmo-template-pick = Шаблоны…
+gizmo-template-flashlight = Фонарик
+gizmo-template-alarm = Будильник
+gizmo-template-guard = Сторож
+gizmo-template-companion = Робот-спутник
+gizmo-template-alarm-set = Заведён на минуту
+gizmo-template-alarm-ring = Подъём!
+
+## Гизмосы
+
+gizmo-short-circuit = Хлопок, искры и запах гари! Короткое замыкание сожгло плату.
+gizmo-case-no-board = В шасси нет платы.
+gizmo-case-fits = Плата до { $max } деталей.
+gizmo-case-board-big = Плата на { $board } деталей сюда не влезет. Этот корпус берёт до { $max }.
+gizmo-case-display = На экранчике: [color=#9cffb0]{ $text }[/color]
+gizmo-case-deploy-hint = Вставьте плату и используйте в руке, чтобы развернуть робота.
+gizmo-case-empty = Корпус пуст.
+gizmo-case-dead = Плата вставлена, но гизмос не подаёт признаков жизни.
+gizmo-case-running = Гизмос работает.
+gizmo-case-no-program = Гизмос включён, но процессор не прошит.
+gizmo-robot-fold = Сложить робота
+gizmo-robot-attack = Робот бьёт { $target }!
+gizmo-press = Щёлк.
+gizmo-press-nothing = Нажимать нечего.
+gizmo-runtime-error = Ошибка в строке { $line }: { $message }
+gizmo-runtime-halted = Процессор завис.
+
+gizmo-board-stage-blank = Плата чистая.
+gizmo-board-stage-drawn = На плате нарисованы дорожки. Её пора травить.
+gizmo-board-stage-etched = Плата вытравлена, детали можно паять.
+gizmo-board-stage-soldered = Детали запаяны.
+gizmo-board-stage-burnt = [color=red]Плата сгорела.[/color]
+gizmo-board-etch-quality = Качество травления: { $quality }%.
+gizmo-board-programmed = В процессор залита прошивка.
+gizmo-board-unlocked = [color=red]На плате стоит прошивка без протоколов безопасности.[/color]
+
+## Вирусы
+
+gizmo-disk-empty = Диск пуст.
+gizmo-disk-kind-empty = пусто
+gizmo-disk-kind-antivirus = антивирус
+gizmo-disk-kind-antivirusspider = антивирус «Паук»
+gizmo-disk-kind-antivirusglitch = антивирус «Глитч»
+gizmo-disk-kind-antivirusadware = антивирус «Блокировщик»
+gizmo-disk-kind-virusspider = вирус «Паук»
+gizmo-disk-kind-virusglitch = вирус «Глитч»
+gizmo-disk-kind-virusadware = вирус «Блокировщик»
+gizmo-antivirus-cured = Антивирус вычистил заразу.
+gizmo-antivirus-clean = Вирусов не найдено. Защита установлена.
+gizmo-antivirus-wrong = Этот антивирус бьёт другой вирус.
+gizmo-antivirus-title = Сборка антивируса
+gizmo-antivirus-spider = Поймайте паука ещё { $left } раз.
+gizmo-antivirus-spider-bug = паук
+gizmo-antivirus-glitch = Нажмите кнопку, где текст не сломан.
+gizmo-antivirus-adware = Закройте окна. Крестик убегает. Осталось: { $left }.
+gizmo-antivirus-adware-text = Сигнатура почти собрана. Не дайте окну убежать.
+gizmo-virus-installed = Вирус установлен.
+gizmo-virus-blocked = Защита отбила установку.
+gizmo-virus-examine = [color=#ff2fd2]По экрану бегут странные полосы.[/color]
+
+gizmo-adware-ransom-title = ВАШИ ФАЙЛЫ ЗАШИФРОВАНЫ
+gizmo-adware-ransom-text = Переведите 500 кредитов на счёт «НТ_НЕ_ВИРУС».
+    Иначе протоколы станции будут удалены.
+gizmo-adware-title-1 = ВЫ ВЫИГРАЛИ!
+gizmo-adware-text-1 = Вы миллионный пользователь терминала!
+    Нажмите, чтобы получить приз.
+gizmo-adware-title-2 = Обновление системы
+gizmo-adware-text-2 = Установка обновления 1 из 9999...
+    Не выключайте машину.
+gizmo-adware-title-3 = Горячие унатхи рядом
+gizmo-adware-text-3 = Они уже в вашем отделе.
+    Всего в 3 тайлах от вас!
+gizmo-adware-title-4 = Антивирус НТ
+gizmo-adware-text-4 = Обнаружено 413 угроз!
+    Купите полную версию.
+gizmo-adware-title-5 = Срочно!
+gizmo-adware-text-5 = Ваш скафандр устарел.
+    Обновите кровь до версии 2.0.
+gizmo-adware-title-6 = Космо-казино
+gizmo-adware-text-6 = Удвойте зарплату за один спин!
+    Капитан уже играет.
+
+## Расширение: датчики, связь, действия, корпуса
+
+gizmo-part-gps = GPS
+gizmo-part-health-scanner = Анализатор здоровья
+gizmo-part-atmos-sensor = Атмосферный датчик
+gizmo-part-reagent-scanner = Сканер реагентов
+gizmo-part-material-scanner = Сканер материалов
+gizmo-part-species-scanner = Биометрия
+gizmo-part-id-reader = Считыватель ID
+gizmo-part-direction = Пеленгатор
+gizmo-part-view-sensor = Оптический датчик
+gizmo-part-radio = Радио
+gizmo-part-wireless = Беспроводной модуль
+gizmo-part-keyboard = Клавиатура
+gizmo-part-station-link = Порт станции
+gizmo-part-laser-pointer = Лазерная указка
+gizmo-part-sound-bank = Синтезатор звуков
+gizmo-part-puller = Захват
+gizmo-part-recorder = Запись звука
+gizmo-part-remote-camera = Камера
+gizmo-part-mmi = Интерфейс MMI
+gizmo-part-usb = USB-разъём
+
+gizmo-role-gps = координаты
+gizmo-role-healthscanner = здоровье
+gizmo-role-atmossensor = атмосфера
+gizmo-role-reagentscanner = реагенты
+gizmo-role-materialscanner = материалы
+gizmo-role-speciesscanner = вид
+gizmo-role-idreader = ID-карта
+gizmo-role-direction = направление
+gizmo-role-viewsensor = обзор
+gizmo-role-radio = радио
+gizmo-role-wireless = беспроводная связь
+gizmo-role-keyboard = клавиатура
+gizmo-role-stationlink = порт станции
+gizmo-role-laserpointer = указка
+gizmo-role-soundbank = звуки
+gizmo-role-puller = захват
+gizmo-role-remotecamera = камера
+gizmo-role-mmi = MMI
+gizmo-role-usb = USB
+
+gizmo-script-error-word = Ожидалось одно из: { $options }, а встретилось «{ $found }».
+
+gizmo-event-scan = скан цели
+gizmo-event-signal = приём сигнала
+gizmo-event-type = ввод с клавиатуры
+gizmo-event-money = внесли деньги
+
+gizmo-block-send = Отправить
+gizmo-block-tune = Частота
+gizmo-block-pulse = Импульс
+gizmo-block-play = Звук
+gizmo-block-point = Указать
+gizmo-block-pull = Тянуть
+gizmo-block-release = Отпустить
+gizmo-block-target = Цель
+gizmo-block-door = Дверь
+gizmo-block-dispense = Выдать
+gizmo-block-pay = Заплатить
+gizmo-block-fire = Огонь
+gizmo-block-hint-frequency = 1000-1600
+
+gizmo-sound-beep = писк
+gizmo-sound-ding = звонок
+gizmo-sound-buzz = зуммер
+gizmo-sound-alarm = сирена
+gizmo-sound-honk = гудок
+gizmo-sound-chime = колокольчик
+gizmo-sound-click = щелчок
+gizmo-sound-boop = бип
+
+gizmo-door-open = открыть
+gizmo-door-close = закрыть
+gizmo-door-toggle = переключить
+gizmo-door-bolt = заболтировать
+gizmo-door-unbolt = разболтировать
+
+gizmo-target-nearest = ближайший
+gizmo-target-holder = держащий
+gizmo-target-none = сбросить
+
+gizmo-slot-mmi = MMI
+gizmo-mmi-no-interface = На плате нет запитанного интерфейса MMI.
+gizmo-airlock-linked = Модуль связан с { $door }.
+gizmo-scanner-scanned = Отсканировано: { $target }.
+gizmo-bank-deposit = Внесено { $amount } спесо. В банкомате: { $balance }.
+gizmo-keyboard-title = Клавиатура гизмоса
+gizmo-keyboard-prompt = Текст
+gizmo-laser-dot = На { $target } пляшет красная точка.
+gizmo-press-verb = Нажать { $button }
+gizmo-belt-press = Нажать
+
+signal-port-name-gizmo-pulse = Импульс гизмоса
+signal-port-description-gizmo-pulse = Срабатывает по команде pulse.
+signal-port-name-gizmo-trigger = Вход гизмоса
+signal-port-description-gizmo-trigger = Запускает событие signal на порту станции.
+
+gizmo-terminal-tab-game = Игра
+gizmo-game-program-name = Гизмо-игра
+gizmo-game-test = Проверить
+gizmo-game-write = Записать на картридж
+gizmo-game-eject = Достать картридж
+gizmo-game-no-cart = Вставьте картридж гизмо-игры.
+gizmo-game-ready = Картридж в терминале. Можно проверять и записывать.
+gizmo-game-running = Игра запущена. Стрелки двигают, ЛКМ - действие.
+gizmo-game-written = Игра записана на картридж.
+gizmo-game-too-long = Программа длиннее { $max } символов.
+gizmo-game-win = Победа
+gizmo-game-lose = Конец
+gizmo-game-help = Поле 160 на 160. Картинку вставляют кнопкой справа, своё загружать нельзя. on start, on tick, on press left. sprite имя x y картинка. move, place, hide, reveal, label, score, beep, win, lose. if held left then ... end. while и repeat, не больше 64 кругов. hit(a, b), x(имя), y(имя).
+gizmo-game-sprite-apple = Яблоко
+gizmo-game-sprite-banana = Банан
+gizmo-game-sprite-orange = Апельсин
+gizmo-game-sprite-lemon = Лимон
+gizmo-game-sprite-melon = Арбуз
+gizmo-game-sprite-tomato = Помидор
+gizmo-game-sprite-berries = Ягоды
+gizmo-game-sprite-hamster = Хомяк
+gizmo-game-sprite-pipe = Труба
+
+gizmo-os-booted = Оболочка готова. Команды: help, motd, ls, edit, blocks, play, disk.
+gizmo-os-booting = Ещё грузится.
+gizmo-os-not-found = Нет такой команды.
+gizmo-os-accepted = Принято { $step }/{ $total }.
+gizmo-os-open = Доступ открыт. Команда edit запускает редактор.
+gizmo-os-denied = Редактор закрыт.
+gizmo-os-editor = Редактор открыт. i пишет, Esc выходит, :w имя сохраняет, :e имя грузит, :make проверяет.
+gizmo-os-help = help, motd, ls, edit, blocks, play, disk, load имя, rm имя. В редакторе: :w :e :make :make game :flash :flashcart :run :q
+gizmo-os-launched = Запущено { $name }. Тег сверху только переключает уже открытое.
+gizmo-os-tag-empty = Тег { $tag } пуст. В оболочке набери { $name }.
+gizmo-os-empty = Файлов нет.
+gizmo-os-saved = Записан { $name }.
+gizmo-os-loaded = Загружен { $name }.
+gizmo-os-missing = Нет файла { $name }.
+gizmo-os-removed = Удалён { $name }.
+gizmo-os-full = Места на восемь файлов.
+gizmo-os-bad-name = Имя или текст не подошли.
+gizmo-os-clean = Ошибок нет.
+gizmo-os-auth-open = auth open
+gizmo-os-auth-step = auth { $step }/{ $total }
+gizmo-os-hint-0 = Сначала тепло, потом защёлка, печать в конце.
+gizmo-os-hint-1 = Сначала стравить, потом накачать, потом печать.
+gizmo-os-hint-2 = Защёлка, стравливание, подтверждение.
+gizmo-os-hint-3 = Щуп, потом тепло, потом подтверждение.
+gizmo-os-hint-4 = Накачать, щуп, защёлка.
+gizmo-os-hint-5 = Печать, стравливание, тепло.
+gizmo-os-hint-6 = Подтвердить, накачать, щуп.
+gizmo-os-hint-7 = Тепло, стравливание, защёлка.
+gizmo-os-hint-8 = Щуп, печать, накачка.
+gizmo-os-hint-9 = Защёлка, подтверждение, стравливание.

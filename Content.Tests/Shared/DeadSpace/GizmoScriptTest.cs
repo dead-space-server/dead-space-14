@@ -1,0 +1,497 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System.Collections.Generic;
+using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Script;
+using NUnit.Framework;
+using Robust.Shared.IoC;
+using Robust.Shared.Localization;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.Manager;
+
+namespace Content.Tests.Shared.DeadSpace;
+
+[TestFixture]
+[TestOf(typeof(GizmoParser))]
+[TestOf(typeof(GizmoNetlist))]
+public sealed class GizmoScriptTest : ContentUnitTest
+{
+    private const string Prototypes = @"
+- type: gizmoPart
+  id: TestBattery
+  name: test
+  prefix: bat
+  item: Nothing
+  role: Battery
+  width: 2
+  height: 1
+  pins:
+  - { name: ""+"", kind: Positive, x: 0, y: 0 }
+  - { name: ""-"", kind: Negative, x: 1, y: 0 }
+
+- type: gizmoPart
+  id: TestLight
+  name: test
+  prefix: light
+  item: Nothing
+  role: Light
+  width: 3
+  height: 1
+  pins:
+  - { name: s, kind: Signal, x: 0, y: 0 }
+  - { name: ""+"", kind: Positive, x: 1, y: 0 }
+  - { name: ""-"", kind: Negative, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: TestButton
+  name: test
+  prefix: button
+  item: Nothing
+  role: Button
+  width: 2
+  height: 2
+  pins:
+  - { name: ""+"", kind: Positive, x: 0, y: 0 }
+  - { name: s, kind: Signal, x: 1, y: 1 }
+";
+
+    private IPrototypeManager _proto;
+
+    private sealed class Host : IGizmoHost
+    {
+        public readonly List<string> Log = new();
+        public readonly Dictionary<string, double> Inputs = new();
+
+        public double Time => 0;
+        public double Random(double min, double max) => min;
+        public double ReadInput(string part) => Inputs.GetValueOrDefault(part);
+        public void Output(string part, GizmoValue value) => Log.Add($"out {part} {value}");
+        public void Say(string part, string text) => Log.Add($"say {part} {text}");
+        public void Show(string part, string text) => Log.Add($"show {part} {text}");
+        public void Beep(string part) => Log.Add($"beep {part}");
+        public void SetTimer(string name, double seconds) => Log.Add($"timer {name} {seconds}");
+        public void Drive(string part, GizmoDriveMode mode) => Log.Add($"drive {part} {mode}");
+        public GizmoValue Read(string part, string field) => new($"{part}:{field}");
+        public void Send(string part, string text) => Log.Add($"send {part} {text}");
+        public void Tune(string part, double frequency) => Log.Add($"tune {part} {frequency}");
+        public void Pulse(string part) => Log.Add($"pulse {part}");
+        public void Play(string part, string sound) => Log.Add($"play {part} {sound}");
+        public void Point(string part) => Log.Add($"point {part}");
+        public void Pull(string part, bool start) => Log.Add($"pull {part} {start}");
+        public void Door(string mode) => Log.Add($"door {mode}");
+        public void Dispense() => Log.Add("dispense");
+        public void Pay(double amount) => Log.Add($"pay {amount}");
+        public void Fire() => Log.Add("fire");
+        public void Target(string mode) => Log.Add($"target {mode}");
+        public void Throw(string part) => Log.Add($"throw {part}");
+    }
+
+    [OneTimeSetUp]
+    public void Setup()
+    {
+        IoCManager.Resolve<ISerializationManager>().Initialize();
+        _proto = IoCManager.Resolve<IPrototypeManager>();
+        _proto.Initialize();
+        _proto.LoadString(Prototypes);
+        _proto.ResolveResults();
+    }
+
+    private static readonly Dictionary<string, GizmoPartRole> Parts = new()
+    {
+        ["button1"] = GizmoPartRole.Button,
+        ["light1"] = GizmoPartRole.Light,
+        ["speaker1"] = GizmoPartRole.Speaker,
+        ["motor1"] = GizmoPartRole.Motor,
+        ["shock1"] = GizmoPartRole.Shocker,
+        ["radio1"] = GizmoPartRole.Radio,
+        ["gps1"] = GizmoPartRole.Gps,
+        ["link1"] = GizmoPartRole.StationLink,
+        ["kb1"] = GizmoPartRole.Keyboard,
+    };
+
+    [Test]
+    public void DevicesAndFunctions()
+    {
+        const string source = @"
+on signal radio1
+  send radio1 upper(signal) + "" "" + read(gps1, ""x"")
+  door toggle
+end
+on type kb1
+  say speaker1 item(push(""a,b"", typed), 2) + len(typed)
+  pulse link1
+end
+on scan
+  target nearest
+  pay 5
+  dispense
+end";
+
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(program.Harmful, Is.False);
+
+        var host = new Host();
+        var vm = new GizmoInterpreter(program, host);
+        vm.Variables["signal"] = new GizmoValue("hi");
+        vm.Fire(GizmoEventKind.Signal, "radio1");
+        vm.Variables["typed"] = new GizmoValue("cd");
+        vm.Fire(GizmoEventKind.Type, "kb1");
+        vm.Fire(GizmoEventKind.Scan);
+        Assert.That(host.Log, Is.EqualTo(new[]
+        {
+            "send radio1 HI gps1:x", "door toggle", "say speaker1 cd2", "pulse link1", "target nearest", "pay 5", "dispense",
+        }));
+
+        GizmoParser.Parse("on start\n  fire\nend", Parts, Harmful, out errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(GizmoParser.Parse("on start\n  fire\nend", Parts, Harmful, out _).Harmful, Is.True);
+    }
+
+    [Test]
+    public void ArraysStayBounded()
+    {
+        var longText = new string('x', 300);
+        var source = @"
+on start
+  row = array(3)
+  row[0] = 2
+  row[1] = ""hi""
+  row[2] = """ + longText + @"""
+  row[9] = 5
+  say speaker1 row[0]
+  say speaker1 row[1]
+  say speaker1 len(row[2])
+  say speaker1 row[9]
+  say speaker1 len(row)
+  wide = array(1000)
+  say speaker1 len(wide)
+  grid = array(100, 100)
+  grid[0, 0] = 7
+  grid[0, 0] = wide
+  say speaker1 len(grid)
+  say speaker1 grid[0, 0]
+  say speaker1 grid[0]
+  say speaker1 rows(grid)
+  say speaker1 cols(grid)
+  say speaker1 row[0, 0]
+  say speaker1 rank(row)
+  say speaker1 rank(grid)
+  resize(row, 5)
+  row[3] = 4
+  say speaker1 len(row)
+  say speaker1 row[0]
+  say speaker1 row[3]
+  resize(wide, 1000)
+  say speaker1 len(wide)
+  grid[0, 0] = 7
+  resize(grid, 2, 2)
+  say speaker1 rank(grid)
+  say speaker1 rows(grid)
+  say speaker1 cols(grid)
+  say speaker1 grid[0, 0]
+  resize(grid, 3)
+  say speaker1 rank(grid)
+  say speaker1 grid[0]
+end
+";
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var host = new Host();
+        new GizmoInterpreter(program, host).Fire(GizmoEventKind.Start);
+        Assert.That(host.Log, Is.EqualTo(new[]
+        {
+            "say speaker1 2",
+            "say speaker1 hi",
+            "say speaker1 256",
+            "say speaker1 0",
+            "say speaker1 3",
+            "say speaker1 64",
+            "say speaker1 64",
+            "say speaker1 0",
+            "say speaker1 0",
+            "say speaker1 64",
+            "say speaker1 1",
+            "say speaker1 0",
+            "say speaker1 1",
+            "say speaker1 2",
+            "say speaker1 5",
+            "say speaker1 2",
+            "say speaker1 4",
+            "say speaker1 64",
+            "say speaker1 2",
+            "say speaker1 2",
+            "say speaker1 2",
+            "say speaker1 7",
+            "say speaker1 1",
+            "say speaker1 7",
+        }));
+    }
+
+    [Test]
+    public void BlockOperandsAllowOnlyKnownFunctions()
+    {
+        Assert.That(GizmoBlocks.ValidOperand("read(gps1, \"x\")"), Is.True);
+        Assert.That(GizmoBlocks.ValidOperand("upper(name)"), Is.True);
+        Assert.That(GizmoBlocks.ValidOperand("evil(1)"), Is.False);
+        Assert.That(GizmoBlocks.ValidOperand("1 fire"), Is.False);
+    }
+
+    private static readonly Dictionary<string, bool> Harmful = new() { ["shock1"] = true };
+
+    [Test]
+    public void LoopsStopThemselves()
+    {
+        const string source = @"
+on start
+  i = 0
+  while i < 3
+    i = i + 1
+  end
+  n = 0
+  repeat 5
+    n = n + 1
+    if n == 2 then
+      break
+    end
+  end
+end
+on tick
+  while true
+    i = 1
+  end
+end";
+
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(vm.Variables["i"].AsNumber(), Is.EqualTo(3));
+        Assert.That(vm.Variables["n"].AsNumber(), Is.EqualTo(2));
+        var stuck = vm.Fire(GizmoEventKind.Tick);
+        Assert.That(stuck, Is.Not.Null);
+        Assert.That(stuck.Message, Is.EqualTo(Loc.GetString("gizmo-script-error-loop", ("max", GizmoInterpreter.MaxLoop))));
+    }
+
+    [Test]
+    public void RunsIfElse()
+    {
+        const string source = @"
+on press button1
+  count = count + 1
+  if count > 1 then
+    say speaker1 ""two "" + count
+  else
+    out light1 1
+  end
+end";
+
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(program.Harmful, Is.False);
+
+        var host = new Host();
+        var vm = new GizmoInterpreter(program, host);
+        Assert.That(vm.Fire(GizmoEventKind.Press, "button1"), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Press, "button1"), Is.Null);
+        Assert.That(host.Log, Is.EqualTo(new[] { "out light1 1", "say speaker1 two 2" }));
+    }
+
+    [Test]
+    public void FlagsHarmfulOutputs()
+    {
+        var program = GizmoParser.Parse("on start\n  out shock1 1\nend", Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(program.Harmful, Is.True);
+
+        program = GizmoParser.Parse("on start\n  drive motor1 attack\nend", Parts, Harmful, out errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(program.Harmful, Is.True);
+    }
+
+    [Test]
+    public void BlocksGenerateValidCode()
+    {
+        var blocks = new List<GizmoBlock>
+        {
+            new() { Kind = GizmoBlockKind.Event, A = "press", B = "button1" },
+            new() { Depth = 1, Kind = GizmoBlockKind.If, A = "mode", B = "==", C = "0" },
+            new() { Depth = 2, Kind = GizmoBlockKind.Set, A = "mode", B = "1" },
+            new() { Depth = 2, Kind = GizmoBlockKind.Drive, A = "motor1", B = "follow" },
+            new() { Depth = 1, Kind = GizmoBlockKind.Else },
+            new() { Depth = 2, Kind = GizmoBlockKind.Set, A = "mode", B = "0 out shock1 1" },
+            new() { Depth = 1, Kind = GizmoBlockKind.Toggle, A = "light1" },
+        };
+
+        var restored = GizmoBlocks.Deserialize(GizmoBlocks.Serialize(blocks));
+        var source = GizmoBlocks.Generate(restored);
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty, source);
+        Assert.That(program.Harmful, Is.False, source);
+
+        var host = new Host();
+        var vm = new GizmoInterpreter(program, host);
+        vm.Fire(GizmoEventKind.Press, "button1");
+        vm.Fire(GizmoEventKind.Press, "button1");
+        Assert.That(host.Log, Is.EqualTo(new[] { "drive motor1 Follow", "out light1 1", "out light1 1" }));
+    }
+
+    [Test]
+    public void LoopsAreImpossibleAndBudgetHolds()
+    {
+        var program = GizmoParser.Parse("on tick\n  x = 1 + 1 + 1 + 1\nend", Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        for (var i = 0; i < 100; i++)
+            Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+    }
+
+    private static GizmoBoardLayout Flashlight()
+    {
+        var layout = new GizmoBoardLayout();
+        layout.Parts.Add(new GizmoPlacedPart("TestBattery", "bat1", 0, 0));
+        layout.Parts.Add(new GizmoPlacedPart("TestLight", "light1", 0, 4));
+        layout.Parts.Add(new GizmoPlacedPart("TestButton", "button1", 5, 0));
+
+        layout.Traces.Add(new GizmoTrace(1, 0, 0, 0, 1));
+        layout.Traces.Add(new GizmoTrace(1, 0, 1, 0, 2));
+        layout.Traces.Add(new GizmoTrace(1, 0, 2, 1, 3));
+        layout.Traces.Add(new GizmoTrace(1, 1, 3, 1, 4));
+
+        layout.Traces.Add(new GizmoTrace(0, 1, 0, 2, 1));
+        layout.Traces.Add(new GizmoTrace(0, 2, 1, 2, 2));
+        layout.Traces.Add(new GizmoTrace(0, 2, 2, 2, 3));
+        layout.Traces.Add(new GizmoTrace(0, 2, 3, 2, 4));
+        return layout;
+    }
+
+    [Test]
+    public void PowersPartsAndFindsShorts()
+    {
+        var layout = Flashlight();
+        Assert.That(GizmoNetlist.Validate(layout, 14, 10, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.None));
+
+        var net = new GizmoNetlist(layout, 14, 10, _proto);
+        Assert.That(net.HasShort, Is.False);
+        Assert.That(net.Powered[0], Is.True);
+        Assert.That(net.Powered[1], Is.True);
+        Assert.That(net.Powered[2], Is.False);
+
+        layout.Traces.Add(new GizmoTrace(1, 0, 1, 1, 0));
+        layout.Vias.Add(new Vector2i(1, 0));
+        net = new GizmoNetlist(layout, 14, 10, _proto);
+        Assert.That(net.HasShort, Is.True);
+    }
+
+    [Test]
+    public void ColdJointBreaksPower()
+    {
+        var layout = Flashlight();
+        var joints = new Dictionary<string, float>
+        {
+            ["bat1.+"] = 1f,
+            ["bat1.-"] = 1f,
+            ["light1.s"] = 1f,
+            ["light1.+"] = 0.1f,
+            ["light1.-"] = 1f,
+        };
+
+        var net = new GizmoNetlist(layout, 14, 10, _proto, joints);
+        Assert.That(net.Powered[1], Is.False);
+    }
+
+    [Test]
+    public void RejectsCrossingDiagonals()
+    {
+        var layout = new GizmoBoardLayout();
+        layout.Traces.Add(new GizmoTrace(0, 5, 5, 6, 6));
+        layout.Traces.Add(new GizmoTrace(0, 6, 5, 5, 6));
+        Assert.That(GizmoNetlist.Validate(layout, 14, 10, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.TraceCrossing));
+    }
+
+    [Test]
+    public void GameUsesOnlyListedPictures()
+    {
+        var pictures = new HashSet<string> { "apple", "hamster" };
+        var emptyRoles = new Dictionary<string, GizmoPartRole>();
+        var emptyHarm = new Dictionary<string, bool>();
+
+        GizmoParser.Parse("on start\n  sprite hero 0 0 \"/Textures/foo.png\"\nend", emptyRoles, emptyHarm, out var errors, true, pictures);
+        Assert.That(errors, Is.Not.Empty);
+
+        GizmoParser.Parse("on start\n  sprite hero 0 0 not_listed\nend", emptyRoles, emptyHarm, out errors, true, pictures);
+        Assert.That(errors, Is.Not.Empty);
+
+        const string source = @"
+on start
+  sprite player 10 10 hamster
+  sprite snack 10 10 apple
+end
+on tick
+  if held left then
+    move player -4 0
+  end
+  if hit(player, snack) then
+    score 1
+  end
+end";
+
+        var program = GizmoParser.Parse(source, emptyRoles, emptyHarm, out errors, true, pictures);
+        Assert.That(errors, Is.Empty);
+        var host = new GameHost();
+        host.HeldKeys.Add("left");
+        var vm = new GizmoInterpreter(program, host);
+        vm.Fire(GizmoEventKind.Start);
+        vm.Fire(GizmoEventKind.Tick);
+        Assert.That(host.X("player"), Is.EqualTo(6));
+        Assert.That(host.Score, Is.EqualTo(1));
+    }
+
+    private sealed class GameHost : IGizmoHost, IGizmoGameHost
+    {
+        public readonly HashSet<string> HeldKeys = new();
+        private readonly Dictionary<string, (double X, double Y)> _actors = new();
+
+        public double Time => 0;
+        public double Random(double min, double max) => min;
+        public double ReadInput(string part) => 0;
+        public void Output(string part, GizmoValue value) { }
+        public void Say(string part, string text) { }
+        public void Show(string part, string text) { }
+        public void Beep(string part) { }
+        public void SetTimer(string name, double seconds) { }
+        public void Drive(string part, GizmoDriveMode mode) { }
+        public GizmoValue Read(string part, string field) => GizmoValue.Zero;
+        public void Send(string part, string text) { }
+        public void Tune(string part, double frequency) { }
+        public void Pulse(string part) { }
+        public void Play(string part, string sound) { }
+        public void Point(string part) { }
+        public void Pull(string part, bool start) { }
+        public void Door(string mode) { }
+        public void Dispense() { }
+        public void Pay(double amount) { }
+        public void Fire() { }
+        public void Target(string mode) { }
+        public void Throw(string part) { }
+
+        public void Sprite(string name, double x, double y, string picture) => _actors[name] = (x, y);
+        public void Move(string name, double dx, double dy)
+        {
+            var actor = _actors[name];
+            _actors[name] = (actor.X + dx, actor.Y + dy);
+        }
+        public void Place(string name, double x, double y) => _actors[name] = (x, y);
+        public void Shown(string name, bool visible) { }
+        public void Label(double x, double y, string text) { }
+        public void ClearLabels() { }
+        public void AddScore(int amount) => Score += amount;
+        public void Finish(bool won) { }
+        public bool Held(string key) => HeldKeys.Contains(key);
+        public bool Hit(string a, string b) => _actors.ContainsKey(a) && _actors.ContainsKey(b);
+        public double X(string name) => _actors[name].X;
+        public double Y(string name) => _actors[name].Y;
+        public int Score { get; private set; }
+    }
+}

@@ -1,0 +1,614 @@
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: GizmoPartBase
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/parts.rsi
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 15
+  - type: Tag
+    tags:
+    - GizmoPart
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartBattery
+  name: батарейный модуль
+  description: Плоская батарея для гизмоса. Ножки «+» и «−».
+  components:
+  - type: Sprite
+    state: battery
+  - type: GizmoPart
+    part: Battery
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartProcessor
+  name: микроконтроллер
+  description: Программируемый процессор управления на пять входов-выходов.
+  components:
+  - type: Sprite
+    state: processor
+  - type: GizmoPart
+    part: Processor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartButton
+  name: кнопка
+  description: Тактовая кнопка для гизмоса.
+  components:
+  - type: Sprite
+    state: button
+  - type: GizmoPart
+    part: Button
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSensor
+  name: датчик движения
+  description: Замечает живых в паре шагов от гизмоса.
+  components:
+  - type: Sprite
+    state: sensor
+  - type: GizmoPart
+    part: Sensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMicrophone
+  name: микрофон
+  description: Слышит речь рядом с гизмосом.
+  components:
+  - type: Sprite
+    state: microphone
+  - type: GizmoPart
+    part: Microphone
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRecorder
+  name: запись звука
+  description: Запоминает последнюю услышанную фразу. play rec проговаривает её.
+  components:
+  - type: Sprite
+    state: recorder
+  - type: GizmoPart
+    part: Recorder
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartLight
+  name: светодиод
+  description: Яркий светодиод. Без него фонарик не фонарик.
+  components:
+  - type: Sprite
+    state: light
+  - type: GizmoPart
+    part: Light
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSpeaker
+  name: динамик
+  description: Пищит и говорит.
+  components:
+  - type: Sprite
+    state: speaker
+  - type: GizmoPart
+    part: Speaker
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDisplay
+  name: экранчик
+  description: Маленький экран для текста.
+  components:
+  - type: Sprite
+    state: display
+  - type: GizmoPart
+    part: Display
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMotor
+  name: сервопривод
+  description: Двигатель для шасси робота.
+  components:
+  - type: Sprite
+    state: motor
+  - type: GizmoPart
+    part: Motor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartShocker
+  name: электрошоковый модуль
+  description: Бьёт током того, кто держит гизмос или стоит рядом. Работает только после снятия протоколов безопасности.
+  components:
+  - type: Sprite
+    state: shocker
+  - type: GizmoPart
+    part: Shocker
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartHeater
+  name: нагревательный элемент
+  description: Раскаляется докрасна. Работает только после снятия протоколов безопасности.
+  components:
+  - type: Sprite
+    state: heater
+  - type: GizmoPart
+    part: Heater
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartFlasher
+  name: вспышка
+  description: Ослепляющая лампа-вспышка. Работает только после снятия протоколов безопасности.
+  components:
+  - type: Sprite
+    state: flasher
+  - type: GizmoPart
+    part: Flasher
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartCharge
+  name: заряд самоликвидации
+  description: Небольшой заряд, разносящий гизмос в клочья. Работает только после снятия протоколов безопасности.
+  components:
+  - type: Sprite
+    state: charge
+  - type: GizmoPart
+    part: Charge
+
+- type: entity
+  parent: BaseItem
+  id: GizmoBoardSmall
+  name: заготовка платы
+  description: Текстолит с медью на восемь деталей. Разведите дорожки на монтажном столе, вытравите в кислоте и запаяйте детали.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
+    state: board8
+  - type: Item
+    size: Small
+  - type: GizmoBoard
+    width: 16
+    height: 12
+    copper: 120
+    maxParts: 8
+  - type: StaticPrice
+    price: 20
+
+- type: entity
+  parent: GizmoBoardSmall
+  id: GizmoBoardLarge
+  name: большая заготовка платы
+  description: Широкая плата на шестнадцать деталей.
+  components:
+  - type: Sprite
+    state: board16
+  - type: GizmoBoard
+    spriteState: board16
+    width: 24
+    height: 18
+    copper: 280
+    maxParts: 16
+
+- type: entity
+  parent: GizmoBoardLarge
+  id: GizmoBoardThirtyTwo
+  name: заготовка платы на тридцать две
+  description: Самая широкая плата. На ней помещается тридцать две детали.
+  components:
+  - type: Sprite
+    state: board32
+  - type: Item
+    size: Normal
+  - type: GizmoBoard
+    spriteState: board32
+    width: 32
+    height: 24
+    copper: 560
+    maxParts: 32
+
+- type: entity
+  parent: BaseItem
+  id: GizmoSolderingIron
+  name: паяльник
+  description: Вставьте в монтажный стол, чтобы паять детали к плате.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/soldering_iron.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/soldering_iron.rsi
+    size: Small
+  - type: GizmoSolderingIron
+  - type: StaticPrice
+    price: 40
+
+- type: stack
+  parent: BaseMediumStack
+  id: GizmoSolder
+  name: stack-gizmo-solder
+  icon: { sprite: "/Textures/_DeadSpace/Objects/Gizmo/solder.rsi", state: coil-30 }
+  spawn: GizmoSolder1
+  maxCount: 30
+
+- type: entity
+  parent: BaseItem
+  id: GizmoSolder
+  name: катушка припоя
+  suffix: Полная
+  description: Оловянный припой. Одна единица на каждую деталь платы.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/solder.rsi
+    state: coil-30
+    layers:
+    - state: coil-30
+      map: ["base"]
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/solder.rsi
+    size: Small
+  - type: Stack
+    stackType: GizmoSolder
+    count: 30
+    baseLayer: base
+    layerStates:
+    - coil-10
+    - coil-20
+    - coil-30
+  - type: Appearance
+  - type: GizmoSolder
+
+- type: entity
+  parent: GizmoSolder
+  id: GizmoSolder10
+  suffix: 10
+  components:
+  - type: Stack
+    count: 10
+
+- type: entity
+  parent: GizmoSolder
+  id: GizmoSolder1
+  suffix: 1
+  components:
+  - type: Stack
+    count: 1
+
+- type: entity
+  parent: BaseItem
+  id: GizmoDataDisk
+  name: диск данных
+  description: Сюда терминал записывает антивирус. Или кое-что похуже.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/misc.rsi
+    state: disk
+  - type: Item
+    heldPrefix: disk
+    size: Tiny
+  - type: GizmoDisk
+  - type: StaticPrice
+    price: 10
+
+- type: entity
+  parent: BasePDACartridge
+  id: GizmoGameCartridge
+  name: картридж гизмо-игры
+  description: Пустой картридж для КПК. Терминал гизмосов записывает на него игру.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/misc.rsi
+    state: cartridge
+  - type: UIFragment
+    ui: !type:GizmoGameUi
+  - type: Cartridge
+    programName: gizmo-game-program-name
+    icon:
+      sprite: _DeadSpace/Objects/Gizmo/misc.rsi
+      state: game_program
+  - type: GizmoGameCartridge
+  - type: StaticPrice
+    price: 40
+
+  - type: Item
+    heldPrefix: cartridge
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: GizmoCaseBase
+  components:
+  - type: Item
+    size: Small
+  - type: GizmoCase
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+  - type: PointLight
+    enabled: false
+    radius: 5
+    energy: 1.5
+    color: "#fff2d0"
+    netsync: true
+  - type: StaticPrice
+    price: 30
+  - type: DeviceLinkSource
+    ports:
+    - GizmoPulse
+  - type: DeviceLinkSink
+    ports:
+    - GizmoTrigger
+  - type: Eye
+  - type: DeviceNetwork
+    deviceNetId: Wired
+    receiveFrequencyId: SurveillanceCameraScience
+    transmitFrequencyId: SurveillanceCamera
+  - type: WiredNetworkConnection
+  - type: SurveillanceCamera
+    active: false
+    networkSet: true
+    nameSet: true
+    useEntityNameAsCameraId: true
+
+- type: entity
+  parent: GizmoCaseBase
+  id: GizmoCaseHandheld
+  name: ручной корпус гизмоса
+  description: Пластиковый корпус размером с ладонь. Только плата на восемь деталей. Вставьте её и жмите в руке.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: handheld
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: handheld
+
+- type: entity
+  parent: GizmoCaseBase
+  id: GizmoCaseHeavy
+  name: большой корпус гизмоса
+  description: Двуручный корпус. Вмещает плату на восемь, шестнадцать и тридцать две детали.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: heavy
+  - type: Item
+    size: Huge
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: heavy
+  - type: MultiHandedItem
+  - type: GizmoCase
+    maxBoard: 32
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseGrenade
+  name: корпус-граната
+  description: Программа стартует, когда корпус бросают. Взрыв даёт только деталь заряда на взломанной прошивке.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: grenade
+  - type: Item
+    size: Small
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: grenade
+  - type: GizmoCase
+    kind: Grenade
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseBelt
+  name: корпус на пояс
+  description: Носится на поясе. Плата на восемь или шестнадцать. Речь рядом слышит микрофон, кнопка жмётся с пояса.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/belt.rsi
+    state: icon
+  - type: Clothing
+    slots:
+    - belt
+    sprite: _DeadSpace/Objects/Gizmo/belt.rsi
+    equipSound: /Audio/Items/belt_equip.ogg
+  - type: Item
+    size: Normal
+    sprite: _DeadSpace/Objects/Gizmo/belt.rsi
+    heldPrefix: null
+  - type: GizmoCase
+    kind: Belt
+    maxBoard: 16
+
+- type: entity
+  parent: GizmoCaseBase
+  id: GizmoCaseMounted
+  name: настенный корпус гизмоса
+  description: Корпус, который можно прикрутить к полу ключом. Плата на восемь или шестнадцать. Подходит для будильников и сторожей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: mounted
+  - type: GizmoCase
+    kind: Mounted
+    maxBoard: 16
+  - type: Anchorable
+  - type: Pullable
+  - type: Item
+    heldPrefix: mounted
+    size: Normal
+
+- type: entity
+  parent: GizmoCaseBase
+  id: GizmoRobotChassis
+  name: шасси робота
+  description: Среднее шасси. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/robot.rsi
+    state: chassis
+  - type: Item
+    heldPrefix: chassis
+    size: Normal
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoRobot
+
+- type: entity
+  parent: MobSiliconBase
+  id: GizmoRobot
+  name: робот-гизмос
+  description: Самодельный робот. Делает то, что написал его инженер.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/robot.rsi
+    layers:
+    - map: [ "movement" ]
+      state: robot
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: robot-move
+    noMovementLayers:
+      movement:
+        state: robot
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 3.5
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_mmi:
+        name: gizmo-slot-mmi
+        whitelist:
+          components:
+          - MMI
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_mmi: !type:ContainerSlot
+  - type: PointLight
+    enabled: false
+    radius: 5
+    energy: 1.5
+    color: "#fff2d0"
+    netsync: true
+  - type: DeviceLinkSource
+    ports:
+    - GizmoPulse
+  - type: DeviceLinkSink
+    ports:
+    - GizmoTrigger
+  - type: DeviceNetwork
+    deviceNetId: Wired
+    receiveFrequencyId: SurveillanceCameraScience
+    transmitFrequencyId: SurveillanceCamera
+  - type: WiredNetworkConnection
+  - type: SurveillanceCamera
+    active: false
+    networkSet: true
+    nameSet: true
+    useEntityNameAsCameraId: true
+
+- type: entity
+  abstract: true
+  parent: GizmoCaseBase
+  id: GizmoProstheticBase
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/prosthetics.rsi
+  - type: GizmoCase
+    kind: Prosthetic
+    maxBoard: 16
+  - type: Item
+    size: Normal
+  - type: StaticPrice
+    price: 120
+
+- type: entity
+  parent: GizmoProstheticBase
+  id: GizmoProstheticArmBase
+  name: основа механического протеза руки
+  description: Каркас руки с гнездом для платы управления.
+  components:
+  - type: Sprite
+    state: arm
+  - type: Item
+    heldPrefix: arm
+
+- type: entity
+  parent: GizmoProstheticBase
+  id: GizmoProstheticLegBase
+  name: основа механического протеза ноги
+  description: Каркас ноги с гнездом для платы управления.
+  components:
+  - type: Sprite
+    state: leg
+  - type: Item
+    heldPrefix: leg
+
+- type: entity
+  parent: GizmoProstheticBase
+  id: GizmoProstheticHeartBase
+  name: основа электронного сердца
+  description: Насос с гнездом для платы, которая будет задавать ритм.
+  components:
+  - type: Sprite
+    state: heart
+  - type: Item
+    heldPrefix: heart
+
+- type: entity
+  parent: GizmoProstheticBase
+  id: GizmoProstheticEyeBase
+  name: основа электронного глаза
+  description: Оптический модуль с гнездом для платы обработки изображения.
+  components:
+  - type: Sprite
+    state: eye
+  - type: Item
+    heldPrefix: eye
+
+- type: entity
+  parent: LargeBeaker
+  id: GizmoEtchAcidBeaker
+  name: мензурка с серной кислотой
+  suffix: Admin
+  description: Сто единиц серной кислоты. Хватает, чтобы заправить травильную ванну.
+  components:
+  - type: Label
+    currentLabel: reagent-name-sulfuric-acid
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 100
+        reagents:
+        - ReagentId: SulfuricAcid
+          Quantity: 100
+
+- type: Tag
+  id: GizmoPart

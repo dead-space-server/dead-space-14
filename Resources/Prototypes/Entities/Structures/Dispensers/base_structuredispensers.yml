@@ -8,6 +8,8 @@
   - type: Transform
     anchored: true
     noRot: true
+  - type: Malfunctionable # DS14
+  - type: GizmoInfectable # DS14
   - type: Clickable
   - type: InteractionOutline
   - type: Physics

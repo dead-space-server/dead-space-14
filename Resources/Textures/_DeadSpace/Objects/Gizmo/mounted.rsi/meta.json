@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "mounted"
+    },
+    {
+      "name": "undertile"
+    },
+    {
+      "name": "gate"
+    },
+    {
+      "name": "dispenser"
+    },
+    {
+      "name": "bank"
+    },
+    {
+      "name": "server",
+      "delays": [
+        [
+          0.6,
+          0.6
+        ]
+      ]
+    },
+    {
+      "name": "mounted-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "mounted-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "undertile-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "undertile-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "bank-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "bank-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "gate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "gate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "dispenser-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "dispenser-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "server-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "server-inhand-right",
+      "directions": 4
+    }
+  ]
+}
