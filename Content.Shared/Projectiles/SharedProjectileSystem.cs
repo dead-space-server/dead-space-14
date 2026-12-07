@@ -40,6 +40,29 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     //DS-14
     private readonly Dictionary<EntityUid, HashSet<EntityUid>> _projectilesByActor = new();
 
+    // DS14-Start
+    private readonly Dictionary<EntityUid, bool> _reflectResults = new();
+
+    public bool WasReflected(EntityUid uid, ProjectileComponent component, EntityUid target)
+    {
+        if (!HasComp<ReflectiveComponent>(uid))
+            return false;
+
+        if (_reflectResults.TryGetValue(uid, out var reflected))
+            return reflected;
+
+        var ev = new ProjectileReflectAttemptEvent(uid, component, false);
+        RaiseLocalEvent(target, ref ev);
+        _reflectResults[uid] = ev.Cancelled;
+        return ev.Cancelled;
+    }
+
+    public override void Update(float frameTime)
+    {
+        _reflectResults.Clear();
+    }
+    // DS14-End
+
     public override void Initialize()
     {
         base.Initialize();
