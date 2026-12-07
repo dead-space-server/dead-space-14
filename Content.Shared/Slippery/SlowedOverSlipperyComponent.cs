@@ -10,4 +10,7 @@ public sealed partial class SlowedOverSlipperyComponent : Component
 {
     [DataField(required: true), AutoNetworkedField]
     public float SlowdownModifier = 1f;
+
+    [DataField, AutoNetworkedField]
+    public bool SlowOnSurface; //DS-14
 }
