@@ -131,6 +131,7 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
         var slipperyEntries = 0;
         var slipperyWalk = 0.0f;
         var slipperySprint = 0.0f;
+        var surfaceSlow = 1f;
         // DS14-end
         foreach (var ent in _physics.GetContactingEntities(uid, physicsComponent))
         {
@@ -174,6 +175,9 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
                 var evSlippery = new GetSlowedOverSlipperyModifierEvent();
                 RaiseLocalEvent(uid, ref evSlippery);
 
+                if (evSlippery.SlowOnSurface) //DS-14
+                    surfaceSlow = MathF.Min(surfaceSlow, evSlippery.SlowdownModifier); //DS-14
+
                 if (!MathHelper.CloseTo(evSlippery.SlowdownModifier, 1))
                 {
                     // DS14-start
@@ -184,6 +188,16 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
                     speedModified = true;
                 }
             }
+            //DS-14 start
+            else if (speedModified && HasComp<SlipperyComponent>(ent))
+            {
+                var evSlippery = new GetSlowedOverSlipperyModifierEvent();
+                RaiseLocalEvent(uid, ref evSlippery);
+
+                if (evSlippery.SlowOnSurface)
+                    surfaceSlow = MathF.Min(surfaceSlow, evSlippery.SlowdownModifier);
+            }
+            //DS-14 end
 
             if (speedModified)
             {
@@ -192,7 +206,7 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
             }
         }
 
-        if (entries > 0 && (!MathHelper.CloseTo(walkSpeed, contactEntries) || !MathHelper.CloseTo(sprintSpeed, contactEntries) || slipperyEntries > 0)) // DS14
+        if (entries > 0 && (!MathHelper.CloseTo(walkSpeed, contactEntries) || !MathHelper.CloseTo(sprintSpeed, contactEntries) || slipperyEntries > 0 || surfaceSlow < 1f)) // DS14
         {
             // DS14-start
             var evMax = new GetSpeedModifierContactCapEvent();
@@ -227,6 +241,12 @@ public sealed partial class SpeedModifierContactsSystem : EntitySystem
 
             walkSpeed = MathF.Max(walkSpeed, evMax.MaxWalkSlowdown);
             sprintSpeed = MathF.Max(sprintSpeed, evMax.MaxSprintSlowdown);
+
+            if (surfaceSlow < 1f) //DS-14
+            {
+                walkSpeed = MathF.Min(walkSpeed, surfaceSlow); //DS-14
+                sprintSpeed = MathF.Min(sprintSpeed, surfaceSlow); //DS-14
+            }
 
             args.ModifySpeed(walkSpeed, sprintSpeed);
             // DS14-end
