@@ -95,7 +95,46 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
 
     private void OnAdded(Entity<OrganComponent> ent, ref OrganAddedToBodyEvent args)
     {
+        var elapsed = 0f;
+        if (TryComp<LimbFreshComponent>(ent, out var own))
+            elapsed = own.Spent ? own.Total : own.Total - own.Left;
+
         RemComp<LimbFreshComponent>(ent);
+
+        if (HasComp<BrainComponent>(ent))
+            PlantBrain(ent, args.Body, elapsed);
+    }
+
+    private void PlantBrain(Entity<OrganComponent> brain, EntityUid body, float elapsed)
+    {
+        if (!TryComp<LimbBodyComponent>(body, out var limbs)
+            || !_prototype.TryIndex<SurgeryDecayPrototype>(Rules, out var rules))
+        {
+            return;
+        }
+
+        var level = Math.Clamp(elapsed / rules.Brain, 0f, 1f);
+        limbs.Decay = elapsed;
+
+        var index = (int) LimbOrgan.Brain;
+        if ((limbs.Present & LimbOrganMask.Brain) != 0 && (uint) index < (uint) limbs.Organs.Count)
+        {
+            var damage = level * LimbOrganRules.Rupture;
+            _limbs.ApplyOrganEdit(body, LimbOrgan.Brain, new LimbOrganEdit
+            {
+                SetDamage = true,
+                Damage = damage,
+                SetRuptured = true,
+                Ruptured = level >= 1f,
+            });
+        }
+
+        if (level < 1f
+            && TryComp<UnrevivableComponent>(body, out var unrevivable)
+            && unrevivable.ReasonMessage == rules.RottenReason)
+        {
+            RemComp<UnrevivableComponent>(body);
+        }
     }
 
     public float Spoil(EntityUid organ)
