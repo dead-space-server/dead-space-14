@@ -60,7 +60,7 @@ public sealed partial class RuneCasterSystem
 
     private void OnAstralAction(Entity<RuneCasterComponent> ent, ref RuneAstralActionEvent args)
     {
-        if (args.Handled || _mobState.IsDead(ent))
+        if (args.Handled || !CanWeave(ent))
             return;
 
         if (!Proto.TryIndex(ent.Comp.AstralPolymorph, out PolymorphPrototype? proto))
@@ -70,10 +70,30 @@ public sealed partial class RuneCasterSystem
         if (_polymorph.PolymorphEntity(ent, configuration) is not { } morphed)
             return;
 
+        PayAstralStrain(ent);
         _container.TryRemoveFromContainer(morphed, true);
         var marker = Spawn(ent.Comp.AstralMarker, Transform(morphed).Coordinates);
         EnsureComp<RuneAstralMarkerComponent>(marker).Body = morphed;
         args.Handled = true;
+    }
+
+    private void PayAstralStrain(Entity<RuneCasterComponent> caster)
+    {
+        var cost = caster.Comp.AstralStrain;
+        if (cost <= 0f)
+            return;
+
+        var before = GetStrain(caster.Comp);
+        var after = before + cost;
+        if (after > caster.Comp.MaxStrain)
+        {
+            SetStrain(caster, caster.Comp, caster.Comp.MaxStrain * 0.99f);
+            Surge(caster);
+            return;
+        }
+
+        SetStrain(caster, caster.Comp, after);
+        WarnStrain(caster, before / caster.Comp.MaxStrain, after / caster.Comp.MaxStrain);
     }
 
     private bool TryBeginAstral(EntityUid user, EntProtoId projectionId, float seconds)

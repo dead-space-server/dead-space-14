@@ -608,17 +608,10 @@
   name: остановленное время
   categories: [ HideSpawnMenu ]
   components:
-  - type: Sprite
-    sprite: Structures/Walls/clock.rsi
-    drawdepth: Overdoors
-    layers:
-    - state: wall_gear
-      shader: unshaded
-      color: "#ffe9a8"
   - type: PointLight
     color: "#ffe9a8"
-    radius: 6
-    energy: 1.5
+    radius: 7
+    energy: 0.8
   - type: TimedDespawn
     lifetime: 120
 
@@ -637,6 +630,31 @@
     layers:
     - state: clock_lattice
       color: "#ffe9a8aa"
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  id: RuneEtherTile
+  name: эфирная плита
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: Tiles/Misc/clockwork/clockwork_lattice.rsi
+    drawdepth: FloorTiles
+    noRot: true
+    layers:
+    - state: clock_lattice
+      color: "#c9b6ffaa"
+      shader: unshaded
+  - type: PointLight
+    color: "#b07bff"
+    radius: 1.4
+    energy: 0.6
   - type: Tag
     tags:
     - HideContextMenu

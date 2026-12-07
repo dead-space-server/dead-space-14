@@ -69,6 +69,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
     private RuneQuillControl? _quill;
     private EntityUid? _quillScroll;
     private EntityUid? _quillCaster;
+    private bool _quillDebug;
     private readonly List<string> _quillRunes = new();
 
     public override void Initialize()
@@ -718,10 +719,12 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         RebuildKnown(comp);
         _quillScroll = scroll;
         _quillCaster = local;
+        _quillDebug = TryComp<RuneScrollComponent>(scroll, out var scrollComp) && scrollComp.Debug;
         _quillRunes.Clear();
-        _quill = new RuneQuillControl();
+        _quill = new RuneQuillControl { Extended = _quillDebug };
         _quill.StrokeFinished += OnQuillStroke;
         _quill.CloseRequested += CloseQuill;
+        _quill.CommitRequested += CommitQuill;
         _ui.PopupRoot.AddChild(_quill);
         LayoutContainer.SetAnchorAndMarginPreset(_quill, LayoutContainer.LayoutPreset.Wide);
         RefreshQuill(comp);
@@ -733,6 +736,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         _quill = null;
         _quillScroll = null;
         _quillCaster = null;
+        _quillDebug = false;
         _quillRunes.Clear();
     }
 
@@ -741,12 +745,20 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         if (_quill == null)
             return;
 
-        _quill.Expected = _quillRunes.Count switch
-        {
-            0 => RuneKind.Form,
-            1 => RuneKind.Element,
-            _ => null,
-        };
+        _quill.Expected = _quillDebug
+            ? NextKind(_quillRunes, comp.MaxRunes)
+            : _quillRunes.Count switch
+            {
+                0 => RuneKind.Form,
+                1 => RuneKind.Element,
+                _ => null,
+            };
+
+        _quill.CanCommit = _quillDebug &&
+                           _quillRunes.Count >= 2 &&
+                           _quill.Expected != null &&
+                           TryCompose(_quillRunes, out var ready) &&
+                           ready.Spell != null;
 
         _quill.Hints.Clear();
         if (_quill.Expected is not { } kind)
@@ -754,7 +766,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
         foreach (var id in KnownIds(comp))
         {
-            if (Proto.TryIndex<RunePrototype>(id, out var rune) && rune.Kind == kind && !rune.Ultimate)
+            if (Proto.TryIndex<RunePrototype>(id, out var rune) && rune.Kind == kind && (_quillDebug || !rune.Ultimate))
                 _quill.Hints.Add(rune);
         }
 
@@ -771,10 +783,10 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
             return;
 
         if (_templates.TryGetValue(kind, out var templates) &&
-            RuneRecognizer.TryMatch(points, templates.Where(t => !IsFusion(t.Id)), comp.Recognition, out var id, out _) &&
+            RuneRecognizer.TryMatch(points, templates.Where(t => _quillDebug || !IsFusion(t.Id)), comp.Recognition, out var id, out _) &&
             id != null && Proto.TryIndex<RunePrototype>(id, out var rune))
         {
-            if (rune.Ultimate)
+            if (rune.Ultimate && !_quillDebug)
             {
                 _quill.Warn(Loc.GetString("rune-inscribe-no-ultimate"));
                 return;
@@ -790,15 +802,24 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
             _quillRunes.Add(id);
             _quill.Accept(rune);
             RefreshQuill(comp);
-            if (_quillRunes.Count < 2)
+            if (_quillDebug ? NextKind(_quillRunes, comp.MaxRunes) != null : _quillRunes.Count < 2)
                 return;
 
-            RaiseNetworkEvent(new RuneQuillInscribeMessage(GetNetEntity(scroll), new List<string>(_quillRunes)));
-            _quill.Done();
+            CommitQuill();
             return;
         }
 
         RaiseNetworkEvent(new RuneQuillBurnMessage(GetNetEntity(scroll)));
         _quill.Burn();
+    }
+
+    private void CommitQuill()
+    {
+        if (_quill == null || _quill.Finished || _quillScroll is not { } scroll || _quillRunes.Count < 2 ||
+            !TryCompose(_quillRunes, out var composition) || composition.Spell == null)
+            return;
+
+        RaiseNetworkEvent(new RuneQuillInscribeMessage(GetNetEntity(scroll), new List<string>(_quillRunes)));
+        _quill.Done();
     }
 }
