@@ -132,6 +132,126 @@ public sealed class LimbWoundTest
     }
 
     [Test]
+    public async Task HealingALedgerZoneDropsItsRecordedDamage()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var human = server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            var damage = server.EntMan.System<DamageableSystem>();
+            var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
+            var hit = new DamageSpecifier();
+            hit.DamageDict["Slash"] = FixedPoint2.New(20);
+            limbs.LedgerZone = LimbZone.LegLeft;
+            damage.ChangeDamage(human, hit);
+            Assert.That(limbs.Zones[(int) LimbZone.LegLeft].HitSlash, Is.GreaterThan(0f));
+
+            var heal = new DamageSpecifier();
+            heal.DamageDict["Slash"] = FixedPoint2.New(-20);
+            limbs.LedgerZone = LimbZone.LegLeft;
+            damage.ChangeDamage(human, heal);
+            Assert.That(limbs.Zones[(int) LimbZone.LegLeft].HitSlash, Is.EqualTo(0f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TissueMendRestoresTheLimbWithoutHealingItsWounds()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var human = server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            var wounds = server.EntMan.System<LimbWoundSystem>();
+            var damage = server.EntMan.System<DamageableSystem>();
+            var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
+            var pool = LimbWoundRules.HealthFor(LimbZone.LegLeft, limbs);
+            var hit = new DamageSpecifier();
+            hit.DamageDict["Slash"] = FixedPoint2.New(20);
+            limbs.LedgerZone = LimbZone.LegLeft;
+            damage.ChangeDamage(human, hit);
+
+            wounds.ApplyEdit(human, LimbZone.LegLeft, new LimbEdit
+            {
+                SetHealth = true,
+                Health = pool,
+                SetFlesh = true,
+                Flesh = 0f,
+                KeepLedger = true,
+            });
+
+            Assert.That(limbs.Zones[(int) LimbZone.LegLeft].HitSlash, Is.GreaterThan(0f));
+            Assert.That(server.EntMan.GetComponent<DamageableComponent>(human).TotalDamage, Is.GreaterThan(FixedPoint2.Zero));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ClearingABurnResetsEveryBurnField()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var human = server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            var wounds = server.EntMan.System<LimbWoundSystem>();
+            var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
+            var index = (int) LimbZone.LegLeft;
+            var burned = limbs.Zones[index];
+            burned.Skin = 60f;
+            burned.Heat = 30f;
+            burned.Caustic = 20f;
+            burned.Fire = 5f;
+            limbs.Zones[index] = burned;
+
+            Assert.That(wounds.ApplyEdit(human, LimbZone.LegLeft, new LimbEdit { ClearBurn = true }), Is.True);
+
+            var cleared = limbs.Zones[index];
+            Assert.Multiple(() =>
+            {
+                Assert.That(cleared.Skin, Is.EqualTo(0f));
+                Assert.That(cleared.Heat, Is.EqualTo(0f));
+                Assert.That(cleared.Caustic, Is.EqualTo(0f));
+                Assert.That(cleared.Fire, Is.EqualTo(0f));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HeatWithoutFireBurnsTheSkin()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var human = server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            var damage = server.EntMan.System<DamageableSystem>();
+            var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
+            var heat = new DamageSpecifier();
+            heat.DamageDict["Heat"] = FixedPoint2.New(80);
+            damage.ChangeDamage(human, heat);
+
+            Assert.That(limbs.Zones[(int) LimbZone.Torso].Skin, Is.GreaterThan(0f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task AHealthyBodyCanStillMendAWornLeg()
     {
         await using var pair = await PoolManager.GetServerClient();
