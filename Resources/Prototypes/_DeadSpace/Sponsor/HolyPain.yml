@@ -757,6 +757,7 @@
   - type: StorageFill
     contents:
     - id: ClothingBeltHolyPain
+    - id: JetpackVoidHolyPain
     - id: PaperLawHolyPain
     - id: ClothingShoesBootsHolyPain
     - id: ClothingHandsGlovesHolyPain
@@ -966,6 +967,9 @@
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
   - type: Item
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
+  - type: ContainerContainer
+    containers:
+      item: !type:ContainerSlot {}
   - type: ItemSlots
     slots:
       item:
@@ -1681,6 +1685,13 @@
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingMaskGas_HolyPain.rsi
   - type: Clothing
     sprite: _DeadSpace/Sponsor/HolyPain/ClothingMaskGas_HolyPain.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Heat: 0.95
   - type: FlashbangProtection
     reduction: 1
   - type: EmitSoundOnCollide
@@ -2564,3 +2575,27 @@
   parent: PlushieLizardEriHolyPain
   id: PlushieHolyPainEri
   categories: [HideSpawnMenu]
+
+# HolyPain - джетпак «Изумрудный след».
+- type: entity
+  parent: JetpackVoidFilled
+  id: JetpackVoidHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+    shape:
+    - 0,0,1,1
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+  - type: Clothing
+    netsync: false
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+    slots:
+    - Back
+    - suitStorage
+    - Belt
+  - type: ClothingVisualLayerAnchor
+    slot: neck
+  - type: Tag
+    tags: []

@@ -77,8 +77,10 @@ public sealed class PvsDetailTest
 
                 locker = uid;
                 item = storage.Contents.ContainedEntities[0];
-                near = xform.Coordinates.Offset(new Vector2(1f, 0f));
                 var chunk = new Vector2(MathF.Floor(xform.LocalPosition.X / 8f) + 0.5f, MathF.Floor(xform.LocalPosition.Y / 8f) + 0.5f) * 8f;
+                // Keep the nearby fixtures in the locker's chunk, even when it is on the chunk edge.
+                var nearOffset = MathF.CopySign(1f, chunk.X - xform.LocalPosition.X);
+                near = xform.Coordinates.Offset(new Vector2(nearOffset, 0f));
                 far = new EntityCoordinates(grid, chunk + new Vector2(12f, 0f));
                 break;
             }
@@ -169,6 +171,8 @@ public sealed class PvsDetailTest
         await pair.RunTicksSync(90);
         Assert.That(Seen(cEntMan, netItem), Is.True, "Items from an opened storage are hidden from far away.");
 
+        // Stop state replication before the pool restores the server's original PVS settings.
+        await pair.Disconnect();
         await pair.CleanReturnAsync();
     }
 

@@ -217,6 +217,8 @@
       path: /Audio/_DeadSpace/Sponsor/25Hydra08/Helmdown.ogg
       params:
         variation: 0.175
+  - type: HandheldLight
+    addPrefix: false
   - type: PointLight
     enabled: false
     color: "#FF9B31"
@@ -262,7 +264,7 @@
   parent: ClothingShoesBootsMag
   id: ClothingShoesBoots25Hydra08
   name: магнитные сапоги «Когти» Эсферато
-  description: Нановолоконные лапы с бронзитановыми когтями. Магниты держат разведчика на обшивке, а встроенные сопла помогают двигаться в невесомости. При включении магнитов кристаллы переливаются золотисто-оранжевым.
+  description: Нановолоконные сапоги в форме лап с бронзитановыми когтями. Магниты удерживают разведчика на обшивке. При включении магнитов кристаллы переливаются золотисто-оранжевым.
   categories: [HideSpawnMenu]
   components:
   - type: Sprite
@@ -787,6 +789,7 @@
     contents:
     - id: WeaponProtoKineticAcceleratorShotgun25Hydra08
     - id: ClothingBeltFilled25Hydra08
+    - id: JetpackEsferato25Hydra08
     - id: ClothingShoesBoots25Hydra08
     - id: MedkitAdvancedFilled
     - id: ClothingUniformScout25Hydra08
@@ -796,6 +799,7 @@
     - id: ClothingHeadset25Hydra08
     - id: ClothingHandsGloves25Hydra08
     - id: ClothingEyesMonovisor25Hydra08
+    - id: ClothingMaskGas25Hydra08
     - id: BluespaceBeaker25Hydra08
     - id: PaperLaw25Hydra08
     - id: PlushieAlliria25Hydra08
@@ -2078,3 +2082,94 @@
     interfaces:
       enum.ChameleonUiKey.Key:
         type: ChameleonBoundUserInterface
+
+- type: entity
+  parent: ClothingMaskGas
+  id: ClothingMaskGas25Hydra08
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/respirator.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/respirator.rsi
+  - type: HideLayerClothing
+    layers:
+      Snout: NONE
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Heat: 0.95
+  - type: FlashbangProtection
+    reduction: 1
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_drop.ogg
+      params:
+        volume: -6.0206
+
+- type: entity
+  parent: JetpackVoidFilled
+  id: JetpackEsferato25Hydra08
+  name: джетпак «Скарабей» Эсферато
+  description: Редкий экспериментальный модуль Эсферато для короткого планирования в планетарных условиях. Под нанокерамическими надкрыльями скрыты складные крылья и сопла. Модуль разогревает запасённый газ и выпускает его направленной струёй, помогая носителю удержаться в воздухе. В космосе прототип не испытывали.
+  suffix: Filled
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+    layers:
+    - state: icon
+      map: ["enum.JetpackVisuals.Layer"]
+    - state: glow-icon-on
+      shader: unshaded
+      visible: false
+      map: ["esferato-fuel-glow"]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+    shape:
+    - 0,0,1,1
+  - type: GasTank
+    outputPressure: 42.6
+    air:
+      volume: 5
+      temperature: 293.15
+      moles:
+        Oxygen: 0.4307896005
+        Nitrogen: 1.6205894495
+  - type: Clothing
+    netsync: false
+    sprite: _DeadSpace/Sponsor/25Hydra08/Accessories/jetpack-esferato.rsi
+  - type: ClothingVisualLayerAnchor
+    slot: neck
+  - type: GenericVisualizer
+    visuals:
+      enum.JetpackVisuals.Enabled:
+        enum.JetpackVisuals.Layer:
+          True: {state: icon-on}
+          False: {state: icon}
+        esferato-fuel-glow:
+          True: {visible: true}
+          False: {visible: false}
