@@ -65,5 +65,7 @@ reagent-name-posca = поска
 reagent-desc-posca = Напиток бедных воинов из забытой эпохи.
 reagent-name-mopwata = швабода
 reagent-desc-mopwata = Грязная, застоявшаяся вода из-под швабры, швабровая вода.
+reagent-name-orange-lime-soda = кира спэшл
+reagent-desc-orange-lime-soda = Газировка должна быть апельсиновой! Нет, лимонно-лаймовой!
 reagent-name-kvass = квас
 reagent-desc-kvass = Легендарный кваааасссс!!!!!
