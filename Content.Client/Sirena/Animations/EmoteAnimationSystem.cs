@@ -38,7 +38,7 @@ public sealed partial class EmoteAnimationSystem : SharedEmoteAnimationSystem
         if (args.Current is not EmoteAnimationComponentState state)
             return;
 
-        var replay = _played.TryGetValue(uid, out var seen) && seen != state.PlaySerial; //DS-14
+        var replay = !_played.TryGetValue(uid, out var seen) || seen != state.PlaySerial; // DS14
         _played[uid] = state.PlaySerial; //DS-14
         component.AnimationId = state.AnimationId;
 
