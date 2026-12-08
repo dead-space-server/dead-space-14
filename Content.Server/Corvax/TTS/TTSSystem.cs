@@ -59,13 +59,14 @@ public sealed partial class TTSSystem : EntitySystem
             "Бармен, налей мне самого крепкого вина, которое есть в твоих запасах!"
         };
 
-    private const int MaxNttsMessageChars = 100 * 3; // DS14
+    private const int MaxMessageChars = 100 * 3; // same as SingleBubbleCharLimit * 3
     private bool _isEnabled = false;
 
     public override void Initialize()
     {
         _cfg.OnValueChanged(CCCVars.TTSEnabled, v => _isEnabled = v, true);
 
+        SubscribeLocalEvent<TransformSpeechEvent>(OnTransformSpeech);
         SubscribeLocalEvent<TTSComponent, EntitySpokeEvent>(OnEntitySpoke);
         SubscribeLocalEvent<TTSComponent, EntitySpokeToEntityEvent>(OnEntitySpokeToEntity);
         SubscribeLocalEvent<RadioSpokeEvent>(OnRadioSpokeEvent);
@@ -114,7 +115,7 @@ public sealed partial class TTSSystem : EntitySystem
         if (soundData is null)
             return;
 
-        RaiseNetworkEvent(new PlayTTSEvent(soundData, drySpeech: provider == TTSVoices.Silero), Filter.SinglePlayer(args.SenderSession)); // DS14
+        RaiseNetworkEvent(new PlayTTSEvent(soundData), Filter.SinglePlayer(args.SenderSession));
     }
 
     private async void OnEntitySpoke(EntityUid uid, TTSComponent component, EntitySpokeEvent args)
@@ -124,7 +125,7 @@ public sealed partial class TTSSystem : EntitySystem
         var voiceId = TTSVoices.GetVoice(component, provider);
         // DS14-end
         if (!_isEnabled ||
-            ExceedsSynthesisTextLimit(provider, args.Message) || // DS14
+            ExceedsSynthesisTextLimit(args.Message) ||
             voiceId == null)
             return;
 
@@ -151,7 +152,7 @@ public sealed partial class TTSSystem : EntitySystem
         var voiceId = TTSVoices.GetVoice(component, provider);
         // DS14-end
         if (!_isEnabled ||
-            ExceedsSynthesisTextLimit(provider, args.Message) || // DS14
+            ExceedsSynthesisTextLimit(args.Message) ||
             voiceId == null)
             return;
 
@@ -170,7 +171,7 @@ public sealed partial class TTSSystem : EntitySystem
     {
         var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
         var receivers = new HashSet<EntityUid>(args.Receivers) { args.Source }.ToArray();
-        if (!_isEnabled || ExceedsSynthesisTextLimit(provider, args.Message) ||
+        if (!_isEnabled || ExceedsSynthesisTextLimit(args.Message) ||
             !TryComp<TTSComponent>(args.Source, out var component) ||
             TTSVoices.GetVoice(component, provider) is not { } voiceId)
         {
@@ -223,7 +224,7 @@ public sealed partial class TTSSystem : EntitySystem
         var provider = _cfg.GetCVar(TTSProviderCVars.Provider); // DS14
         var voiceId = args.Voice;
         if (!_isEnabled ||
-            ExceedsSynthesisTextLimit(provider, args.Message, _cfg.GetCVar(CCVars.ChatMaxAnnouncementLength)) || // DS14
+            ExceedsSynthesisTextLimit(args.Message, _cfg.GetCVar(CCVars.ChatMaxAnnouncementLength)) ||
             voiceId == null)
             return;
 
@@ -249,7 +250,6 @@ public sealed partial class TTSSystem : EntitySystem
     private async void HandleSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider, bool suppressEcho) // DS14
     {
         // DS14-start
-        var drySpeech = provider == TTSVoices.Silero;
         var recipientData = GetExpandedVoiceRecipients(uid, SharedChatSystem.VoiceRange);
         var recipients = recipientData.Keys;
         var suitRecipients = new HashSet<ICommonSession>();
@@ -280,12 +280,10 @@ public sealed partial class TTSSystem : EntitySystem
                 if (soundLexiconData is null)
                     RaiseNetworkEvent(new PlayTTSEvent(new byte[0], audioSource, isSoundLexicon: true, languageId: languageId, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
                 else
-                    RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, audioSource, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho,
-                        drySpeech: drySpeech), session);
+                    RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, audioSource, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
             }
             else
-                RaiseNetworkEvent(new PlayTTSEvent(soundData, audioSource, isSoundLexicon: false, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho,
-                    drySpeech: drySpeech), session);
+                RaiseNetworkEvent(new PlayTTSEvent(soundData, audioSource, isSoundLexicon: false, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
         }
         // DS14-end
 
@@ -293,7 +291,6 @@ public sealed partial class TTSSystem : EntitySystem
 
     private async void HandleDirectSay(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider) // DS14
     {
-        var drySpeech = provider == TTSVoices.Silero; // DS14
         var soundData = await GenerateTTS(message, speaker, provider); // DS14
 
         byte[]? soundLexiconData = null;
@@ -309,15 +306,14 @@ public sealed partial class TTSSystem : EntitySystem
             if (soundLexiconData is null)
                 RaiseNetworkEvent(new PlayTTSEvent(new byte[0], netUid, isSoundLexicon: true, languageId: languageId), uid);
             else
-                RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, netUid, drySpeech: drySpeech), uid); // DS14
+                RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, netUid), uid);
         }
         else
-            RaiseNetworkEvent(new PlayTTSEvent(soundData, netUid, drySpeech: drySpeech), uid); // DS14
+            RaiseNetworkEvent(new PlayTTSEvent(soundData, netUid), uid);
     }
 
     private async void HandleRadio(EntityUid source, EntityUid[] uids, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider) // DS14
     {
-        var drySpeech = provider == TTSVoices.Silero; // DS14
         var radioFiltered = provider == TTSVoices.Ntts; // DS14
         var soundData = await GenerateTTS(message, speaker, provider, profile: TtsAudioProfile.Radio); // DS14
 
@@ -339,8 +335,7 @@ public sealed partial class TTSSystem : EntitySystem
             if (!TryNetEntity(uid, out var netUid))
                 continue; //DS-14
 
-            RaiseNetworkEvent(new PlayTTSEvent(soundData, netUid, isRadio: true, radioCueOnly: uid == source, radioFiltered: radioFiltered,
-                drySpeech: drySpeech), Filter.Entities(uid)); // DS14
+            RaiseNetworkEvent(new PlayTTSEvent(soundData, netUid, isRadio: true, radioCueOnly: uid == source, radioFiltered: radioFiltered), Filter.Entities(uid)); // DS14
         }
 
         foreach (var uid in notUnderstandings)
@@ -351,15 +346,13 @@ public sealed partial class TTSSystem : EntitySystem
             if (soundLexiconData is null)
                 RaiseNetworkEvent(new PlayTTSEvent(new byte[0], netUid, isRadio: true, isSoundLexicon: true, languageId: languageId, radioCueOnly: uid == source), Filter.Entities(uid)); // DS14
             else
-                RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, netUid, isRadio: true, radioCueOnly: uid == source, radioFiltered: radioFiltered,
-                    drySpeech: drySpeech), Filter.Entities(uid)); // DS14
+                RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, netUid, isRadio: true, radioCueOnly: uid == source, radioFiltered: radioFiltered), Filter.Entities(uid)); // DS14
         }
 
     }
 
     private async void HandleAnnounce(string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider, Filter filter, TtsAudioProfile profile) // DS14
     {
-        var drySpeech = provider == TTSVoices.Silero; // DS14
         var soundData = await GenerateTTS(message, speaker, provider, profile: profile); // DS14
 
         byte[]? soundLexiconData = null;
@@ -377,17 +370,16 @@ public sealed partial class TTSSystem : EntitySystem
                 if (soundLexiconData is null)
                     RaiseNetworkEvent(new PlayTTSEvent(new byte[0], isSoundLexicon: true, languageId: languageId), session);
                 else
-                    RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData, drySpeech: drySpeech), session); // DS14
+                    RaiseNetworkEvent(new PlayTTSEvent(soundLexiconData), session);
             }
             else
-                RaiseNetworkEvent(new PlayTTSEvent(soundData, drySpeech: drySpeech), session); // DS14
+                RaiseNetworkEvent(new PlayTTSEvent(soundData), session);
         }
     }
 
     private async void HandleWhisper(EntityUid uid, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string obfMessage, string speaker, string provider, bool suppressEcho) // DS14
     {
         // DS14-start
-        var drySpeech = provider == TTSVoices.Silero;
         var recipientData = GetExpandedVoiceRecipients(uid, SpatialAudio.WhisperRange);
         var recipients = recipientData.Keys;
         var suitRecipients = new HashSet<ICommonSession>();
@@ -397,7 +389,7 @@ public sealed partial class TTSSystem : EntitySystem
                 suitRecipients.Add(session);
         }
         // DS14-end
-        var fullSoundData = await GenerateTTS(message, speaker, provider); // DS14
+        var fullSoundData = await GenerateTTS(message, speaker, provider, isWhisper: true); // DS14
 
         byte[]? lexiconSoundData = null;
         var understanding = new HashSet<ICommonSession>(_language.GetUnderstanding(languageId));
@@ -411,7 +403,7 @@ public sealed partial class TTSSystem : EntitySystem
         {
             if ((data.AudioRangeOverride ?? data.Range) <= SharedChatSystem.WhisperClearRange)
                 continue;
-            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, provider);
+            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, provider, isWhisper: true);
             break;
         }
         // DS14-end
@@ -428,8 +420,7 @@ public sealed partial class TTSSystem : EntitySystem
             {
                 if (obfuscatedSoundData != null)
                     RaiseNetworkEvent(new PlayTTSEvent(obfuscatedSoundData, audioSource, isWhisper: true,
-                        distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho,
-                            drySpeech: drySpeech), session);
+                        distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
                 continue;
             }
 
@@ -438,12 +429,10 @@ public sealed partial class TTSSystem : EntitySystem
                 if (lexiconSoundData is null)
                     RaiseNetworkEvent(new PlayTTSEvent(new byte[0], audioSource, isWhisper: true, isSoundLexicon: true, languageId: languageId, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
                 else
-                    RaiseNetworkEvent(new PlayTTSEvent(lexiconSoundData, audioSource, isWhisper: true, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho,
-                        drySpeech: drySpeech), session);
+                    RaiseNetworkEvent(new PlayTTSEvent(lexiconSoundData, audioSource, isWhisper: true, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
             }
             else
-                RaiseNetworkEvent(new PlayTTSEvent(fullSoundData, audioSource, isWhisper: true, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho,
-                    drySpeech: drySpeech), session);
+                RaiseNetworkEvent(new PlayTTSEvent(fullSoundData, audioSource, isWhisper: true, distanceOverride: data.AudioRangeOverride, isSuitRadio: suitRecipients.Contains(session), suppressEcho: suppressEcho), session);
 
         }
         // DS14-end
@@ -511,20 +500,30 @@ public sealed partial class TTSSystem : EntitySystem
         return true;
     }
 
-    internal static bool ExceedsSynthesisTextLimit(string provider, string text, int limit = MaxNttsMessageChars) // DS14
+    // DS14-start
+    internal static bool ExceedsSynthesisTextLimit(string text, int limit = MaxMessageChars)
     {
-        return provider == TTSVoices.Ntts && text.Length > limit;
+        return text.Length > limit;
     }
 
-    // ReSharper disable once InconsistentNaming
     private Task<byte[]?> GenerateTTS(string text, string speaker, string provider,
-        TtsAudioProfile profile = TtsAudioProfile.Natural) // DS14
+        TtsAudioProfile profile = TtsAudioProfile.Natural, bool isWhisper = false)
     {
-        if (provider == TTSVoices.Ntts)
-            text = NttsTextSanitizer.Prepare(text);
+        if (provider == TTSVoices.Silero)
+        {
+            var ssml = PrepareSileroText(text, isWhisper);
+            return ssml is null
+                ? Task.FromResult<byte[]?>(null)
+                : _ttsManager.ConvertSileroTextToSpeech(speaker, ssml);
+        }
 
+        if (provider != TTSVoices.Ntts)
+            return Task.FromResult<byte[]?>(null);
+
+        text = NttsTextSanitizer.Prepare(text);
         return string.IsNullOrWhiteSpace(text)
             ? Task.FromResult<byte[]?>(null)
-            : _ttsManager.ConvertTextToSpeech(provider, speaker, text, profile);
+            : _ttsManager.ConvertNttsTextToSpeech(speaker, text, profile);
     }
+    // DS14-end
 }

@@ -5,6 +5,7 @@ using Content.Shared.Eui;
 using Content.Shared.Ghost.Roles;
 using JetBrains.Annotations;
 using Robust.Client.GameObjects;
+using Content.Client.DeadSpace.GhostRoles; // DS14
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 {
@@ -13,11 +14,29 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
     {
         private readonly GhostRolesWindow _window;
         private GhostRoleRulesWindow? _windowRules = null;
+        private GhostRoleCharacterPickerWindow? _windowCharacterPicker = null; // DS14
         private uint _windowRulesId = 0;
 
         public GhostRolesEui()
         {
             _window = new GhostRolesWindow();
+
+            // DS14-start
+            _window.OnSelectCharacterPressed += () =>
+            {
+                if (_windowCharacterPicker != null)
+                {
+                    _windowCharacterPicker.MoveToFront();
+                    return;
+                }
+
+                _windowCharacterPicker = new GhostRoleCharacterPickerWindow();
+                _windowCharacterPicker.OnClose += () => _windowCharacterPicker = null;
+                _windowCharacterPicker.OnCharacterSelected += slot =>
+                    SendMessage(new SelectGhostRoleCharacterMessage(slot));
+                _windowCharacterPicker.OpenCentered();
+            };
+            // DS14-end
 
             _window.OnRoleRequestButtonClicked += info =>
             {
@@ -68,6 +87,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             base.Closed();
             _window.Close();
             _windowRules?.Close();
+            _windowCharacterPicker?.Close(); // DS14
         }
 
         public override void HandleState(EuiStateBase state)

@@ -19,6 +19,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Item;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -364,6 +365,14 @@ public sealed partial class CarrySystem : EntitySystem
         }
 
         if (!TryComp<CarrySizeComponent>(target, out var size))
+        {
+            failure = "carry-popup-not-carryable";
+            return false;
+        }
+
+        var pickup = new GettingPickedUpAttemptEvent(carrier, target, false);
+        RaiseLocalEvent(target, pickup);
+        if (pickup.Cancelled)
         {
             failure = "carry-popup-not-carryable";
             return false;

@@ -53,6 +53,7 @@ public sealed partial class SlipperySystem : EntitySystem
         SubscribeLocalEvent<SlowedOverSlipperyComponent, InventoryRelayedEvent<SlipAttemptEvent>>((e, c, ev) => OnSlowedOverSlipAttempt(e, c, ev.Args));
         SubscribeLocalEvent<SlowedOverSlipperyComponent, InventoryRelayedEvent<GetSlowedOverSlipperyModifierEvent>>(OnGetSlowedOverSlipperyModifier);
         SubscribeLocalEvent<SlipperyComponent, EndCollideEvent>(OnEntityExit);
+        SubscribeLocalEvent<SlipperyComponent, StartCollideEvent>(OnEntityEnter); //DS-14
     }
 
     private void HandleStepTrigger(EntityUid uid, SlipperyComponent component, ref StepTriggeredOffEvent args)
@@ -86,6 +87,7 @@ public sealed partial class SlipperySystem : EntitySystem
     private void OnGetSlowedOverSlipperyModifier(EntityUid uid, SlowedOverSlipperyComponent comp, ref InventoryRelayedEvent<GetSlowedOverSlipperyModifierEvent> args)
     {
         args.Args.SlowdownModifier *= comp.SlowdownModifier;
+        args.Args.SlowOnSurface |= comp.SlowOnSurface; //DS-14
     }
 
     private void OnEntityExit(EntityUid uid, SlipperyComponent component, ref EndCollideEvent args)
@@ -93,6 +95,16 @@ public sealed partial class SlipperySystem : EntitySystem
         if (HasComp<SpeedModifiedByContactComponent>(args.OtherEntity))
             _speedModifier.AddModifiedEntity(args.OtherEntity);
     }
+
+    //DS-14 start
+    private void OnEntityEnter(EntityUid uid, SlipperyComponent component, ref StartCollideEvent args)
+    {
+        if (!args.OtherFixture.Hard)
+            return;
+
+        _speedModifier.AddModifiedEntity(args.OtherEntity);
+    }
+    //DS-14 end
 
     private bool CanSlip(EntityUid uid, EntityUid toSlip)
     {

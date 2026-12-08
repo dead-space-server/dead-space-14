@@ -50,6 +50,9 @@
     - id: JetpackVoidFilledTheZuTi
     - id: PaperLawTheZuTi
     - id: AdvancedMineralScannerTheZuTi
+    - id: WeaponCrusherTheZuTi
+    - id: WeaponProtoKineticAcceleratorTheZuTi
+    - id: HypoTheZuTi
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 

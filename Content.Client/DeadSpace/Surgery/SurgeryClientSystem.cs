@@ -1725,7 +1725,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         _guide.Radius = thick ? 0.014f : 0.009f;
-        _guide.Ink = ink;
+        _guide.Ink = MarkInk(_picking, ink);
         if (_headMenu?.Parent != null && _menuFor is { } menu && Exists(menu.Patient))
         {
             var box = UIBox2.FromDimensions(_headMenu.GlobalPixelPosition, _headMenu.PixelSize);
@@ -1739,7 +1739,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             else
             {
                 if (Segment(menu.Zone, out var menuStart, out var menuEnd))
+                {
+                    _guide.Ink = MarkInk(menu.Patient, ink);
                     Guide(menu.Patient, menuStart, menuEnd, SurgeryMark.Dash);
+                }
                 _down = down;
                 return;
             }
@@ -1752,6 +1755,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
+        _guide.Ink = MarkInk(patient, ink);
         Guide(patient, localStart, localEnd, SurgeryMark.Dash);
         if (down && !_down)
         {
@@ -1815,7 +1819,26 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private Color DashInk(EntityUid? patient)
     {
-        return patient != null && MachineBody(patient.Value) ? MachineInk : FleshInk;
+        return patient != null && MachineBody(patient.Value) ? MachineInk : SkinInk(patient);
+    }
+
+    private Color SkinInk(EntityUid? patient)
+    {
+        if (patient is { } uid && TryComp<HumanoidAppearanceComponent>(uid, out var look))
+        {
+            var skin = look.SkinColor;
+            return new Color(1f - skin.R, 1f - skin.G, 1f - skin.B, 0.95f);
+        }
+
+        return FleshInk;
+    }
+
+    private Color MarkInk(EntityUid? patient, Color toolInk)
+    {
+        if (toolInk == MachineInk || patient != null && MachineBody(patient.Value))
+            return MachineInk;
+
+        return SkinInk(patient);
     }
 
     private bool CanMark(EntityUid user, EntityUid patient)
@@ -2075,7 +2098,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             break;
         }
 
-        var color = _proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White;
+        var color = operation.Color
+                    ?? (_proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White);
         return (color, name);
     }
 

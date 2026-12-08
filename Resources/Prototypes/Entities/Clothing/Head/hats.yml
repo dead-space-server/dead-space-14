@@ -176,10 +176,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.9
-        Slash: 0.9
-        Piercing: 0.9
-        Heat: 0.9
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        Heat: 0.7
+  - type: LimbCover
+    zones:
+    - Head
   - type: FlashbangProtection
     reduction: 1
   # DS14-End
@@ -467,10 +470,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.9
-        Slash: 0.9
-        Piercing: 0.9
-        Heat: 0.9
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        Heat: 0.7
+  - type: LimbCover
+    zones:
+    - Head
   - type: FlashbangProtection
     reduction: 1
   # DS14-End
@@ -857,6 +863,25 @@
   id: ClothingHeadHatWizardBase
   components:
   - type: WizardClothes
+  # DS14-start
+  - type: RuneRobe
+    modifiers: RuneRobe
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,0,1
+    whitelist:
+      components:
+      - RuneScroll
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+  - type: RuneScrollHat
+  # DS14-end
 
 - type: entity
   parent: ClothingHeadHatWizardBase

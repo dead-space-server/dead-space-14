@@ -59,7 +59,7 @@
       refundAllowed: true
       ownerOnly: true # Lesser minds cannot comprehend the arcane secrets within
       balance:
-        WizCoin: 10 # prices are balanced around this 10 point maximum and how strong the spells are
+        WizCoin: 20 # prices are balanced around this 20 point maximum and how strong the spells are
     #DS14-Start
     - type: EmitSoundOnPickup
       sound:

@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Esferato glass flask and screw cap for the 25Hydra08 set.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "flask"
+    },
+    {
+      "name": "cap-closed"
+    },
+    {
+      "name": "glass-glint"
+    },
+    {
+      "name": "fill1"
+    },
+    {
+      "name": "fill2"
+    },
+    {
+      "name": "fill3"
+    },
+    {
+      "name": "fill4"
+    },
+    {
+      "name": "fill5"
+    },
+    {
+      "name": "fill6"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-fill-1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-fill-2",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-fill-3",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-left-fill-1",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-left-fill-2",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-left-fill-3",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-fill-1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-fill-2",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-fill-3",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-right-fill-1",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-right-fill-2",
+      "directions": 4
+    },
+    {
+      "name": "open-inhand-right-fill-3",
+      "directions": 4
+    }
+  ]
+}

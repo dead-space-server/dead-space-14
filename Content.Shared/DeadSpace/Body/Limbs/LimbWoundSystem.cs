@@ -15,6 +15,7 @@ using Content.Shared.Body.Part;
 using Content.Shared.Body.Prototypes;
 using Content.Shared.Body.Systems;
 using Content.Shared.CCVar;
+using Content.Shared.Corvax.TTS;
 using Content.Shared.Actions.Components;
 using Content.Shared.Changeling.Components;
 using Content.Shared.CombatMode;
@@ -64,6 +65,7 @@ using Content.Shared.Throwing;
 using Content.Shared.Traits.Assorted;
 using Content.Shared.DeadSpace.TheCircle.Geist;
 using Content.Shared.DeadSpace.Weapons.Parry;
+using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Hitscan.Components;
@@ -385,9 +387,85 @@ public sealed partial class LimbWoundSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString(aiming ? "limb-aim-on" : "limb-aim-off"), uid, uid);
     }
 
+    private bool Untouchable(EntityUid uid)
+    {
+        return HasComp<GodmodeComponent>(uid) || HasComp<RuneTimeHeldComponent>(uid);
+    }
+
+    public List<(LimbStrike Strike, bool Ready, EntityUid? Cause)> TakeHeldStrikes(EntityUid uid)
+    {
+        if (!TryComp<RuneTimeHeldComponent>(uid, out var held))
+            return new();
+
+        var strikes = new List<(LimbStrike Strike, bool Ready, EntityUid? Cause)>(held.Strikes);
+        RemComp<RuneTimeHeldComponent>(uid);
+        if (TryComp<LimbBodyComponent>(uid, out var limbs))
+            ClearLedger(limbs);
+
+        return strikes;
+    }
+
+    public void ReplayHeldStrikes(EntityUid uid, List<(LimbStrike Strike, bool Ready, EntityUid? Cause)> strikes)
+    {
+        if (strikes.Count == 0 || !TryComp<LimbBodyComponent>(uid, out var limbs))
+            return;
+
+        foreach (var (strike, ready, cause) in strikes)
+        {
+            if (TerminatingOrDeleted(uid))
+                break;
+
+            _cause = cause;
+            Strike(uid, strike, limbs, ready);
+            ClearLedger(limbs);
+        }
+
+        _cause = null;
+    }
+
+    private bool HoldStrike(EntityUid uid, LimbStrike strike, bool ready)
+    {
+        if (!TryComp<RuneTimeHeldComponent>(uid, out var held))
+            return false;
+
+        if (_net.IsServer)
+            held.Strikes.Add((strike, ready, _cause));
+        else if (TryComp<LimbBodyComponent>(uid, out var limbs))
+            ClearLedger(limbs);
+
+        return true;
+    }
+
+    public LimbZone? TakeLedgerZone(EntityUid uid)
+    {
+        if (!TryComp<LimbBodyComponent>(uid, out var limbs))
+            return null;
+
+        var zone = limbs.LedgerZone;
+        ClearLedger(limbs);
+        return zone;
+    }
+
+    public void SetLedgerZone(EntityUid uid, LimbZone? zone)
+    {
+        if (!TryComp<LimbBodyComponent>(uid, out var limbs))
+            return;
+
+        ClearLedger(limbs);
+        limbs.LedgerZone = zone;
+        limbs.ArmorZone = zone;
+    }
+
+    private static void ClearLedger(LimbBodyComponent limbs)
+    {
+        limbs.LedgerZone = null;
+        limbs.ArmorZone = null;
+        limbs.StrikeOpen = false;
+    }
+
     public LimbStrikeResult Strike(EntityUid uid, LimbStrike strike, LimbBodyComponent? limbs = null, bool ready = false)
     {
-        if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || !Resolve(uid, ref limbs))
+        if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || HoldStrike(uid, strike, ready) || !Resolve(uid, ref limbs))
             return LimbStrikeResult.Miss();
 
         EnsureZones(limbs);
@@ -838,10 +916,28 @@ public sealed partial class LimbWoundSystem : EntitySystem
             ref var state = ref zones[LimbWoundRules.Index(zone)];
             foreach (var (type, value) in args.DamageDelta.DamageDict)
             {
-                if (value <= 0)
+                if (value < 0)
+                {
+                    if (!aimedHeal)
+                        continue;
+
+                    var field = Field(type);
+                    SetField(ref state, field, MathF.Max(0f, FieldOf(state, field) + value.Float()));
+                    changed = true;
+                    continue;
+                }
+
+                if (value == 0)
                     continue;
 
                 Note(ref state, type, value.Float());
+                if (!fromStrike && type == "Heat")
+                {
+                    state.Skin += value.Float() * limbs.Burn;
+                    if (LimbWoundRules.StripsSkin(false, 0f, state.Skin))
+                        state.SkinBare = true;
+                }
+
                 changed = true;
             }
         }
@@ -1265,7 +1361,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         Strike(args.Target, strike, limbs, ready);
         _cause = null;
         var landed = LimbWoundRules.IsSmall(zone) ? LimbZone.Head : zone;
-        if (!LimbWoundRules.IsBody(landed) || landed == LimbZone.Torso)
+        if (!LimbWoundRules.IsBody(landed) || landed == LimbZone.Torso || HasComp<RuneTimeHeldComponent>(args.Target))
             return;
 
         EnsureZones(limbs);
@@ -1715,7 +1811,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private void OnBlast(Entity<LimbBodyComponent> ent, ref BeforeExplodeEvent args)
     {
-        if (!LimbTuning.Enabled || _net.IsClient || HasComp<GodmodeComponent>(ent))
+        if (!LimbTuning.Enabled || _net.IsClient || Untouchable(ent))
             return;
 
         if (args.Damage.GetTotal() <= 0)
@@ -1897,6 +1993,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             var flesh = EnsureComp<LimbFleshComponent>(part.Id);
             flesh.Source = body;
             flesh.Donor = Name(body);
+            flesh.DonorVoices = TryComp<TTSComponent>(body, out var bodyTts) ? new(bodyTts.Voices) : new();
             flesh.Bare = bare;
             flesh.Gelatin = HasComp<SurgeryMannequinComponent>(body);
             flesh.Eyes = eyes;

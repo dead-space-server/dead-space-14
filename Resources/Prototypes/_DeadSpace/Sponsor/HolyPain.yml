@@ -1,13 +1,25 @@
-#Сумка
+# Ранговый комплект HolyPain.
+# Автор комплекта: HolyPain.
+
+- type: sponsorLoadout
+  id: HolyPain
+  entity: ClothingBackpackHolyPain
+  sponsorOnly: true
+
+# HolyPain — спонсорский набор: прототипы и ссылки на ресурсы.
+# Родительские прототипы помечены как скрытые; видимые варианты перечислены ниже.
+
+# HolyPain: базовая сумка, скрытый родитель новой сумки
+# Автор набора: HolyPain
 - type: entity
   parent: ClothingBackpackDominator
-  id: ClothingBackpackHolyPain
+  id: ClothingBackpackHolyPainBase
   name: блюспейс кристал HolyPain
   categories: [ HideSpawnMenu ]
   description: Уникальный артефакт на золотой цепи — творение мастера HolyPain, стабилизированный в условиях мёртвого космоса и вручаемый как знак заслуг за вклад в одноимённый проект.
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/backpack.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/CrystalBag_HolyPain.rsi
   - type: Storage
     maxItemSize: Huge
     grid:
@@ -15,71 +27,71 @@
     storageOpenSound:
       collection: CrystalBagOpening
       params:
+        volume: -6.0206
         variation: 0.125
     storageCloseSound:
       collection: CrystalBagClosing
       params:
+        volume: -6.0206
         variation: 0.125
-    storageInsertSound: 
+    storageInsertSound:
       collection: CrystalBagItemInsert
       params:
+        volume: -6.0206
         variation: 0.125
     storageRemoveSound:
       collection: CrystalBagItemRemove
       params:
+        volume: -6.0206
         variation: 0.125
   - type: ClothingSpeedModifier
     walkModifier: 1
     sprintModifier: 1
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/backpack.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/CrystalBag_HolyPain.rsi
     quickEquip: false
     slots:
     - back
     equipSound:
       collection: CrystalBagEquip
       params:
-        volume: -9
+        volume: -15.0206
         variation: 0.125
     unequipSound:
       collection: CrystalBagUnequip
       params:
-        volume: -9
+        volume: -15.0206
         variation: 0.125
   - type: EmitSoundOnPickup
     sound:
       collection: CrystalBagPickup
       params:
-        volume: -9
+        volume: -15.0206
         variation: 0.125
   - type: EmitSoundOnDrop
     sound:
       collection: CrystalBagDrop
       params:
-        volume: -11
+        volume: -17.0206
         variation: 0.125
   - type: EmitSoundOnLand
     sound:
       collection: CrystalBagLand
       params:
-        volume: -11
+        volume: -17.0206
         variation: 0.125
   - type: StorageFill
     contents:
+      - id: ClothingBeltHolyPain
       - id: PillCanisterBicaridine
       - id: PillCanisterDylovene
       - id: PillCanisterDermaline
       - id: PillCanisterHyronalin
-      - id: ClothingHandsGlovesHolyPainSecond
-      - id: SyringeHolyPain
-      - id: ClothingEyesGlassesHolyPain
-      - id: BluespaceBeakerHolyPain
-      - id: ClothingShoesBootsHolyPain
-      - id: JetInjectorHolyPain
-      - id: JawsOfLife
-      - id: PowerDrill
-      - id: WelderExperimental
-      - id: Multitool
+      - id: ClothingHandsGlovesHolyPainSecondBase
+      - id: SyringeHolyPainBase
+      - id: BluespaceBeakerHolyPainBase
+      - id: ClothingShoesBootsHolyPainBase
+      - id: JetInjectorHolyPainBase
       - id: MedkitAdvancedFilled
   - type: Tag
     tags: []
@@ -87,8 +99,10 @@
     nonlethal: true
     wrongOwnerSound:
       path: /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagDelete.ogg
+      params:
+        volume: -6.0206
   - type: ToggleableClothing
-    clothingPrototype: ClothingOuterHardsuitHolyPain
+    clothingPrototype: ClothingOuterHardsuitHolyPainBase
     requiredSlot: BACK
     slot: outerClothing
   - type: ContainerContainer
@@ -96,164 +110,266 @@
       toggleable-clothing: !type:ContainerSlot {}
       storagebase: !type:Container
         ents: []
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
 
-# RIG hardsuit
+
+# HolyPain: базовый бронедоспех, скрытый родитель обновлённых доспехов
+# Автор набора: HolyPain
 - type: entity
   parent: ClothingOuterHardsuitDominator
-  id: ClothingOuterHardsuitHolyPain
+  id: ClothingOuterHardsuitHolyPainBase
   name: доспех HolyPain
   description: Адский кузнец, по горло набитый чужими дугами, без устали бьёт молотом под непрестанные вопли слабых. Вопросы морали и судьбы его не интересуют. Совестью пусть мучаются те, кому больше нечем заняться.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/hardsuit.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingOuterHardsuit_HolyPain.rsi
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/hardsuit.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingOuterHardsuit_HolyPain.rsi
+    clothingVisuals:
+      outerClothing-arachnid:
+      - state: equipped-OUTERCLOTHING
+      - sprite: _DeadSpace/Sponsor/HolyPain/HardsuitAnatomy_HolyPain.rsi
+        state: legs-arachnid
+      outerClothing-moth:
+      - state: equipped-OUTERCLOTHING
+      - sprite: _DeadSpace/Sponsor/HolyPain/HardsuitAnatomy_HolyPain.rsi
+        state: wings-moth
   - type: ToggleableClothing
-    clothingPrototype: ClothingHeadHelmetHardsuitHolyPain
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.6
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
-  - type: HardsuitSpeedBuff
-  - type: PowerCellDraw
-    drawRate: 3.6
-    enabled: false
-  - type: PowerCellSlot
-    cellSlotId: cell_slot
-    fitsInCharger: false
-  - type: ContainerContainer
-    containers:
-      cell_slot: !type:ContainerSlot
-      toggleable-clothing: !type:ContainerSlot {}
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellMicroreactor
-        disableEject: true
-        whitelist:
-          tags:
-          - PowerCell
+    clothingPrototype: ClothingHeadHelmetHardsuitHolyPainBase
+  - type: Item
+    size: Huge
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_drop.ogg
+      params:
+        volume: -6.0206
+  - type: HideLayerClothing
+    layers:
+      Special: OUTERCLOTHING
+    bodyLayers: [Tail]
 
+
+# HolyPain: базовый шлем, скрытый родитель обновлённого шлема
+# Автор набора: HolyPain
 - type: entity
   parent: ClothingHeadHelmetHardsuitDominator
-  id: ClothingHeadHelmetHardsuitHolyPain
+  id: ClothingHeadHelmetHardsuitHolyPainBase
   name: энергошлем HolyPain
   description: Если вы хотите познать секреты вселенной — мыслите единицами измерения энергии, частоты и вибрации...
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/helmet.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHelmetHardsuit_HolyPain.rsi
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/helmet.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHelmetHardsuit_HolyPain.rsi
+    equipSound:
+      path: /Audio/Mecha/mechmove03.ogg
+      params:
+        volume: -6.0206
+    unequipSound:
+      path: /Audio/Mecha/mechmove03.ogg
+      params:
+        volume: -6.0206
   - type: PointLight
     color: "#2b7cd9"
     radius: 7
     energy: 8
+  - type: PressureProtection
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 
-# Jet-magboots
+# HolyPain: базовые сапоги, скрытый родитель обновлённых сапог
+# Автор набора: HolyPain
 - type: entity
-  parent: [ClothingShoesBootsMag, ClothingSlotBase, BaseJetpack]
-  id: ClothingShoesBootsHolyPain
+  parent: ClothingShoesBootsMag
+  id: ClothingShoesBootsHolyPainBase
   name: сапоги HolyPain
   description: Сапоги, разработанные для аэродинамических прыжков, ударов и громких воплей слабаков.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/boots.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
     layers:
     - state: icon
       map: [ "enum.ToggleableVisuals.Layer" ]
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/boots.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
   - type: Item
-    sprite: _DeadSpace/Sponsor/HolyPain/boots.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
   - type: ClothingSpeedModifier
     walkModifier: 1
     sprintModifier: 1
-  - type: GasTank
-    outputPressure: 42.6
-    air:
-      volume: 5
-      temperature: 293.15
-      moles:
-      - 1.025689525
-      - 1.025689525
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
 
-# Jet injector
+
+# HolyPain: базовый бронзовый струйный инъектор
+# Автор набора: HolyPain
 - type: entity
   parent: JetInjector
-  id: JetInjectorHolyPain
+  id: JetInjectorHolyPainBase
   name: бронзовый струйный инъектор
-  description: Уникальный инъектор, украшенный изумрудом, с гравировкой в честь HolyPain на бронзовых частях.
+  description: Бронзовый джет-инъектор с изумрудной вставкой. Подаёт реагент тонкой струёй.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/jet_injector.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/JetInjector_HolyPain.rsi
   - type: Item
-    sprite: _DeadSpace/Sponsor/HolyPain/jet_injector.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/JetInjector_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: SolutionContainerVisuals
+    solutionName: hypospray
+    maxFillLevels: 4
+    fillBaseName: jetinjector_filled
+    changeColor: true
 
+
+# HolyPain: базовые перчатки, скрытый родитель перчаток адского заката
+# Автор набора: HolyPain
 - type: entity
   parent: ClothingHandsGlovesCombat
-  id: ClothingHandsGlovesHolyPainFirst
-  name: объятия любимой
-  description: Исследователь любви 25Hydra08 пишет, что стоит ему еще хоть раз прочитать, как женщину сравнивают с цветком (или какой-то географической характеристикой, раз уж на то пошло), он возьмет кувалду и пойдет стучаться в двери поэтов.
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/gloves/first.rsi
-  - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/gloves/first.rsi
-  - type: Tag
-    tags: [] # ignore "WhitelistChameleon" tag
-
-- type: entity
-  parent: ClothingHandsGlovesCombat
-  id: ClothingHandsGlovesHolyPainSecond
-  name: ласка любимого
+  id: ClothingHandsGlovesHolyPainSecondBase
+  name: Перчатки адского заката
   description: Самой прагматичной и храброй любовницей в истории была, конечно же, HolyPain. В ее честь названа популярная прическа, и для нее было написано множество чрезвычайно сопливых стихов (в большинстве из них она сравнивается с какими-нибудь географическими объектами).
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/gloves/second.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHandsGloves_HolyPain.rsi
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/gloves/second.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHandsGloves_HolyPain.rsi
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
 
+
+# HolyPain: базовый бронзовый шприц
+# Автор набора: HolyPain
 - type: entity
   name: бронзовый измрудный шприц
   parent: BaseItem
   categories: [ HideSpawnMenu ]
   description: Используется для забора образцов крови у благородных и не очень существ, или для введения им реагентов.
-  id: SyringeHolyPain
+  id: SyringeHolyPainBase
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/syringe.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
     layers:
+      - state: icon
+        map: ["enum.SolutionContainerLayers.Base"]
       - state: syringe1
         map: ["enum.SolutionContainerLayers.Fill"]
         visible: false
-      - state: syringe_base0
-        map: ["enum.SolutionContainerLayers.Base"]
   - type: Icon
-    sprite: _DeadSpace/Sponsor/HolyPain/syringe.rsi
-    state: "syringe_base0"
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
+    state: icon
   - type: Item
     size: Tiny
-    sprite: _DeadSpace/Sponsor/HolyPain/syringe.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
   - type: SolutionContainerManager
     solutions:
       injector:
@@ -279,134 +395,214 @@
   - type: Tag
     tags:
     - Syringe
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Effects/drop.ogg
+      params:
+        volume: -4.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
 
+
+# HolyPain: базовая бронзовая мензурка
+# Автор набора: HolyPain
 - type: entity
   name: бронзовая мензурка с изумрудом
   parent: BaseBeakerMetallic
   categories: [ HideSpawnMenu ]
   description: Чем сосуд наполнен, то из него и льётся.
-  id: BluespaceBeakerHolyPain
+  id: BluespaceBeakerHolyPainBase
   components:
   - type: Spillable
     solution: beaker
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/beaker_bluespace.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/Beaker_HolyPain.rsi
     layers:
-      - state: beakerbluespace
+      - state: bronzebeaker
   - type: Item
-    sprite: _DeadSpace/Sponsor/HolyPain/beaker_bluespace.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/Beaker_HolyPain.rsi
   - type: SolutionContainerVisuals
     maxFillLevels: 0
   - type: SolutionContainerManager
     solutions:
       beaker:
-        maxVol: 1000
+        maxVol: 200
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Effects/drop.ogg
+      params:
+        volume: -4.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundNoDamage:
+      path: /Audio/Effects/Fluids/splat.ogg
+      params:
+        volume: -6.0206
 
+
+# HolyPain: базовый визор с бронзовой оправой
+# Автор набора: HolyPain
 - type: entity
   parent: ClothingEyesHudMultiversal
-  id: ClothingEyesGlassesHolyPain
+  id: ClothingEyesGlassesHolyPainBase
   name: визор с бронзовой оправой
   description: Высококлассный визор на половину лица, украшенный гравировкой с изображением рыцарских поединков на бронзовой оправе.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/hud.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/BronzeVisor_HolyPain.rsi
   - type: Clothing
-    sprite: _DeadSpace/Sponsor/HolyPain/hud.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/BronzeVisor_HolyPain.rsi
   - type: EyeProtection
   - type: IdentityBlocker
     coverage: EYES
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
 
-#коллекции звуков
+
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagOpening
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagOpening.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagClosing
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagClosing.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagItemInsert
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/ItemInsert.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagItemRemove
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/ItemRemove.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagLand
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagLand1.ogg
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagLand2.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagEquip
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagEquip.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagUnequip
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagUnequip.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagPickup
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagPickup.ogg
 
+# HolyPain: звуковая коллекция сумки
+# Автор набора: HolyPain
 - type: soundCollection
   id: CrystalBagDrop
   files:
   - /Audio/_DeadSpace/Sponsor/HolyPain/CrystalBag/BagDrop.ogg
 
-#plushie
+# HolyPain: базовая плюшевая Эри, скрытый родитель вариантов плюшек
+# Автор набора: HolyPain
 - type: entity
   parent: BasePlushieDeadSpaceMisc
-  id: PlushieHolyPainEri
-  name: плюшевая Эри
-  description: "Скажите ей спасибо, что оказались в такой ситуации! На бирке виднеется надпись: HolyPain"
+  id: PlushieHolyPainEriBase
+  abstract: true
   components:
   - type: Sprite
-    sprite: _DeadSpace/Sponsor/HolyPain/plush.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
     state: icon
   - type: Item
-    sprite: _DeadSpace/Sponsor/HolyPain/plush.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
   - type: EmitSoundOnLand
     sound:
       path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
   - type: EmitSoundOnCollide
     sound:
       path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
   - type: MeleeWeapon
     wideAnimationRotation: 180
     soundHit:
       path: /Audio/Items/Toys/weh.ogg
-  - type: Extractable
-    juiceSolution:
-      reagents:
-      - ReagentId: JuiceThatMakesYouWeh
-        Quantity: 30
-  - type: SolutionContainerManager
-    solutions:
-      food:
-        maxVol: 20
-        reagents:
-        - ReagentId: Fiber
-          Quantity: 10
-        - ReagentId: JuiceThatMakesYouWeh
-          Quantity: 10
+      params:
+        volume: -6.0206
   - type: Clothing
     quickEquip: false
-    sprite: _DeadSpace/Sponsor/HolyPain/plush.rsi
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
     slots:
     - HEAD
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+        offset: "0, 0.03"
   - type: Speech
     speechVerb: Reptilian
   - type: FoodSequenceElement
@@ -418,14 +614,1988 @@
     - ClothMade
     - PlushieLizard
   - type: SpeakOnTrigger
-    pack: HolyPainPlushieSpeak
+    pack: HolyPainEriPlushieSpeak
   - type: TTS
     voices:
       silero: Naisha
       ntts: NTTSEldarDow
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: Edible
+    useSound:
+      collection: ToySqueak
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
 
+
+# HolyPain: словарь фраз
+# Автор набора: HolyPain
 - type: localizedDataset
   id: HolyPainPlushieSpeak
   values:
     prefix: holypainplushie-
-    count: 17
+    count: 53
+
+# HolyPain: словарь фраз
+# Автор набора: HolyPain
+- type: localizedDataset
+  id: HolyPainEriPlushieSpeak
+  values:
+    prefix: holypaineriplushie-
+    count: 53
+
+# HolyPain: разрешение Центрального Командования
+# Автор набора: HolyPain
+- type: entity
+  parent: PaperPrintedCentcomm
+  id: PaperLawHolyPain
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    stampState: paper_stamp-centcom
+    stampedBy:
+    - stampedColor: '#006600FF'
+      stampedName: Центральное Командование
+    - stampedColor: '#00BE00FF'
+      stampedName: Холи Боль
+    - stampedColor: '#00BE00FF'
+      stampedName: Одобрено
+    content: paper-law-holy-pain
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: сумка с экипировкой
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingBackpackHolyPainBase
+  id: ClothingBackpackHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/CrystalBag_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/CrystalBag_HolyPain.rsi
+    equipSound:
+      collection: CrystalBagEquip
+      params:
+        volume: -15.0206
+        variation: 0.125
+    unequipSound:
+      collection: CrystalBagUnequip
+      params:
+        volume: -15.0206
+        variation: 0.125
+  - type: ToggleableClothing
+    clothingPrototype: ClothingOuterHardsuitHolyPain
+    requiredSlot: BACK
+    slot: outerClothing
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,13,5
+    storageOpenSound:
+      path: /Audio/_DeadSpace/Sponsor/HolyPain/BagOpening_HolyPain.ogg
+      params:
+        volume: -6.0206
+    storageCloseSound:
+      path: /Audio/_DeadSpace/Sponsor/HolyPain/BagClosing_HolyPain.ogg
+      params:
+        volume: -6.0206
+    storageInsertSound:
+      collection: CrystalBagItemInsert
+      params:
+        volume: -6.0206
+        variation: 0.125
+    storageRemoveSound:
+      collection: CrystalBagItemRemove
+      params:
+        volume: -6.0206
+        variation: 0.125
+  - type: HardsuitIdentification
+    nonlethal: true
+    wrongOwnerSound:
+      path: /Audio/_DeadSpace/Sponsor/HolyPain/BagDelete_HolyPain.ogg
+      params:
+        volume: -6.0206
+  - type: StorageFill
+    contents:
+    - id: ClothingBeltHolyPain
+    - id: JetpackVoidHolyPain
+    - id: PaperLawHolyPain
+    - id: ClothingShoesBootsHolyPain
+    - id: ClothingHandsGlovesHolyPain
+    - id: SyringeHolyPain
+    - id: ClothingHeadsetHolyPain
+    - id: ClothingHeadHatBeretHolyPain
+    - id: ClothingNeckCloakBearPeltHolyPain
+    - id: ClothingUniformJumpsuitHolyPain
+    - id: ClothingUniformJumpskirtHolyPain
+    - id: ClothingUnderwearBottomBoxersBronzeHolyPain
+    - id: ClothingUnderwearBottomPantiesBronzeHolyPain
+    - id: ClothingUnderwearTopBraAltHolyPain
+    - id: ClothingUnderwearSocksStockingsHolyPain
+    - id: PDAHolyPain
+    - id: PlushieLizardEriHolyPain
+    - id: PlushieLizardHolyHolyPain
+    - id: DefibrillatorCompactHolyPain
+    - id: HandHeldMassScannerHolyPain
+    - id: PillCanisterBicaridine
+    - id: PillCanisterDylovene
+    - id: PillCanisterDermaline
+    - id: PillCanisterHyronalin
+    - id: MedkitAdvancedFilled
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      collection: CrystalBagLand
+      params:
+        volume: -17.0206
+        variation: 0.125
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      collection: CrystalBagPickup
+      params:
+        volume: -15.0206
+        variation: 0.125
+  - type: EmitSoundOnDrop
+    sound:
+      collection: CrystalBagDrop
+      params:
+        volume: -17.0206
+        variation: 0.125
+
+
+# HolyPain: звуки надевания и снятия скафандра и шлема
+# Автор набора: HolyPain
+- type: soundCollection
+  id: HolyPainHardsuitEquip
+  files:
+  - /Audio/_DeadSpace/Sponsor/HolyPain/HardsuitEquip_HolyPain.ogg
+
+# Автор набора: HolyPain
+- type: soundCollection
+  id: HolyPainHardsuitUnequip
+  files:
+  - /Audio/_DeadSpace/Sponsor/HolyPain/HardsuitUnequip_HolyPain.ogg
+
+# Автор набора: HolyPain
+- type: soundCollection
+  id: HolyPainHelmetEquip
+  files:
+  - /Audio/_DeadSpace/Sponsor/HolyPain/HelmetEquip_HolyPain.ogg
+
+# Автор набора: HolyPain
+- type: soundCollection
+  id: HolyPainHelmetUnequip
+  files:
+  - /Audio/_DeadSpace/Sponsor/HolyPain/HelmetUnequip_HolyPain.ogg
+
+# HolyPain: бронзовый берет с изумрудом
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingHeadHatBeretCentcomNaval
+  id: ClothingHeadHatBeretHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHatBeret_HolyPain.rsi
+    state: icon
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHatBeret_HolyPain.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHatBeret_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: доспехи адского заката
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingOuterHardsuitHolyPainBase
+  id: ClothingOuterHardsuitHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingOuterHardsuit_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingOuterHardsuit_HolyPain.rsi
+    equipSound:
+      collection: HolyPainHardsuitEquip
+      params:
+        volume: -6.0206
+        variation: 0.175
+    unequipSound:
+      collection: HolyPainHardsuitUnequip
+      params:
+        volume: -6.0206
+        variation: 0.175
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHelmetHardsuitHolyPain
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/armor_rustle/plate_armor_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: шлем адского заката
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingHeadHelmetHardsuitHolyPainBase
+  id: ClothingHeadHelmetHardsuitHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHelmetHardsuit_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadHelmetHardsuit_HolyPain.rsi
+    equipSound:
+      collection: HolyPainHelmetEquip
+      params:
+        volume: -6.0206
+        variation: 0.175
+    unequipSound:
+      collection: HolyPainHelmetUnequip
+      params:
+        volume: -6.0206
+        variation: 0.175
+  - type: PointLight
+    color: "#78D878"
+
+# HolyPain: сапоги адского заката
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingShoesBootsHolyPainBase
+  id: ClothingShoesBootsHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
+    layers:
+    - state: icon
+      map: [ "enum.ToggleableVisuals.Layer" ]
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingShoesBootsMag_HolyPain.rsi
+  - type: ContainerContainer
+    containers:
+      item: !type:ContainerSlot {}
+  - type: ItemSlots
+    slots:
+      item:
+        startingItem: CombatKnifeHolyPain
+        name: entity-name-CombatKnifeHolyPain
+        insertSound:
+          path: /Audio/Items/sheath.ogg
+          params:
+            volume: -6.0206
+        ejectSound:
+          path: /Audio/Items/unsheath.ogg
+          params:
+            volume: -6.0206
+        whitelist:
+          tags:
+            - Knife
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: нож «Обещание»
+# Автор набора: HolyPain
+- type: entity
+  parent: CombatKnife
+  id: CombatKnifeHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/CombatKnife_HolyPain.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/CombatKnife_HolyPain.rsi
+    storedSprite:
+      state: storage
+      sprite: _DeadSpace/Sponsor/HolyPain/CombatKnife_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/knife/knife_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+      params:
+        volume: -6.0206
+  - type: Tool
+    useSound:
+      path: /Audio/Items/Culinary/chop.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/knife/knife_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/knife/knife_drop.ogg
+      params:
+        volume: -6.0206
+  - type: EmbeddableProjectile
+    sound:
+      path: /Audio/Weapons/star_hit.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: пояс с инструментами
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingBeltBase
+  id: ClothingBeltHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingBeltFilled_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingBeltFilled_HolyPain.rsi
+    equipSound:
+      path: /Audio/Items/belt_equip.ogg
+      params:
+        volume: -6.0206
+
+  - type: ItemMapper
+    sprite: _DeadSpace/Sponsor/HolyPain/belt_overlay_HolyPain.rsi
+    mapLayers:
+      drill_HolyPain:
+        whitelist:
+          tags:
+          - Powerdrill
+      jaws_HolyPain:
+        whitelist:
+          tags:
+          - JawsOfLife
+      multitool_HolyPain:
+        whitelist:
+          tags:
+          - Multitool
+  - type: Appearance
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,9,1
+    whitelist: null
+  - type: StorageFill
+    contents:
+    - id: PowerDrillHolyPain
+    - id: JawsOfLifeHolyPain
+    - id: WelderExperimentalHolyPain
+    - id: MultitoolHolyPain
+    - id: ClothingEyesGlassesHolyPain
+    - id: ClothingMaskGasHolyPain
+    - id: RemoteSignallerAdvancedHolyPain
+    - id: BluespaceBeakerHolyPain
+    - id: JetInjectorHolyPain
+
+  - type: Item
+    size: Large
+    shape:
+    - 0,0,3,1
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+        ents: []
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+  - type: Tag
+    tags: [UtilityBelt]
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: перчатки адского заката
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingHandsGlovesHolyPainSecondBase
+  id: ClothingHandsGlovesHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHandsGloves_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHandsGloves_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовый изумрудный шприц
+# Автор набора: HolyPain
+- type: entity
+  parent: SyringeHolyPainBase
+  id: SyringeHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
+    layers:
+    - state: icon
+      map: ["enum.SolutionContainerLayers.Base"]
+    - state: syringe1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/Syringe_HolyPain.rsi
+
+  - type: SolutionContainerVisuals
+    solutionName: injector
+    maxFillLevels: 2
+    fillBaseName: syringe
+    changeColor: true
+    inHandsMaxFillLevels: 3
+    inHandsFillBaseName: -fill-
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Effects/drop.ogg
+      params:
+        volume: -4.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+
+# HolyPain: бронзовая мензурка с изумрудом
+# Автор набора: HolyPain
+- type: entity
+  parent: BluespaceBeakerHolyPainBase
+  id: BluespaceBeakerHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Beaker_HolyPain.rsi
+    layers:
+    - state: bronzebeaker
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/Beaker_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Effects/drop.ogg
+      params:
+        volume: -4.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundNoDamage:
+      path: /Audio/Effects/Fluids/splat.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: визор
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingEyesGlassesHolyPainBase
+  id: ClothingEyesGlassesHolyPain
+
+
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/BronzeVisor_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/BronzeVisor_HolyPain.rsi
+  - type: FlashImmunity
+  - type: EyeProtection
+    protectionTime: 5
+  - type: SolutionScanner
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glasses/goggles_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовый джет-инъектор
+# Автор набора: HolyPain
+- type: entity
+  parent: JetInjectorHolyPainBase
+  id: JetInjectorHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/JetInjector_HolyPain.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/JetInjector_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовая дрель
+# Автор набора: HolyPain
+- type: entity
+  parent: PowerDrill
+  id: PowerDrillHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/PowerDrill_HolyPain.rsi
+    state: drill_screw
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/PowerDrill_HolyPain.rsi
+    size: Small
+  - type: MultipleTool
+    statusShowBehavior: true
+    entries:
+      - behavior: [Screwing]
+        sprite:
+          sprite: _DeadSpace/Sponsor/HolyPain/PowerDrill_HolyPain.rsi
+          state: drill_screw
+        useSound:
+          path: /Audio/Items/drill_use.ogg
+          params:
+            volume: -6.0206
+        changeSound:
+          path: /Audio/Items/change_drill.ogg
+          params:
+            volume: -6.0206
+      - behavior: [Anchoring]
+        sprite:
+          sprite: _DeadSpace/Sponsor/HolyPain/PowerDrill_HolyPain.rsi
+          state: drill_bolt
+        useSound:
+          path: /Audio/Items/drill_use.ogg
+          params:
+            volume: -6.0206
+        changeSound:
+          path: /Audio/Items/change_drill.ogg
+          params:
+            volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/multitool_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: Tool
+    useSound:
+      path: /Audio/Items/drill_use.ogg
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Items/drill_hit.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/wirecutter_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/Items/multitool_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовые челюсти жизни
+# Автор набора: HolyPain
+- type: entity
+  parent: JawsOfLife
+  id: JawsOfLifeHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/JawsOfLife_HolyPain.rsi
+    state: jaws_pry
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/JawsOfLife_HolyPain.rsi
+    size: Normal
+  - type: MultipleTool
+    entries:
+      - behavior: [Prying]
+        sprite:
+          sprite: _DeadSpace/Sponsor/HolyPain/JawsOfLife_HolyPain.rsi
+          state: jaws_pry
+        useSound:
+          path: /Audio/Items/jaws_pry.ogg
+          params:
+            volume: -6.0206
+        changeSound:
+          path: /Audio/Items/change_jaws.ogg
+          params:
+            volume: -6.0206
+      - behavior: [Cutting]
+        sprite:
+          sprite: _DeadSpace/Sponsor/HolyPain/JawsOfLife_HolyPain.rsi
+          state: jaws_cutter
+        useSound:
+          path: /Audio/Items/jaws_cut.ogg
+          params:
+            volume: -6.0206
+        changeSound:
+          path: /Audio/Items/change_jaws.ogg
+          params:
+            volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/rcd_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: Tool
+    useSound:
+      path: /Audio/Items/jaws_pry.ogg
+      params:
+        volume: -6.0206
+  - type: Prying
+    useSound:
+      path: /Audio/Items/jaws_pry.ogg
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/rcd_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/rcd_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовый сварочный аппарат
+# Автор набора: HolyPain
+- type: entity
+  parent: WelderExperimental
+  id: WelderExperimentalHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/WelderExperimental_HolyPain.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/WelderExperimental_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/welder_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: ItemToggle
+    soundActivate:
+      collection: WelderOn
+      params:
+        variation: 0.125
+        volume: -11.0206
+    soundDeactivate:
+      collection: WelderOff
+      params:
+        variation: 0.125
+        volume: -11.0206
+  - type: ItemToggleMeleeWeapon
+    activatedSoundOnHit:
+      path: /Audio/Weapons/Guns/Hits/energy_meat1.ogg
+      params:
+        variation: 0.250
+        volume: -16.0206
+    activatedSoundOnHitNoDamage:
+      path: /Audio/Weapons/Guns/Hits/energy_meat1.ogg
+      params:
+        variation: 0.250
+        volume: -18.0206
+    deactivatedSoundOnHitNoDamage:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: Tool
+    useSound:
+      collection: Welder
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/weldingtool_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/Items/welder_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовый мультитул
+# Автор набора: HolyPain
+- type: entity
+  parent: Multitool
+  id: MultitoolHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Multitool_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/multitool_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/tools/multitool_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/Items/multitool_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бронзовая полноразмерная гарнитура
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingHeadsetAlt
+  id: ClothingHeadsetHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadsetAlt_HolyPain.rsi
+    state: icon_alt
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadsetAlt_HolyPain.rsi
+    state: icon_alt
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingHeadsetAlt_HolyPain.rsi
+    equippedPrefix: alt
+  - type: Headset
+    color: "#B6FF22"
+    colorEnd: "#006B2E"
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: противогаз
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingMaskGas
+  id: ClothingMaskGasHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingMaskGas_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingMaskGas_HolyPain.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Heat: 0.95
+  - type: FlashbangProtection
+    reduction: 1
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_mask/gas_mask_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: бурый плащ-шкура с переключаемым капюшоном
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingNeckCloakBearPeltHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    state: Icon
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    state: Icon
+  - type: Item
+    size: Normal
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    heldPrefix: bear
+
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    quickEquip: false
+    slots: [neck]
+    clothingVisuals:
+      neck:
+      - state: bear-equipped-NECK
+
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHoodBearPeltHolyPain
+    requiredSlot: NECK
+    slot: head
+
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:ContainerSlot {}
+      storagebase: !type:Container
+        ents: []
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: капюшон плаща-шкуры, скрытый toggle-прототип
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHoodBearPeltHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    state: bear-equipped-HELMET
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    heldPrefix: bear
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/HidesBear_HolyPain.rsi
+    slots: [HEAD]
+    clothingVisuals:
+      head:
+      - state: bear-equipped-HELMET
+
+  - type: HideLayerClothing
+    slots:
+    - Hair
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: изумрудный комбинезон
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUniformJumpsuit_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUniformJumpsuit_HolyPain.rsi
+    equipSound:
+      path: /Audio/Items/jumpsuit_equip.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+
+# HolyPain: изумрудная юбка-комбинезон
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpskirtHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUniformJumpskirt_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUniformJumpskirt_HolyPain.rsi
+    equipSound:
+      path: /Audio/Items/jumpsuit_equip.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+
+# HolyPain: нижнее бельё — боксеры
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUnderwearBottomBase
+  id: ClothingUnderwearBottomBoxersBronzeHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: MaterialCloth1
+      amount: 3
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearBottomBoxersBronze_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearBottomBoxersBronze_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: нижнее бельё — трусы
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUnderwearBottomBase
+  id: ClothingUnderwearBottomPantiesBronzeHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: MaterialCloth1
+      amount: 3
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearBottomPantiesBronze_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearBottomPantiesBronze_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: верхнее бельё
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUnderwearTopBase
+  id: ClothingUnderwearTopBraAltHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: MaterialCloth1
+      amount: 3
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearTopBraAlt_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearTopBraAlt_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: нижнее бельё — чулки
+# Автор набора: HolyPain
+- type: entity
+  parent: ClothingUnderwearSocksBase
+  id: ClothingUnderwearSocksStockingsHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Butcherable
+    butcheringType: Knife
+    spawned:
+    - id: MaterialCloth1
+      amount: 3
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearSocksStockings_HolyPain.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/ClothingUnderwearSocksStockings_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: КПК
+# Автор набора: HolyPain
+- type: entity
+  parent: BasePDA
+  id: PDAHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/PDA_HolyPain.rsi
+    layers:
+    - map: [ "enum.PdaVisualLayers.Base" ]
+      state: pda_HolyPain
+    - state: light_overlay
+      map: [ "enum.PdaVisualLayers.Flashlight" ]
+      shader: unshaded
+      visible: false
+    - state: side_buttons
+      shader: unshaded
+    - state: no_id_light
+      shader: unshaded
+    - state: id_overlay
+      map: [ "enum.PdaVisualLayers.IdLight" ]
+      shader: unshaded
+      visible: false
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String pda_HolyPain
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/PDA_HolyPain.rsi
+    state: pda_HolyPain
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/PDA_HolyPain.rsi
+  - type: CartridgeLoader
+    uiKey: enum.PdaUiKey.Key
+    diskSpace: 99
+    preinstalled:
+    - CrewManifestCartridge
+    - NotekeeperCartridge
+    - NanoTaskCartridge
+    - NewsReaderCartridge
+    - MessengerCartridge
+    - BankCartridge
+    - PdaGamesCartridge
+    - MedTekCartridge
+    - AstroNavCartridge
+    cartridgeSlot:
+      priority: -1
+      name: device-pda-slot-component-slot-name-cartridge
+      ejectSound:
+        path: /Audio/Machines/id_swipe.ogg
+        params:
+          volume: -6.0206
+      insertSound:
+        path: /Audio/Machines/id_insert.ogg
+        params:
+          volume: -6.0206
+      whitelist:
+        components:
+          - Cartridge
+
+  - type: HealthAnalyzer
+    maxScanRange: null
+    scanDelay: 0
+    silent: true
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/taperecorder_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: Pda
+    penSlot:
+      startingItem: PenHolyPain
+      priority: -1
+      whitelist:
+        tags: [Write]
+    idSlot:
+      name: access-id-card-component-default
+      ejectSound:
+        path: /Audio/Machines/id_swipe.ogg
+        params:
+          volume: -6.0206
+      insertSound:
+        path: /Audio/Machines/id_insert.ogg
+        params:
+          volume: -6.0206
+      whitelist:
+        components:
+          - IdCard
+    toolSlot:
+      priority: -3
+      name: device-pda-slot-component-slot-name-tool
+      ejectSound:
+        path: /Audio/Items/unsheath.ogg
+        params:
+          volume: -6.0206
+      insertSound:
+        path: /Audio/Items/sheath.ogg
+        params:
+          volume: -6.0206
+      whitelist:
+        tags:
+          - Powerdrill
+          - Wirecutter
+          - Crowbar
+          - Screwdriver
+          - Flashlight
+          - Wrench
+          - GeigerCounter
+          - Flare
+          - CableCoil
+          - CigPack
+          - Radio
+          - HolofanProjector
+          - Multitool
+          - AppraisalTool
+          - JawsOfLife
+          - GPS
+          - WeldingMask
+          - RemoteSignaller
+          - UtilityKnife
+        components:
+          - StationMap
+          - SprayPainter
+          - SprayPainterAmmo
+          - NetworkConfigurator
+          - RCD
+          - RCDAmmo
+          - Welder
+          - PowerCell
+          - Geiger
+          - TrayScanner
+          - GasAnalyzer
+          - HandLabeler
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/taperecorder_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/taperecorder_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: усовершенствованный сигнальный пульт
+# Автор набора: HolyPain
+- type: entity
+  parent: RemoteSignallerAdvanced
+  id: RemoteSignallerAdvancedHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/RemoteSignallerAdvanced_HolyPain.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/RemoteSignallerAdvanced_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: плюшевая Эри
+# Автор набора: HolyPain
+- type: entity
+  parent: PlushieHolyPainEriBase
+
+
+  id: PlushieLizardEriHolyPain
+  categories: []
+  components:
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardEri_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: Edible
+    useSound:
+      collection: ToySqueak
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: плюшевый Холи
+# Автор набора: HolyPain
+- type: entity
+  parent: PlushieHolyPainEriBase
+  id: PlushieLizardHolyHolyPain
+  categories: []
+  components:
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardHoly_HolyPain.rsi
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardHoly_HolyPain.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/PlushieLizardHoly_HolyPain.rsi
+  - type: SpeakOnTrigger
+    pack: HolyPainPlushieSpeak
+  - type: TTS
+    voices:
+      silero: Wraith
+  - type: EmitSoundOnCollide
+    sound:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Items/Toys/weh.ogg
+      params:
+        volume: -6.0206
+  - type: Edible
+    useSound:
+      collection: ToySqueak
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+      params:
+        volume: -6.0206
+
+
+# HolyPain: изумрудный сканнер масс
+# Автор набора: HolyPain
+- type: entity
+  parent: HandHeldMassScanner
+  id: HandHeldMassScannerHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/MassScanner_HolyPain.rsi
+    state: icon
+    layers:
+    - state: icon
+    - state: scanner
+      shader: unshaded
+      visible: false
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/MassScanner_HolyPain.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/MassScanner_HolyPain.rsi
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+
+# HolyPain: карманный изумрудный дефибриллятор
+# Автор набора: HolyPain
+- type: entity
+  parent: DefibrillatorCompact
+  id: DefibrillatorCompactHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/DefibrillatorCompact_HolyPain.rsi
+    layers:
+    - state: icon
+    - state: screen
+      map: ["enum.ToggleableVisuals.Layer"]
+      visible: false
+      shader: unshaded
+    - state: ready
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+      shader: unshaded
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/DefibrillatorCompact_HolyPain.rsi
+    state: icon
+  - type: Item
+    size: Small
+    sprite: _DeadSpace/Sponsor/HolyPain/DefibrillatorCompact_HolyPain.rsi
+  - type: ItemToggle
+    soundActivate:
+      path: /Audio/Items/Defib/defib_safety_on.ogg
+      params:
+        volume: -6.0206
+    soundDeactivate:
+      path: /Audio/Items/Defib/defib_safety_off.ogg
+      params:
+        volume: -6.0206
+  - type: Defibrillator
+    zapSound:
+      path: /Audio/Items/Defib/defib_zap.ogg
+      params:
+        volume: -6.0206
+    chargeSound:
+      path: /Audio/Items/Defib/defib_charge.ogg
+      params:
+        volume: -6.0206
+    failureSound:
+      path: /Audio/Items/Defib/defib_failed.ogg
+      params:
+        volume: -6.0206
+    successSound:
+      path: /Audio/Items/Defib/defib_success.ogg
+      params:
+        volume: -6.0206
+    readySound:
+      path: /Audio/Items/Defib/defib_ready.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_drop.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_drop.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+
+# HolyPain: бронзовая ручка с изумрудным наконечником
+# Автор набора: HolyPain
+- type: entity
+  parent: Pen
+  id: PenHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Pen_HolyPain.rsi
+    state: pen_holypain
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/HolyPain/Pen_HolyPain.rsi
+    state: pen_holypain
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/Pen_HolyPain.rsi
+    heldPrefix: pen_holypain
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/Items/pen_click.ogg
+      params:
+        volume: -10.0206
+        maxDistance: 2
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_pickup.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gas_analyzer/gas_analyzer_drop.ogg
+      params:
+        volume: -6.0206
+  - type: EmitSoundOnCollide
+    sound:
+      collection: WeakHit
+      params:
+        volume: -6.0206
+  - type: DamageOnHighSpeedImpact
+    soundHit:
+      collection: MetalThud
+      params:
+        volume: -6.0206
+
+# Совместимость с экземплярами игрушки, размещёнными на картах.
+- type: entity
+  parent: PlushieLizardEriHolyPain
+  id: PlushieHolyPainEri
+  categories: [HideSpawnMenu]
+
+# HolyPain - джетпак «Изумрудный след».
+- type: entity
+  parent: JetpackVoidFilled
+  id: JetpackVoidHolyPain
+  categories: [HideSpawnMenu]
+  components:
+  - type: Item
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+    shape:
+    - 0,0,1,1
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+  - type: Clothing
+    netsync: false
+    sprite: _DeadSpace/Sponsor/HolyPain/Jetpack_HolyPain.rsi
+    slots:
+    - Back
+    - suitStorage
+    - Belt
+  - type: ClothingVisualLayerAnchor
+    slot: neck
+  - type: Tag
+    tags: []

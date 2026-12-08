@@ -80,6 +80,19 @@ namespace Content.Shared.Ghost.Roles
         }
     }
 
+    // DS14-start
+    [NetSerializable, Serializable]
+    public sealed class SelectGhostRoleCharacterMessage : EuiMessageBase
+    {
+        public int CharacterIndex { get; }
+
+        public SelectGhostRoleCharacterMessage(int characterIndex)
+        {
+            CharacterIndex = characterIndex;
+        }
+    }
+    // DS14-end
+
     /// <summary>
     /// Determines whether a ghost role is a raffle role, and if it is, whether it's running.
     /// </summary>

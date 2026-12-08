@@ -81,6 +81,8 @@ public sealed class AreaEchoTest
         layer: [MidImpassable]
 ";
 
+    // Headless clients share a mutable DummyAudioSource, including its volume.
+    [NonParallelizable]
     [TestCase(false)]
     [TestCase(true)]
     public async Task RoomSizeRoofAndGridTransform(bool highQuality)
