@@ -3,6 +3,11 @@ ent-ClothingHandsSurgeryOmnitool = хирургические перчатки-�
 
 surgery-omnitool-verb-category = Режим перчаток
 surgery-omnitool-switched = Режим: { $mode }
+surgery-omnitool-activate = Включить
+surgery-omnitool-deactivate = Выключить
+surgery-omnitool-activated = Перчатки включены
+surgery-omnitool-deactivated = Перчатки выключены
+surgery-omnitool-needs-activation = Сначала включите перчатки.
 surgery-omnitool-mode-empty = Без инструмента
 surgery-omnitool-mode-scalpel = Скальпель
 surgery-omnitool-mode-saw = Пила

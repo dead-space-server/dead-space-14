@@ -10,6 +10,9 @@ public sealed partial class SurgeryOmnitoolComponent : Component
     [DataField, AutoNetworkedField]
     public int Mode;
 
+    [DataField, AutoNetworkedField]
+    public bool Active;
+
     [DataField]
     public List<SurgeryOmnitoolMode> Modes = new();
 }
@@ -29,4 +32,7 @@ public sealed partial class SurgeryOmnitoolMode
 
     [DataField(required: true)]
     public string EquippedState = string.Empty;
+
+    [DataField]
+    public List<SurgeryVerbKind> Verbs = new();
 }

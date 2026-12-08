@@ -1843,7 +1843,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (!_hands.TryGetActiveItem(user, out var held))
             return _omnitool.Equipped(user) != null;
 
-        if (_omnitool.Is(held))
+        if (_omnitool.IsActive(held))
             return true;
 
         var machine = MachineBody(patient);
@@ -1860,7 +1860,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (!_hands.TryGetActiveItem(user, out var held))
             return _omnitool.Equipped(user) != null;
 
-        if (_omnitool.Is(held))
+        if (_omnitool.IsActive(held))
             return true;
 
         if (TryComp<SurgeryToolComponent>(held, out var tool) && tool.Probe)

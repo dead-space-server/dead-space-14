@@ -2,9 +2,10 @@
 
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.Components;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Popups;
-using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 
 namespace Content.Shared.DeadSpace.Surgery;
@@ -21,12 +22,15 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
 
         SubscribeLocalEvent<SurgeryOmnitoolComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<SurgeryHandBusyComponent, ContainerIsInsertingAttemptEvent>(OnBusyHandInsert);
-        SubscribeLocalEvent<SurgeryOmnitoolComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
-        SubscribeLocalEvent<SurgeryOmnitoolComponent, GetVerbsEvent<EquipmentVerb>>(OnGetEquipmentVerbs);
+        SubscribeLocalEvent<SurgeryOmnitoolComponent, UseInHandEvent>(OnUseInHand);
+        SubscribeLocalEvent<SurgeryOmnitoolComponent, ActivateInWorldEvent>(OnActivateInWorld);
     }
 
     private void OnMapInit(EntityUid uid, SurgeryOmnitoolComponent component, MapInitEvent args)
     {
+        if (!component.Active)
+            component.Mode = 0;
+
         Apply(uid, component, component.Mode);
     }
 
@@ -39,54 +43,27 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
             args.Cancel();
     }
 
-    private void OnGetVerbs(EntityUid uid, SurgeryOmnitoolComponent component, GetVerbsEvent<Verb> args)
+    private void OnUseInHand(EntityUid uid, SurgeryOmnitoolComponent component, UseInHandEvent args)
     {
-        AddModeVerbs(uid, component, args.User, args.Verbs, Allowed(args), () => new Verb());
-    }
-
-    private void OnGetEquipmentVerbs(EntityUid uid, SurgeryOmnitoolComponent component, GetVerbsEvent<EquipmentVerb> args)
-    {
-        AddModeVerbs(uid, component, args.User, args.Verbs, Allowed(args), () => new EquipmentVerb());
-    }
-
-    private static bool Allowed<TVerb>(GetVerbsEvent<TVerb> args) where TVerb : Verb
-    {
-        return args.CanAccess && args.CanInteract && args.CanComplexInteract;
-    }
-
-    private void AddModeVerbs<TVerb>(EntityUid uid,
-        SurgeryOmnitoolComponent component,
-        EntityUid user,
-        SortedSet<TVerb> verbs,
-        bool allowed,
-        Func<TVerb> factory)
-        where TVerb : Verb
-    {
-        if (!allowed || component.Modes.Count < 2)
+        if (args.Handled)
             return;
 
-        var category = new VerbCategory(Loc.GetString("surgery-omnitool-verb-category"), null);
+        args.Handled = true;
+        SetActive(uid, component, !component.Active, args.User);
+    }
 
-        for (var i = 0; i < component.Modes.Count; i++)
-        {
-            var index = i;
-            var mode = component.Modes[i];
+    private void OnActivateInWorld(EntityUid uid, SurgeryOmnitoolComponent component, ActivateInWorldEvent args)
+    {
+        if (args.Handled || !args.Complex)
+            return;
 
-            var verb = factory();
-            verb.Text = Loc.GetString(mode.Name);
-            verb.Category = category;
-            verb.Priority = 1;
-            verb.Disabled = index == component.Mode;
-            verb.DoContactInteraction = true;
-            verb.Act = () => SetMode(uid, component, index, user);
-
-            verbs.Add(verb);
-        }
+        args.Handled = true;
+        SetActive(uid, component, !component.Active, args.User);
     }
 
     public EntityUid? Equipped(EntityUid user)
     {
-        if (_inventory.TryGetSlotEntity(user, "gloves", out var gloves) && Is(gloves))
+        if (_inventory.TryGetSlotEntity(user, "gloves", out var gloves) && IsActive(gloves))
             return gloves;
 
         return null;
@@ -97,20 +74,56 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
         return uid is { } entity && HasComp<SurgeryOmnitoolComponent>(entity);
     }
 
-    public void SetMode(EntityUid uid, SurgeryOmnitoolComponent component, int mode, EntityUid? user = null)
+    public bool IsActive(EntityUid? uid)
     {
-        if (mode < 0 || mode >= component.Modes.Count || mode == component.Mode)
+        return uid is { } entity && TryComp<SurgeryOmnitoolComponent>(entity, out var comp) && comp.Active;
+    }
+
+    public void SetActive(EntityUid uid, SurgeryOmnitoolComponent component, bool active, EntityUid? user = null)
+    {
+        if (component.Active == active)
             return;
 
-        Apply(uid, component, mode);
-        component.Mode = mode;
+        component.Active = active;
+        if (!active)
+            component.Mode = 0;
+
+        Apply(uid, component, component.Mode);
         Dirty(uid, component);
 
         if (user == null)
             return;
 
-        var text = Loc.GetString("surgery-omnitool-switched", ("mode", Loc.GetString(component.Modes[mode].Name)));
+        var text = Loc.GetString(active ? "surgery-omnitool-activated" : "surgery-omnitool-deactivated");
         _popup.PopupClient(text, user.Value, user);
+    }
+
+    public void Sync(EntityUid? uid, SurgeryVerbKind? verb)
+    {
+        if (uid is not { } entity || !TryComp<SurgeryOmnitoolComponent>(entity, out var comp) || !comp.Active)
+            return;
+
+        var mode = ModeFor(comp, verb);
+        if (mode == comp.Mode)
+            return;
+
+        Apply(entity, comp, mode);
+        comp.Mode = mode;
+        Dirty(entity, comp);
+    }
+
+    private static int ModeFor(SurgeryOmnitoolComponent component, SurgeryVerbKind? verb)
+    {
+        if (verb is { } kind)
+        {
+            for (var i = 0; i < component.Modes.Count; i++)
+            {
+                if (component.Modes[i].Verbs.Contains(kind))
+                    return i;
+            }
+        }
+
+        return 0;
     }
 
     private void Apply(EntityUid uid, SurgeryOmnitoolComponent component, int mode)

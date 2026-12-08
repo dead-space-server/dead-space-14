@@ -234,6 +234,12 @@ public sealed partial class SurgerySystem : EntitySystem
             return;
 
         var tool = CompOrNull<SurgeryToolComponent>(args.Used);
+        if (tool != null && _omnitool.Is(args.Used) && !_omnitool.IsActive(args.Used))
+        {
+            _popup.PopupEntity(Loc.GetString("surgery-omnitool-needs-activation"), ent.Owner, args.User);
+            return;
+        }
+
         if (tool != null && (tool.Passive || Machine(ent.Owner)) && !Wanted(ent.Owner, tool))
         {
             if (tool.Passive && InOperation(ent.Owner, tool))
@@ -1521,15 +1527,19 @@ public sealed partial class SurgerySystem : EntitySystem
         var stepGame = SurgeryGameKind.Cut;
         var playedAcross = false;
         var stepHint = "";
+        SurgeryStep? nowStep = null;
         if (Operation(patient, site, out var played))
         {
             playedAcross = played.Across;
-            if (StepNow(patient, site) is { } now)
+            nowStep = StepNow(patient, site);
+            if (nowStep is { } now)
             {
                 stepGame = RollGame(site, now);
                 stepHint = now.Hint;
             }
         }
+
+        _omnitool.Sync(held ?? _omnitool.Equipped(user), nowStep?.Verb);
 
         byte bleeds = 0;
         if (stepGame == SurgeryGameKind.Stanch && LimbWoundRules.IsBody(site.Zone) && TryComp<LimbBodyComponent>(patient, out var bleeding))
@@ -2689,7 +2699,7 @@ public sealed partial class SurgerySystem : EntitySystem
         if (held == null)
             return false;
 
-        if (_omnitool.Is(held.Value))
+        if (_omnitool.IsActive(held.Value))
             return true;
 
         var machine = Machine(patient);
