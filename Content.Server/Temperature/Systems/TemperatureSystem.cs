@@ -60,7 +60,7 @@ public sealed partial class TemperatureSystem : SharedTemperatureSystem
         UpdateDamage();
     }
 
-    public void ForceChangeTemperature(EntityUid uid, float temp, TemperatureComponent? temperature = null)
+    public override void ForceChangeTemperature(EntityUid uid, float temp, TemperatureComponent? temperature = null) // DS14
     {
         if (!TemperatureQuery.Resolve(uid, ref temperature))
             return;
