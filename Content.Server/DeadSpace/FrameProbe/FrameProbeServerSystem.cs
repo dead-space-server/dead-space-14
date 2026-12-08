@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.IO;
+using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
@@ -17,6 +18,8 @@ using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.Server.DeadSpace.FrameProbe;
 
@@ -35,6 +38,11 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
     private const int PartsPerTick = 4;
 
     private static readonly ResPath Folder = new("/frame_probes");
+
+    /// <summary>Stored frames older than this are deleted.</summary>
+    private static readonly TimeSpan KeepFor = TimeSpan.FromDays(14);
+
+    private const string FileDateFormat = "yyyy-MM-dd_HH-mm-ss";
 
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IAdminManager _admins = default!;
@@ -66,6 +74,7 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
         SubscribeNetworkEvent<FrameProbePartEvent>(OnPart);
         SubscribeLocalEvent<GetVerbsEvent<Verb>>(OnGetVerbs);
         _players.PlayerStatusChanged += OnPlayerStatusChanged;
+        DeleteOld();
     }
 
     public override void Shutdown()
@@ -220,6 +229,30 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
             return;
         }
 
+        // The client's bytes are never stored or passed on as they are: the picture is decoded to pixels and encoded
+        // afresh, so anything else smuggled into the file (trailing data, metadata, another format) is dropped.
+        try
+        {
+            if (Image.DetectFormat(data) is not JpegFormat)
+                throw new InvalidDataException("Not a JPEG.");
+
+            using var image = Image.Load<Rgb24>(data);
+            if (image.Width != info.Width || image.Height != info.Height)
+                throw new InvalidDataException("Size differs from the header.");
+
+            image.Metadata.ExifProfile = null;
+            image.Metadata.IccProfile = null;
+            image.Metadata.XmpProfile = null;
+            using var clean = new MemoryStream();
+            image.SaveAsJpeg(clean);
+            data = clean.ToArray();
+        }
+        catch (Exception)
+        {
+            Report(pending.Admin, $"Клиент {pending.Target.Name} прислал некорректный снимок.");
+            return;
+        }
+
         var file = Save(pending, data);
         var saved = file != null ? $", saved as {file}" : string.Empty;
         _adminLog.Add(LogType.AdminCommands, LogImpact.Medium,
@@ -247,14 +280,47 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
             _resources.UserData.CreateDir(Folder);
             var name = $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{pending.Target.Name}_by_{pending.Admin.Name}.jpg";
             var path = Folder / name;
-            using var stream = _resources.UserData.Open(path, FileMode.Create);
-            stream.Write(data);
+            using (var stream = _resources.UserData.Open(path, FileMode.Create))
+            {
+                stream.Write(data);
+            }
+
+            DeleteOld();
             return path.ToString();
         }
         catch (Exception e)
         {
             Log.Error($"Could not save a frame probe: {e}");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Deletes stored frames older than <see cref="KeepFor"/>, going by the date their name starts with.
+    /// </summary>
+    private void DeleteOld()
+    {
+        try
+        {
+            if (!_resources.UserData.Exists(Folder))
+                return;
+
+            var cutoff = DateTime.Now - KeepFor;
+            foreach (var name in _resources.UserData.DirectoryEntries(Folder).ToList())
+            {
+                if (name.Length < FileDateFormat.Length ||
+                    !DateTime.TryParseExact(name[..FileDateFormat.Length], FileDateFormat,
+                        System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None,
+                        out var taken) ||
+                    taken >= cutoff)
+                    continue;
+
+                _resources.UserData.Delete(Folder / name);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not clean up old frame probes: {e}");
         }
     }
 
@@ -297,7 +363,21 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
 
         foreach (var token in _expired)
         {
+            var pending = _pending[token];
             _pending.Remove(token);
+            if (pending.Target == args.Session && pending.Admin != args.Session)
+                Report(pending.Admin, $"Игрок {pending.Target.Name} отключился, замер кадра отменён.");
+        }
+
+        // Parts still queued for an admin who left would only be dropped one by one; drop them now.
+        if (_outgoing.Count > 0)
+        {
+            var kept = _outgoing.Where(item => item.Admin != args.Session).ToList();
+            _outgoing.Clear();
+            foreach (var item in kept)
+            {
+                _outgoing.Enqueue(item);
+            }
         }
     }
 
