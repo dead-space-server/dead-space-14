@@ -307,7 +307,7 @@
     - StealResearchObjective
     # - DoorjackObjective # DS14 ninja balance
     - SpiderChargeObjective
-    - TerrorObjective
+    # - TerrorObjective #DS14
     # - MassArrestObjective # DS14
     - NinjaSurviveObjective
     - NinjaKillRandomPersonObjective # DS14 ninja balance
@@ -317,6 +317,7 @@
     - NinjaProtectPersonObjective
     - NinjaInfoScanObjective
     - NinjaStealMoneyObjective
+    - MixJibsObjective
     #DS14-end
   - type: AntagSelection
     agentName: ninja-round-end-agent-name

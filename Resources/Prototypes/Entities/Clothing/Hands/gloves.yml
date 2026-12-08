@@ -326,10 +326,124 @@
     - objective: MassArrestObjective
       components:
       - type: CriminalRecordsHacker
+    #DS14-start
     - objective: NinjaAiHackObjective
       components:
       - type: NinjaAiHack
-        halfwayPopup: ninja-ai-hack-halfway #DS14
+        halfwayPopup: ninja-ai-hack-halfway
+    - objective: MixJibsObjective
+      components:
+      - type: MixJobHacker
+        halfwayPopup: ninja-comms-hack-halfway
+        whitelistJobs:
+        - AtmosphericTechnician
+        - Bartender
+        - Borg
+        - Botanist
+        - Boxer
+        - Captain
+        - CargoTechnician
+        - Chef
+        - Chemist
+        - ChiefEngineer
+        - ChiefMedicalOfficer
+        - Chaplain
+        - Clown
+        - ClownSponsor
+        - Detective
+        - ERTChaplain
+        - HeadOfPersonnel
+        - HeadOfSecurity
+        - IAAOfficer
+        - Janitor
+        - Lawyer
+        - Librarian
+        - Magistrat
+        - MedicalDoctor
+        - MedicalIntern
+        - MedicalSurgeon
+        - Mime
+        - Musician
+        - Paramedic
+        - Passenger
+        - Psychologist
+        - Quartermaster
+        - Reporter
+        - ResearchAssistant
+        - ResearchDirector
+        - SalvageSpecialist
+        - Scientist
+        - SecurityCadet
+        - SecurityOfficer
+        - SecurityPilot
+        - SeniorAdministrator
+        - SeniorEngineer
+        - SeniorOfficer
+        - SeniorPhysician
+        - SeniorResearcher
+        - SeniorSalvageSpecialist
+        - ServiceWorker
+        - StationAi
+        - StationEngineer
+        - TechnicalAssistant
+        - Virologist
+        - Visitor
+        - Warden
+        - Zookeeper
+        - BlueShieldOfficer
+        - CentralCommandAdministrator
+        - CentralCommandFieldOfficer
+        - CentralCommandGreenBeretOfficer
+        - CentralCommandOfficer
+        - CentralCommandOfficerAlt
+        - CentralCommandOfficerArmored
+        - CentralCommandOfficial
+        - CentralCommandOperator
+        - CentralCommandRedSwordOfficer
+        - CentralCommandSpecialOperationsOfficer
+        whitelistAccesses:
+        - Armory
+        - Atmospherics
+        - Bar
+        - BasicSilicon
+        - BlueShield
+        - Borg
+        - Brig
+        - Brigmedic
+        - Captain
+        - Cargo
+        - CentralCommand
+        - Chapel
+        - Chemistry
+        - ChiefEngineer
+        - ChiefMedicalOfficer
+        - Command
+        - Coroner
+        - Cryogenics
+        - Detective
+        - Engineering
+        - External
+        - GenpopEnter
+        - GenpopLeave
+        - HeadOfPersonnel
+        - HeadOfSecurity
+        - Hydroponics
+        - Janitor
+        - Kitchen
+        - Lawyer
+        - Maintenance
+        - Medical
+        - Paramedic
+        - Quartermaster
+        - Research
+        - ResearchDirector
+        - Salvage
+        - Security
+        - SeniorSalvage
+        - Service
+        - Theatre
+        - Virology
+    #DS14-end
 
 - type: entity
   parent: [ ClothingHandsGlovesColorBlack, BaseSecurityEngineeringContraband ]
