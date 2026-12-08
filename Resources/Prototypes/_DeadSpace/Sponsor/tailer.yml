@@ -491,6 +491,7 @@
       map: [ "enum.ToggleableVisuals.Layer" ]
   - type: Item
     sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    heldPrefix: off
   - type: SwitchableWeapon
     damageOpen:
       types:

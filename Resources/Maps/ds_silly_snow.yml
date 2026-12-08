@@ -7836,6 +7836,9 @@ entities:
     components:
     - type: Transform
       parent: 10630
+    - type: Action
+      originalIconColor: '#FFFFFFFF'
+      container: 10630
 - proto: AdminInstantEffectFlash
   entities:
   - uid: 8429
