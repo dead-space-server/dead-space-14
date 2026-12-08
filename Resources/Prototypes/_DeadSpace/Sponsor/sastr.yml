@@ -153,6 +153,8 @@
   - type: HideLayerClothing
     clothingSlots: 
     - belt
+    - jumpsuit
+    - back
   - type: HardsuitIdentification
     nonlethal: true
   - type: Tag
