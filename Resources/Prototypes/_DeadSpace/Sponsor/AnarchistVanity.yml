@@ -35,6 +35,9 @@
     -  id: PaperAnarchistVanity
     -  id: WeaponCrusherAnarchistVanity
     -  id: WeaponProtokineticAnarchistVanity
+    -  id: JetpackVoidAnarchistVanity
+    -  id: ClothingMaskGasAnarchistVanity
+    -  id: DoubleEmergencyOxygenTankAnarchistVanity
 
 
 # Belt
@@ -336,13 +339,15 @@
   components:
   - type: Sprite
     sprite: _DeadSpace/Sponsor/AnarchistVanity/headset.rsi
-    scale: "0.6, 0.6"
   - type: Clothing
     sprite: _DeadSpace/Sponsor/AnarchistVanity/headset.rsi
   - type: PointLight
     enabled: true
     radius: 1.5
-    color: "#6600FF"
+    color: "#b60505"
+  - type: Headset
+    color: "#bd1515"
+    colorEnd: "#880000"
   - type: Tag
     tags: []
 
@@ -454,6 +459,16 @@
   - type: Sprite
     sprite: _DeadSpace/Sponsor/AnarchistVanity/toy.rsi
     state: toy
+  - type: TTS
+    voice: MDarkElf
+  - type: SpeakOnTrigger
+    pack: PlushieAnarchistVanityPack
+
+- type: localizedDataset
+  id: PlushieAnarchistVanityPack
+  values:
+    prefix: plushies-AnarchistVanity-
+    count: 4
 
 # medkit
 - type: entity
@@ -615,3 +630,59 @@
   - type: RechargeBasicEntityAmmo
     rechargeSound:
       path: /Audio/_DeadSpace/Sponsor/AnarchistVanity/accelerator-reload.ogg
+
+# Jetpack
+- type: entity
+  parent: JetpackVoid
+  id: JetpackVoidAnarchistVanity
+  name: джетпак "Крылья Патриота"
+  description: Компактный джетпак, созданный специально для встроенного использования с скафандром "Патриот". На нём виднеются царапины от былых битв. Левое сопло джетпака кажется было заменено. 
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/jetpack.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/jetpack.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/jetpack.rsi
+  - type: GenericVisualizer
+    visuals:
+      enum.JetpackVisuals.Enabled:
+        enum.JetpackVisuals.Layer:
+          True: {state: icon}
+          False: {state: icon}
+  - type: Tag
+    tags: [] # ignore "WhitelistChameleon" tag
+
+# Mask
+- type: entity
+  parent: ClothingMaskGasSponsor
+  id: ClothingMaskGasAnarchistVanity
+  name: газовая маска "Лико Патриота"
+  description: Чёрная газовая маска с дополнительными фильтрами от агрессивной среды. Является модификацией военного противогаза, которую изрядно износили.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/mask.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/mask.rsi
+  - type: Tag
+    tags: []
+
+# tank.rsi
+- type: entity
+  parent: DoubleEmergencyOxygenTank
+  id: DoubleEmergencyOxygenTankAnarchistVanity
+  name: двойной баллон "Лёгкие Патриота"
+  description: Поношенный двойной баллон созданный для длительного и компактного использования. Не смотря на свою поношенность, выглядит крайне изысканно.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/tank.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/tank.rsi
+    storedSprite:
+      state: storage
+      sprite: _DeadSpace/Sponsor/AnarchistVanity/tank.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/AnarchistVanity/tank.rsi
