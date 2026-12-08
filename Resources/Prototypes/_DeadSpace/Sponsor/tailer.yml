@@ -17,6 +17,7 @@
     - 0,0,15,10
   - type: StorageFill
     contents:
+    - id: PaperLawTailer
     - id: ClothingOuterHardsuitTailer
     - id: ClothingBeltMilitaryWebbingTailer
     - id: ClothingUniformJumpsuitTailer
@@ -492,6 +493,16 @@
   - type: Item
     sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
     heldPrefix: off
+  - type: Wieldable
+    wieldedInhandPrefix: on
+    wieldSound:
+      collection: MantisReflect
+    unwieldSound:
+      collection: MantisReflect
+  - type: ItemToggle
+    onUse: false
+    onActivate: false
+  - type: MeleeRequiresWield
   - type: SwitchableWeapon
     damageOpen:
       types:
@@ -861,3 +872,22 @@
     sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
   - type: Item
     sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
+
+# документ
+- type: entity
+  parent: PaperPrintedCentcomm
+  id: PaperLawTailer
+  name: распечатанная лицензия
+  description: Роскошный лист бумаги с заголовком ЦентКома. Выглядит лучше, чем другие.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    stampState: paper_stamp-centcom
+    stampedBy:
+    - stampedColor: '#006600FF'
+      stampedName: Центральное Командование
+    - stampedColor: '#00BE00FF'
+      stampedName: Одобрено
+    content: paper-law-tailer
+  - type: Tag
+    tags: [ ]
