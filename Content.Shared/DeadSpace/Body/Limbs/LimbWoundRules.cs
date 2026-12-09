@@ -35,6 +35,8 @@ public static class LimbWoundRules
     public const float BurnSecond = 40f;
     public const float BurnFourth = 100f;
 
+    public static float ThermalBurnThreshold => LimbTuning.BurnFourth;
+
     public const float HandFootSever = 40f;
     public const float LimbSever = 80f;
     public const float HeadSever = 200f;
@@ -200,6 +202,11 @@ public static class LimbWoundRules
             zone = Extremity(zoneRoll);
 
         return IsBody(zone) && CanSever(zone);
+    }
+
+    public static float GraftableSkin(float thermalDamage)
+    {
+        return MathF.Max(0f, thermalDamage);
     }
 
     public static int BurnDegree(float skin)
