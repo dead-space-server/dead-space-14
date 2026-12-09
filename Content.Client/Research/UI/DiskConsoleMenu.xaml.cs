@@ -29,7 +29,7 @@ public sealed partial class DiskConsoleMenu : FancyWindow
     {
         //DS14-start
         PrintDiskButton.Disabled = !state.CanPrint;
-        Amount.IsValid = n => n >= 0 && n < state.ServerPoints;
+        Amount.IsValid = n => n >= 0 && n <= state.ServerPoints;
         if (Amount.Value > state.ServerPoints)
         {
             Amount.Value = state.ServerPoints;
