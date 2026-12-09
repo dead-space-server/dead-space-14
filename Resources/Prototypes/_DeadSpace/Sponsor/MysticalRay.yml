@@ -45,6 +45,7 @@
     - id: PlushieMysticalRay
     - id: MedkitAdvancedFilled
     - id: DoubleEmergencyOxygenTankMysticalRay
+    - id: BinocularsMysticalRay
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 
@@ -108,6 +109,8 @@
   components:
   - type: PointLight
     color: "#ebebeb"
+    radius: 7
+    energy: 3
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 
@@ -277,7 +280,7 @@
     tags: [] # ignore "WhitelistChameleon" tag
 
 - type: entity
-  parent: ClothingNeckBase
+  parent: [ClothingNeckBase, AccessoryMedalBase]
   id: ClothingBeltHolsterMysticalRay2
   name: медаль CriticalForce 
   description: Высшая награда за проявленную работу среди сотрудников CriticalForce.
@@ -290,7 +293,29 @@
     slots:
     - neck
   - type: Tag
-    tags: [] # ignore "WhitelistChameleon" tag
+    tags: 
+      - Medal
+      - WhitelistChameleon
+
+# Бинокль
+
+- type: entity
+  name: бинокль CriticalForce
+  parent: Binoculars
+  id: BinocularsMysticalRay
+  categories: [ HideSpawnMenu ]
+  description: Самое то для разведки обстановки.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/MysticalRay/binoculars.rsi
+    state: icon
+  - type: Item
+    size: Normal
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/MysticalRay/binoculars.rsi
+    quickEquip: false
+    slots:
+    - Neck
 
 #Свисток
 - type: entity

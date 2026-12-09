@@ -153,6 +153,8 @@
   - type: HideLayerClothing
     clothingSlots: 
     - belt
+    - jumpsuit
+    - back
   - type: HardsuitIdentification
     nonlethal: true
   - type: Tag
@@ -1166,8 +1168,16 @@
 
 - type: customGhost
   id: sastr-ghost
-  login: YameteKudasai
+  login: localhost@sastr
   spritePath: _DeadSpace/Sponsor/sastr/s.rsi
   alpha: 0.6
+  name: / / / 
+  description: / / /   
+
+- type: customGhost
+  id: sastr2-ghost
+  login: Killy
+  spritePath: _DeadSpace/Sponsor/sastr/s2.rsi
+  alpha: 0.8
   name: / / / 
   description: / / /   
