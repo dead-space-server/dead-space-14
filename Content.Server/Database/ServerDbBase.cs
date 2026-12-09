@@ -1930,6 +1930,99 @@ namespace Content.Server.Database
             return record == null ? null : MakePlayerRecord(record);
         }
 
+        // DS14-start
+        /// <summary>
+        /// Accounts linked to this one through the connection log: any account that connected from an address or with
+        /// a hardware id this account used since <paramref name="since"/>, then the same for each of those, and so on.
+        /// Every account is listed with what linked it, for a person to judge before acting on it.
+        /// </summary>
+        public async Task<LinkedAccounts> GetLinkedAccountsAsync(
+            NetUserId userId,
+            DateTime since,
+            int maxAccounts,
+            CancellationToken cancel)
+        {
+            await using var db = await GetDb(cancel);
+
+            var origin = await db.DbContext.Player
+                .Where(p => p.UserId == userId.UserId)
+                .Select(p => p.LastSeenUserName)
+                .FirstOrDefaultAsync(cancel) ?? userId.ToString();
+
+            var accounts = new Dictionary<Guid, LinkedAccount> { [userId.UserId] = new(userId.UserId, origin, null) };
+            var hwids = new Dictionary<string, ImmutableTypedHwid>();
+            var addresses = new HashSet<IPAddress>();
+            var queue = new Queue<Guid>();
+            queue.Enqueue(userId.UserId);
+            var truncated = false;
+
+            void Add(Guid user, string name, string via)
+            {
+                if (accounts.ContainsKey(user))
+                    return;
+
+                if (accounts.Count >= maxAccounts)
+                {
+                    truncated = true;
+                    return;
+                }
+
+                accounts[user] = new LinkedAccount(user, name, via);
+                queue.Enqueue(user);
+            }
+
+            while (queue.TryDequeue(out var user))
+            {
+                var from = accounts[user].UserName;
+                var keys = await db.DbContext.ConnectionLog
+                    .Where(c => c.UserId == user && c.Time >= since)
+                    .Select(c => new { c.Address, Hwid = c.HWId == null ? null : c.HWId.Hwid, Type = c.HWId == null ? HwidType.Legacy : c.HWId.Type })
+                    .Distinct()
+                    .ToListAsync(cancel);
+
+                foreach (var key in keys)
+                {
+                    if (addresses.Add(key.Address))
+                    {
+                        var address = key.Address;
+                        var others = await db.DbContext.ConnectionLog
+                            .Where(c => c.Address == address && c.Time >= since)
+                            .Select(c => new { c.UserId, c.UserName })
+                            .Distinct()
+                            .ToListAsync(cancel);
+
+                        foreach (var other in others)
+                        {
+                            Add(other.UserId, other.UserName, $"IP {address} (как у {from})");
+                        }
+                    }
+
+                    if (key.Hwid is not { Length: > 0 } bytes)
+                        continue;
+
+                    var hex = $"{key.Type}:{Convert.ToHexString(bytes)}";
+                    if (hwids.ContainsKey(hex))
+                        continue;
+
+                    hwids[hex] = new ImmutableTypedHwid(bytes.ToImmutableArray(), key.Type);
+                    var type = key.Type;
+                    var sharing = await db.DbContext.ConnectionLog
+                        .Where(c => c.HWId != null && c.HWId.Type == type && c.HWId.Hwid.SequenceEqual(bytes) && c.Time >= since)
+                        .Select(c => new { c.UserId, c.UserName })
+                        .Distinct()
+                        .ToListAsync(cancel);
+
+                    foreach (var other in sharing)
+                    {
+                        Add(other.UserId, other.UserName, $"HWID (как у {from})");
+                    }
+                }
+            }
+
+            return new LinkedAccounts(accounts.Values.ToList(), hwids.Values.ToList(), truncated);
+        }
+        // DS14-end
+
         public async Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel)
         {
             await using var db = await GetDb();
