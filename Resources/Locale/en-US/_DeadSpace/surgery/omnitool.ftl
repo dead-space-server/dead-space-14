@@ -8,6 +8,8 @@ surgery-omnitool-deactivate = Turn off
 surgery-omnitool-activated = Gloves enabled
 surgery-omnitool-deactivated = Gloves disabled
 surgery-omnitool-needs-activation = Turn the gloves on first.
+surgery-omnitool-examine-enabled = Gloves: [color=green]enabled[/color]
+surgery-omnitool-examine-disabled = Gloves: [color=red]disabled[/color]
 surgery-omnitool-mode-empty = No tool
 surgery-omnitool-mode-scalpel = Scalpel
 surgery-omnitool-mode-saw = Saw

@@ -1,11 +1,13 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Clothing.EntitySystems;
+using Content.Shared.Examine;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Popups;
+using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 
 namespace Content.Shared.DeadSpace.Surgery;
@@ -24,6 +26,8 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
         SubscribeLocalEvent<SurgeryHandBusyComponent, ContainerIsInsertingAttemptEvent>(OnBusyHandInsert);
         SubscribeLocalEvent<SurgeryOmnitoolComponent, UseInHandEvent>(OnUseInHand);
         SubscribeLocalEvent<SurgeryOmnitoolComponent, ActivateInWorldEvent>(OnActivateInWorld);
+        SubscribeLocalEvent<SurgeryOmnitoolComponent, GetVerbsEvent<AlternativeVerb>>(OnGetAltVerb);
+        SubscribeLocalEvent<SurgeryOmnitoolComponent, ExaminedEvent>(OnExamined);
     }
 
     private void OnMapInit(EntityUid uid, SurgeryOmnitoolComponent component, MapInitEvent args)
@@ -59,6 +63,30 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
 
         args.Handled = true;
         SetActive(uid, component, !component.Active, args.User);
+    }
+
+    private void OnGetAltVerb(EntityUid uid, SurgeryOmnitoolComponent component, GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString(component.Active ? "surgery-omnitool-deactivate" : "surgery-omnitool-activate"),
+            Act = () => SetActive(uid, component, !component.Active, user),
+            Priority = 2
+        });
+    }
+
+    private void OnExamined(EntityUid uid, SurgeryOmnitoolComponent component, ExaminedEvent args)
+    {
+        if (!args.IsInDetailsRange)
+            return;
+
+        args.PushMarkup(Loc.GetString(component.Active
+            ? "surgery-omnitool-examine-enabled"
+            : "surgery-omnitool-examine-disabled"));
     }
 
     public EntityUid? Equipped(EntityUid user)

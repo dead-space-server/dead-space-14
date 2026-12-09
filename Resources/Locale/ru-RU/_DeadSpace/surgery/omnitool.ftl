@@ -8,6 +8,8 @@ surgery-omnitool-deactivate = Выключить
 surgery-omnitool-activated = Перчатки включены
 surgery-omnitool-deactivated = Перчатки выключены
 surgery-omnitool-needs-activation = Сначала включите перчатки.
+surgery-omnitool-examine-enabled = Перчатки: [color=green]включены[/color]
+surgery-omnitool-examine-disabled = Перчатки: [color=red]выключены[/color]
 surgery-omnitool-mode-empty = Без инструмента
 surgery-omnitool-mode-scalpel = Скальпель
 surgery-omnitool-mode-saw = Пила
