@@ -52,6 +52,7 @@
       - id: ClothingUniformJumpsuitCMOTurtle
       - id: ClothingUniformJumpskirtCMOTurtle
       - id: ClothingHeadHatBeretCmo
+      - id: ClothingHandsSurgeryOmnitool # DS14
       - id: ClothingUnderwearSocksCMO # DS14-Socks
       - id: ClothingUnderwearBottomBoxersCMO # DS14-Underwear
       - id: ClothingUnderwearTopBraCMO # DS14-Underwear
