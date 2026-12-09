@@ -13,8 +13,8 @@ ent-TechnologyDiskRare = { ent-TechnologyDisk }
     .suffix = Редкий
     .desc = { ent-TechnologyDisk.desc }
 
-##DS14-start
+#DS14-start
 ent-ResearchDiskCustom = диск исследовательских очков
     .desc = Диск для сервера РНД.
 research-disk-examine = На этикетке написано, что содержит [color=White]{ $amount }[/color] очков
-##DS14-end
+#DS14-end
