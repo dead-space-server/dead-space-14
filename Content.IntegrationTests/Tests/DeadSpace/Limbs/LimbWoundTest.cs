@@ -121,12 +121,38 @@ public sealed class LimbWoundTest
 
             var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
             var torso = limbs.Zones[(int) LimbZone.Torso];
+            var head = limbs.Zones[(int) LimbZone.Head];
             Assert.Multiple(() =>
             {
-                Assert.That(torso.Skin, Is.GreaterThanOrEqualTo(LimbWoundRules.BurnSecond));
-                Assert.That(LimbWoundRules.BurnDegree(torso.Skin), Is.InRange(1, 3));
+                Assert.That(torso.Skin, Is.GreaterThanOrEqualTo(LimbWoundRules.BurnFourth));
+                Assert.That(LimbWoundRules.BurnDegree(torso.Skin), Is.EqualTo(4));
                 Assert.That(SurgeryConditions.Has("Skin", torso, true, false), Is.True);
+                Assert.That(head.Skin, Is.GreaterThanOrEqualTo(LimbWoundRules.BurnSecond));
+                Assert.That(LimbWoundRules.BurnDegree(head.Skin), Is.InRange(1, 3));
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ThermalBurnsAccumulateFromPartialContributions()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var human = server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(Vector2.Zero, map.MapId));
+            var limbs = server.EntMan.GetComponent<LimbBodyComponent>(human);
+            var wounds = server.EntMan.System<LimbWoundSystem>();
+
+            Assert.That(wounds.MirrorThermalBurn(human, LimbZone.Torso, 30f), Is.True);
+            Assert.That(limbs.Zones[(int) LimbZone.Torso].Skin, Is.EqualTo(30f).Within(0.001f));
+
+            Assert.That(wounds.MirrorThermalBurn(human, LimbZone.Torso, 25f), Is.True);
+            Assert.That(limbs.Zones[(int) LimbZone.Torso].Skin, Is.EqualTo(55f).Within(0.001f));
         });
 
         await pair.CleanReturnAsync();

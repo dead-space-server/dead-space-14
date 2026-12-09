@@ -889,12 +889,12 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return false;
 
         var skin = LimbWoundRules.GraftableSkin(amount);
-        ref var state = ref zones[index];
-        if (state.Skin >= skin && (skin < LimbTuning.BurnThird || state.SkinBare))
+        if (skin <= 0f)
             return false;
 
-        state.Skin = MathF.Max(state.Skin, skin);
-        if (skin >= LimbTuning.BurnThird)
+        ref var state = ref zones[index];
+        state.Skin += skin;
+        if (state.Skin >= LimbTuning.BurnThird)
             state.SkinBare = true;
 
         Dirty(uid, limbs);
