@@ -179,6 +179,10 @@ ninja-ai-hack-crew-announcement-sender = Станционный Искусств
 objective-condition-ninja-ai-hack-title = Взлом Станционного ИИ
 objective-condition-ninja-ai-hack-description = Необходимо вывести из строя Станционный Искусственный Интеллект путём взлома его с помощью своих перчаток. Используйте консоль загрузки ИИ. Будьте аккуратны, безопасность ИИ может быть лучше, чем вы ожидали.
 
+# Ninja station records hack
+
+ninja-station-records-hack-announcement = [КРИТИЧЕСКАЯ ОШИБКА] Обнаружено несанкционированное изменение станционных записей. Данные идентификационных карт экипажа повреждены или подменены. Код ошибки: #*;...
+
 # Ninja disguise base
 
 ninja-disguise-ui-title = База маскировки
