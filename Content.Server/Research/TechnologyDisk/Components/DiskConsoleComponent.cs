@@ -18,6 +18,11 @@ public sealed partial class DiskConsoleComponent : Component
     [DataField("diskPrototype"), ViewVariables(VVAccess.ReadWrite)]
     public string DiskPrototype = "TechnologyDisk";
 
+    //DS14-start
+    [DataField("researchDiskPrototype"), ViewVariables(VVAccess.ReadWrite)]
+    public string ResearchDiskPrototype = "ResearchDiskCustom";
+    //DS14-end
+
     /// <summary>
     /// How long it takes to print <see cref="DiskPrototype"/>
     /// </summary>
