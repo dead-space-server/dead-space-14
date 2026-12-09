@@ -20,9 +20,6 @@ namespace Content.Client.DeadSpace.FrameProbe;
 /// </summary>
 public sealed partial class FrameProbeSystem : EntitySystem
 {
-    /// <summary>Parts sent per frame.</summary>
-    private const int PartsPerFrame = 2;
-
     private const float MaxDelay = 5f;
 
     /// <summary>A frame that never comes back (e.g. a client without a window) stops blocking new ones after this.</summary>
@@ -36,6 +33,7 @@ public sealed partial class FrameProbeSystem : EntitySystem
     private (int Token, TimeSpan Due)? _scheduled;
     private TimeSpan? _samplingSince;
     private readonly Queue<FrameProbePartEvent> _outgoing = new();
+    private TimeSpan _nextPart;
 
     private int _incomingToken;
     private string _incomingTitle = string.Empty;
@@ -81,9 +79,10 @@ public sealed partial class FrameProbeSystem : EntitySystem
             Sample(scheduled.Token);
         }
 
-        for (var i = 0; i < PartsPerFrame && _outgoing.TryDequeue(out var part); i++)
+        if (_outgoing.Count > 0 && _timing.RealTime >= _nextPart && _outgoing.TryDequeue(out var part))
         {
             RaiseNetworkEvent(part);
+            _nextPart = _timing.RealTime + TimeSpan.FromSeconds(FrameProbeLimits.PartInterval);
         }
     }
 
