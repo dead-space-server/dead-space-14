@@ -28,3 +28,16 @@ public sealed class DiskConsolePrintDiskMessage : BoundUserInterfaceMessage
 {
 
 }
+
+//DS14-start
+[Serializable, NetSerializable]
+public sealed class DiskConsolePrintResearchDiskMessage : BoundUserInterfaceMessage
+{
+    public int Amount = 0;
+
+    public DiskConsolePrintResearchDiskMessage(int amount)
+    {
+        Amount = amount;
+    }
+}
+//DS14-end

@@ -1,8 +1,8 @@
 ﻿<controls:FancyWindow xmlns="https://spacestation14.io"
                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
                      Title="{Loc 'tech-disk-ui-name'}"
-                     MinSize="400 260"
-                     SetSize="400 260">
+                     MinSize="500 350"
+                     SetSize="500 350">
     <BoxContainer Orientation="Vertical"
                   HorizontalExpand="True"
                   VerticalExpand="True"
@@ -23,11 +23,26 @@
                 <BoxContainer MinHeight="20"></BoxContainer>
                 <Button
                     Name="PrintButton"
-                    Text="{Loc 'tech-disk-ui-print-button'}"
-                    MaxWidth="120"
+                    Text="{Loc 'tech-disk-ui-print-technology-disk-button'}"
+                    MaxWidth="300"
                     HorizontalAlignment="Center"
                     VerticalExpand="False">
                 </Button>
+                <!-- DS14-start -->
+                <BoxContainer MinHeight="20"></BoxContainer>
+                <Label Name="PrintResearchDiskLabel"
+                    HorizontalAlignment="Center">
+                </Label>
+                <BoxContainer MinHeight="20"></BoxContainer>
+                <SpinBox Name="Amount" Access="Public" HorizontalExpand="True" Value="1" />
+                <Button
+                    Name="PrintDiskButton"
+                    Text="{Loc 'tech-disk-ui-print-research-disk-button'}"
+                    MaxWidth="360"
+                    HorizontalAlignment="Center"
+                    VerticalExpand="False">
+                </Button>
+                <!-- DS14-end -->
             </BoxContainer>
         </PanelContainer>
     </BoxContainer>
