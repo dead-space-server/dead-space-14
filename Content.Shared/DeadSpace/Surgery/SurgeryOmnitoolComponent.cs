@@ -22,6 +22,9 @@ public sealed partial class SurgeryHandBusyComponent : Component
 {
     [DataField, AutoNetworkedField]
     public string? Hand;
+
+    [DataField, AutoNetworkedField]
+    public EntityUid? VirtualItem;
 }
 
 [DataDefinition]

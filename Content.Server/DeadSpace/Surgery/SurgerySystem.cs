@@ -23,6 +23,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Inventory;
+using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Events;
 using Content.Shared.Chemistry.EntitySystems;
@@ -57,6 +58,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedVirtualItemSystem _virtual = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
@@ -406,6 +408,18 @@ public sealed partial class SurgerySystem : EntitySystem
         {
             var busy = AddComp<SurgeryHandBusyComponent>(user);
             busy.Hand = hands.ActiveHandId;
+
+            _hands.TryGetHeldItem((user, hands), hands.ActiveHandId, out var held);
+            var holdTool = held != null && HasComp<SurgeryToolComponent>(held.Value);
+            if (!holdTool)
+            {
+                if (held != null)
+                    _hands.TryDrop((user, hands), hands.ActiveHandId, checkActionBlocker: false);
+
+                if (_virtual.TrySpawnVirtualItemInHand(user, user, out var virt, dropOthers: false, empty: hands.ActiveHandId))
+                    busy.VirtualItem = virt;
+            }
+
             Dirty(user, busy);
         }
 
@@ -421,7 +435,14 @@ public sealed partial class SurgerySystem : EntitySystem
             _eyes.SetZoom(user, focus.Prior, eye: eye);
 
         RemComp<SurgeryFocusComponent>(user);
-        RemComp<SurgeryHandBusyComponent>(user);
+
+        if (TryComp<SurgeryHandBusyComponent>(user, out var busy))
+        {
+            if (busy.VirtualItem is { } virt && TryComp<VirtualItemComponent>(virt, out var virtComp))
+                _virtual.DeleteVirtualItem((virt, virtComp), user);
+
+            RemComp<SurgeryHandBusyComponent>(user);
+        }
     }
 
     private void OnCancel(SurgeryCancelMessage message, EntitySessionEventArgs args)
