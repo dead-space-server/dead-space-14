@@ -181,7 +181,7 @@ public sealed class RuneSpell
             DamageScale = form.Ultimate ? 1f : form.FusionDamageScale,
             ID = form.ID + "+" + fusion.ID,
             CooldownKey = form.Ultimate ? null : fusion.ID,
-            Name = fusion.Name,
+            Name = fusion.FormNames.TryGetValue(form.ID, out var formName) ? formName : fusion.Name,
             Form = form.ID,
             Element = fusion.First,
             Targeting = form.Targeting,
@@ -260,6 +260,9 @@ public sealed partial class RuneFusionPrototype : IPrototype
 
     [DataField]
     public Dictionary<ProtoId<RunePrototype>, List<RuneSpellEffect>> FormEffects = new();
+
+    [DataField]
+    public Dictionary<ProtoId<RunePrototype>, LocId> FormNames = new();
 }
 
 [Prototype("wizardRuneSurge")]

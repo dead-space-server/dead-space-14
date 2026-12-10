@@ -2025,9 +2025,10 @@
   name: surgery-op-mend-cuts
   when: Lacerated
   order: 3
+  color: "#ff5a3c"
   icon:
-    sprite: /Textures/Objects/Specific/Medical/Surgery/cautery.rsi
-    state: cautery
+    sprite: /Textures/Objects/Specific/Medical/Surgery/scissors.rsi
+    state: hemostat
   zones:
   - Head
   - Torso

@@ -1,0 +1,31 @@
+<DefaultWindow xmlns="https://spacestation14.io"
+            Title="{Loc 'ghost-roles-character-picker-title'}"
+            MinSize="420 360"
+            SetSize="460 400">
+    <BoxContainer Orientation="Horizontal"
+                  HorizontalExpand="True"
+                  VerticalExpand="True">
+        <ScrollContainer Name="CharacterScroll"
+                         HorizontalExpand="True"
+                         VerticalExpand="True"
+                         HScrollEnabled="False"
+                         MinSize="180 0">
+            <ItemList Name="CharacterList"
+                      SelectMode="Single"
+                      VerticalExpand="True"
+                      HorizontalExpand="True" />
+        </ScrollContainer>
+        <PanelContainer Name="PreviewPanel"
+                        VerticalExpand="True"
+                        MinSize="200 0"
+                        Margin="8 0 0 0">
+            <SpriteView Name="Preview"
+                        Scale="4 4"
+                        OverrideDirection="South"
+                        Stretch="Fill"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        MinSize="128 128" />
+        </PanelContainer>
+    </BoxContainer>
+</DefaultWindow>

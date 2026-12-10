@@ -147,6 +147,9 @@ public sealed partial class RuneCasterComponent : Component
     [DataField]
     public int AstralDuration = 5;
 
+    [DataField]
+    public float AstralStrain = 30f;
+
     [AutoNetworkedField]
     public ProtoId<RunePrototype>? LastElement;
 

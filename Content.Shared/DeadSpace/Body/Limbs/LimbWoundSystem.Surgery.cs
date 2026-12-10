@@ -48,7 +48,11 @@ public sealed partial class LimbWoundSystem
         state.Bone = edit.SetBone ? MathF.Max(0f, edit.Bone) : MathF.Max(0f, state.Bone + edit.Bone);
         state.Skin = edit.ClearBurn ? 0f : MathF.Max(0f, state.Skin + edit.Skin);
         if (edit.ClearBurn)
+        {
+            state.Heat = 0f;
+            state.Caustic = 0f;
             state.Fire = 0f;
+        }
         state.Bleed = edit.SetBleed ? MathF.Max(0f, edit.Bleed) : MathF.Max(0f, state.Bleed + edit.Bleed);
         if (limbs.Soft)
         {
@@ -76,7 +80,7 @@ public sealed partial class LimbWoundSystem
         if (edit.ClearSevered)
             state.Severed = false;
 
-        if (!state.Severed && !state.Atrophied && state.Health >= cap - 0.05f)
+        if (!edit.KeepLedger && !state.Severed && !state.Atrophied && state.Health >= cap - 0.05f)
             ClearStrikeLedger(body, limbs, ref state);
 
         if (zone == LimbZone.Torso)

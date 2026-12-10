@@ -580,7 +580,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         RoleLoadout? selectedAntagLoadout = null;
         RoleLoadoutPrototype? selectedAntagLoadoutPrototype = null;
         if (session != null && _pref.TryGetCachedPreferences(session.UserId, out var preferences) &&
-            preferences.SelectedCharacter is HumanoidCharacterProfile profile)
+            (_ghostRole.GetRoleLoadoutProfile(session) ?? preferences.SelectedCharacter) is HumanoidCharacterProfile profile) // DS14
         {
             foreach (var antagId in def.PrefRoles.Concat(def.FallbackRoles))
             {
@@ -1050,6 +1050,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         if (session.Status is SessionStatus.Disconnected or SessionStatus.Zombie)
             return false;
 
+        // DS14-start
+        if (session.AttachedEntity is { } lockedBody && HasComp<AntagImmuneComponent>(lockedBody))
+            return false;
+        // DS14-end
+
         if (_prison.IsUserPrisoner(session.UserId))
             return false;
 
@@ -1062,6 +1067,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
             return false;
 
         mind ??= session.GetMind();
+
+        // DS14-start
+        if (mind is { } lockedMind && HasComp<AntagImmuneComponent>(lockedMind))
+            return false;
+        // DS14-end
 
         //todo: we need some way to check that we're not getting the same role twice. (double picking thieves or zombies through midrounds)
 
@@ -1108,6 +1118,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
 
         if (_arrivals.IsOnArrivals((entity.Value, null)))
             return false;
+
+        // DS14-start
+        if (HasComp<AntagImmuneComponent>(entity.Value))
+            return false;
+        // DS14-end
 
         // DS14-start
         if (def.RequireNotDead && _mobState.IsDead(entity.Value))

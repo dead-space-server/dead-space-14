@@ -15,6 +15,7 @@ using Content.Shared.Body.Part;
 using Content.Shared.Body.Prototypes;
 using Content.Shared.Body.Systems;
 using Content.Shared.CCVar;
+using Content.Shared.Corvax.TTS;
 using Content.Shared.Actions.Components;
 using Content.Shared.Changeling.Components;
 using Content.Shared.CombatMode;
@@ -915,10 +916,28 @@ public sealed partial class LimbWoundSystem : EntitySystem
             ref var state = ref zones[LimbWoundRules.Index(zone)];
             foreach (var (type, value) in args.DamageDelta.DamageDict)
             {
-                if (value <= 0)
+                if (value < 0)
+                {
+                    if (!aimedHeal)
+                        continue;
+
+                    var field = Field(type);
+                    SetField(ref state, field, MathF.Max(0f, FieldOf(state, field) + value.Float()));
+                    changed = true;
+                    continue;
+                }
+
+                if (value == 0)
                     continue;
 
                 Note(ref state, type, value.Float());
+                if (!fromStrike && type == "Heat")
+                {
+                    state.Skin += value.Float() * limbs.Burn;
+                    if (LimbWoundRules.StripsSkin(false, 0f, state.Skin))
+                        state.SkinBare = true;
+                }
+
                 changed = true;
             }
         }
@@ -1974,6 +1993,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             var flesh = EnsureComp<LimbFleshComponent>(part.Id);
             flesh.Source = body;
             flesh.Donor = Name(body);
+            flesh.DonorVoices = TryComp<TTSComponent>(body, out var bodyTts) ? new(bodyTts.Voices) : new();
             flesh.Bare = bare;
             flesh.Gelatin = HasComp<SurgeryMannequinComponent>(body);
             flesh.Eyes = eyes;

@@ -549,7 +549,7 @@
   element: RuneElementVoid
   targeting: Entity
   range: 2
-  strain: 80
+  strain: 160
   cooldown: 240
   loudness: 4
   requiresClothes: true
