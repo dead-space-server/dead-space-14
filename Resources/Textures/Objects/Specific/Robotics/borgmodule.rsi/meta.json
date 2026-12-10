@@ -233,6 +233,12 @@
             "name": "xenoborg_stealth"
         },
         {
+            "name": "icon-auto-surgeon"
+        },
+        {
+            "name": "icon-surgeon"
+        },
+        {
             "name": "base-icon-inhand-left",
             "directions": 4
         },

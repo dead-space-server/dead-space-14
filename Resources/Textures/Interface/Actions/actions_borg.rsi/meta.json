@@ -213,6 +213,12 @@
         },
         {
             "name": "select-type"
+        },
+        {
+            "name": "auto-surgeon-module"
+        },
+        {
+            "name": "surgeon-module"
         }
     ]
 }
