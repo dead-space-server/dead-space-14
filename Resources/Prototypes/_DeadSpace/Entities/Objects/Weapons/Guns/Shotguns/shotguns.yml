@@ -168,6 +168,19 @@
   - type: StaticPrice
     price: 500
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: одноствольный багет
   parent: [BaseWeaponShotgun, BaseGunWieldable, BaseSecurityContraband]
@@ -219,6 +232,19 @@
     node: shotgunBread
     deconstructionTarget: null
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   parent: WeaponShotgunBreadBaguette
   id: WeaponShotgunBreadBaguetteLoaded

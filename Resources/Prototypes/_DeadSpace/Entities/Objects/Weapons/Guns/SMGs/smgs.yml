@@ -219,6 +219,19 @@
       zeroVisible: true
     - type: Appearance
 
+    - type: MeleeWeapon
+      damage:
+        types:
+          Blunt: 9
+      angle: 0
+      wideAnimationRotation: 90
+      animation: WeaponArcThrust
+      attackRate: 0.5
+      soundHit:
+        collection: MetalThud
+    - type: AltFireMelee
+      attackType: Light
+    - type: MeleeRequiresUnwielded
 - type: entity
   name: MP-5SD
   parent: WeaponSubMachineGunMP5
