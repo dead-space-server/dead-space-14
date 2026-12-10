@@ -1,4 +1,5 @@
 using Content.Shared.Administration.Logs;
+using Content.Shared.Buckle.Components; // DS14
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Slippery; //DS-14
@@ -35,6 +36,7 @@ public sealed partial class SlipperySystem : EntitySystem
     private EntityQuery<KnockedDownComponent> _knockedDownQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<SlidingComponent> _slidingQuery;
+    private EntityQuery<BuckleComponent> _buckleQuery; // DS14
 
     public override void Initialize()
     {
@@ -43,6 +45,7 @@ public sealed partial class SlipperySystem : EntitySystem
         _knockedDownQuery = GetEntityQuery<KnockedDownComponent>();
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _slidingQuery = GetEntityQuery<SlidingComponent>();
+        _buckleQuery = GetEntityQuery<BuckleComponent>(); // DS14
 
         SubscribeLocalEvent<SlipperyComponent, StepTriggerAttemptEvent>(HandleAttemptCollide);
         SubscribeLocalEvent<SlipperyComponent, StepTriggeredOffEvent>(HandleStepTrigger);
@@ -108,8 +111,18 @@ public sealed partial class SlipperySystem : EntitySystem
 
     private bool CanSlip(EntityUid uid, EntityUid toSlip)
     {
-        return !_container.IsEntityInContainer(uid)
-                && _status.CanAddStatusEffect(toSlip, SharedStunSystem.StunId); //Should be KnockedDown instead?
+        // DS14-Start
+        if (_container.IsEntityInContainer(uid))
+            return false;
+
+        if (!_status.CanAddStatusEffect(toSlip, SharedStunSystem.StunId)) //Should be KnockedDown instead?
+            return false;
+
+        if (_buckleQuery.TryComp(toSlip, out var buckle) && buckle.Buckled)
+            return false;
+
+        return true;
+        // DS14-End
     }
 
     public void TrySlip(EntityUid uid, SlipperyComponent component, EntityUid other, bool requiresContact = true)
