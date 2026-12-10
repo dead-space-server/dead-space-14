@@ -8,6 +8,7 @@ using Content.Shared.DeadSpace.FrameProbe;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Client.Utility;
 using Robust.Shared.Asynchronous;
 using Robust.Shared.Timing;
 using SixLabors.ImageSharp;
@@ -109,15 +110,14 @@ public sealed partial class FrameProbeSystem : EntitySystem
     /// <summary>Whether no sampled pixel is brighter than near-black.</summary>
     private static bool IsBlack(Image<Rgb24> image)
     {
-        const int steps = 16;
-        for (var y = 0; y < steps; y++)
+        // The client sandbox does not allow the image's indexer, only its pixel span.
+        var pixels = image.GetPixelSpan();
+        // A prime step spreads the samples over all rows and columns whatever the frame size.
+        for (var i = 0; i < pixels.Length; i += 97)
         {
-            for (var x = 0; x < steps; x++)
-            {
-                var pixel = image[x * (image.Width - 1) / (steps - 1), y * (image.Height - 1) / (steps - 1)];
-                if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) > 8)
-                    return false;
-            }
+            var pixel = pixels[i];
+            if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) > 8)
+                return false;
         }
 
         return true;
