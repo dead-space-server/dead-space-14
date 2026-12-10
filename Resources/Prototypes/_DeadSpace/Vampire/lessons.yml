@@ -1,0 +1,841 @@
+- type: vampireLesson
+  id: VampireCommand
+  branch: Dominion
+  requires: VampireRiteBind
+  action: ActionVampireCommand
+  price: 12
+  elderOnly: true
+
+- type: vampireLesson
+  id: VampireMend
+  branch: Vitality
+  requires: VampireBloodMend
+  action: ActionVampireMend
+  price: 12
+
+- type: vampireLesson
+  id: VampireObfuscate
+  branch: Obfuscation
+  clan: Nosferatu
+  action: ActionVampireObfuscate
+  price: 11
+
+- type: vampireLesson
+  id: VampireShadowStep
+  branch: Obfuscation
+  requires: VampireObfuscate
+  clan: Nosferatu
+  action: ActionVampireShadowStep
+  price: 13
+
+- type: vampireLesson
+  id: VampireHeartbeat
+  branch: Terror
+  clan: Nosferatu
+  action: ActionVampireHeartbeat
+  price: 19
+
+- type: vampireLesson
+  id: VampireStrike
+  branch: Potence
+  clan: Brujah
+  action: ActionVampireStrike
+  price: 12
+
+- type: vampireLesson
+  id: VampireRush
+  branch: Celerity
+  clan: Brujah
+  action: ActionVampireRush
+  price: 11
+
+- type: vampireLesson
+  id: VampireFrenzy
+  branch: Potence
+  requires: VampireIronFist
+  clan: Brujah
+  action: ActionVampireFrenzy
+  price: 21
+
+- type: vampireLesson
+  id: VampireBloodHex
+  branch: Thaumaturgy
+  clan: Tremere
+  action: ActionVampireBloodHex
+  price: 12
+
+- type: vampireLesson
+  id: VampireBrand
+  branch: Wards
+  clan: Tremere
+  action: ActionVampireBrand
+  price: 10
+
+- type: vampireLesson
+  id: VampireWard
+  branch: Wards
+  clan: Tremere
+  action: ActionVampireWard
+  price: 19
+
+- type: vampireLesson
+  id: VampireRiteBind
+  branch: Dominion
+  action: ActionVampireRiteBind
+  price: 0
+
+- type: vampireLesson
+  id: VampireCommune
+  branch: Dominion
+  requires: VampireRiteBind
+  action: ActionVampireCommune
+  price: 8
+  elderOnly: true
+  requiredClanThralls: 1
+
+- type: vampireLesson
+  id: VampireRiteEmbrace
+  branch: Dominion
+  requires: VampireRiteBind
+  action: ActionVampireRiteEmbrace
+  price: 24
+
+- type: vampireLesson
+  id: VampireRiteDevour
+  branch: Dominion
+  requires: VampireRiteEmbrace
+  action: ActionVampireRiteDevour
+  price: 22
+  elderOnly: true
+
+- type: vampireLesson
+  id: VampireBloodMend
+  branch: Vitality
+  action: ActionVampireBloodMend
+  price: 6
+
+- type: vampireLesson
+  id: VampireRedVigor
+  branch: Vitality
+  requires: VampireBloodMend
+  action: ActionVampireRedVigor
+  price: 8
+
+- type: vampireLesson
+  id: VampirePulseCount
+  branch: Omens
+  action: ActionVampirePulseCount
+  price: 10
+
+- type: vampireLesson
+  id: VampireBloodCompass
+  branch: Omens
+  requires: VampirePulseCount
+  action: ActionVampireBloodCompass
+  price: 25
+  elderOnly: true
+
+- type: vampireLesson
+  id: VampireBatParlor
+  branch: Omens
+  action: ActionVampireBatParlor
+  price: 7
+
+- type: vampireLesson
+  id: VampireCrimsonCurtain
+  branch: Omens
+  requires: VampireBatParlor
+  action: ActionVampireCrimsonCurtain
+  price: 14
+
+- type: vampireLesson
+  id: VampireQuickenedBlood
+  branch: Vitality
+  requires: VampireRedVigor
+  action: ActionVampireQuickenedBlood
+  price: 13
+
+- type: vampireLesson
+  id: VampireKeeperMend
+  branch: Dominion
+  requires: VampireRiteBind
+  elderOnly: true
+  action: ActionVampireKeeperMend
+  price: 15
+
+- type: vampireLesson
+  id: VampireKeeperRouse
+  branch: Dominion
+  elderOnly: true
+  requires: VampireKeeperMend
+  action: ActionVampireKeeperRouse
+  price: 12
+
+- type: vampireLesson
+  id: VampireVeinNumb
+  branch: Vitality
+  requires: VampireRedVigor
+  action: ActionVampireVeinNumb
+  price: 15
+
+- type: vampireLesson
+  id: VampireBlackout
+  branch: Obfuscation
+  requires: VampireObfuscate
+  clan: Nosferatu
+  action: ActionVampireBlackout
+  price: 23
+
+- type: vampireLesson
+  id: VampireEternalDarkness
+  branch: Obfuscation
+  requires: VampireBlackout
+  clan: Nosferatu
+  action: ActionVampireEternalDarkness
+  price: 34
+  primordial: true
+  requiredClanThralls: 8
+  requiredClanFollowers: 2
+
+- type: vampireLesson
+  id: VampireBlindCorner
+  branch: Obfuscation
+  requires: VampireShadowStep
+  clan: Nosferatu
+  action: ActionVampireBlindCorner
+  price: 22
+
+- type: vampireLesson
+  id: VampireFalseAwakening
+  branch: Obfuscation
+  requires: VampireRatTrail
+  clan: Nosferatu
+  action: ActionVampireFalseAwakening
+  price: 14
+
+- type: vampireLesson
+  id: VampireRatTrail
+  branch: Obfuscation
+  requires: VampireShadowStep
+  clan: Nosferatu
+  action: ActionVampireRatTrail
+  price: 15
+
+- type: vampireLesson
+  id: VampireStolenWhisper
+  branch: Terror
+  clan: Nosferatu
+  action: ActionVampireStolenWhisper
+  price: 17
+
+- type: vampireLesson
+  id: VampireSnatchBelow
+  branch: Terror
+  requires: VampireColdPanic
+  clan: Nosferatu
+  action: ActionVampireSnatchBelow
+  price: 19
+
+- type: vampireLesson
+  id: VampireColdPanic
+  branch: Terror
+  requires: VampireStolenWhisper
+  clan: Nosferatu
+  action: ActionVampireColdPanic
+  price: 17
+
+- type: vampireLesson
+  id: VampireDarkTrip
+  branch: Terror
+  requires: VampireColdPanic
+  clan: Nosferatu
+  action: ActionVampireDarkTrip
+  price: 18
+
+- type: vampireLesson
+  id: VampireBloodCompassWide
+  branch: Terror
+  requires: VampireHeartbeat
+  clan: Nosferatu
+  action: ActionVampireBloodCompassWide
+  price: 18
+
+- type: vampireLesson
+  id: VampireShadowSnare
+  branch: Obfuscation
+  requires: VampireBlackout
+  clan: Nosferatu
+  action: ActionVampireShadowSnare
+  price: 13
+
+- type: vampireLesson
+  id: VampireIronFist
+  branch: Potence
+  requires: VampireStrike
+  clan: Brujah
+  action: ActionVampireIronFist
+  price: 16
+
+- type: vampireLesson
+  id: VampireSweepingKnock
+  branch: Potence
+  requires: VampireStrike
+  clan: Brujah
+  action: ActionVampireSweepingKnock
+  price: 18
+
+- type: vampireLesson
+  id: VampireComeHere
+  branch: Potence
+  requires: VampirePredatorsYell
+  clan: Brujah
+  action: ActionVampireComeHere
+  price: 19
+
+- type: vampireLesson
+  id: VampirePredatorsYell
+  branch: Potence
+  clan: Brujah
+  action: ActionVampirePredatorsYell
+  price: 13
+
+- type: vampireLesson
+  id: VampireBloodSpring
+  branch: Celerity
+  requires: VampireRush
+  clan: Brujah
+  action: ActionVampireBloodSpring
+  price: 21
+
+- type: vampireLesson
+  id: VampireCelerity
+  branch: Celerity
+  requires: VampireBloodSpring
+  clan: Brujah
+  action: ActionVampireCelerity
+  price: 19
+
+- type: vampireLesson
+  id: VampireRedRecovery
+  branch: Celerity
+  requires: VampireSecondWind
+  clan: Brujah
+  action: ActionVampireRedRecovery
+  price: 26
+
+- type: vampireLesson
+  id: VampireSecondWind
+  branch: Celerity
+  clan: Brujah
+  action: ActionVampireSecondWind
+  price: 18
+
+- type: vampireLesson
+  id: VampireCutPursuit
+  branch: Celerity
+  requires: VampireRush
+  clan: Brujah
+  action: ActionVampireCutPursuit
+  price: 16
+
+- type: vampireLesson
+  id: VampireBreakFormation
+  branch: Potence
+  requires: VampireSweepingKnock
+  clan: Brujah
+  action: ActionVampireBreakFormation
+  price: 25
+
+- type: vampireLesson
+  id: VampireSanguineShard
+  branch: Thaumaturgy
+  requires: VampireBloodHex
+  clan: Tremere
+  action: ActionVampireSanguineShard
+  price: 15
+
+- type: vampireLesson
+  id: VampireThinBlood
+  branch: Thaumaturgy
+  requires: VampireBloodHex
+  clan: Tremere
+  action: ActionVampireThinBlood
+  price: 21
+
+- type: vampireLesson
+  id: VampireCoagulate
+  branch: Thaumaturgy
+  requires: VampireThinBlood
+  clan: Tremere
+  action: ActionVampireCoagulate
+  price: 20
+
+- type: vampireLesson
+  id: VampireSealTheTongue
+  branch: Thaumaturgy
+  requires: VampireCoagulate
+  clan: Tremere
+  action: ActionVampireSealTheTongue
+  price: 21
+
+- type: vampireLesson
+  id: VampireLongBrand
+  branch: Wards
+  requires: VampireBrand
+  clan: Tremere
+  action: ActionVampireLongBrand
+  price: 18
+
+- type: vampireLesson
+  id: VampireWardDeep
+  branch: Wards
+  requires: VampireRitualCircle
+  clan: Tremere
+  action: ActionVampireWardDeep
+  price: 24
+
+- type: vampireLesson
+  id: VampireRitualCircle
+  branch: Wards
+  requires: VampireWard
+  clan: Tremere
+  action: ActionVampireRitualCircle
+  price: 18
+
+- type: vampireLesson
+  id: VampireVeinLeash
+  branch: Wards
+  requires: VampireLongBrand
+  clan: Tremere
+  action: ActionVampireVeinLeash
+  price: 21
+
+- type: vampireLesson
+  id: VampireCrimsonExchange
+  branch: Thaumaturgy
+  requires: VampireSanguineShard
+  clan: Tremere
+  action: ActionVampireCrimsonExchange
+  price: 24
+
+- type: vampireLesson
+  id: VampireVaultMist
+  branch: Wards
+  requires: VampireWard
+  clan: Tremere
+  action: ActionVampireVaultMist
+  price: 12
+
+- type: vampireLesson
+  id: VampireShadowStride
+  clan: Nosferatu
+  branch: Obfuscation
+  requires: VampireBlackout
+  passive: true
+  name: vampire-shadow-stride
+  description: vampire-shadow-stride-description
+  price: 14
+
+- type: vampireLesson
+  id: VampireObfuscateRank
+  clan: Nosferatu
+  branch: Obfuscation
+  requires: VampireObfuscate
+  upgrade: true
+  name: vampire-cloak-rank
+  description: vampire-cloak-rank-description
+  price: 18
+
+- type: vampireLesson
+  id: VampireWhisperRank
+  clan: Nosferatu
+  branch: Terror
+  requires: VampireStolenWhisper
+  upgrade: true
+  name: vampire-whisper-rank
+  description: vampire-whisper-rank-description
+  price: 19
+
+- type: vampireLesson
+  id: VampireHuntRank
+  clan: Nosferatu
+  branch: Terror
+  requires: VampireBloodCompassWide
+  upgrade: true
+  name: vampire-hunt-rank
+  description: vampire-hunt-rank-description
+  price: 20
+
+- type: vampireLesson
+  id: VampireWarFlesh
+  clan: Brujah
+  branch: Potence
+  requires: VampireFrenzy
+  passive: true
+  name: vampire-war-flesh
+  description: vampire-war-flesh-description
+  price: 16
+
+- type: vampireLesson
+  id: VampireFrenzyRank
+  clan: Brujah
+  branch: Potence
+  requires: VampireWarFlesh
+  upgrade: true
+  name: vampire-frenzy-rank
+  description: vampire-frenzy-rank-description
+  price: 26
+
+- type: vampireLesson
+  id: VampireBloodEconomy
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireBloodHex
+  passive: true
+  name: vampire-blood-economy
+  description: vampire-blood-economy-description
+  price: 16
+
+- type: vampireLesson
+  id: VampireHexRank
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireBloodEconomy
+  upgrade: true
+  name: vampire-hex-rank
+  description: vampire-hex-rank-description
+  price: 23
+
+- type: vampireLesson
+  id: VampireWardRank
+  clan: Tremere
+  branch: Wards
+  requires: VampireWard
+  upgrade: true
+  name: vampire-ward-rank
+  description: vampire-ward-rank-description
+  price: 24
+
+- type: vampireLesson
+  id: VampireDeepMend
+  price: 16
+  branch: Vitality
+  action: ActionVampireDeepMend
+  name: vampire-spell-deepmend
+  description: vampire-spell-deepmend-description
+  requires: VampireMend
+
+- type: vampireLesson
+  id: VampireRebirth
+  price: 36
+  branch: Vitality
+  action: ActionVampireRebirth
+  name: vampire-spell-rebirth
+  description: vampire-spell-rebirth-description
+  requires: VampireDeepMend
+  primordial: true
+  requiredClanThralls: 10
+  requiredClanFollowers: 3
+
+- type: vampireLesson
+  id: VampireDominate
+  price: 24
+  branch: Dominion
+  action: ActionVampireDominate
+  name: vampire-spell-dominate
+  description: vampire-spell-dominate-description
+  clan: Tremere
+
+- type: vampireLesson
+  id: VampireLure
+  price: 18
+  branch: Dominion
+  action: ActionVampireLure
+  name: vampire-spell-lure
+  description: vampire-spell-lure-description
+  clan: Nosferatu
+
+- type: vampireLesson
+  id: VampireCamouflage
+  price: 5
+  branch: Wards
+  action: ActionVampireCamouflage
+  name: vampire-spell-camouflage
+  description: vampire-spell-camouflage-description
+
+- type: vampireLesson
+  id: VampireBloodquake
+  clan: Brujah
+  branch: Potence
+  price: 26
+  action: ActionVampireBloodquake
+  name: vampire-spell-bloodquake
+  description: vampire-spell-bloodquake-description
+  requiredClanThralls: 4
+  requiredClanFollowers: 1
+
+- type: vampireLesson
+  id: VampireEruption
+  clan: Tremere
+  branch: Thaumaturgy
+  price: 26
+  action: ActionVampireEruption
+  name: vampire-spell-eruption
+  description: vampire-spell-eruption-description
+  requiredClanThralls: 5
+  requiredClanFollowers: 1
+
+- type: vampireLesson
+  id: VampireMassHysteria
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireEruption
+  action: ActionVampireMassHysteria
+  price: 34
+  primordial: true
+  requiredClanThralls: 8
+  requiredClanFollowers: 2
+
+- type: vampireLesson
+  id: VampireMesmerize
+  branch: Dominion
+  price: 10
+  action: ActionVampireMesmerize
+  name: vampire-spell-mesmerize
+  description: vampire-spell-mesmerize-description
+
+- type: vampireLesson
+  id: VampireBatForm
+  branch: Obfuscation
+  price: 13
+  action: ActionVampireBatForm
+  name: vampire-spell-batform
+  description: vampire-spell-batform-description
+
+- type: vampireLesson
+  id: VampireBloodForm
+  branch: Obfuscation
+  price: 18
+  action: ActionVampireBloodForm
+  name: vampire-spell-bloodform
+  description: vampire-spell-bloodform-description
+  requires: VampireBatForm
+
+- type: vampireLesson
+  id: VampireFamiliar
+  branch: Dominion
+  price: 12
+  action: ActionVampireFamiliar
+  name: vampire-spell-familiar
+  description: vampire-spell-familiar-description
+
+- type: vampireLesson
+  id: VampireFamiliarPuppet
+  branch: Dominion
+  price: 23
+  action: ActionVampireFamiliarPuppet
+  name: vampire-spell-familiarpuppet
+  description: vampire-spell-familiarpuppet-description
+  requires: VampireFamiliar
+  requiredClanThralls: 5
+  requiredClanFollowers: 1
+
+- type: vampireLesson
+  id: VampireBloodTrail
+  branch: Terror
+  price: 8
+  action: ActionVampireBloodTrail
+  name: vampire-spell-bloodtrail
+  description: vampire-spell-bloodtrail-description
+  clan: Nosferatu
+
+- type: vampireLesson
+  id: VampireHonkSlip
+  branch: Honk
+  price: 2
+  action: ActionVampireHonkSlip
+  name: vampire-spell-honkslip
+  description: vampire-spell-honkslip-description
+
+- type: vampireLesson
+  id: VampireHonkPie
+  branch: Honk
+  price: 4
+  action: ActionVampireHonkPie
+  name: vampire-spell-honkpie
+  description: vampire-spell-honkpie-description
+  requires: VampireHonkSlip
+
+- type: vampireLesson
+  id: VampireHonkParade
+  branch: Honk
+  price: 8
+  action: ActionVampireHonkParade
+  name: vampire-spell-honkparade
+  description: vampire-spell-honkparade-description
+  requires: VampireHonkPie
+
+- type: vampireLesson
+  id: VampireClaws
+  branch: Thaumaturgy
+  price: 12
+  action: ActionVampireClaws
+  name: vampire-spell-claws
+  description: vampire-spell-claws-description
+  clan: Tremere
+
+- type: vampireLesson
+  id: VampireTendrils
+  branch: Thaumaturgy
+  price: 14
+  action: ActionVampireTendrils
+  name: vampire-spell-tendrils
+  description: vampire-spell-tendrils-description
+  clan: Tremere
+
+- type: vampireLesson
+  id: VampireBloodBarrier
+  branch: Wards
+  price: 15
+  action: ActionVampireBloodBarrier
+  name: vampire-spell-bloodbarrier
+  description: vampire-spell-bloodbarrier-description
+  clan: Tremere
+
+- type: vampireLesson
+  id: VampireBloodArmor
+  branch: Potence
+  price: 12
+  action: ActionVampireBloodArmor
+  name: vampire-spell-bloodarmor
+  description: vampire-spell-bloodarmor-description
+  clan: Brujah
+
+- type: vampireLesson
+  id: VampireSharedBlood
+  clan: Brujah
+  branch: Potence
+  requires: VampireBloodArmor
+  action: ActionVampireSharedBlood
+  price: 32
+  primordial: true
+  requiredClanThralls: 6
+  requiredClanFollowers: 2
+
+- type: vampireLesson
+  id: VampireBloodMarch
+  clan: Brujah
+  branch: Potence
+  requires: VampireSharedBlood
+  action: ActionVampireBloodMarch
+  price: 39
+  primordial: true
+  requiredClanThralls: 9
+  requiredClanFollowers: 3
+
+- type: vampireLesson
+  id: VampireBloodTithe
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireMassHysteria
+  action: ActionVampireBloodTithe
+  price: 38
+  primordial: true
+  requiredClanThralls: 8
+  requiredClanFollowers: 2
+  requiredPersonalThralls: 3
+
+- type: vampireLesson
+  id: VampireScarletSynod
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireBloodTithe
+  action: ActionVampireScarletSynod
+  price: 45
+  primordial: true
+  requiredClanThralls: 10
+  requiredClanFollowers: 3
+  requiredPersonalThralls: 5
+
+- type: vampireLesson
+  id: VampireBlindNight
+  clan: Nosferatu
+  branch: Obfuscation
+  requires: VampireEternalDarkness
+  action: ActionVampireBlindNight
+  price: 39
+  primordial: true
+  requiredClanThralls: 9
+  requiredClanFollowers: 3
+
+- type: vampireLesson
+  id: VampirePacify
+  branch: Dominion
+  price: 16
+  action: ActionVampirePacify
+  name: vampire-spell-pacify
+  description: vampire-spell-pacify-description
+  clan: Tremere
+
+- type: vampireLesson
+  id: VampireRunningDecoy
+  branch: Obfuscation
+  price: 12
+  action: ActionVampireRunningDecoy
+  name: vampire-spell-runningdecoy
+  description: vampire-spell-runningdecoy-description
+  clan: Nosferatu
+
+- type: vampireLesson
+  id: VampireOrganTrophy
+  branch: Omens
+  price: 6
+  action: ActionVampireOrganTrophy
+  name: vampire-spell-organtrophy
+  description: vampire-spell-organtrophy-description
+
+- type: vampireLesson
+  id: VampireTrophySkull
+  branch: Thaumaturgy
+  price: 14
+  action: ActionVampireTrophySkull
+  name: vampire-spell-trophyskull
+  description: vampire-spell-trophyskull-description
+  clan: Tremere
+  requires: VampireOrganTrophy
+
+- type: vampireLesson
+  id: VampireLeapingMark
+  branch: Celerity
+  price: 15
+  action: ActionVampireLeapingMark
+  name: vampire-spell-leapingmark
+  description: vampire-spell-leapingmark-description
+  clan: Brujah
+
+- type: vampireLesson
+  id: VampireFamiliarSwap
+  branch: Obfuscation
+  price: 12
+  action: ActionVampireFamiliarSwap
+  name: vampire-spell-familiarswap
+  description: vampire-spell-familiarswap-description
+  requires: VampireFamiliar
+
+- type: vampireLesson
+  id: VampireHealingCoffin
+  branch: Vitality
+  price: 12
+  action: ActionVampireHealingCoffin
+  name: vampire-spell-healingcoffin
+  description: vampire-spell-healingcoffin-description
+
+- type: vampireLesson
+  id: VampireHoundForm
+  branch: Potence
+  price: 21
+  action: ActionVampireHoundForm
+  name: vampire-spell-houndform
+  description: vampire-spell-houndform-description
+  clan: Brujah
+  requires: VampireLeapingMark

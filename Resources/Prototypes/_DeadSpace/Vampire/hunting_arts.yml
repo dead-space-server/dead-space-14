@@ -1,0 +1,384 @@
+- type: entity
+  id: VampireBloodBarrier
+  name: blood membrane
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      wall:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.46,-0.46,0.46,0.46"
+        mask: [ FullTileMask ]
+        layer: [ GlassLayer ]
+  - type: Sprite
+    sprite: Structures/Magic/forcewall.rsi
+    layers:
+    - state: forcewall
+      color: "#b52f45cf"
+  - type: PointLight
+    color: "#a82436"
+    radius: 2
+    energy: 1
+  - type: TimedDespawn
+    lifetime: 8
+
+- type: entity
+  parent: MobHumanDummy
+  id: VampireRunningDecoy
+  name: fleeing apparition
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireDecoy
+  - type: TimedDespawn
+    lifetime: 5
+
+- type: entity
+  id: VampireHuntingClaws
+  name: blood claws
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Item
+    size: Small
+  - type: Sprite
+    sprite: _DeadSpace/Vampire/discipline.rsi
+    state: fang
+  - type: MeleeWeapon
+    attackRate: 1.15
+    angle: 0
+    damage:
+      types:
+        Slash: 13
+  - type: VampireClaws
+  - type: TimedDespawn
+    lifetime: 20
+
+- type: entity
+  id: VampireTrophySkullEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireFlightEffect
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Lavaland/Objects/Materials/fauna_rewards.rsi
+    layers:
+    - state: skull
+      color: '#b8cb91'
+  - type: TimedDespawn
+    lifetime: 0.6
+
+- type: entity
+  parent: MobFox
+  id: VampireBloodHound
+  name: blood hound
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Vampire/hound.rsi
+    layers:
+    - state: fox
+      map: [ 'enum.DamageStateVisualLayers.Base', movement ]
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 6
+  - type: MeleeWeapon
+    attackRate: 1
+    angle: 0
+    damage:
+      types:
+        Slash: 15
+
+- type: polymorph
+  id: VampireHoundForm
+  configuration:
+    entity: VampireBloodHound
+    forced: true
+    inventory: None
+    duration: 12
+    transferDamage: true
+    effectProto: VampireFxShadow
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireClaws
+  name: vampire-spell-claws
+  description: vampire-spell-claws-description
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: claws
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Claws
+        blood: 12
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireTendrils
+  name: vampire-spell-tendrils
+  description: vampire-spell-tendrils-description
+  components:
+  - type: Action
+    useDelay: 24
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: tendrils
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Tendrils
+        blood: 12
+        range: 5
+        seconds: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodBarrier
+  name: vampire-spell-bloodbarrier
+  description: vampire-spell-bloodbarrier-description
+  components:
+  - type: Action
+    useDelay: 28
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodbarrier
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: BloodBarrier
+        blood: 13
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodArmor
+  name: vampire-spell-bloodarmor
+  description: vampire-spell-bloodarmor-description
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodarmor
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodArmor
+        blood: 14
+        seconds: 10
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampirePacify
+  name: vampire-spell-pacify
+  description: vampire-spell-pacify-description
+  components:
+  - type: Action
+    useDelay: 28
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: pacify
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Pacify
+        blood: 17
+        range: 4
+        seconds: 9
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRunningDecoy
+  name: vampire-spell-runningdecoy
+  description: vampire-spell-runningdecoy-description
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: runningdecoy
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: RunningDecoy
+        blood: 10
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireOrganTrophy
+  name: vampire-spell-organtrophy
+  description: vampire-spell-organtrophy-description
+  components:
+  - type: Action
+    useDelay: 4
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: organtrophy
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [Organ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: OrganTrophy
+        blood: 0
+        range: 1.5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireTrophySkull
+  name: vampire-spell-trophyskull
+  description: vampire-spell-trophyskull-description
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: trophyskull
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: TrophySkull
+        blood: 13
+        range: 5
+        magnitude: 13
+        seconds: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireLeapingMark
+  name: vampire-spell-leapingmark
+  description: vampire-spell-leapingmark-description
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: leapingmark
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: LeapingMark
+        blood: 12
+        range: 5
+        seconds: 12
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFamiliarSwap
+  name: vampire-spell-familiarswap
+  description: vampire-spell-familiarswap-description
+  components:
+  - type: Action
+    useDelay: 22
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: familiarswap
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: FamiliarSwap
+        blood: 10
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHealingCoffin
+  name: vampire-spell-healingcoffin
+  description: vampire-spell-healingcoffin-description
+  components:
+  - type: Action
+    useDelay: 85
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: healingcoffin
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: HealingCoffin
+        blood: 14
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHoundForm
+  name: vampire-spell-houndform
+  description: vampire-spell-houndform-description
+  components:
+  - type: Action
+    useDelay: 40
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: houndform
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: HoundForm
+        blood: 24
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBatShriek
+  name: vampire-spell-batshriek
+  description: vampire-spell-batshriek-description
+  components:
+  - type: Action
+    useDelay: 8
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: batshriek
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BatShriek
+        blood: 6
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHoundPounce
+  name: vampire-spell-houndpounce
+  description: vampire-spell-houndpounce-description
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: houndpounce
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: HoundPounce
+        blood: 8

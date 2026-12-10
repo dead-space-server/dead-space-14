@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: https://github.com/dead-space-server/space-station-14-fobos/tree/master/Resources/Textures",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "fang"
+    },
+    {
+      "name": "strike"
+    },
+    {
+      "name": "vital"
+    },
+    {
+      "name": "drain"
+    },
+    {
+      "name": "ward"
+    },
+    {
+      "name": "shadow"
+    },
+    {
+      "name": "omen"
+    },
+    {
+      "name": "dominion"
+    },
+    {
+      "name": "bat"
+    },
+    {
+      "name": "dash"
+    },
+    {
+      "name": "codex"
+    },
+    {
+      "name": "claws"
+    },
+    {
+      "name": "tendrils"
+    },
+    {
+      "name": "bloodbarrier"
+    },
+    {
+      "name": "bloodarmor"
+    },
+    {
+      "name": "pacify"
+    },
+    {
+      "name": "runningdecoy"
+    },
+    {
+      "name": "organtrophy"
+    },
+    {
+      "name": "trophyskull"
+    },
+    {
+      "name": "leapingmark"
+    },
+    {
+      "name": "familiarswap"
+    },
+    {
+      "name": "healingcoffin"
+    },
+    {
+      "name": "houndform"
+    },
+    {
+      "name": "batshriek"
+    },
+    {
+      "name": "houndpounce"
+    },
+    {
+      "name": "batform"
+    },
+    {
+      "name": "batparlor"
+    },
+    {
+      "name": "blackout"
+    },
+    {
+      "name": "blindcorner"
+    },
+    {
+      "name": "bloodcompass"
+    },
+    {
+      "name": "bloodcompasswide"
+    },
+    {
+      "name": "bloodform"
+    },
+    {
+      "name": "bloodhex"
+    },
+    {
+      "name": "bloodmend"
+    },
+    {
+      "name": "bloodspring"
+    },
+    {
+      "name": "bloodtrail"
+    },
+    {
+      "name": "bloodquake"
+    },
+    {
+      "name": "brand"
+    },
+    {
+      "name": "breakformation"
+    },
+    {
+      "name": "camouflage"
+    },
+    {
+      "name": "celerity"
+    },
+    {
+      "name": "coagulate"
+    },
+    {
+      "name": "coldpanic"
+    },
+    {
+      "name": "comehere"
+    },
+    {
+      "name": "command"
+    },
+    {
+      "name": "crimsoncurtain"
+    },
+    {
+      "name": "crimsonexchange"
+    },
+    {
+      "name": "cutpursuit"
+    },
+    {
+      "name": "darktrip"
+    },
+    {
+      "name": "deepmend"
+    },
+    {
+      "name": "dominate"
+    },
+    {
+      "name": "eruption"
+    },
+    {
+      "name": "falseawakening"
+    },
+    {
+      "name": "familiar"
+    },
+    {
+      "name": "familiarpuppet"
+    },
+    {
+      "name": "feed"
+    },
+    {
+      "name": "frenzy"
+    },
+    {
+      "name": "heartbeat"
+    },
+    {
+      "name": "honkparade"
+    },
+    {
+      "name": "honkpie"
+    },
+    {
+      "name": "honkslip"
+    },
+    {
+      "name": "ironfist"
+    },
+    {
+      "name": "keepermend"
+    },
+    {
+      "name": "keeperrouse"
+    },
+    {
+      "name": "longbrand"
+    },
+    {
+      "name": "lure"
+    },
+    {
+      "name": "mend"
+    },
+    {
+      "name": "mesmerize"
+    },
+    {
+      "name": "obfuscate"
+    },
+    {
+      "name": "predatorsyell"
+    },
+    {
+      "name": "pulsecount"
+    },
+    {
+      "name": "quickenedblood"
+    },
+    {
+      "name": "rattrail"
+    },
+    {
+      "name": "rebirth"
+    },
+    {
+      "name": "redrecovery"
+    },
+    {
+      "name": "redvigor"
+    },
+    {
+      "name": "ritebind"
+    },
+    {
+      "name": "ritedevour"
+    },
+    {
+      "name": "riteembrace"
+    },
+    {
+      "name": "ritualcircle"
+    },
+    {
+      "name": "rush"
+    },
+    {
+      "name": "sanguineshard"
+    },
+    {
+      "name": "sealthetongue"
+    },
+    {
+      "name": "secondwind"
+    },
+    {
+      "name": "shadowsnare"
+    },
+    {
+      "name": "shadowstep"
+    },
+    {
+      "name": "snatchbelow"
+    },
+    {
+      "name": "stolenwhisper"
+    },
+    {
+      "name": "sweepingknock"
+    },
+    {
+      "name": "thinblood"
+    },
+    {
+      "name": "vaultmist"
+    },
+    {
+      "name": "veinleash"
+    },
+    {
+      "name": "veinnumb"
+    },
+    {
+      "name": "warddeep"
+    },
+    {
+      "name": "sharedblood"
+    },
+    {
+      "name": "masshysteria"
+    },
+    {
+      "name": "eternaldarkness"
+    },
+    {
+      "name": "commune"
+    },
+    {
+      "name": "pilotfamiliar"
+    },
+    {
+      "name": "releasefamiliar"
+    },
+    {
+      "name": "bloodtithe"
+    },
+    {
+      "name": "scarletsynod"
+    },
+    {
+      "name": "bloodmarch"
+    },
+    {
+      "name": "blindnight"
+    },
+    {
+      "name": "blooddetonation"
+    },
+    {
+      "name": "sigilreturn"
+    },
+    {
+      "name": "livingram"
+    },
+    {
+      "name": "bloodchallenge"
+    },
+    {
+      "name": "dreadflight"
+    },
+    {
+      "name": "veiledreflex"
+    }
+  ]
+}

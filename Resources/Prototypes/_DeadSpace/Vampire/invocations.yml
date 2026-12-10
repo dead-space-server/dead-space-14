@@ -1,0 +1,1292 @@
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCommand
+  name: Приказ крови
+  description: Притяни кровного слугу на два метра к себе. Слуга почувствует, кто его позвал.
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: command
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Command
+        blood: 6
+        magnitude: 2
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRiteBind
+  name: "Кровные узы"
+  description: "Свяжи «Кровными узами» недавно укушенного или критически раненого человека."
+  components:
+  - type: Action
+    useDelay: 35
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: ritebind
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireRiteActionEvent
+      rite: Bind
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRiteEmbrace
+  name: "Обращение"
+  description: "Обрати одного живого слугу в вампира твоего клана. Обряд занимает восемь секунд."
+  components:
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: riteembrace
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireRiteActionEvent
+      rite: Embrace
+
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectVampireEmbraceRecovery
+  name: Cellular regeneration
+  description: Starting another Embrace before your cells recover will kill you.
+  components:
+  - type: StatusEffectAlert
+    alert: VampireEmbraceRecovery
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRiteDevour
+  name: "Поглощение"
+  description: "За восемь секунд поглоти сущность мёртвого вампира или своего погибшего слуги."
+  components:
+  - type: Action
+    useDelay: 35
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: ritedevour
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireRiteActionEvent
+      rite: Devour
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodMend
+  name: "Заживление кровью"
+  description: "Залечивает неглубокие физические раны."
+  components:
+  - type: Action
+    useDelay: 11
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodmend
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Heal
+        blood: 4
+        magnitude: 4
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRedVigor
+  name: "Багровая бодрость"
+  description: "Восстанавливает часть выносливости."
+  components:
+  - type: Action
+    useDelay: 17
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: redvigor
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Sanguine
+        blood: 5
+        magnitude: 16
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampirePulseCount
+  name: "Счёт пульсов"
+  description: "Сообщает число живых людей в радиусе семи метров."
+  components:
+  - type: Action
+    useDelay: 18
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: pulsecount
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Sense
+        blood: 4
+        range: 7
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodCompass
+  name: "Зов гроба"
+  description: "После трёх секунд сосредоточения переносит к своему гробу на той же карте. Движение и урон прерывают обряд."
+  components:
+  - type: Action
+    useDelay: 42
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodcompass
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Recall
+        blood: 12
+        seconds: 3
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBatParlor
+  name: "Мышиный переполох"
+  description: "Выпускает вокруг тебя стайку безвредных летучих мышей."
+  components:
+  - type: Action
+    useDelay: 14
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: batparlor
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Call
+        blood: 2
+        magnitude: 9
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCrimsonCurtain
+  name: "Багровая завеса"
+  description: "Поднимает красное марево вокруг точки. Марево отвлекает внимание."
+  components:
+  - type: Action
+    useDelay: 18
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: crimsoncurtain
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Veil
+        blood: 5
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireQuickenedBlood
+  name: "Бегущая кровь"
+  description: "Ускоряет шаг и бег на четыре секунды."
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: quickenedblood
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Haste
+        blood: 7
+        magnitude: 1.22
+        seconds: 4
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireKeeperMend
+  name: "Уход за слугой"
+  description: "Залечивает физические раны слуги, потомка или твоего создателя."
+  components:
+  - type: Action
+    useDelay: 18
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: keepermend
+  - type: TargetAction
+    range: 2
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Rouse
+        blood: 10
+        magnitude: 9
+        range: 2
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireKeeperRouse
+  name: "Взбодрить кровного"
+  description: "Снимает оглушение и возвращает часть выносливости слуге, потомку или создателю."
+  components:
+  - type: Action
+    useDelay: 17
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: keeperrouse
+  - type: TargetAction
+    range: 2
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Soothe
+        blood: 5
+        magnitude: 18
+        range: 2
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireVeinNumb
+  name: "Онемение жил"
+  description: "Замедляет одну видимую цель на четыре секунды."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: veinnumb
+  - type: TargetAction
+    range: 3.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Slow
+        blood: 8
+        requiresCompatibleBlood: true
+        seconds: 4
+        range: 3.5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBlackout
+  name: Погасить свет
+  description: Временно гасит стационарные светильники рядом с выбранной точкой.
+  components:
+  - type: Action
+    useDelay: 28
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: blackout
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Blackout
+        blood: 13
+        seconds: 12
+        magnitude: 5
+        range: 6
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBlindCorner
+  name: "Слепой угол"
+  description: "Переносит на свободный участок пола в пределах трёх метров."
+  components:
+  - type: Action
+    useDelay: 23
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: blindcorner
+  - type: TargetAction
+    range: 3
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Blink
+        blood: 13
+        range: 3
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFalseAwakening
+  name: "Ложное пробуждение"
+  description: "Зажигает красную ауру и выпускает мышей в выбранной точке."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: falseawakening
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Decoy
+        blood: 6
+        magnitude: 7
+        range: 6
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRatTrail
+  name: "Крысиная тропа"
+  description: "Позволяет резко проскользнуть вперёд вдоль видимого прохода."
+  components:
+  - type: Action
+    useDelay: 16
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: rattrail
+  - type: TargetAction
+    range: 3.5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Dash
+        blood: 7
+        magnitude: 6
+        range: 3.5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireStolenWhisper
+  name: "Украденный шёпот"
+  description: "На десять секунд лишает близкую цель голоса."
+  components:
+  - type: Action
+    useDelay: 21
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: stolenwhisper
+  - type: TargetAction
+    range: 2
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Silence
+        blood: 9
+        seconds: 10
+        range: 2
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSnatchBelow
+  name: "Утащить в тень"
+  description: "Подтягивает цель примерно на два метра. Стены и препятствия останавливают рывок."
+  components:
+  - type: Action
+    useDelay: 21
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: snatchbelow
+  - type: TargetAction
+    range: 3
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Pull
+        blood: 12
+        magnitude: 2
+        range: 3
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireColdPanic
+  name: "Холодный страх"
+  description: "Отнимает выносливость у видимого человека. Урон телу не наносится."
+  components:
+  - type: Action
+    useDelay: 17
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: coldpanic
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Terror
+        blood: 8
+        magnitude: 17
+        range: 4
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireDarkTrip
+  name: "Подножка из темноты"
+  description: "Сбивает ближайшую цель с ног на короткое время."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: darktrip
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Daze
+        blood: 11
+        seconds: 1.25
+        range: 1.5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodCompassWide
+  name: "Поиск стада"
+  description: "На десять секунд показывает живых людей и их сердца сквозь стены."
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodcompasswide
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Hunt
+        blood: 7
+        range: 14
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireShadowSnare
+  name: Теневые силки
+  description: Тени цепляются за ноги противников в выбранной неосвещённой зоне.
+  components:
+  - type: Action
+    useDelay: 28
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: shadowsnare
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: ShadowSnare
+        blood: 11
+        seconds: 5
+        magnitude: 3.5
+        range: 6
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireIronFist
+  name: "Железный кулак"
+  description: "Наносит сильную рану в ближнем бою."
+  components:
+  - type: Action
+    useDelay: 12
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: ironfist
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Damage
+        blood: 8
+        magnitude: 15
+        range: 1.5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSweepingKnock
+  name: "Размашистый толчок"
+  description: "Отбрасывает цель примерно на три метра."
+  components:
+  - type: Action
+    useDelay: 15
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: sweepingknock
+  - type: TargetAction
+    range: 1.8
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Repel
+        blood: 10
+        magnitude: 3
+        range: 1.8
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireComeHere
+  name: "Сюда!"
+  description: "Подтягивает противника к тебе для ближнего удара."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: comehere
+  - type: TargetAction
+    range: 3
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Pull
+        blood: 11
+        magnitude: 2.4
+        range: 3
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampirePredatorsYell
+  name: "Рёв хищника"
+  description: "Ослабляет выносливость видимой цели, помогая выиграть драку."
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: predatorsyell
+  - type: TargetAction
+    range: 3.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Terror
+        blood: 7
+        magnitude: 24
+        range: 3.5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodSpring
+  name: "Кровавый скачок"
+  description: "Стремительный прямой рывок на видимый пол в пределах пяти метров."
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodspring
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Dash
+        blood: 13
+        magnitude: 10
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCelerity
+  name: "Стремительность"
+  description: "Даёт особенно заметное ускорение на три секунды."
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: celerity
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Haste
+        blood: 12
+        magnitude: 1.45
+        seconds: 3
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRedRecovery
+  name: "Заживить раны"
+  description: "Закрывает много физических ран за счёт большой порции крови."
+  components:
+  - type: Action
+    useDelay: 31
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: redrecovery
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Heal
+        blood: 20
+        magnitude: 19
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSecondWind
+  name: "Второе дыхание"
+  description: "Быстро восстанавливает значительную часть выносливости."
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: secondwind
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Sanguine
+        blood: 10
+        magnitude: 32
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCutPursuit
+  name: "Подрезать преследователя"
+  description: "Замедляет близкого противника на шесть секунд."
+  components:
+  - type: Action
+    useDelay: 22
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: cutpursuit
+  - type: TargetAction
+    range: 2
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Slow
+        blood: 10
+        seconds: 6
+        range: 2
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBreakFormation
+  name: "Сбить стойку"
+  description: "Заставляет ближайшего противника упасть на три секунды."
+  components:
+  - type: Action
+    useDelay: 29
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: breakformation
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Daze
+        blood: 17
+        seconds: 3
+        range: 1.5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSanguineShard
+  name: "Кровавый осколок"
+  description: "Ранит видимую цель на расстоянии до пяти метров."
+  components:
+  - type: Action
+    useDelay: 17
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: sanguineshard
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Damage
+        blood: 10
+        requiresCompatibleBlood: true
+        magnitude: 12
+        range: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireThinBlood
+  name: "Жидкая кровь"
+  description: "Отнимает двенадцать единиц крови у видимой цели."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: thinblood
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Drain
+        blood: 13
+        magnitude: 12
+        range: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCoagulate
+  name: "Сгусток"
+  description: "Замедляет видимую цель на семь секунд."
+  components:
+  - type: Action
+    useDelay: 23
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: coagulate
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Slow
+        blood: 11
+        requiresCompatibleBlood: true
+        seconds: 7
+        range: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSealTheTongue
+  name: "Печать на языке"
+  description: "Закрывает голос видимой цели на пять секунд."
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: sealthetongue
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Silence
+        blood: 12
+        seconds: 5
+        range: 4
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireLongBrand
+  name: "Дальнее клеймо"
+  description: "Клеймит видимую цель в пределах шести метров на тридцать секунд. Клеймо расходуется кровавым проклятием."
+  components:
+  - type: Action
+    useDelay: 20
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: longbrand
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Mark
+        blood: 10
+        seconds: 30
+        range: 6
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireWardDeep
+  name: "Глубокая печать"
+  description: "Чертит печать, которая после подготовки валит первую цель на три с половиной секунды."
+  components:
+  - type: Action
+    useDelay: 36
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: warddeep
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Glyph
+        blood: 21
+        seconds: 3.5
+        range: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRitualCircle
+  name: "Ритуальный круг"
+  description: "Чертит слабую печать подальше от себя. Первая цель в круге ненадолго падает."
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: ritualcircle
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Glyph
+        blood: 12
+        seconds: 1.5
+        range: 6
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireVeinLeash
+  name: "Поводок из жил"
+  description: "Тянет видимую цель к тебе примерно на два с половиной метра."
+  components:
+  - type: Action
+    useDelay: 22
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: veinleash
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Pull
+        blood: 13
+        requiresCompatibleBlood: true
+        magnitude: 2.5
+        range: 6
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCrimsonExchange
+  name: "Кровавый обмен"
+  description: "Залечивает много ран у слуги, потомка или твоего создателя на расстоянии."
+  components:
+  - type: Action
+    useDelay: 24
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: crimsonexchange
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Rouse
+        blood: 16
+        magnitude: 16
+        range: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireVaultMist
+  name: "Туман склепа"
+  description: "Создаёт красное марево у далёкой двери или в коридоре."
+  components:
+  - type: Action
+    useDelay: 19
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: vaultmist
+  - type: TargetAction
+    range: 8
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Veil
+        blood: 6
+        range: 8
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCodex
+  name: Blood codex
+  description: Open your clan and spellbook.
+  components:
+  - type: Action
+    checkCanInteract: false
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: codex
+  - type: InstantAction
+    event: !type:VampireCodexActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireDeepMend
+  name: vampire-spell-deepmend
+  description: vampire-spell-deepmend-description
+  components:
+  - type: Action
+    useDelay: 36
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: deepmend
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: DeepMend
+        blood: 26
+        magnitude: 18
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRebirth
+  name: vampire-spell-rebirth
+  description: vampire-spell-rebirth-description
+  components:
+  - type: Action
+    useDelay: 95
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: rebirth
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Rebirth
+        blood: 45
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireDominate
+  name: vampire-spell-dominate
+  description: vampire-spell-dominate-description
+  components:
+  - type: Action
+    useDelay: 42
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: dominate
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Puppet
+        blood: 22
+        seconds: 7
+        range: 4
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireLure
+  name: vampire-spell-lure
+  description: vampire-spell-lure-description
+  components:
+  - type: Action
+    useDelay: 32
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: lure
+  - type: TargetAction
+    range: 3
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Lure
+        blood: 16
+        seconds: 5
+        range: 3
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCamouflage
+  name: vampire-spell-camouflage
+  description: vampire-spell-camouflage-description
+  components:
+  - type: Action
+    useDelay: 8
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: camouflage
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Camouflage
+        blood: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodquake
+  name: vampire-spell-bloodquake
+  description: vampire-spell-bloodquake-description
+  components:
+  - type: Action
+    useDelay: 35
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodquake
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: Bloodquake
+        blood: 27
+        magnitude: 4
+        seconds: 3
+        range: 6
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireEruption
+  name: vampire-spell-eruption
+  description: vampire-spell-eruption-description
+  components:
+  - type: Action
+    useDelay: 40
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: eruption
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Eruption
+        blood: 31
+        magnitude: 3.5
+        range: 6
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSharedBlood
+  name: vampire-spell-sharedblood
+  description: vampire-spell-sharedblood-description
+  components:
+  - type: Action
+    useDelay: 2
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: sharedblood
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodBond
+        blood: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireMassHysteria
+  name: vampire-spell-masshysteria
+  description: vampire-spell-masshysteria-description
+  components:
+  - type: Action
+    useDelay: 60
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: masshysteria
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: MassHysteria
+        blood: 25
+        range: 8
+        seconds: 4
+        magnitude: 30
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireEternalDarkness
+  name: vampire-spell-eternaldarkness
+  description: vampire-spell-eternaldarkness-description
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: eternaldarkness
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: EternalDarkness
+        blood: 5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireCommune
+  name: vampire-spell-commune
+  description: vampire-spell-commune-description
+  components:
+  - type: Action
+    useDelay: 2
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: commune
+  - type: InstantAction
+    event: !type:VampireCommuneActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodTithe
+  components:
+  - type: Action
+    useDelay: 45
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodtithe
+  - type: TargetAction
+    range: 7
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: BloodTithe
+        range: 7
+        magnitude: 3
+        blood: 29
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireScarletSynod
+  components:
+  - type: Action
+    useDelay: 65
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: scarletsynod
+  - type: TargetAction
+    range: 7
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: ScarletSynod
+        range: 7
+        magnitude: 3.5
+        seconds: 2.5
+        blood: 38
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodMarch
+  components:
+  - type: Action
+    useDelay: 55
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodmarch
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodMarch
+        range: 6
+        magnitude: 50
+        seconds: 15
+        blood: 34
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBlindNight
+  components:
+  - type: Action
+    useDelay: 55
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: blindnight
+  - type: TargetAction
+    range: 7
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: BlindNight
+        range: 7
+        magnitude: 4.5
+        seconds: 7
+        blood: 31
+        overt: true

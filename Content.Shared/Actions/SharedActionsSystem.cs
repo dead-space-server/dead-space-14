@@ -6,6 +6,7 @@ using Content.Shared.Actions.Events;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Actions; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using Content.Shared.DoAfter;
 using Content.Shared.Hands;
 using Content.Shared.Interaction;
@@ -473,18 +474,19 @@ public abstract partial class SharedActionsSystem : EntitySystem
     private bool ValidateBaseTarget(EntityUid user, EntityCoordinates coords, Entity<TargetActionComponent> ent)
     {
         var comp = ent.Comp;
+        var range = comp.Range * (TryComp<VampireActionComponent>(ent, out var vampire) ? vampire.RangeMultiplier : 1f); //DS-14
         if (comp.CheckCanAccess)
-            return _interaction.InRangeUnobstructed(user, coords, range: comp.Range);
+            return _interaction.InRangeUnobstructed(user, coords, range: range); //DS-14
 
         // even if we don't check for obstructions, we may still need to check the range.
         var xform = Transform(user);
         if (xform.MapID != _transform.GetMapId(coords))
             return false;
 
-        if (comp.Range <= 0)
+        if (range <= 0) //DS-14
             return true;
 
-        return _transform.InRange(coords, xform.Coordinates, comp.Range);
+        return _transform.InRange(coords, xform.Coordinates, range); //DS-14
     }
 
     private void OnInstantGetEvent(Entity<InstantActionComponent> ent, ref ActionGetEventEvent args)

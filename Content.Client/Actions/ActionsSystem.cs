@@ -1,3 +1,5 @@
+using Content.Client.DeadSpace.Vampire; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.IO;
 using System.Linq;
 using Content.Shared.Actions;
@@ -368,7 +370,11 @@ namespace Content.Client.Actions
             // DS14-start
             args.Handled = true;
 
-            if (args.Input.EntityUid is not { Valid: true } entity)
+            var entity = args.Input.EntityUid;
+            if (HasComp<VampireActionComponent>(uid))
+                entity = EntityManager.System<VampireAimSystem>().SelectTarget(args.User, ent, EntityManager.System<SharedTransformSystem>().ToMapCoordinates(args.Input.Coordinates)) ?? EntityUid.Invalid;
+
+            if (!entity.Valid)
                 return;
             // DS14-end
 

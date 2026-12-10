@@ -1215,6 +1215,14 @@
             Heat: -0.2
             Shock: -0.2
             Cold: -0.2
+      - !type:HealthChange
+        conditions:
+        - !type:VampireHolyWaterCondition
+        ignoreResistances: true
+        damage:
+          types:
+            Heat: 3
+            Holy: 2
   reactiveEffects:
     Extinguish:
       methods: [ Touch ]
@@ -1228,6 +1236,14 @@
         damage:
           types:
             Holy: 0.5
+      - !type:HealthChange
+        conditions:
+        - !type:VampireHolyWaterCondition
+        ignoreResistances: true
+        damage:
+          types:
+            Heat: 3
+            Holy: 2
   plantMetabolism:
   - !type:PlantAdjustWater
     amount: 1

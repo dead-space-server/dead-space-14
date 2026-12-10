@@ -1,3 +1,4 @@
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.Numerics;
 using Content.Client.Actions;
 using Content.Client.Actions.UI;
@@ -23,6 +24,12 @@ namespace Content.Client.UserInterface.Systems.Actions.Controls;
 public sealed class ActionButton : Control, IEntityControl
 {
     public const string StyleClassActionHighlightRect = "ActionHighlightRect";
+    //DS-14 start
+    private static readonly Color DefaultButtonModulate = Color.White.WithAlpha(150f / 255f);
+    private static readonly Color VampireSelectedTint = Color.FromHex("#e7bd72");
+    private static readonly Color VampireExhaustedTint = Color.FromHex("#b04444");
+    private static readonly Color VampireExhaustedIconTint = Color.FromHex("#9f6262");
+    //DS-14 end
 
     private IEntityManager _entities;
     private IPlayerManager _player;
@@ -31,6 +38,7 @@ public sealed class ActionButton : Control, IEntityControl
     private bool _beingHovered;
     private bool _depressed;
     private bool _toggled;
+    private bool _vampireTintApplied; //DS-14
 
     public BoundKeyFunction? KeyBind
     {
@@ -154,7 +162,7 @@ public sealed class ActionButton : Control, IEntityControl
         AddChild(Cooldown);
         AddChild(paddingBoxItemIcon);
 
-        Button.Modulate = new Color(255, 255, 255, 150);
+        Button.Modulate = DefaultButtonModulate; //DS-14
 
         OnThemeUpdated();
 
@@ -209,6 +217,14 @@ public sealed class ActionButton : Control, IEntityControl
 
         var newDesc = ev.GetTotalMessage();
 
+        //DS-14 start
+        if (_entities.TryGetComponent<VampireActionComponent>(Action, out var blood) && blood.BloodCost > 0 &&
+            _entities.TryGetComponent<VampireVitalsComponent>(_player.LocalEntity, out var vitals))
+        {
+            newDesc.PushNewline();
+            newDesc.AddText(Loc.GetString("vampire-hotbar-cost", ("cost", blood.BloodCost), ("reserve", vitals.Blood)));
+        }
+        //DS-14 end
         return new ActionAlertTooltip(name, newDesc);
     }
 
@@ -356,6 +372,7 @@ public sealed class ActionButton : Control, IEntityControl
 
         UpdateBackground();
 
+        UpdateVampireTint(); //DS-14
         Cooldown.Visible = Action?.Comp.Cooldown != null;
         if (Action?.Comp is not {} action)
             return;
@@ -366,6 +383,31 @@ public sealed class ActionButton : Control, IEntityControl
         if (_toggled != action.Toggled)
             _toggled = action.Toggled;
     }
+
+    //DS-14 start
+    private void UpdateVampireTint()
+    {
+        var exhausted = false;
+        var selected = false;
+        if (Action is { } action && _entities.TryGetComponent<VampireActionComponent>(action.Owner, out var blood))
+        {
+            exhausted = _entities.TryGetComponent<VampireVitalsComponent>(_player.LocalEntity, out var vitals) &&
+                blood.BloodCost > vitals.Blood;
+            selected = _controller?.SelectingTargetFor == action.Owner;
+        }
+
+        if (!selected && !exhausted && !_vampireTintApplied)
+            return;
+
+        _vampireTintApplied = selected || exhausted;
+        Button.Modulate = selected ? VampireSelectedTint : exhausted ? VampireExhaustedTint : DefaultButtonModulate;
+        var iconColor = Action?.Comp.IconColor ?? Color.White;
+        if (exhausted)
+            iconColor *= VampireExhaustedIconTint;
+        _bigActionIcon.Modulate = iconColor;
+        _smallActionIcon.Modulate = iconColor;
+    }
+    //DS-14 end
 
     protected override void MouseEntered()
     {

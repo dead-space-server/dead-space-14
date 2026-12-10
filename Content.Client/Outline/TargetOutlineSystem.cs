@@ -1,3 +1,4 @@
+using Robust.Shared.Map; //DS-14
 using System.Numerics;
 using Content.Shared.Interaction;
 using Content.Shared.Whitelist;
@@ -29,6 +30,7 @@ public sealed partial class TargetOutlineSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transformSystem = default!;
 
     private bool _enabled = false;
+    public Func<MapCoordinates, EntityUid?>? FocusTarget; //DS-14
 
     /// <summary>
     ///     Whitelist that the target must satisfy.
@@ -92,6 +94,7 @@ public sealed partial class TargetOutlineSystem : EntitySystem
             return;
 
         _enabled = false;
+        FocusTarget = null; //DS-14
         RemoveHighlights();
     }
 
@@ -127,7 +130,21 @@ public sealed partial class TargetOutlineSystem : EntitySystem
 
         // find possible targets on screen
         // TODO: Duplicated in SpriteSystem and DragDropSystem. Should probably be cached somewhere for a frame?
-        var mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition).Position;
+        //DS-14 start
+        var cursor = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
+        if (FocusTarget != null)
+        {
+            if (FocusTarget(cursor) is { } uid && TryComp<SpriteComponent>(uid, out var focus) && focus.PostShader == null)
+            {
+                focus.PostShader = _shaderTargetValid;
+                focus.RenderOrder = EntityManager.CurrentTick.Value;
+                _highlightedSprites.Add(focus);
+            }
+            return;
+        }
+
+        var mousePos = cursor.Position;
+        //DS-14 end
         var bounds = new Box2(mousePos - LookupVector, mousePos + LookupVector);
         var pvsEntities = _lookup.GetEntitiesIntersecting(_eyeManager.CurrentEye.Position.MapId, bounds, LookupFlags.Approximate | LookupFlags.Static);
         var spriteQuery = GetEntityQuery<SpriteComponent>();

@@ -1,0 +1,101 @@
+﻿- type: vampireClan
+  id: Nosferatu
+  clan: Nosferatu
+  briefing: vampire-briefing-nosferatu
+  name: vampire-clan-nosferatu
+  summary: vampire-clan-nosferatu-summary
+  accent: "#9ea087"
+  objective: VampireNosferatuObjective
+
+- type: vampireClan
+  id: Brujah
+  clan: Brujah
+  briefing: vampire-briefing-brujah
+  name: vampire-clan-brujah
+  summary: vampire-clan-brujah-summary
+  accent: "#ac6850"
+  objective: VampireBrujahObjective
+  capacity: 45
+  metabolism: 3
+
+- type: vampireClan
+  id: Tremere
+  clan: Tremere
+  briefing: vampire-briefing-tremere
+  name: vampire-clan-tremere
+  summary: vampire-clan-tremere-summary
+  accent: "#c7aa77"
+  objective: VampireTremereObjective
+  feedMultiplier: 0.67
+
+- type: entity
+  abstract: true
+  id: BaseVampireClanObjective
+  parent: BaseObjective
+  components:
+  - type: Objective
+    issuer: vampire-objective-issuer
+    difficulty: 1.5
+    icon:
+      sprite: Interface/Actions/devour.rsi
+      state: icon
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireNosferatuObjective
+  name: Build a hidden network
+  description: Bind two different people to your blood.
+  components:
+  - type: VampireRiteObjective
+    rite: Bind
+    count: 2
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireBrujahObjective
+  name: Raise an heir
+  description: Embrace a thrall and keep them alive until the end of the round.
+  components:
+  - type: VampireRiteObjective
+    rite: Embrace
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireTremereObjective
+  name: Consume the essence
+  description: Devour the essence of a dead vampire or of a person you bound.
+  components:
+  - type: VampireRiteObjective
+    rite: Devour
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireMasqueradeObjective
+  name: Preserve the Masquerade
+  description: Allow fewer than three different bystanders to witness your feeding or overt blood powers.
+  components:
+  - type: VampireMasqueradeObjective
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireLoyaltyObjective
+  name: Keep your sire alive
+  description: Protect the vampire whose blood bound you.
+  components:
+  - type: VampireLoyaltyObjective
+
+- type: entity
+  id: VampireBloodWard
+  name: blood sigil
+  description: A dark red mark drawn on the floor.
+  components:
+  - type: VampireWard
+  - type: TimedDespawn
+    lifetime: 30
+  - type: Sprite
+    drawdepth: FloorTiles
+    layers:
+    - sprite: _DeadSpace/Vampire/spells.rsi
+      state: seal
+      shader: unshaded
+      scale: 0.85, 0.85
