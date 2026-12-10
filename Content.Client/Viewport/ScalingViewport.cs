@@ -27,6 +27,10 @@ namespace Content.Client.Viewport
 
         // Internal viewport creation is deferred.
         private IClydeViewport? _viewport;
+        // DS14-start
+        /// <summary>The rendered world, without the UI on top of it.</summary>
+        public IClydeViewport? Viewport => _viewport;
+        // DS14-end
         private IEye? _eye;
         private Vector2i _viewportSize;
         private int _curRenderScale;
