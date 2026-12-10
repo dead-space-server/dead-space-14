@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server.Administration.Logs;
 using Content.Server.DeviceNetwork.Systems;
 using Robust.Server.GameObjects;
 using Content.Shared.DeviceNetwork.Components;
@@ -21,6 +22,8 @@ public sealed class TrackerSystem : EntitySystem
     [Dependency] private readonly IGameTiming _gameTiming = default!;
     [Dependency] private readonly DeviceNetworkSystem _deviceNetworkSystem = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+
+    [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
 
     [Dependency] private readonly SharedContainerSystem _container = default!;
@@ -74,6 +77,10 @@ public sealed class TrackerSystem : EntitySystem
         _container.Insert(uid, trackerContainer);
 
         _popup.PopupEntity(Loc.GetString("tracker-attached"), target, user);
+
+        _adminLogger.Add(LogType.Action,
+            $"{ToPrettyString(user):entity} attached tracker:{ToPrettyString(uid):entity}" +
+            $" on {ToPrettyString(target):entity}.");
     }
 
     private void OnUIOpened(EntityUid uid, TrackerComponent component, BoundUIOpenedEvent args)

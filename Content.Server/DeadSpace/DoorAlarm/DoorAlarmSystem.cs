@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Administration.Logs;
 using Content.Server.Pinpointer;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Construction;
@@ -27,6 +28,7 @@ public sealed partial class DoorAlarmSystem : EntitySystem
     [Dependency] private readonly SharedContainerSystem _container = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
     [Dependency] private readonly IdExaminableSystem _idExaminableSystem = default!;
@@ -133,6 +135,10 @@ public sealed partial class DoorAlarmSystem : EntitySystem
 
         var msg2 = Loc.GetString("dooralarm-set-succeed");
         _popup.PopupEntity(msg2, target, user);
+
+        _adminLogger.Add(LogType.Action,
+            $"{ToPrettyString(user):entity} attached dooralarm:{ToPrettyString(uid):entity}" +
+            $" on {ToPrettyString(target):entity}.");
     }
 
     private bool CheckTarget(EntityUid target, EntityWhitelist? whitelist, EntityWhitelist? blacklist)
@@ -150,6 +156,9 @@ public sealed partial class DoorAlarmSystem : EntitySystem
 
         _handsSystem.PickupOrDrop(user, item);
         RemCompDeferred(ent, comp);
+        _adminLogger.Add(LogType.Action,
+            $"{ToPrettyString(user):entity} remove dooralarm:{ToPrettyString(item):entity}" +
+            $" from {ToPrettyString(ent):entity}.");
     }
 
     private void OnGetVerb(Entity<DoorAlarmAttachedComponent> ent, ref GetVerbsEvent<Verb> args)

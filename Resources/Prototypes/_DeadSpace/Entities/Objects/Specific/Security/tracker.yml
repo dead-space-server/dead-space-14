@@ -2,12 +2,14 @@
   name: Планшет для слежения
   categories: [ DoNotMap ]
   parent: [ BaseHandheldComputer, BaseGrandTheftContraband ]
-  # CMO-only bud, don't add more.
   id: HandheldTrackerMonitor
   components:
+  - type: Item
+    shape:
+      - 0,0,1,0
   - type: Sprite
-    sprite: Objects/Specific/Medical/handheldcrewmonitor.rsi
-    state: scanner
+    sprite: _DeadSpace/Objects/Specific/Security/trackermonitor.rsi
+    state: icon
   - type: ActivatableUI
     key: enum.TrackerMonitoringUIKey.Key
   - type: UserInterface
@@ -38,7 +40,7 @@
   - type: Item
     size: Tiny
   - type: Sprite
-    sprite: _DeadSpace/Items/tracker.rsi
+    sprite: _DeadSpace/Objects/Specific/Security/tracker.rsi
     state: icon
   - type: ActivatableUI
     key: enum.TrackerNameSetupUIKey.Key

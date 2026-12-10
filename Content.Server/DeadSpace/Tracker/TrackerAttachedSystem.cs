@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Administration.Logs;
 using Content.Shared.Gibbing;
 using Content.Shared.Examine;
 using Content.Shared.Verbs;
@@ -12,6 +13,7 @@ namespace Content.Server.DeadSpace.Tracker;
 public sealed partial class TrackerAttachedSystem : EntitySystem
 {
     [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
     public override void Initialize()
     {
@@ -62,6 +64,10 @@ public sealed partial class TrackerAttachedSystem : EntitySystem
 
         _handsSystem.PickupOrDrop(user, item);
         RemCompDeferred(uid, component);
+
+        _adminLogger.Add(LogType.Action,
+            $"{ToPrettyString(user):entity} remove tracker:{ToPrettyString(item):entity}" +
+            $"from {ToPrettyString(uid):entity}.");
     }
 
     private void OnExamine(EntityUid uid, TrackerAttachedComponent component, ExaminedEvent args)
