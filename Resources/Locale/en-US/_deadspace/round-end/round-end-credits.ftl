@@ -68,6 +68,11 @@ round-end-credits-arena-row = { $place }. { $name }: { $kills } / { $deaths }
 round-end-credits-outro-title = End of shift
 round-end-credits-outro-thanks = Thanks for playing on Dead Space
 round-end-credits-skip = Skip
+round-end-credits-hold-to-speed-up = Hold left mouse to speed up
+round-end-credits-speed-up-active = { $speed }× speed
+round-end-credits-metric-escaped = Evacuated
+round-end-credits-metric-station = On station
+round-end-credits-metric-dead = Deceased
 round-end-credits-wall-title = Wall of honor
 round-end-credits-wall-subtitle = Crew of round #{ $roundId } · A new shift is about to begin
 

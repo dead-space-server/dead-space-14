@@ -1,5 +1,8 @@
 shuttle-timer-eta = ETA
 shuttle-timer-etd = ETD
+shuttle-timer-round-end = END
+shuttle-timer-round-restart = RESET
+shuttle-timer-round-paused = PAUSE
 shuttle-timer-shuttle-time = ShuttleTime
 shuttle-timer-source-time = SourceTime
 shuttle-timer-dest-time = DestTime

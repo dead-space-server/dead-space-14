@@ -202,10 +202,12 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
     /// </summary>
     private void OnEmergencyFTL(EntityUid uid, EmergencyShuttleComponent component, ref FTLStartedEvent args)
     {
-        var ftlTime = TimeSpan.FromSeconds
-        (
-            TryComp<FTLComponent>(uid, out var ftlComp) ? ftlComp.TravelTime : _shuttle.DefaultTravelTime
-        );
+        //DS-14 start
+        if (TryComp<FTLComponent>(uid, out var ftlComp) && ftlComp.RoundEndCreditsFlight)
+            return;
+
+        var ftlTime = TimeSpan.FromSeconds(ftlComp?.TravelTime ?? _shuttle.DefaultTravelTime);
+        //DS-14 end
 
         if (TryComp<DeviceNetworkComponent>(uid, out var netComp))
         {
@@ -221,6 +223,33 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
             _deviceNetworkSystem.QueuePacket(uid, null, payload, netComp.TransmitFrequency);
         }
     }
+
+    //DS-14 start
+    internal void UpdateFlightRoundTimer(TimeSpan? deadline, bool restarting)
+    {
+        if (!ShuttlesLeft)
+            return;
+
+        var label = deadline == null
+            ? Loc.GetString("shuttle-timer-round-paused")
+            : Loc.GetString(restarting ? "shuttle-timer-round-restart" : "shuttle-timer-round-end");
+
+        var shuttles = AllEntityQuery<EmergencyShuttleComponent, FTLComponent, DeviceNetworkComponent>();
+        while (shuttles.MoveNext(out var uid, out _, out var ftl, out var network))
+        {
+            if (!ftl.RoundEndCreditsFlight)
+                continue;
+
+            var payload = new NetworkPayload
+            {
+                [ShuttleTimerMasks.ShuttleMap] = uid,
+                [ShuttleTimerMasks.RoundDeadline] = deadline ?? _timing.CurTime,
+                [ScreenMasks.Text] = label,
+            };
+            _deviceNetworkSystem.QueuePacket(uid, null, payload, network.TransmitFrequency);
+        }
+    }
+    //DS-14 end
 
     /// <summary>
     ///     When the escape shuttle finishes FTL (docks at centcomm), have the timers display the round end countdown
