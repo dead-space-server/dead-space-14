@@ -1,0 +1,5 @@
+- type: localizedDataset
+  id: NamesGingerbreadFirst
+  values:
+    prefix: names-gingerbread-first-dataset-
+    count: 8
