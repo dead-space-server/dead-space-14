@@ -29,6 +29,9 @@
       "name": "posibrain"
     },
     {
+      "name": "borg_remote_module"
+    },
+    {
       "name": "posibrain-occupied",
       "delays": [
         [

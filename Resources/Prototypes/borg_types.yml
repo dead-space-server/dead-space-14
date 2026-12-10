@@ -166,6 +166,7 @@
   - BorgModuleChemical
   - BorgModuleTopicals
   - BorgModuleRescue
+  - BorgModuleRestorer
 
   radioChannels:
   - Science
