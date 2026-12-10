@@ -29,11 +29,13 @@ public sealed partial class RoundEndSystem
     {
         _roundTransitionCancelToken?.Cancel();
         _roundTransitionCancelToken = new();
-        _roundTransitionTime = _gameTiming.CurTime + delay;
+        var deadline = _gameTiming.CurTime + delay;
+        _roundTransitionTime = deadline;
         _pausedRoundTransitionTimeLeft = null;
         _roundTransitionCallback = callback;
         _roundTransitionRestartsRound = restartsRound;
         Timer.Spawn(delay, OnRoundTransitionTimerElapsed, _roundTransitionCancelToken.Token);
+        _shuttle.UpdateFlightRoundTimer(deadline, restartsRound);
     }
 
     private void OnRoundTransitionTimerElapsed()
@@ -66,6 +68,7 @@ public sealed partial class RoundEndSystem
         _roundTransitionTime = null;
         _roundTransitionCancelToken?.Cancel();
         _roundTransitionCancelToken = null;
+        _shuttle.UpdateFlightRoundTimer(null, _roundTransitionRestartsRound);
         return true;
     }
 

@@ -1,5 +1,8 @@
 shuttle-timer-eta = ПРИБ
 shuttle-timer-etd = ОТБ
+shuttle-timer-round-end = КОНЕЦ
+shuttle-timer-round-restart = РЕСТ
+shuttle-timer-round-paused = ПАУЗА
 shuttle-timer-shuttle-time = ВремШаттла
 shuttle-timer-source-time = ВремИстчнк
 shuttle-timer-dest-time = ВремПриб

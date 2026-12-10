@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.CentComm;
+using Content.Server.DeadSpace.RoundEnd.Credits; //DS-14
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.Prison.Components;
 using Content.Server.DeadSpace.NoShuttleFTL;
@@ -12,6 +13,7 @@ using Content.Server.Station.Events;
 using Content.Shared.Body.Components;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.RoundEnd.Credits; //DS-14
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
 using Content.Shared.Parallax;
@@ -37,6 +39,8 @@ namespace Content.Server.Shuttles.Systems;
 
 public sealed partial class ShuttleSystem
 {
+    [Dependency] private RoundEndCreditsSystem _roundEndCredits = default!; //DS-14
+
     /*
      * This is a way to move a shuttle from one location to another, via an intermediate map for fanciness.
      */
@@ -158,17 +162,23 @@ public sealed partial class ShuttleSystem
     /// <summary>
     /// Ensures the FTL map exists and returns it.
     /// </summary>
-    private EntityUid EnsureFTLMap()
+    private EntityUid EnsureFTLMap(bool roundEndCreditsFlight) //DS-14
     {
         var query = AllEntityQuery<FTLMapComponent>();
 
         while (query.MoveNext(out var uid, out _))
         {
-            return uid;
+            if (HasComp<RoundEndCreditsFlightMapComponent>(uid) == roundEndCreditsFlight) //DS-14
+                return uid; //DS-14
         }
 
         var mapUid = _mapSystem.CreateMap(out var mapId);
         var ftlMap = AddComp<FTLMapComponent>(mapUid);
+
+        //DS-14 start
+        if (roundEndCreditsFlight)
+            AddComp<RoundEndCreditsFlightMapComponent>(mapUid);
+        //DS-14 end
 
         _metadata.SetEntityName(mapUid, "FTL");
         Log.Debug($"Setup hyperspace map at {mapUid}");
@@ -317,7 +327,8 @@ public sealed partial class ShuttleSystem
         string? priorityTag = null,
         bool useProximity = false,
         float proximityMinOffset = 0f,
-        float proximityMaxOffset = 64f)
+        float proximityMaxOffset = 64f, //DS-14
+        bool roundEndCreditsFlight = false) //DS-14
     {
         startupTime ??= DefaultStartupTime;
         hyperspaceTime ??= DefaultTravelTime;
@@ -339,7 +350,7 @@ public sealed partial class ShuttleSystem
             return;
         }
 
-        if (!TrySetupFTL(shuttleUid, component, out var hyperspace))
+        if (!TrySetupFTL(shuttleUid, component, roundEndCreditsFlight, out var hyperspace)) //DS-14
             return;
 
         hyperspace.StartupTime = startupTime.Value;
@@ -373,9 +384,10 @@ public sealed partial class ShuttleSystem
         EntityCoordinates? fallbackCoordinates = null,
         Angle? fallbackAngle = null,
         float fallbackMinOffset = 0f,
-        float fallbackMaxOffset = 64f)
+        float fallbackMaxOffset = 64f, //DS-14
+        bool roundEndCreditsFlight = false) //DS-14
     {
-        if (!TrySetupFTL(shuttleUid, component, out var hyperspace))
+        if (!TrySetupFTL(shuttleUid, component, roundEndCreditsFlight, out var hyperspace)) //DS-14
             return;
 
         startupTime ??= DefaultStartupTime;
@@ -428,7 +440,7 @@ public sealed partial class ShuttleSystem
         }
     }
 
-    private bool TrySetupFTL(EntityUid uid, ShuttleComponent shuttle, [NotNullWhen(true)] out FTLComponent? component)
+    private bool TrySetupFTL(EntityUid uid, ShuttleComponent shuttle, bool roundEndCreditsFlight, [NotNullWhen(true)] out FTLComponent? component) //DS-14
     {
         component = null;
 
@@ -445,12 +457,13 @@ public sealed partial class ShuttleSystem
 
         component = AddComp<FTLComponent>(uid);
         component.State = FTLState.Starting;
+        component.RoundEndCreditsFlight = roundEndCreditsFlight; //DS-14
         var audio = _audio.PlayPvs(_startupSound, uid);
         _audio.SetGridAudio(audio);
         component.StartupStream = audio?.Entity;
 
         // Make sure the map is setup before we leave to avoid pop-in (e.g. parallax).
-        EnsureFTLMap();
+        EnsureFTLMap(roundEndCreditsFlight); //DS-14
         return true;
     }
 
@@ -471,7 +484,7 @@ public sealed partial class ShuttleSystem
 
         var grid = Comp<MapGridComponent>(uid);
         var width = grid.LocalAABB.Width;
-        var ftlMap = EnsureFTLMap();
+        var ftlMap = EnsureFTLMap(comp.RoundEndCreditsFlight); //DS-14
         var body = _physicsQuery.GetComponent(entity);
         var shuttleCenter = grid.LocalAABB.Center;
 
@@ -674,6 +687,10 @@ public sealed partial class ShuttleSystem
                     break;
                 // Arriving, play effects
                 case FTLState.Travelling:
+                    //DS-14 start
+                    if (comp.RoundEndCreditsFlight && _roundEndCredits.KeepEvacuationInFlight)
+                        break;
+                    //DS-14 end
                     UpdateFTLTravelling(entity);
                     break;
                 // Arrived
