@@ -68,6 +68,11 @@ round-end-credits-arena-row = { $place }. { $name }: { $kills } / { $deaths }
 round-end-credits-outro-title = Конец смены
 round-end-credits-outro-thanks = Спасибо, что играли на Мёртвом Космосе
 round-end-credits-skip = Пропустить
+round-end-credits-hold-to-speed-up = Удерживайте ЛКМ для ускорения
+round-end-credits-speed-up-active = Скорость ×{ $speed }
+round-end-credits-metric-escaped = Эвакуировано
+round-end-credits-metric-station = На станции
+round-end-credits-metric-dead = Погибло
 round-end-credits-wall-title = Стена почёта
 round-end-credits-wall-subtitle = Экипаж раунда #{ $roundId } · Новая смена вот-вот начнётся
 
