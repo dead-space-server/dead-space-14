@@ -3,6 +3,7 @@
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Client.Viewport;
 using Content.Shared.DeadSpace.FrameProbe;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
@@ -27,6 +28,7 @@ public sealed partial class FrameProbeSystem : EntitySystem
     private static readonly Vector2 WindowSize = new(960, 600);
 
     [Dependency] private IClyde _clyde = default!;
+    [Dependency] private IEyeManager _eye = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ITaskManager _tasks = default!;
 
@@ -91,25 +93,56 @@ public sealed partial class FrameProbeSystem : EntitySystem
         _samplingSince = _timing.RealTime;
         _clyde.Screenshot(ScreenshotType.Final, image =>
         {
-            // The encoding runs on the thread pool; only the sending goes back to the main thread.
-            Task.Run(() =>
+            // Reading the window back gives black on some drivers, overlays and swap chains; the world's own
+            // render target does not depend on any of them, so it is taken instead, without the UI.
+            if (IsBlack(image) && (_eye.MainViewport as ScalingViewport)?.Viewport is { } viewport)
             {
-                byte[]? data = null;
-                try
-                {
-                    data = Encode(image);
-                }
-                catch (Exception)
-                {
-                    data = null;
-                }
-                finally
-                {
-                    image.Dispose();
-                }
+                image.Dispose();
+                viewport.RenderTarget.CopyPixelsToMemory<Rgb24>(world => EncodeAndSend(token, world));
+                return;
+            }
 
-                _tasks.RunOnMainThread(() => Send(token, data));
-            });
+            EncodeAndSend(token, image);
+        });
+    }
+
+    /// <summary>Whether no sampled pixel is brighter than near-black.</summary>
+    private static bool IsBlack(Image<Rgb24> image)
+    {
+        const int steps = 16;
+        for (var y = 0; y < steps; y++)
+        {
+            for (var x = 0; x < steps; x++)
+            {
+                var pixel = image[x * (image.Width - 1) / (steps - 1), y * (image.Height - 1) / (steps - 1)];
+                if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) > 8)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void EncodeAndSend(int token, Image<Rgb24> image)
+    {
+        // The encoding runs on the thread pool; only the sending goes back to the main thread.
+        Task.Run(() =>
+        {
+            byte[]? data = null;
+            try
+            {
+                data = Encode(image);
+            }
+            catch (Exception)
+            {
+                data = null;
+            }
+            finally
+            {
+                image.Dispose();
+            }
+
+            _tasks.RunOnMainThread(() => Send(token, data));
         });
     }
 

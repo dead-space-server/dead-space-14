@@ -55,4 +55,51 @@ public sealed class LinkedAccountsTest
 
         await pair.CleanReturnAsync();
     }
+
+    [Test]
+    public async Task FollowsEveryAddressAndHardwareIdOfOneAccount()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var log = server.ResolveDependency<ILogManager>().GetSawmill("db.ops");
+        var builder = new DbContextOptionsBuilder<SqliteServerDbContext>();
+        var conn = new SqliteConnection("Data Source=:memory:");
+        conn.Open();
+        builder.UseSqlite(conn);
+        var db = new ServerDbSqlite(() => builder.Options, true, cfg, true, log);
+
+        var main = new NetUserId(Guid.NewGuid());
+        var byHwid = new NetUserId(Guid.NewGuid());
+        var byLegacyHwid = new NetUserId(Guid.NewGuid());
+        var byAddress = new NetUserId(Guid.NewGuid());
+        var stranger = new NetUserId(Guid.NewGuid());
+        var hwid1 = new ImmutableTypedHwid(ImmutableArray.Create<byte>(1, 1, 1), HwidType.Modern);
+        var hwid2 = new ImmutableTypedHwid(ImmutableArray.Create<byte>(2, 2, 2), HwidType.Modern);
+        var legacy = new ImmutableTypedHwid(ImmutableArray.Create<byte>(3, 3, 3), HwidType.Legacy);
+        // Same bytes as hwid2 but another type: must not link.
+        var hwid2Legacy = new ImmutableTypedHwid(ImmutableArray.Create<byte>(2, 2, 2), HwidType.Legacy);
+
+        // One account, two addresses and three hardware ids; each other account shares only one of them.
+        await db.AddConnectionLogAsync(main, "main", IPAddress.Parse("10.0.0.1"), hwid1, 1f, null, 0);
+        await db.AddConnectionLogAsync(main, "main", IPAddress.Parse("10.0.0.2"), hwid2, 1f, null, 0);
+        await db.AddConnectionLogAsync(main, "main", IPAddress.Parse("10.0.0.1"), legacy, 1f, null, 0);
+        await db.AddConnectionLogAsync(byHwid, "hwid", IPAddress.Parse("10.0.1.1"), hwid2, 1f, null, 0);
+        await db.AddConnectionLogAsync(byLegacyHwid, "legacy", IPAddress.Parse("10.0.1.2"), legacy, 1f, null, 0);
+        await db.AddConnectionLogAsync(byAddress, "address", IPAddress.Parse("10.0.0.2"), null, 1f, null, 0);
+        await db.AddConnectionLogAsync(stranger, "s", IPAddress.Parse("10.0.1.3"), hwid2Legacy, 1f, null, 0);
+
+        var all = new[] { main.UserId, byHwid.UserId, byLegacyHwid.UserId, byAddress.UserId };
+
+        // From the account with many ids, and back from each linked account to all the others.
+        foreach (var start in all)
+        {
+            var found = await db.GetLinkedAccountsAsync(new NetUserId(start), DateTime.UtcNow.AddDays(-1), 100, default);
+            Assert.That(found.Accounts.Select(account => account.UserId), Is.EquivalentTo(all), $"from {start}");
+            Assert.That(found.Hwids, Has.Count.EqualTo(3), $"from {start}");
+            Assert.That(found.Truncated, Is.False);
+        }
+
+        await pair.CleanReturnAsync();
+    }
 }
