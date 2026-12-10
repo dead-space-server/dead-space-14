@@ -1,4 +1,7 @@
+using System.Collections.Immutable; // DS14
+using System.Linq; // DS14
 using System.Text.Json.Serialization;
+using Robust.Shared.Timing; // DS14
 
 namespace Content.Server.Administration.Managers;
 
@@ -33,6 +36,7 @@ public sealed partial class BanManager
         if (!CheckBanRateLimit())
         {
             _sawmill.Verbose("Not processing ban notification due to rate limit");
+            ScheduleBanRecheck(); // DS14
             return false;
         }
 
@@ -69,6 +73,53 @@ public sealed partial class BanManager
             return _banNotificationRateLimitCount <= BanNotificationRateLimitCount;
         }
     }
+
+    // DS14-start
+    private bool _banRecheckScheduled;
+
+    /// <summary>
+    /// Notifications dropped by the rate limit (a mass-ban import) would leave those bans unenforced on players already
+    /// online until they reconnect. Instead, once the rate limit window ends, every connected player is checked again.
+    /// </summary>
+    private void ScheduleBanRecheck()
+    {
+        lock (_banNotificationRateLimitStateLock)
+        {
+            if (_banRecheckScheduled)
+                return;
+
+            _banRecheckScheduled = true;
+        }
+
+        _taskManager.RunOnMainThread(() =>
+            Timer.Spawn(BanNotificationRateLimitTime, RecheckConnectedPlayers));
+    }
+
+    private async void RecheckConnectedPlayers()
+    {
+        lock (_banNotificationRateLimitStateLock)
+        {
+            _banRecheckScheduled = false;
+        }
+
+        foreach (var player in _playerManager.Sessions.ToList())
+        {
+            var channel = player.Channel;
+            ImmutableArray<byte>? hwId = channel.UserData.HWId.Length == 0 ? null : channel.UserData.HWId;
+            var bans = await _db.GetBansAsync(
+                channel.RemoteEndPoint.Address,
+                player.UserId,
+                hwId,
+                channel.UserData.ModernHWIds,
+                false);
+
+            foreach (var ban in bans)
+            {
+                KickMatchingConnectedPlayers(ban, "ban recheck after rate-limited notifications");
+            }
+        }
+    }
+    // DS14-end
 
     /// <summary>
     /// Data sent along the notification channel for a single ban notification.

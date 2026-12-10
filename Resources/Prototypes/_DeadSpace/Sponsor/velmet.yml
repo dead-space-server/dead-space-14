@@ -81,6 +81,7 @@
     - id: PaperVelmet
     - id: MedkitAdvancedFilled
     - id: OtherVelmet
+    - id: EmergencyTeleportImplanterVelmet
     - id: VapeVelmet
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
@@ -723,3 +724,87 @@
     content: paper-law-velmet
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: EmergencyTeleportImplantVelmet
+  name: имплант экстренной эвакуации
+  description: Дорогостоящая технология, способная сохранить владельца при любой опасности. Телепортация настроена на одну из центральных космических станций ОПЗ. Обратно вернуться не получится.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/velmet/other.rsi
+    state: icon
+  - type: IgnoreCritCooldown
+  - type: SubdermalImplant
+    permanent: true
+    implantAction: ActionActivateEmergencyTeleportVelmet
+  - type: TriggerOnMobstateChange
+    mobState:
+    - Dead
+  - type: TriggerOnActivateImplant
+  - type: DeleteOnTrigger
+    targetUser: true
+  - type: SpawnOnTrigger
+    proto: EffectEmergencyTeleportVelmet
+    targetUser: true
+    useMapCoords: true
+
+- type: entity
+  parent: ActionActivateDeathAcidifier
+  id: ActionActivateEmergencyTeleportVelmet
+  name: Активировать экстренную эвакуацию
+  description: Немедленно телепортирует вас вместе со всем снаряжением.
+  components:
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Sponsor/velmet/other.rsi
+      state: icon
+
+- type: entity
+  parent: BaseImplantOnlyImplanterSyndi
+  id: EmergencyTeleportImplanterVelmet
+  name: имплантер экстренной эвакуации
+  components:
+  - type: Implanter
+    implant: EmergencyTeleportImplantVelmet
+  - type: TriggerOnRemovedFromContainer
+    containerId: implanter_slot
+  - type: DeleteOnTrigger
+  - type: Sprite
+    layers:
+    - sprite: _DeadSpace/Sponsor/velmet/other.rsi
+      state: icon
+      map: [ "implantFull" ]
+    - state: implanter1
+      map: [ "implantOnly" ]
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.ImplanterVisuals.Full:
+        implantFull:
+          True: { visible: true }
+          False: { visible: false }
+        implantOnly:
+          True: { visible: false }
+          False: { visible: true }
+
+- type: entity
+  id: EffectEmergencyTeleportVelmet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    sprite: _DeadSpace/Sponsor/velmet/emergency_teleport.rsi
+    layers:
+    - state: teleport
+      shader: unshaded
+  - type: TimedDespawn
+    lifetime: 0.98
+  - type: SpawnOnDespawn
+    prototype: FoodMegaSandwich
+  - type: EmitSoundOnSpawn
+    positional: true
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/velmet/emergency_teleport_new.ogg

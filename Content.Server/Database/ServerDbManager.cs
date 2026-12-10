@@ -164,6 +164,9 @@ namespace Content.Server.Database
             IPAddress address,
             ImmutableTypedHwid? hwId);
         Task<PlayerRecord?> GetPlayerRecordByUserName(string userName, CancellationToken cancel = default);
+
+        // DS14
+        Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default);
         Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default);
         Task<int> CountPlayersWithLastAddress(IPAddress address, DateTime seenAfter, CancellationToken cancel = default);
 
@@ -638,6 +641,13 @@ namespace Content.Server.Database
         {
             DbReadOpsMetric.Inc();
             return RunDbCommand(() => _db.GetPlayerRecordByUserName(userName, cancel));
+        }
+
+        // DS14
+        public Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetLinkedAccountsAsync(userId, since, maxAccounts, cancel));
         }
 
         public Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default)
