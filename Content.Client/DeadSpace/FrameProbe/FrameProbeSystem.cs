@@ -113,24 +113,34 @@ public sealed partial class FrameProbeSystem : EntitySystem
         });
     }
 
-    private static byte[] Encode(Image<Rgb24> image)
+    /// <summary>
+    /// Encodes the frame, scaling it down further while it is too big to send: a busy, noisy frame can be.
+    /// </summary>
+    private static byte[]? Encode(Image<Rgb24> image)
     {
         var longest = Math.Max(image.Width, image.Height);
-        using var stream = new MemoryStream();
-        if (longest > FrameProbeLimits.MaxSide)
+        var side = Math.Min(longest, FrameProbeLimits.MaxSide);
+        for (var attempt = 0; attempt < 4; attempt++, side = side * 3 / 4)
         {
-            var scale = (float) FrameProbeLimits.MaxSide / longest;
-            var width = Math.Max(1, (int) (image.Width * scale));
-            var height = Math.Max(1, (int) (image.Height * scale));
-            using var scaled = image.Clone(context => context.Resize(width, height));
-            scaled.SaveAsJpeg(stream);
-        }
-        else
-        {
-            image.SaveAsJpeg(stream);
+            using var stream = new MemoryStream();
+            if (side < longest)
+            {
+                var scale = (float) side / longest;
+                var width = Math.Max(1, (int) (image.Width * scale));
+                var height = Math.Max(1, (int) (image.Height * scale));
+                using var scaled = image.Clone(context => context.Resize(width, height));
+                scaled.SaveAsJpeg(stream);
+            }
+            else
+            {
+                image.SaveAsJpeg(stream);
+            }
+
+            if (stream.Length <= FrameProbeLimits.MaxBytes)
+                return stream.ToArray();
         }
 
-        return stream.ToArray();
+        return null;
     }
 
     private void Send(int token, byte[]? data)

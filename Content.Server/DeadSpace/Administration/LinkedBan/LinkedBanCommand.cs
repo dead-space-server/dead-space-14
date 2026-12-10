@@ -23,6 +23,7 @@ namespace Content.Server.DeadSpace.Administration.LinkedBan;
 public sealed partial class LinkedBanCommand : IConsoleCommand
 {
     private const int DefaultDays = 30;
+    private const int MaxDays = 365;
     private const int MaxAccounts = 100;
     private static readonly TimeSpan ConfirmFor = TimeSpan.FromMinutes(10);
 
@@ -40,7 +41,7 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
     public string Description => "Находит связанные по IP/HWID аккаунты и банит всю группу после подтверждения.";
 
     public string Help =>
-        "linkedban find <ник|id> [дней=30] — показать связанные аккаунты\n" +
+        "linkedban find <ник|id> [дней=30, до 365] — показать связанные аккаунты\n" +
         "linkedban confirm <код> <причина> [минуты=0] — забанить найденную группу (0 — навсегда)";
 
     public async void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -50,7 +51,7 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
         if (args.Length >= 2 && args[0] == "find")
         {
             var days = DefaultDays;
-            if (args.Length >= 3 && (!int.TryParse(args[2], out days) || days <= 0))
+            if (args.Length >= 3 && (!int.TryParse(args[2], out days) || days <= 0 || days > MaxDays))
             {
                 shell.WriteError(Help);
                 return;
