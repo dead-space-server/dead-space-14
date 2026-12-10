@@ -81,6 +81,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SatiationSystem _satiation = default!;
+    [Dependency] private ActionGrantSystem _actionGrant = default!;
     // DS14-end
     private IServerSponsorsManager? _sponsorsManager; // DS14-sponsors
 
@@ -561,6 +562,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         CollectAttachedEntities(player, entitiesBeforeAssignment);
         entitiesBeforeAssignment.Add(player);
         var componentsBeforeAssignment = SnapshotComponents(entitiesBeforeAssignment);
+        var actionsBeforeAssignment = SnapshotBodyActions(player);
         // DS14-end
 
         // DS14-start: selector-backed antagonists receive their components after the player chooses a body.
@@ -677,6 +679,12 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
                 added.Add(componentName);
             }
         }
+
+        foreach (var action in SnapshotBodyActions(player))
+        {
+            if (!actionsBeforeAssignment.Contains(action))
+                rollback.GrantedActions.Add(action);
+        }
         // DS14-end
     }
 
@@ -705,6 +713,19 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         }
 
         return snapshot;
+    }
+
+    private HashSet<EntityUid> SnapshotBodyActions(EntityUid owner)
+    {
+        var actions = new HashSet<EntityUid>();
+        var query = EntityQueryEnumerator<ActionComponent>();
+        while (query.MoveNext(out var action, out var actionComp))
+        {
+            if (actionComp.Container == owner)
+                actions.Add(action);
+        }
+
+        return actions;
     }
 
     private void SnapshotObjectives(EntityUid player, AntagRollbackTrackerComponent rollback)
@@ -831,6 +852,58 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         }
     }
 
+    private void RemoveGrantedActions(EntityUid owner, ActionGrantComponent grant)
+    {
+        _actionGrant.RemoveAndDeleteGrantedActions((owner, grant));
+    }
+
+    private void RemoveStorePurchases(EntityUid owner, StoreComponent store)
+    {
+        foreach (var bought in store.BoughtEntities.ToArray())
+        {
+            if (Exists(bought))
+                DeleteGrantedEntity(bought);
+        }
+
+        store.BoughtEntities.Clear();
+
+        var purchaseComponents = new HashSet<string>();
+        foreach (var listing in store.FullListingsCatalog)
+        {
+            if (listing.PurchaseAmount <= 0 ||
+                listing.ProductComponents is not { } productId ||
+                !_prototypeManager.TryIndex(productId, out EntityPrototype? product))
+            {
+                continue;
+            }
+
+            foreach (var componentName in product.Components.Keys)
+                purchaseComponents.Add(componentName);
+        }
+
+        foreach (var componentName in purchaseComponents)
+        {
+            if (Factory.TryGetRegistration(componentName, out var registration))
+                RemoveTrackedComponent(owner, registration.Type);
+        }
+    }
+
+    private void RemoveTrackedComponent(EntityUid target, Type componentType)
+    {
+        if (componentType == typeof(ActionGrantComponent) &&
+            TryComp<ActionGrantComponent>(target, out var grant))
+        {
+            RemoveGrantedActions(target, grant);
+        }
+        else if (componentType == typeof(StoreComponent) &&
+                 TryComp<StoreComponent>(target, out var store))
+        {
+            RemoveStorePurchases(target, store);
+        }
+
+        RemCompDeferred(target, componentType);
+    }
+
     /// <summary>
     /// Removes antagonist roles, objectives, and grants recorded during antagonist assignment.
     /// </summary>
@@ -872,10 +945,28 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
             if (rollback.ObjectiveSnapshotTaken)
                 objectivesBeforeAssignment = rollback.ObjectivesBeforeAssignment;
 
+            foreach (var granted in rollback.GrantedActions)
+            {
+                if (Exists(granted))
+                    DeleteGrantedEntity(granted);
+            }
+
             foreach (var granted in rollback.GrantedEntities)
             {
                 if (Exists(granted))
                     DeleteGrantedEntity(granted);
+            }
+
+            foreach (var (target, components) in rollback.AddedComponents)
+            {
+                if (!Exists(target) ||
+                    !components.Contains(Factory.GetComponentName(typeof(StoreComponent))) ||
+                    !TryComp<StoreComponent>(target, out var store))
+                {
+                    continue;
+                }
+
+                RemoveStorePurchases(target, store);
             }
 
             foreach (var (target, components) in rollback.AddedComponents)
@@ -886,7 +977,7 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
                 foreach (var componentName in components)
                 {
                     if (Factory.TryGetRegistration(componentName, out var registration))
-                        RemCompDeferred(target, registration.Type);
+                        RemoveTrackedComponent(target, registration.Type);
                 }
             }
 
