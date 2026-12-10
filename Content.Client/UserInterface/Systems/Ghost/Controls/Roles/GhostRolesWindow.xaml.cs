@@ -17,6 +17,10 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
         public event Action<GhostRoleInfo>? OnRoleRequestButtonClicked;
         public event Action<GhostRoleInfo>? OnRoleFollow;
 
+        // DS14-start
+        public event Action? OnSelectCharacterPressed;
+        // DS14-end
+
         private Dictionary<(string name, string description), Collapsible> _collapsibleBoxes = new();
         private HashSet<(string name, string description)> _uncollapsedStates = new();
 
@@ -33,6 +37,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             RobustXamlLoader.Load(this);
 
             SearchBar.OnTextChanged += OnSearchTextChanged; // DS14
+            SelectCharacterButton.OnPressed += _ => OnSelectCharacterPressed?.Invoke(); // DS14
         }
 
         public void ClearEntries()

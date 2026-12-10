@@ -52,6 +52,22 @@
     noRot: true
   - type: Physics
     bodyType: Static
+  # DS14-Start
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 60
+        mask:
+        - MachineMask
+        layer:
+        - Opaque
+        - MidImpassable
+        - LowImpassable
+        - BulletImpassable
+    # DS14-End
   - type: Anchorable
   - type: Pullable
   - type: Occluder

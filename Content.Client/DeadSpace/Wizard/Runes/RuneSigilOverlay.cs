@@ -73,12 +73,14 @@ public sealed partial class RuneSigilOverlay : Overlay
         if (args.Space == OverlaySpace.WorldSpaceEntities)
         {
             DrawAuras(handle, args, eye, false);
+            DrawUltimateHover(handle, args, false);
             if (_system.Tracks.Count > 0)
                 DrawSigils(handle, args, eye);
         }
         else
         {
             DrawAuras(handle, args, eye, true);
+            DrawUltimateHover(handle, args, true);
             if (_system.Impacts.Count > 0)
                 DrawImpacts(handle, args, eye);
             if (_system.Aim is { } aim)
@@ -125,6 +127,58 @@ public sealed partial class RuneSigilOverlay : Overlay
             foreach (var charm in aura.Charms)
                 DrawCharm(handle, charm, now, seed, front);
         }
+    }
+
+    private void DrawUltimateHover(DrawingHandleWorld handle, in OverlayDrawArgs args, bool front)
+    {
+        if (_system.UltimateHovers.Count == 0)
+            return;
+
+        var bounds = args.WorldAABB.Enlarged(2f);
+        var now = _system.Now;
+        foreach (var (uid, hover) in _system.UltimateHovers)
+        {
+            if (hover.Lift < 0.02f ||
+                !_entity.TryGetComponent(uid, out TransformComponent? xform) ||
+                xform.MapID != args.MapId)
+                continue;
+
+            var position = _transform.GetWorldPosition(xform);
+            if (!bounds.Contains(position))
+                continue;
+
+            var eye = args.Viewport.Eye?.Rotation ?? Angle.Zero;
+            handle.SetTransform(Matrix3x2.Multiply(
+                Matrix3Helpers.CreateRotation(-eye),
+                Matrix3Helpers.CreateTranslation(position + new Vector2(0f, hover.Lift))));
+            DrawUltimateFlames(handle, hover.Color, now, uid.Id % 97 * 0.37f, front);
+        }
+
+        handle.SetTransform(Matrix3x2.Identity);
+    }
+
+    private void DrawUltimateFlames(DrawingHandleWorld handle, Color color, float now, float seed, bool front)
+    {
+        handle.UseShader(_glow);
+        var hot = Color.InterpolateBetween(color, Color.White, 0.55f);
+        var deep = Color.InterpolateBetween(color, Color.Black, 0.25f);
+        if (!front)
+        {
+            Texture(handle, RuneCircleArt.Glow(_clyde), new Vector2(0f, 0.15f), 1.7f, 0f, color.WithAlpha(0.2f + 0.05f * MathF.Sin(now * 6f)));
+            handle.UseShader(null);
+            return;
+        }
+
+        for (var i = 0; i < 9; i++)
+        {
+            var life = (now * 0.8f + i / 9f + seed) % 1f;
+            var x = MathF.Sin(i * 2.1f + seed) * 0.3f + MathF.Sin(now * 3.4f + i) * 0.04f;
+            var at = new Vector2(x, -0.05f + life * 0.95f);
+            var ember = Color.InterpolateBetween(hot, deep, life);
+            Texture(handle, RuneCircleArt.Glow(_clyde), at, 0.2f * (1f - life * 0.45f), 0f, ember.WithAlpha(MathF.Sin(life * MathF.PI)));
+        }
+
+        handle.UseShader(null);
     }
 
     private void DrawShields(DrawingHandleWorld handle, int count, float now, bool front)

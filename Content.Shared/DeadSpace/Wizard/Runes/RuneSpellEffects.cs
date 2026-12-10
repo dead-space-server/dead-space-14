@@ -104,6 +104,12 @@ public sealed partial class RuneTimeStopEffect : RuneSpellEffect
     public float Duration = 30f;
 }
 
+public sealed partial class RuneEtherFloorEffect : RuneSpellEffect
+{
+    [DataField]
+    public float Duration = 30f;
+}
+
 public sealed partial class RunePortalEffect : RuneSpellEffect
 {
     [DataField]

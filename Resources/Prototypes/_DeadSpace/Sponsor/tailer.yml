@@ -1,0 +1,893 @@
+- type: entity
+  parent: ClothingBackpackDominator
+  id: ClothingBackpackTailer
+  categories: [ HideSpawnMenu ]
+  name: "чёрная кристальная сумка"
+  description: "На вид обычная сумка, внутри больше, чем снаружи. Сшита на заказ."
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/backpack.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/backpack.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/backpack.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,15,10
+  - type: StorageFill
+    contents:
+    - id: PaperLawTailer
+    - id: ClothingOuterHardsuitTailer
+    - id: ClothingBeltMilitaryWebbingTailer
+    - id: ClothingUniformJumpsuitTailer
+    - id: ClothingHandsGlovesTailer
+    - id: ClothingShoesBootsMagTailer
+    - id: ClothingMaskTailer
+    - id: ClothingEyesHudMedicalTailer
+    - id: JetBootsTailer
+    - id: ClothingHeadHatFlowerTailer
+    - id: ClothingNeckCloakTailer
+    - id: ClothingHeadsetTailer
+    - id: PDATailer
+    - id: ClothingUnderwearStockingsTailer
+    - id: ClothingShoesTailer
+    - id: PlushieLampTailer
+    - id: MantisBladesImplanterTailer
+    - id: MedkitAdvancedTailer
+    - id: DefibrillatorCompactTailer
+    - id: HyposprayTailer
+    - id: WeaponPistolCHIMPTailer
+    - id: AnomalyScannerTailer
+    - id: GasAnalyzerTailer
+    - id: HolofanProjectorTailer
+    - id: HandHeldMassScannerTailer
+    - id: WeaponProtoKineticAcceleratorTailer
+    - id: DoubleEmergencyOxygenTankTailer
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: ClothingBeltDominatorFilled
+  id: ClothingBeltMilitaryWebbingTailer
+  name: "чёрный кристальный пояс"
+  description: "На вид обычный пояс. Выглядит потрёпанным и поношенным."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/belt.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/belt.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/belt.rsi
+  - type: Storage
+    grid:
+    - 0,0,7,1
+  - type: StorageFill
+    contents:
+    - id: JawsOfLifeTailer
+    - id: PowerDrillTailer
+    - id: WelderExperimentalTailer
+    - id: MultitoolTailer
+    - id: RCDTailer
+    - id: trayScannerTailer
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: ClothingOuterHardsuitDominator
+  id: ClothingOuterHardsuitTailer
+  name: "Viper MK IV"
+  description: "Прототип экспериментального скафандра, выданный Баронством за небывалые заслуги. Раскрашен под члена экипажа, которому он выдан. Внутри воротника — маленькая бирка с надписью от руки: «Не сдавайся. Даже в вакууме»."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/hardsuit.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/hardsuit.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/hardsuit.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHelmetHardsuitTailer
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.6
+        Heat: 0.5
+        Radiation: 0.5
+        Caustic: 0.5
+        Stun: 0.65
+  - type: ExplosionResistance
+    damageCoefficient: 0.5
+  - type: HideLayerClothing
+    clothingSlots:
+    - belt
+    - back
+  - type: HardsuitIdentification
+    nonlethal: true
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitDominator
+  categories: [ HideSpawnMenu ]
+  id: ClothingHeadHelmetHardsuitTailer
+  name: "шлем скафандра Viper MK IV"
+  description: "Шлем защитного скафандра, созданный для работы в опасной среде и экстренных вылазок."
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/helmet.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/helmet.rsi
+  - type: PointLight
+    color: "#c294ff"
+    radius: 5
+    energy: 3
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - Snout
+    - HeadTop
+    - HeadSide
+    - FacialHair
+    clothingSlots:
+    - ears
+    bodyLayers:
+    - Head
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitTailer
+  name: "фиолетовая гавайская рубашка"
+  description: "Ничего особенного, просто красивая гавайская рубашка."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/jumpsuit.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/jumpsuit.rsi
+  - type: Tag
+    tags: [ ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/jumpsuit.rsi
+
+- type: entity
+  parent: ClothingHandsGlovesCombat
+  id: ClothingHandsGlovesTailer
+  name: "чёрно-фиолетовые тактические перчатки"
+  description: "Тактические перчатки, помогут вовремя ухватиться за улетающий шаттл. На ощупь мягкие."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/gloves.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/gloves.rsi
+  - type: Tag
+    tags: [ ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/gloves.rsi
+
+- type: entity
+  parent: ClothingShoesBootsMag
+  id: ClothingShoesBootsMagTailer
+  name: "кристальные магнитные ботинки"
+  description: "Обеспечивают комфортное передвижение по любым поверхностям. Кажется, на них наросли кристаллы. Иногда они тихо потрескивают, когда включаются."
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: Sprite
+      sprite: _DeadSpace/Sponsor/tailer/magboots.rsi
+      layers:
+      - state: icon
+        map: [ "enum.ToggleableVisuals.Layer" ]
+    - type: Clothing
+      sprite: _DeadSpace/Sponsor/tailer/magboots.rsi
+    - type: ClothingSpeedModifier
+      walkModifier: 1
+      sprintModifier: 1
+    - type: Tag
+      tags: [ ]
+    - type: Item
+      sprite: _DeadSpace/Sponsor/tailer/magboots.rsi
+
+- type: entity
+  parent: ClothingMaskGasSponsor
+  id: ClothingMaskTailer
+  name: "кристальный боевой противогаз"
+  description: "Защищает лицо от лёгких повреждений. Рекомендуется не трогать кристаллы на нём, особенно голыми руками."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/mask.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/mask.rsi
+  - type: Tag
+    tags: [ ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/mask.rsi
+
+- type: entity
+  parent: ClothingEyesHudAdvanced
+  id: ClothingEyesHudMedicalTailer
+  name: "повязка «Blindseer»"
+  description: "Сшита на заказ из фазовой ткани. Обеспечивает защиту глаз от нежелательных личностей. Интересно, видно ли через неё хоть что-то?"
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/hud.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/hud.rsi
+  - type: IdentityBlocker
+    coverage: EYES
+  - type: EyeProtection
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: JetBoots
+  id: JetBootsTailer
+  name: "реактивные сапоги"
+  description: "Даруют полёт в открытом космосе. Несмотря на наросшие кристаллы и потрёпанный вид, на удивление работают отлично."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/jetboots.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/jetboots.rsi
+  - type: Item
+    size: Normal
+    sprite: _DeadSpace/Sponsor/tailer/jetboots.rsi
+  - type: GasTank
+    air:
+      volume: 1.5
+      moles:
+        Oxygen: 0.3693
+        Nitrogen: 0.3693
+      temperature: 293.15
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatFlowerTailer
+  name: "фиолетовый цветок"
+  description: "Красивый на вид цветок. Неизвестно, где и при каких условиях он вырос. Но, кажется, он не вянет уже который месяц."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/hat.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/hat.rsi
+  - type: Tag
+    tags: [ ]
+
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingNeckCloakTailer
+  name: "плащ «Darkness»"
+  description: "Тёмный плащ, сшитый на заказ. Выглядит потрёпанным и мрачным. Достаточно мягкий и тёплый для путешествий по бескрайнему космосу."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/cloak.rsi
+    state: icon
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/cloak.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/cloak.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHatHoodTailer
+    requiredSlot:
+    - neck
+    slot: head
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:ContainerSlot {}
+
+- type: entity
+  parent: ClothingHeadHatHoodVoidCloak
+  id: ClothingHeadHatHoodTailer
+  name: "капюшон плаща «Darkness»"
+  description: "Мягкий тёмный капюшон."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/cloak.rsi
+    state: hood-icon
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/cloak.rsi
+
+- type: entity
+  parent: ClothingHeadset
+  id: ClothingHeadsetTailer
+  name: "кристальная гарнитура"
+  description: "Обеспечивает связь между экипажем. Иногда в наушнике слышен тихий звон — будто кристаллы переговариваются между собой."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/headset.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/headset.rsi
+  - type: Headset
+    color: "#c294ff"
+    colorEnd: "#000000"
+  - type: EncryptionKeyHolder
+    keySlots: 5
+  - type: Tag
+    tags: []
+  - type: TypingIndicatorClothing
+    proto: TypingIndicatorTailer
+
+- type: typingIndicator
+  id: TypingIndicatorTailer
+  spritePath: _DeadSpace/Sponsor/tailer/speech.rsi
+  typingState: typing
+  idleState: idle
+  offset: 0.125, 0.125
+
+- type: entity
+  parent: BaseMedicalPDA
+  id: PDATailer
+  name: "чёрно-фиолетовый КПК"
+  description: "Маленький планшет для игр и не только. Выполнен в эксклюзивном стиле. Кажется, он оброс кристаллами; странно, что это не мешает его работоспособности."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Icon
+    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
+  - type: CartridgeLoader
+    uiKey: enum.PdaUiKey.Key
+    preinstalled:
+      - CrewManifestCartridge
+      - NotekeeperCartridge
+      - NanoTaskCartridge
+      - NewsReaderCartridge
+      - MedTekCartridge
+      - AstroNavCartridge
+      - MessengerCartridge
+  - type: PdaBorderColor
+    borderColor: "#291d38"
+    accentHColor: "#241c2d"
+    accentVColor: "#5e407b"
+  - type: Tag
+    tags: [ ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
+
+- type: entity
+  parent: ClothingUnderwearStockingsBlack
+  id: ClothingUnderwearStockingsTailer
+  name: "чёрные чулки"
+  description: "Ничем не примечательные чёрные чулки."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/stockings.rsi
+
+- type: entity
+  parent: ClothingShoesBase
+  id: ClothingShoesTailer
+  name: "чёрные ботинки"
+  description: "Пара чёрных ботинок."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/shoes.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/shoes.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/shoes.rsi
+
+- type: entity
+  parent: BaseItem
+  id: PlushieLampTailer
+  name: "плюшевая лампочка"
+  description: "На ощупь приятно мягкая и пушистая, на удивление пахнет ягодами. Издаёт приятный ушам звук при нажатии на неё. На бирке написано: «Пусть она поможет уснуть тебе в тяжёлый период жизни, осторожно, не потеряй её, пожалуйста!»"
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/plushie.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/plushie.rsi
+  - type: UseDelay
+    delay: 0.5
+  - type: EmitSoundOnUse
+    sound: &TailerLampSound
+      path: /Audio/_DeadSpace/Sponsor/tailer/lamp.ogg
+  - type: EmitSoundOnActivate
+    sound: *TailerLampSound
+
+- type: entity
+  parent: MantisBladesLoneImplanter
+  id: MantisBladesImplanterTailer
+  name: "инъектор «Luck»"
+  description: "Содержит в себе клинки богомола. Внутри переливается фиолетовым цветом. На нём выгравировано «Cybersun Industries»."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Implanter
+    implant: MantisBladesImplantTailer
+  - type: TriggerOnRemovedFromContainer
+    containerId: implanter_slot
+  - type: DeleteOnTrigger
+  - type: Sprite
+    layers:
+    - sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+      state: icon-implant
+      map: [ "implantFull" ]
+    - state: implanter1
+      map: [ "implantOnly" ]
+      visible: false
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    heldPrefix: implant
+  - type: GenericVisualizer
+    visuals:
+      enum.ImplanterVisuals.Full:
+        implantFull:
+          True: { visible: true }
+          False: { visible: false }
+        implantOnly:
+          True: { visible: false }
+          False: { visible: true }
+      enum.ImplanterImplantOnlyVisuals.ImplantOnly:
+        implantOnly:
+          True: { state: implanter1 }
+          False: { state: implanter1 }
+
+- type: entity
+  parent: MantisBladesImplant
+  id: MantisBladesImplantTailer
+  name: "имплант «Luck»"
+  description: "Содержит в себе клинки богомола. Внутри переливается фиолетовым цветом. На нём выгравировано «Cybersun Industries»."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    state: icon-implant
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    heldPrefix: implant
+  - type: LimbImplant
+    implantAction: ActionMantisBladesTailer
+
+- type: entity
+  parent: BaseAction
+  id: ActionMantisBladesTailer
+  name: "[color=red]Переключить клинки богомола[/color]"
+  description: Пустите их под клинок.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 1
+    raiseOnAction: true
+    itemIconStyle: BigAction
+    icon:
+      sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+      state: icon
+  - type: InstantAction
+    event: !type:OnRetractableItemActionEvent
+  - type: RetractableItemAction
+    spawnedPrototype: MantisBladesTailer
+    summonSounds:
+      collection: MantisExtend
+    retractSounds:
+      collection: MantisRetract
+
+- type: entity
+  parent: ADTtelescopicBaton
+  id: MantisBladesTailer
+  name: "фиолетовые клинки богомола"
+  description: "Сделаны эксклюзивно по запросу члена экипажа. Выглядят опасно, хоть и реального вреда нанести не могут из-за своих лезвий. На обоих клинках выгравировано «Cybersun Industries»."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    layers:
+    - state: telescope_off
+      map: [ "enum.ToggleableVisuals.Layer" ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    heldPrefix: off
+  - type: Wieldable
+    wieldedInhandPrefix: on
+    wieldSound:
+      collection: MantisReflect
+    unwieldSound:
+      collection: MantisReflect
+  - type: ItemToggle
+    onUse: false
+    onActivate: false
+  - type: MeleeRequiresWield
+  - type: SwitchableWeapon
+    damageOpen:
+      types:
+        Blunt: 0
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 0
+
+- type: entity
+  parent: MedkitAdvancedFilled
+  id: MedkitAdvancedTailer
+  name: "сумка первой помощи"
+  description: "Маленькая сумка с лекарствами. Обязательно поможет при чрезвычайной ситуации."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/medikit.rsi
+    state: blackkit
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/medikit.rsi
+    heldPrefix: null
+
+- type: entity
+  parent: DefibrillatorCompact
+  id: DefibrillatorCompactTailer
+  name: "чёрный дефибриллятор"
+  description: "Украшенный кристаллами дефибриллятор. Позволяет быстро реанимировать пациента."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/defibsmall.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/defibsmall.rsi
+
+- type: entity
+  parent: BaseItem
+  id: HyposprayTailer
+  name: "кристаллический гипоспрей"
+  description: "Давно утерянный среди глубин космоса миниатюрный автоинъектор; хоть и зарос кристаллами, но всё так же обеспечивает быстрый ввод препарата в организм. Благодаря своему строению не нуждается в снятии насадки для дезинфекции. Побочные эффекты точно не из-за кристаллов."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/hypo.rsi
+    layers:
+      - state: hypo
+        map: ["enum.SolutionContainerLayers.Base"]
+      - state: hypo_fill1
+        map: ["enum.SolutionContainerLayers.Fill"]
+        visible: false
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/hypo.rsi
+  - type: SolutionContainerManager
+    solutions:
+      hypospray:
+        maxVol: 5
+  - type: RefillableSolution
+    solution: hypospray
+  - type: ExaminableSolution
+    solution: hypospray
+    exactVolume: true
+  - type: Injector
+    solutionName: hypospray
+    ignoreClosed: false
+    activeModeProtoId: HyposprayDynamicMode
+    allowedModes:
+    - HyposprayDynamicMode
+    - HyposprayInjectMode
+  - type: UseDelay
+    delay: 0.5
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    maxFillLevels: 6
+    fillBaseName: hypo_fill
+    solutionName: hypospray
+
+- type: entity
+  parent: WeaponPistolCHIMP
+  categories: [ HideSpawnMenu ]
+  id: WeaponPistolCHIMPTailer
+  name: "фиолетовый М.А.Р.Т.Ы.Х"
+  description: "Ничем не примечательное устройство, которое позволяет контролировать состояние аномалии. Выполнен в фиолетовом цвете."
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/chimp.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/chimp.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/chimp.rsi
+
+- type: entity
+  parent: AnomalyScanner
+  id: AnomalyScannerTailer
+  name: "кристальный сканер"
+  description: "Полностью кристаллизованный сканер аномалий с разбитым экраном. Хоть и не точно, но позволяет узнать текущее состояние аномалии."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_anomalyscanner.rsi
+    layers:
+      - state: icon
+        map: ["enum.AnomalyScannerVisualLayers.Base"]
+      - map: ["enum.AnomalyScannerVisualLayers.Screen"]
+        visible: false
+        shader: unshaded
+      - state: severity_mask
+        map: ["enum.AnomalyScannerVisualLayers.SeverityMask"]
+        visible: false
+        shader: unshaded
+      - map: ["enum.AnomalyScannerVisualLayers.Stability"]
+        visible: false
+        shader: unshaded
+      - visible: false
+        map: ["enum.AnomalyScannerVisualLayers.Pulse"]
+        shader: unshaded
+      - state: supercritical
+        map: ["enum.AnomalyScannerVisualLayers.Supercritical"]
+        shader: unshaded
+        visible: false
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_anomalyscanner.rsi
+
+- type: entity
+  parent: WeaponProtoKineticAccelerator
+  id: WeaponProtoKineticAcceleratorTailer
+  categories: [ HideSpawnMenu ]
+  name: "пистолет «Skippy»"
+  description: "Довольно известный пистолет, слегка увеличенный в размерах для функции протокинетика. К сожалению, давно утратил своего говорящего помощника."
+  components:
+  - type: AttachmentHolder
+    slotOverlays:
+      bayonet_slot:
+        sprite: _DeadSpace/Lavaland/Objects/Weapons/pka_attachments.rsi
+        state: bayonet
+        offset: 0.71875,0.40625
+      light_slot:
+        sprite: _DeadSpace/Lavaland/Objects/Weapons/pka_attachments.rsi
+        state: flight
+        stateOn: flight_on
+        offset: 0.40625,0.3125
+  - type: Gun
+    fireRate: 0.5
+    selectedMode: SemiAuto
+    angleDecay: 45
+    minAngle: 44
+    maxAngle: 45
+    availableModes:
+    - SemiAuto
+  - type: RechargeBasicEntityAmmo
+    rechargeCooldown: 0.75
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/kinetic_accelerator.rsi
+    layers:
+    - state: icon
+    - state: icon-empty
+      visible: false
+      map: [ "empty-icon" ]
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/kinetic_accelerator.rsi
+    size: Normal
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/kinetic_accelerator.rsi
+    quickEquip: false
+    slots:
+    - suitStorage
+    - belt
+
+- type: entity
+  parent: DoubleEmergencyOxygenTankFilled
+  id: DoubleEmergencyOxygenTankTailer
+  name: "чёрный двойной баллон"
+  description: "Обычный перекрашенный двойной баллон. Поможет не умереть в космосе."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tank.rsi
+    state: icon
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/tank.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tank.rsi
+    storedSprite:
+      sprite: _DeadSpace/Sponsor/tailer/tank.rsi
+      state: storage
+
+- type: entity
+  parent: JawsOfLife
+  id: JawsOfLifeTailer
+  name: "кристальные челюсти"
+  description: "Чёрные челюсти, кажется, наполовину вовсе сделаны из кристаллов. Приятный цвет и их тяжесть заставляют ощутить себя великим инженером. С лёгкостью помогут открыть шлюз или вскрыть кому-то череп."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_jawsoflife.rsi
+    state: jaws_pry
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_jawsoflife.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      right:
+      - state: inhand-right
+    size: Normal
+  - type: MultipleTool
+    entries:
+      - behavior: [ Prying ]
+        sprite:
+          sprite: _DeadSpace/Sponsor/tailer/tools_jawsoflife.rsi
+          state: jaws_pry
+        useSound: /Audio/Items/jaws_pry.ogg
+        changeSound: /Audio/Items/change_jaws.ogg
+      - behavior: [ Cutting ]
+        sprite:
+          sprite: _DeadSpace/Sponsor/tailer/tools_jawsoflife.rsi
+          state: jaws_cutter
+        useSound: /Audio/Items/jaws_cut.ogg
+        changeSound: /Audio/Items/change_jaws.ogg
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 10
+
+- type: entity
+  parent: PowerDrill
+  id: PowerDrillTailer
+  name: "кристальная электродрель"
+  description: "Фиолетовая электродрель, интересный раскрас заставляет задумываться, откуда они вовсе. Позволяет с лёгкостью починить что угодно. Главное — не порезаться об кристаллы."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_powerdrill.rsi
+    state: drill_screw
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_powerdrill.rsi
+    size: Small
+  - type: MultipleTool
+    statusShowBehavior: true
+    entries:
+      - behavior: [ Screwing ]
+        sprite:
+          sprite: _DeadSpace/Sponsor/tailer/tools_powerdrill.rsi
+          state: drill_screw
+        useSound:
+          path: /Audio/Items/drill_use.ogg
+        changeSound:
+          path: /Audio/Items/change_drill.ogg
+      - behavior: [ Anchoring ]
+        sprite:
+          sprite: _DeadSpace/Sponsor/tailer/tools_powerdrill.rsi
+          state: drill_bolt
+        useSound:
+          path: /Audio/Items/drill_use.ogg
+        changeSound:
+          path: /Audio/Items/change_drill.ogg
+
+- type: entity
+  parent: WelderExperimental
+  id: WelderExperimentalTailer
+  name: "кристальный сварочный аппарат"
+  description: "Экспериментальный фиолетовый сварочный аппарат, кажется, что кристалл растёт прямо из бака. Помогут прижечь рану или заварить какой-либо шлюз, если понадобится."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_welder.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_welder.rsi
+
+- type: entity
+  parent: Multitool
+  id: MultitoolTailer
+  name: "кристальный мультитул"
+  description: "Обросший кристаллами мультитул, на вид обычный инструмент, который позволяет соединять устройства между собой. Иногда — даже те, которые соединять не следовало."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_multitool.rsi
+    layers:
+    - state: icon
+    - state: animka-multi
+      shader: unshaded
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_multitool.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/tailer/tools_multitool.rsi
+
+- type: entity
+  parent: RCD
+  id: RCDTailer
+  name: "кристальный РСУ"
+  description: "Чёрно-фиолетовый РСУ с красивым кристаллическим узором на нём. Медленно переливающийся кристалл внутри заставляет задуматься, нужны ли ему картриджи вовсе."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_rcd.rsi
+    layers:
+    - state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_rcd.rsi
+
+- type: entity
+  parent: trayScanner
+  id: trayScannerTailer
+  name: "кристальный Т-лучевой сканер"
+  description: "Заросший кристаллами инструмент, позволяющий видеть, что расположено под плитками пола. С лёгкостью поможет найти утерянный предмет."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_trayscanner.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_trayscanner.rsi
+
+- type: entity
+  parent: GasAnalyzer
+  id: GasAnalyzerTailer
+  name: "кристальный газоанализатор"
+  description: "Зарос парой острых кристаллов. Несмотря на то что разбит — продолжает работать."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_gasanalyzer.rsi
+    layers:
+    - state: icon
+      map: [ "enabled" ]
+  - type: GenericVisualizer
+    visuals:
+      enum.GasAnalyzerVisuals.Enabled:
+        enabled:
+          True: { state: icon }
+          False: { state: icon }
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_gasanalyzer.rsi
+
+- type: entity
+  parent: HolofanProjector
+  id: HolofanProjectorTailer
+  name: "кристальный голопроектор"
+  description: "Фиолетовый голопроектор, позволяет защититься от разгерметизации или чего похуже. Из-за пары кристаллов на самом конце меняет цвет барьера."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_holofanprojector.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_holofanprojector.rsi
+  - type: LimitedHolosignProjector
+    signProto: HoloFanTailer
+
+- type: entity
+  parent: HoloFan
+  id: HoloFanTailer
+  name: "кристальный голографический барьер"
+  description: "Голографический барьер, удерживающий воздух."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_holofanprojector.rsi
+    state: barrier
+
+- type: entity
+  parent: HandHeldMassScanner
+  id: HandHeldMassScannerTailer
+  name: "разбитый сканер масс"
+  description: "Несмотря на побитый экран, всё равно укажет путь среди бескрайнего космоса."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
+  - type: Item
+    sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
+
+# документ
+- type: entity
+  parent: PaperPrintedCentcomm
+  id: PaperLawTailer
+  name: распечатанная лицензия
+  description: Роскошный лист бумаги с заголовком ЦентКома. Выглядит лучше, чем другие.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    stampState: paper_stamp-centcom
+    stampedBy:
+    - stampedColor: '#006600FF'
+      stampedName: Центральное Командование
+    - stampedColor: '#00BE00FF'
+      stampedName: Одобрено
+    content: paper-law-tailer
+  - type: Tag
+    tags: [ ]

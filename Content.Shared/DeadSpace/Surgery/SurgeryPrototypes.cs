@@ -464,6 +464,9 @@ public sealed partial class SurgeryOperationPrototype : IPrototype
     public SurgeryHintIcon? Icon;
 
     [DataField]
+    public Color? Color;
+
+    [DataField]
     public bool Limb;
 
     [DataField]

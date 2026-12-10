@@ -36,6 +36,8 @@ rune-scroll-examine-use = [color=#b07bff]Кликните свитком по ц
 rune-quill-title = Чистый свиток
 rune-quill-hint-form = Начертите руну формы
 rune-quill-hint-element = Начертите руну стихии
+rune-quill-hint-modifier = Начертите модификатор или нажмите «Записать»
+rune-quill-commit = Записать
 rune-quill-done = Руны легли на свиток
 rune-quill-burned = Свиток сгорает в эфире
 rune-quill-burn-popup = Свиток вспыхивает и рассыпается пеплом.
@@ -338,6 +340,7 @@ rune-fusion-foam-party = Пенная вечеринка!
 rune-fusion-storm = ШТОРМ!
 rune-fusion-firestorm = Огненный смерч, не гасни!
 rune-fusion-snowstorm = Метель, ослепи!
+rune-spell-ether-floor = Эфир, стелись!
 rune-fusion-sandstorm = Песчаная буря!
 rune-fusion-thunder = УДАР С НЕБЕС!
 rune-fusion-breath = Дыши!

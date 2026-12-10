@@ -21,10 +21,11 @@
   parent: BaseAction
   id: ActionWizardAstral
   name: Уход в астрал
-  description: То же, что форма «Я» и пустота. Тело растворяется в эфире на 5 секунд. Остальные видят летающий шар. Откат 50 секунд.
+  description: То же, что форма «Я» и пустота. Тело растворяется в эфире на 5 секунд и это стоит 30 эфира. Остальные видят летающий шар. Откат 50 секунд.
   components:
   - type: Action
     useDelay: 50
+    checkCanInteract: false
     itemIconStyle: BigAction
     priority: -19
     icon:
@@ -146,6 +147,17 @@
     color: "#b07bff"
     radius: 1.2
     energy: 1
+
+- type: entity
+  parent: WizardRuneScroll
+  id: WizardRuneScrollDebug
+  name: отладочный рунный свиток
+  suffix: Debug
+  description: Пустой свиток для проверки. Держит ультиму, скрещивание и модификаторы.
+  components:
+  - type: RuneScroll
+    debug: true
+    misfireChance: 0
 
 # Статус
 

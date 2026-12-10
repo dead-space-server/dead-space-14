@@ -3,6 +3,7 @@ using Content.Server.Access.Systems;
 using Content.Shared.Access.Components;
 using Content.Shared.Forensics.Components;
 using Content.Shared.GameTicking;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.Preferences;
@@ -361,7 +362,7 @@ public sealed partial class StationRecordsSystem : SharedStationRecordsSystem
             StationRecordFilterType.Job =>
                 !someRecord.JobTitle.ToLower().Contains(filterLowerCaseValue),
             StationRecordFilterType.Species =>
-                !someRecord.Species.ToLower().Contains(filterLowerCaseValue),
+                !IsSpeciesMatch(someRecord.Species, filterLowerCaseValue),
             StationRecordFilterType.Prints => someRecord.Fingerprint != null
                 && IsFilterWithSomeCodeValue(someRecord.Fingerprint, filterLowerCaseValue),
             StationRecordFilterType.DNA => someRecord.DNA != null
@@ -369,6 +370,17 @@ public sealed partial class StationRecordsSystem : SharedStationRecordsSystem
             _ => throw new IndexOutOfRangeException(nameof(filter.Type)),
         };
     }
+
+    // DS14-start
+    private bool IsSpeciesMatch(string species, string filter)
+    {
+        if (species.ToLower().Contains(filter))
+            return true;
+
+        return _prototypeManager.TryIndex<SpeciesPrototype>(species, out var prototype) &&
+               Loc.GetString(prototype.Name).ToLower().Contains(filter);
+    }
+    // DS14-end
 
     private bool IsFilterWithSomeCodeValue(string value, string filter)
     {

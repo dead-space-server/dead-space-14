@@ -287,17 +287,18 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         var query = EntityQueryEnumerator<RuneTimeStopCircleComponent>();
         while (query.MoveNext(out var circle))
         {
-            if (circle.MapId != from.MapId || _timing.CurTime >= circle.End)
+            var wave = circle.WaveRadius(_timing.CurTime); //DS-14
+            if (circle.MapId != from.MapId || wave <= 0.02f) //DS-14
                 continue;
 
-            if ((from.Position - circle.Origin).LengthSquared() <= circle.Radius * circle.Radius)
+            if ((from.Position - circle.Origin).LengthSquared() <= wave * wave) //DS-14
             {
                 nearest = circle;
                 inside = true;
                 break;
             }
 
-            if (!TryEnterCircle(from.Position, direction, circle.Origin, circle.Radius, out var distance))
+            if (!TryEnterCircle(from.Position, direction, circle.Origin, wave, out var distance)) //DS-14
                 continue;
 
             if (distance >= distanceTried || distance >= enter)
@@ -318,7 +319,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         {
             distanceTried = 0f;
             result = null;
-            hold = (float) (nearest.End - _timing.CurTime).TotalSeconds;
+            hold = (float) (nearest.End + TimeSpan.FromSeconds(nearest.Expand) - _timing.CurTime).TotalSeconds; //DS-14
             nearest.Held.Add(new RuneHeldHitscan
             {
                 Proto = proto,
@@ -340,7 +341,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             speed = MathF.Max(visuals.Speed, 1f);
 
         var flight = enter * 5f / speed;
-        hold = MathF.Max(0f, (float) (nearest.End - _timing.CurTime).TotalSeconds - flight);
+        hold = MathF.Max(0f, (float) (nearest.End + TimeSpan.FromSeconds(nearest.Expand) - _timing.CurTime).TotalSeconds - flight); //DS-14
         var left = ent.Comp.MaxDistance - enter;
         if (left > 0.05f)
         {
