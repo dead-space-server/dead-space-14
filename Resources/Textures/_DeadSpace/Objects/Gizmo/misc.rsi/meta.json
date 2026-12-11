@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "disk"
+    },
+    {
+      "name": "disk-antivirus"
+    },
+    {
+      "name": "disk-antivirus-spider"
+    },
+    {
+      "name": "disk-virus-spider"
+    },
+    {
+      "name": "disk-antivirus-glitch"
+    },
+    {
+      "name": "disk-virus-glitch"
+    },
+    {
+      "name": "disk-antivirus-adware"
+    },
+    {
+      "name": "disk-virus-adware"
+    },
+    {
+      "name": "disk-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disk-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "cartridge"
+    },
+    {
+      "name": "cartridge-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "cartridge-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "game_program"
+    },
+    {
+      "name": "implant"
+    },
+    {
+      "name": "implant-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "implant-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "implant_action"
+    }
+  ]
+}

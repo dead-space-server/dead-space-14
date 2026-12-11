@@ -1,0 +1,682 @@
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartGps
+  name: GPS-модуль
+  description: Знает, где на карте стоит гизмос.
+  components:
+  - type: Sprite
+    state: gps
+  - type: GizmoPart
+    part: Gps
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartHealthScanner
+  name: анализатор здоровья
+  description: Считывает урон и состояние цели.
+  components:
+  - type: Sprite
+    state: health
+  - type: GizmoPart
+    part: HealthScanner
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAtmosSensor
+  name: атмосферный датчик
+  description: Давление, температура и состав газа вокруг.
+  components:
+  - type: Sprite
+    state: atmos
+  - type: GizmoPart
+    part: AtmosSensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartReagentScanner
+  name: сканер реагентов
+  description: Определяет, что налито в ёмкость.
+  components:
+  - type: Sprite
+    state: reagent
+  - type: GizmoPart
+    part: ReagentScanner
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMaterialScanner
+  name: сканер материалов
+  description: Определяет, из чего сделан предмет.
+  components:
+  - type: Sprite
+    state: material
+  - type: GizmoPart
+    part: MaterialScanner
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSpeciesScanner
+  name: биометрический сканер
+  description: Определяет вид существа.
+  components:
+  - type: Sprite
+    state: species
+  - type: GizmoPart
+    part: SpeciesScanner
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartIdReader
+  name: считыватель ID
+  description: 'Читает карту. read(id, "name") - имя, read(id, "job") - должность, read(id, "access:Security") - есть ли доступ.'
+  components:
+  - type: Sprite
+    state: idreader
+  - type: GizmoPart
+    part: IdReader
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDirection
+  name: пеленгатор
+  description: Направление и расстояние до цели.
+  components:
+  - type: Sprite
+    state: direction
+  - type: GizmoPart
+    part: Direction
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartViewSensor
+  name: оптический датчик
+  description: Считает живых в поле зрения.
+  components:
+  - type: Sprite
+    state: view
+  - type: GizmoPart
+    part: ViewSensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRadio
+  name: радиомодуль
+  description: Передаёт сообщения гизмосам на той же частоте по всей карте.
+  components:
+  - type: Sprite
+    state: radio
+  - type: GizmoPart
+    part: Radio
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartWireless
+  name: беспроводной модуль
+  description: Связь с гизмосами рядом. Сервер гизмосов растягивает её на весь грид.
+  components:
+  - type: Sprite
+    state: wireless
+  - type: GizmoPart
+    part: Wireless
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartKeyboard
+  name: клавиатура
+  description: Позволяет набрать текст при нажатии на гизмос.
+  components:
+  - type: Sprite
+    state: keyboard
+  - type: GizmoPart
+    part: Keyboard
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartStationLink
+  name: порт станции
+  description: Связывает гизмос с кнопками, дверями и сигналлерами через мультитул.
+  components:
+  - type: Sprite
+    state: stationlink
+  - type: GizmoPart
+    part: StationLink
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartLaserPointer
+  name: лазерная указка
+  description: Ставит красную точку на цель.
+  components:
+  - type: Sprite
+    state: laser
+  - type: GizmoPart
+    part: LaserPointer
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSoundBank
+  name: звуковой синтезатор
+  description: "Набор звуков: писк, звонок, сирена, гудок и другие."
+  components:
+  - type: Sprite
+    state: soundbank
+  - type: GizmoPart
+    part: SoundBank
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPuller
+  name: захват
+  description: Позволяет роботу тянуть предметы и существ.
+  components:
+  - type: Sprite
+    state: puller
+  - type: GizmoPart
+    part: Puller
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRemoteCamera
+  name: модуль камеры
+  description: Показывает вид с гизмоса на мониторах камер НИО.
+  components:
+  - type: Sprite
+    state: camera
+  - type: GizmoPart
+    part: RemoteCamera
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMmi
+  name: интерфейс MMI
+  description: Позволяет мозгу в MMI управлять роботом вместо программы.
+  components:
+  - type: Sprite
+    state: mmi
+  - type: GizmoPart
+    part: Mmi
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartUsb
+  name: USB-разъём
+  description: Включает и выключает соседнюю машину. Эмиттер тоже.
+  components:
+  - type: Sprite
+    state: usb
+  - type: GizmoPart
+    part: Usb
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseRemote
+  name: компактный пульт гизмоса
+  description: Крошечный корпус под одну кнопку.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: remote
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: remote
+    size: Tiny
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseController
+  name: контроллер гизмоса
+  description: Корпус под несколько кнопок. Каждую можно нажать отдельно через меню.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: controller
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: controller
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseScanner
+  name: ручной сканер гизмоса
+  description: Наведите на что угодно, чтобы гизмос получил цель и событие скана.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: scanner
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: scanner
+  - type: GizmoCase
+    kind: Scanner
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseGate
+  name: рамка-сканер гизмоса
+  description: Сканирует каждого, кто проходит сквозь неё.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: gate
+  - type: GizmoCase
+    kind: Gate
+    maxBoard: 32
+  - type: Item
+    heldPrefix: gate
+    size: Huge
+  - type: Physics
+    bodyType: Static
+    canCollide: true
+  - type: Fixtures
+    fixtures:
+      gate:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        hard: false
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseUndertile
+  name: подпольный корпус гизмоса
+  description: Плоский корпус, который прячется под плитку пола.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: undertile
+    drawdepth: ThinPipe
+  - type: SubFloorHide
+  - type: Item
+    heldPrefix: undertile
+    size: Small
+  - type: GizmoCase
+    maxBoard: 8
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseAirlock
+  name: шлюзовой модуль гизмоса
+  description: Наведите на дверь, чтобы связать. Программа управляет ею командой door.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: airlock
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: airlock
+  - type: GizmoCase
+    kind: Airlock
+
+- type: entity
+  parent: [ GizmoCaseMounted, BaseStorageItem ]
+  id: GizmoCaseDispenser
+  name: раздатчик гизмоса
+  description: Хранит предметы и выдаёт их по команде dispense.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: dispenser
+  - type: GizmoCase
+    kind: Dispenser
+    maxBoard: 32
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,3,2
+  - type: Item
+    heldPrefix: dispenser
+    size: Huge
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      storagebase: !type:Container
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseBank
+  name: банкомат гизмоса
+  description: Принимает спесо и выдаёт их по команде pay.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: bank
+  - type: GizmoCase
+    kind: Bank
+  - type: Item
+    heldPrefix: bank
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseServer
+  name: сервер гизмосов
+  description: Прикрученный к полу сервер растягивает беспроводную связь гизмосов на весь грид.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+    state: server
+  - type: GizmoCase
+    kind: Server
+    maxBoard: 32
+  - type: Item
+    heldPrefix: server
+    size: Huge
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseGun
+  name: оружейный корпус гизмоса
+  description: Стреляет по команде fire. Работает только с прошивкой без протоколов безопасности.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    state: gun
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/cases.rsi
+    heldPrefix: gun
+  - type: GizmoCase
+    kind: Gun
+
+- type: entity
+  parent: GizmoRobotChassis
+  id: GizmoDroneChassis
+  name: шасси дрона
+  description: Среднее шасси. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/robot.rsi
+    state: drone-shell
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoDrone
+  - type: Item
+    heldPrefix: drone-shell
+
+- type: entity
+  parent: GizmoRobot
+  id: GizmoDrone
+  name: дрон-гизмос
+  description: Самодельный дрон. В невесомости летит сам, как карп. На станции ходит по полу.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/robot.rsi
+    layers:
+    - map: [ "movement" ]
+      state: drone
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: drone
+    noMovementLayers:
+      movement:
+        state: drone
+  - type: CanMoveInAir
+  - type: MovementAlwaysTouching
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 4
+    weightlessAcceleration: 1.5
+    weightlessFriction: 1
+    baseWeightlessModifier: 1
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoDroneChassis
+
+- type: entity
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisWalker
+  name: шасси робота-шагохода
+  description: Среднее шасси на двух ногах. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  components:
+  - type: Sprite
+    state: walker-chassis
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoRobotWalker
+  - type: Item
+    heldPrefix: walker-chassis
+
+- type: entity
+  parent: GizmoRobot
+  id: GizmoRobotWalker
+  name: робот-шагоход
+  description: Самодельный робот на двух ногах. Топает, но делает то, что написал его инженер.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "movement" ]
+      state: walker
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: walker-move
+    noMovementLayers:
+      movement:
+        state: walker
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoRobotChassisWalker
+
+- type: entity
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisSpider
+  name: шасси робота-паука
+  description: Низкое шасси на шести лапах. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  components:
+  - type: Sprite
+    state: spider-chassis
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoRobotSpider
+  - type: Item
+    heldPrefix: spider-chassis
+
+- type: entity
+  parent: GizmoRobot
+  id: GizmoRobotSpider
+  name: робот-паук
+  description: Самодельный робот на шести лапах. Красные глаза не означают ничего плохого. Наверное.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "movement" ]
+      state: spider
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: spider-move
+    noMovementLayers:
+      movement:
+        state: spider
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoRobotChassisSpider
+
+- type: entity
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisWheel
+  name: шасси робота на колесе
+  description: Шарообразное шасси на одном колесе. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  components:
+  - type: Sprite
+    state: wheel-chassis
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoRobotWheel
+  - type: Item
+    heldPrefix: wheel-chassis
+
+- type: entity
+  parent: GizmoRobot
+  id: GizmoRobotWheel
+  name: робот на колесе
+  description: Самодельный робот, который держит равновесие на одном колесе.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "movement" ]
+      state: wheel
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: wheel-move
+    noMovementLayers:
+      movement:
+        state: wheel
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoRobotChassisWheel
+
+- type: entity
+  parent: GizmoDroneChassis
+  id: GizmoDroneChassisOrb
+  name: шасси дрона-сферы
+  description: Шар с кольцом стабилизатора. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  components:
+  - type: Sprite
+    state: orb-shell
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoDroneOrb
+  - type: Item
+    heldPrefix: orb-shell
+
+- type: entity
+  parent: GizmoDrone
+  id: GizmoDroneOrb
+  name: дрон-сфера
+  description: Самодельный дрон-шар. В невесомости летит сам, на станции катится по полу.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "movement" ]
+      state: orb
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: orb
+    noMovementLayers:
+      movement:
+        state: orb
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoDroneChassisOrb
+
+- type: entity
+  parent: GizmoDroneChassis
+  id: GizmoDroneChassisManta
+  name: шасси дрона-ската
+  description: Плоское крыло с двумя соплами. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  components:
+  - type: Sprite
+    state: manta-shell
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    deploys: GizmoDroneManta
+  - type: Item
+    heldPrefix: manta-shell
+
+- type: entity
+  parent: GizmoDrone
+  id: GizmoDroneManta
+  name: дрон-скат
+  description: Самодельный дрон-крыло. В невесомости скользит как скат, на станции ползёт по полу.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "movement" ]
+      state: manta
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: manta
+    noMovementLayers:
+      movement:
+        state: manta
+  - type: GizmoCase
+    kind: Robot
+    maxBoard: 16
+    foldsTo: GizmoDroneChassisManta
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: GizmoImplant
+  name: имплант-гизмос
+  description: Корпус гизмоса размером с зерно риса. Вставьте плату, затем имплантируйте.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/misc.rsi
+    state: implant
+  - type: Item
+    heldPrefix: implant
+    size: Tiny
+  - type: SubdermalImplant
+    implantAction: ActionActivateGizmoImplant
+  - type: GizmoCase
+    kind: Implant
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+  - type: PointLight
+    enabled: false
+    radius: 3
+    energy: 1
+    color: "#fff2d0"
+    netsync: true
+
+- type: entity
+  parent: BaseImplantOnlyImplanter
+  id: GizmoImplanter
+  name: имплантер гизмоса
+  description: Пустой одноразовый имплантер. Вставьте в него имплант-гизмос.
+  components:
+  - type: Implanter
+    implanterSlot:
+      name: Implant
+      locked: false
+      priority: 0
+      whitelist:
+        components:
+        - GizmoCase
+
+- type: entity
+  parent: BaseImplantAction
+  id: ActionActivateGizmoImplant
+  name: Активировать имплант-гизмос
+  description: Нажимает кнопки импланта-гизмоса.
+  components:
+  - type: Action
+    useDelay: 1
+    checkCanInteract: false
+    icon: { sprite: _DeadSpace/Objects/Gizmo/misc.rsi, state: implant_action }
+
+- type: sourcePort
+  id: GizmoPulse
+  name: signal-port-name-gizmo-pulse
+  description: signal-port-description-gizmo-pulse
+
+- type: sinkPort
+  id: GizmoTrigger
+  name: signal-port-name-gizmo-trigger
+  description: signal-port-description-gizmo-trigger

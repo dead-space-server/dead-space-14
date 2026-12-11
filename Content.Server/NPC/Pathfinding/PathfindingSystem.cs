@@ -486,12 +486,14 @@ namespace Content.Server.NPC.Pathfinding
 
         public PathFlags GetFlags(EntityUid uid)
         {
-            if (!_npc.TryGetNpc(uid, out var npc))
-            {
-                return PathFlags.None;
-            }
+            var flags = PathFlags.None;
+            if (_npc.TryGetNpc(uid, out var npc))
+                flags = GetFlags(npc.Blackboard);
 
-            return GetFlags(npc.Blackboard);
+            if (HasComp<CanMoveInAirComponent>(uid))
+                flags |= PathFlags.Space; //DS-14
+
+            return flags;
         }
 
         public PathFlags GetFlags(NPCBlackboard blackboard)

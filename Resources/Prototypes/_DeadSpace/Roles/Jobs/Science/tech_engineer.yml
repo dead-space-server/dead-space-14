@@ -1,0 +1,109 @@
+- type: job
+  id: TechEngineer
+  name: job-name-tech-engineer
+  description: job-description-tech-engineer
+  playTimeTracker: JobTechEngineer
+  requirements:
+    - !type:DepartmentTimeRequirement
+      department: Science
+      time: 18000 # 5 hours
+  startingGear: TechEngineerGear
+  icon: "JobIconTechEngineer"
+  supervisors: job-supervisors-rd
+  access:
+  - Research
+  - Maintenance
+  #start-backmen: currency
+  minBankBalance: 250
+  maxBankBalance: 350
+  wageDepartment: Science
+  wage: 150
+  #end-backmen: currency
+
+- type: startingGear
+  id: TechEngineerGear
+  equipment:
+    ears: ClothingHeadsetScience
+    id: TechEngineerPDA
+    socks: ClothingUnderwearSocksScientist
+  storage:
+    back:
+    - GizmoSolderingIron
+    - GizmoSolder
+    - GizmoBoardSmall
+    - GizmoPartBattery
+    - GizmoPartProcessor
+    - GizmoPartButton
+    - GizmoPartLight
+    - GizmoWorkbenchMachineCircuitboard
+    - GizmoEtchBathMachineCircuitboard
+    - GizmoTerminalMachineCircuitboard
+    - GizmoPrinterMachineCircuitboard
+
+- type: chameleonOutfit
+  id: TechEngineerChameleonOutfit
+  job: TechEngineer
+  equipment:
+    head: ClothingHeadHatCardborg
+    eyes: ClothingEyesGlasses
+    mask: ClothingMaskGas
+    neck: ClothingNeckTieSci
+    outerClothing: ClothingOuterCoatRnd
+    gloves: ClothingHandsGlovesColorYellow
+
+- type: entity
+  parent: SciencePDA
+  id: TechEngineerPDA
+  name: КПК техника-инженера
+  description: Пахнет канифолью.
+  components:
+  - type: Pda
+    id: TechEngineerIDCard
+
+- type: entity
+  parent: ResearchIDCard
+  id: TechEngineerIDCard
+  name: ID-карта техника-инженера
+  components:
+  - type: PresetIdCard
+    job: TechEngineer
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconTechEngineer
+  icon:
+    sprite: /Textures/Interface/Misc/job_icons.rsi
+    state: Scientist
+  jobName: job-name-tech-engineer
+
+- type: playTimeTracker
+  id: JobTechEngineer
+
+- type: roleLoadout
+  id: JobTechEngineer
+  groups:
+  - GroupTankHarness
+  - ScientistHead
+  - ScientistNeck
+  - ScientistJumpsuit
+  - ScientistBackpack
+  - ScientistOuterClothing
+  - ScientistGloves
+  - ScientistShoes
+  - Glasses
+  - Survival
+  - Trinkets
+  - GroupSpeciesBreathTool
+  - ScientistUnderwear
+
+- type: entity
+  id: SpawnPointTechEngineer
+  parent: SpawnPointJobBase
+  name: техник-инженер
+  components:
+  - type: SpawnPoint
+    job_id: TechEngineer
+  - type: Sprite
+    layers:
+      - state: green
+      - state: scientist

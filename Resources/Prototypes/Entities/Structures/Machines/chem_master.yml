@@ -26,6 +26,8 @@
           - FitsInDispenser
   - type: ChemMaster
     pillDosageLimit: 20
+  - type: Malfunctionable # DS14
+  - type: GizmoInfectable # DS14
   - type: Physics
     bodyType: Static
   - type: Fixtures
