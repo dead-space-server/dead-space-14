@@ -19,7 +19,7 @@
   id: Gauze
   name: stack-gauze
   icon: { sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: gauze }
-  spawn: Gauze1
+  spawn: Gauze1 #DS14
 
 - type: stack
   parent: BaseSmallStack
