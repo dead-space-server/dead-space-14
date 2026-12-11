@@ -28,6 +28,12 @@ namespace Content.Client.Research.UI
             {
                 SendMessage(new DiskConsolePrintDiskMessage());
             };
+            //DS14-start
+            _menu.OnPrintDiskButtonPressed += amount =>
+            {
+                SendMessage(new DiskConsolePrintResearchDiskMessage(amount, EntMan.GetNetEntity(PlayerManager.LocalEntity)));
+            };
+            //DS14-end
         }
 
         protected override void UpdateState(BoundUserInterfaceState state)
