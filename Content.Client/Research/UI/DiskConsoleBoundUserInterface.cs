@@ -31,7 +31,7 @@ namespace Content.Client.Research.UI
             //DS14-start
             _menu.OnPrintDiskButtonPressed += amount =>
             {
-                SendMessage(new DiskConsolePrintResearchDiskMessage(amount));
+                SendMessage(new DiskConsolePrintResearchDiskMessage(amount, EntMan.GetNetEntity(PlayerManager.LocalEntity)));
             };
             //DS14-end
         }

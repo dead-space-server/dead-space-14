@@ -1,7 +1,9 @@
+using Content.Server.Administration.Logs; //DS14
 using Content.Server.Research.Disk; //DS14
 using Content.Server.Research.Systems;
 using Content.Server.Research.TechnologyDisk.Components;
 using Content.Server.UserInterface;
+using Content.Shared.Database;
 using Content.Shared.Research;
 using Content.Shared.Research.Components;
 using Content.Shared.UserInterface;
@@ -16,6 +18,7 @@ public sealed partial class DiskConsoleSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private ResearchSystem _research = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;//DS14
     [Dependency] private UserInterfaceSystem _ui = default!;
 
     /// <inheritdoc/>
@@ -95,6 +98,9 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         printing.FinishTime = _timing.CurTime + component.PrintDuration;
         printing.Points = args.Amount;
         UpdateUserInterface(uid, component);
+
+        _adminLogger.Add(LogType.Action,
+            $"{ToPrettyString(args.User):entity} removed {args.Amount} points from the server:{ToPrettyString(server):entity}");
     }
     //DS14-end
 
