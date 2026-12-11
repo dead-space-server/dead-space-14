@@ -5,46 +5,46 @@
   id: Ointment
   name: stack-ointment
   icon: { sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: ointment }
-  spawn: Ointment
+  spawn: Ointment1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: AloeCream
   name: stack-aloe-cream
   icon: { sprite: "/Textures/Objects/Specific/Hydroponics/aloe.rsi", state: cream }
-  spawn: AloeCream
+  spawn: AloeCream1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: Gauze
   name: stack-gauze
   icon: { sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: gauze }
-  spawn: Gauze
+  spawn: Gauze1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: Brutepack
   name: stack-brutepack
   icon: { sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: gauze }
-  spawn: Brutepack
+  spawn: Brutepack1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: Bloodpack
   name: stack-bloodpack
   icon: { sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: bloodpack }
-  spawn: Bloodpack
+  spawn: Bloodpack1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: MedicatedSuture
   name: stack-medicated-suture
   icon: {sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: medicated-suture }
-  spawn: MedicatedSuture
+  spawn: BrutepackAdvanced1 #DS14
 
 - type: stack
   parent: BaseSmallStack
   id: RegenerativeMesh
   name: stack-regenerative-mesh
   icon: {sprite: "/Textures/Objects/Specific/Medical/medical.rsi", state: regenerative-mesh}
-  spawn: RegenerativeMesh
+  spawn: OintmentAdvanced1 #DS14
