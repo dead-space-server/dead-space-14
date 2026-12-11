@@ -343,7 +343,6 @@
     - TowelColorWhite
   groupBy: "towels"
 
-  # Druid wreath
 - type: loadout
   id: GreatDruidWreath
   storage:
