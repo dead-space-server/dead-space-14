@@ -331,6 +331,7 @@ namespace Content.Server.RoundEnd
             countdownTime ??= _credits.GetPlannedRestartDelay(); // DS14
             countdownTime ??= TimeSpan.FromSeconds(_cfg.GetCVar(CCVars.RoundRestartTime));
             _credits.SetRestartDelay(countdownTime.Value); // DS14
+            StartRoundRestartTimer(countdownTime.Value); //DS-14
             int time;
             string unitsLocString;
             if (countdownTime.Value.TotalSeconds < 60)
@@ -348,7 +349,6 @@ namespace Content.Server.RoundEnd
                     "round-end-system-round-restart-eta-announcement",
                     ("time", time),
                     ("units", Loc.GetString(unitsLocString))));
-            StartRoundRestartTimer(countdownTime.Value); // DS14
 
             _chatManager.DispatchServerAnnouncement(Loc.GetString("round-end-system-rules-reminder-announcement")); // DS14
         }

@@ -34,8 +34,7 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
     private const float MinDelay = 0.2f;
     private const float MaxDelay = 2f;
 
-    /// <summary>Parts passed on to admins per tick, so a picture does not choke their connection.</summary>
-    private const int PartsPerTick = 4;
+    private TimeSpan _nextPart;
 
     private static readonly ResPath Folder = new("/frame_probes");
 
@@ -401,10 +400,13 @@ public sealed partial class FrameProbeServerSystem : EntitySystem
             }
         }
 
-        for (var i = 0; i < PartsPerTick && _outgoing.TryDequeue(out var item); i++)
+        // One part at a time, so a picture does not choke the admin's connection.
+        if (_outgoing.Count > 0 && _timing.RealTime >= _nextPart && _outgoing.TryDequeue(out var item))
         {
             if (item.Admin.Status == SessionStatus.InGame)
                 RaiseNetworkEvent(item.Part, item.Admin);
+
+            _nextPart = _timing.RealTime + TimeSpan.FromSeconds(FrameProbeLimits.PartInterval);
         }
     }
 }

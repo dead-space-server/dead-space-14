@@ -69,7 +69,7 @@ public sealed partial class TriggerOnProximityComponent : BaseTriggerOnXComponen
     /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoNetworkedField, AutoPausedField]
-    public TimeSpan NextVisualUpdate = TimeSpan.Zero;
+    public TimeSpan? NextVisualUpdate = TimeSpan.Zero; //DS-14
 
     /// <summary>
     /// What speed should the other object be moving at to trigger the proximity fixture?

@@ -2,6 +2,8 @@
 
 using System.Linq;
 using Content.Client.DeadSpace.RoundEnd.Credits;
+using Content.Client.Parallax;
+using Content.Client.Parallax.Data;
 using Content.Server.DeadSpace.RoundEnd.Credits;
 using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
@@ -9,11 +11,14 @@ using Content.Shared.CCVar;
 using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.RoundEnd.Credits;
 using Content.Shared.Players;
+using Robust.Client.Input;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.RoundEnd;
@@ -23,8 +28,10 @@ namespace Content.IntegrationTests.Tests.DeadSpace.RoundEnd;
 [TestOf(typeof(RoundEndCreditsSystem))]
 public sealed class RoundEndCreditsTests
 {
-    [Test]
-    public async Task EndRoundRollsCreditsAndFreezesMaps()
+    [TestCase(CCCCVars.RoundEndCreditsClassic)]
+    [TestCase("tactical", TestName = "RetiredTacticalStyleFallsBackToClassic")]
+    [TestCase(CCCCVars.RoundEndCreditsSpotlight)]
+    public async Task EndRoundRollsCreditsAndFreezesMaps(string style)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
@@ -42,6 +49,7 @@ public sealed class RoundEndCreditsTests
         var credits = server.System<RoundEndCreditsSystem>();
         var stats = server.System<RoundEndCreditsStatsSystem>();
 
+        await client.WaitPost(() => client.CfgMan.SetCVar(CCCCVars.RoundEndCreditsStyle, style));
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCCCVars.RoundEndCreditsEnabled, true);
@@ -89,7 +97,8 @@ public sealed class RoundEndCreditsTests
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PostRound));
         });
 
-        var controller = client.ResolveDependency<IUserInterfaceManager>().GetUIController<RoundEndCreditsUIController>();
+        var ui = client.ResolveDependency<IUserInterfaceManager>();
+        var controller = ui.GetUIController<RoundEndCreditsUIController>();
         var showing = false;
         for (var i = 0; i < timing.TickRate * 5 && !showing; i++)
         {
@@ -98,6 +107,59 @@ public sealed class RoundEndCreditsTests
         }
 
         Assert.That(showing, Is.True);
+
+        var input = client.ResolveDependency<IInputManager>();
+        var left = new KeyEventArgs(Keyboard.Key.MouseLeft, false, false, false, false, false, 0);
+        var classic = style != CCCCVars.RoundEndCreditsSpotlight;
+        var progressBeforeHold = 0f;
+        var parallax = string.Empty;
+        var roundId = 0;
+        await client.WaitAssertion(() =>
+        {
+            var overlay = ui.RootControl.Children.OfType<RoundEndCreditsOverlay>().Single();
+            var scrollHost = overlay.Children.OfType<CreditsScrollHost>().Single();
+            Assert.That(overlay.Children.OfType<Button>().Single().Visible, Is.True);
+            Assert.That(overlay.Children.OfType<ParallaxControl>().Count(), Is.EqualTo(classic ? 0 : 1));
+            if (classic)
+            {
+                Assert.That(scrollHost.Children.Single().Visible, Is.False);
+            }
+            else
+            {
+                roundId = overlay.RoundId;
+                parallax = overlay.Children.OfType<ParallaxControl>().Single().ParallaxPrototype;
+                Assert.That(client.ResolveDependency<IPrototypeManager>().HasIndex<ParallaxPrototype>(parallax), Is.True);
+                Assert.That(controller.GetGalleryParallax(roundId), Is.EqualTo(parallax));
+                Assert.That(scrollHost.ChildCount, Is.Zero);
+                var presentation = overlay.Children.OfType<BoxContainer>().Single();
+                Assert.That(presentation.Visible, Is.True);
+                Assert.That(presentation.Children.OfType<LayoutContainer>().Single().ChildCount, Is.EqualTo(1));
+                progressBeforeHold = GetPresentationProgress(presentation);
+            }
+            input.KeyDown(left);
+            ui.ControlFocused = overlay;
+        });
+
+        await pair.RunSeconds(2f);
+        var contentDuration = 1f;
+        await server.WaitPost(() => contentDuration = credits.Credits!.ContentDuration);
+
+        await client.WaitAssertion(() =>
+        {
+            input.KeyUp(left);
+            var overlay = ui.RootControl.Children.OfType<RoundEndCreditsOverlay>().Single();
+            if (classic)
+            {
+                Assert.That(overlay.Children.OfType<CreditsScrollHost>().Single().Children.Single().Visible, Is.True);
+            }
+            else
+            {
+                var presentation = overlay.Children.OfType<BoxContainer>().Single();
+                Assert.That(GetPresentationProgress(presentation) - progressBeforeHold, Is.GreaterThan(6f / contentDuration));
+                Assert.That(controller.GetGalleryParallax(roundId + 1), Is.Not.EqualTo(parallax));
+            }
+            client.CfgMan.SetCVar(CCCCVars.RoundEndCreditsStyle, CCCCVars.RoundEndCreditsClassic);
+        });
 
         await server.WaitPost(() =>
         {
@@ -108,6 +170,11 @@ public sealed class RoundEndCreditsTests
         });
 
         await pair.CleanReturnAsync();
+
+        static float GetPresentationProgress(BoxContainer presentation)
+        {
+            return presentation.Children.SelectMany(child => child.Children).OfType<CreditsProgressBar>().Single().Value;
+        }
     }
 
     [Test]
