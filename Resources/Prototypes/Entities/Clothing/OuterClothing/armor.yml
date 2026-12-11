@@ -80,12 +80,14 @@
         Slash: 0.8 # DS14-value
         Piercing: 0.4
         Heat: 0.8 # DS14-value
-  # DS14
+  # DS14-start
   - type: LimbCover
     zones:
     - Torso
+    - Groin
     woundMultiplier: 0.55
     bluntBackface: true
+  # ds14-end
   - type: ExplosionResistance
     damageCoefficient: 0.80
 

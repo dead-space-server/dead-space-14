@@ -84,8 +84,17 @@
   components:
   - type: MeleeWeapon
     wideAnimationRotation: 90
+#ds14-start
+    damage:
+      types:
+        Blunt: 5
+        Slash: 10
+        Structural: 10
+        Heat: 15
+#ds14-end
   - type: IgniteOnMeleeHit
     fireStacks: 1
+  - type: IgnitionImmunityOnWield #ds14
   - type: Sprite
     sprite: Objects/Weapons/Melee/fireaxeflaming.rsi
     state: icon
