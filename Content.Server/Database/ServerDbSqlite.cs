@@ -152,9 +152,7 @@ namespace Content.Server.Database
 
             if (exemptFlags is { } exempt)
             {
-                // Any flag to bypass BlacklistedRange bans.
-                if (exempt != ServerBanExemptFlags.None)
-                    exempt |= ServerBanExemptFlags.BlacklistedRange;
+                exempt = BanMatcher.GetEffectiveExemptFlags(exempt); //DS-14
 
                 query = query.Where(b => (b.ExemptFlags & exempt) == 0);
             }

@@ -53,7 +53,7 @@ public sealed partial class BanManager
             return;
         }
 
-        KickMatchingConnectedPlayers(ban, "ban notification");
+        await KickMatchingConnectedPlayers(ban, "ban notification"); //DS-14
     }
 
     private bool CheckBanRateLimit()
@@ -115,7 +115,7 @@ public sealed partial class BanManager
 
             foreach (var ban in bans)
             {
-                KickMatchingConnectedPlayers(ban, "ban recheck after rate-limited notifications");
+                await KickMatchingConnectedPlayers(ban, "ban recheck after rate-limited notifications"); //DS-14
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Content.Server.Database; //DS-14
 using Content.Shared.Database;
 using Content.Shared.Roles;
 using Robust.Shared.Network;
@@ -344,11 +345,20 @@ public abstract class CreateBanInfo
 public sealed class CreateServerBanInfo : CreateBanInfo
 {
     internal bool SendToPrison = true;
+    internal ServerBanExemptFlags ExemptFlags; //DS-14
 
     /// <param name="reason">The reason for the server ban.</param>
     public CreateServerBanInfo(string reason) : base(reason)
     {
     }
+
+    //DS-14 start
+    internal CreateServerBanInfo WithLinkedBanExemption()
+    {
+        ExemptFlags |= ServerBanExemptFlags.LinkedBan;
+        return this;
+    }
+    //DS-14 end
 
     /// <summary>
     /// Controls whether this ban sends matching players to the prison area.
