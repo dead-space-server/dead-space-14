@@ -85,6 +85,10 @@
     sprite: _DeadSpace/Clothing/OuterClothing/Armor/blueshield_armor.rsi
   - type: Clothing
     sprite: _DeadSpace/Clothing/OuterClothing/Armor/blueshield_armor.rsi
+  - type: LimbCover
+    zones:
+    - Torso
+    - Groin
 
 - type: entity
   parent: ClothingOuterCoatHoSGreatcoat
