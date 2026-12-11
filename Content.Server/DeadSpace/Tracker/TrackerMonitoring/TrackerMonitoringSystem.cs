@@ -14,12 +14,12 @@ using Robust.Shared.Map;
 using Robust.Shared.Timing;
 namespace Content.Server.DeadSpace.Tracker.TrackerMonitoring;
 
-public sealed class TrackerMonitoringSystem : EntitySystem
+public sealed partial class TrackerMonitoringSystem : EntitySystem
 {
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly PowerCellSystem _cell = default!;
-    [Dependency] private readonly UserInterfaceSystem _uiSystem = default!;
-    [Dependency] private readonly IGameTiming _gameTiming = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private PowerCellSystem _cell = default!;
+    [Dependency] private UserInterfaceSystem _uiSystem = default!;
+    [Dependency] private IGameTiming _gameTiming = default!;
 
     private const float UpdateRate = 3f;
 

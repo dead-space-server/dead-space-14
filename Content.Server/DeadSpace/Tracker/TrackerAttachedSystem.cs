@@ -12,9 +12,9 @@ namespace Content.Server.DeadSpace.Tracker;
 
 public sealed partial class TrackerAttachedSystem : EntitySystem
 {
-    [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private IAdminLogManager _adminLogger = default!;
-    [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
+    [Dependency] private SharedHandsSystem _handsSystem = default!;
     public override void Initialize()
     {
         base.Initialize();

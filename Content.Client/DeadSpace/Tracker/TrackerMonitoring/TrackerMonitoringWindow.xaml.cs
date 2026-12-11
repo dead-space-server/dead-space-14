@@ -20,8 +20,7 @@ namespace Content.Client.DeadSpace.Tracker.TrackerMonitoring;
 [GenerateTypedNameReferences]
 public sealed partial class TrackerMonitoringWindow : FancyWindow
 {
-    [Dependency] private readonly IEntityManager _entManager = default!;
-    [Dependency] private readonly IPlayerManager _player = default!; // DS14
+    [Dependency] private IEntityManager _entManager = default!;
     private readonly SharedTransformSystem _transformSystem;
     private readonly SpriteSystem _spriteSystem;
 
