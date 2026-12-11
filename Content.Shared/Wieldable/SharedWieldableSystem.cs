@@ -58,6 +58,7 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         SubscribeLocalEvent<WieldingBlockerComponent, HeldRelayedEvent<WieldAttemptEvent>>(OnBlockerAttempt);
 
         SubscribeLocalEvent<MeleeRequiresWieldComponent, AttemptMeleeEvent>(OnMeleeAttempt);
+        SubscribeLocalEvent<MeleeRequiresUnwieldedComponent, AttemptMeleeEvent>(OnMeleeUnwieldedAttempt); // ds14
         SubscribeLocalEvent<GunRequiresWieldComponent, ExaminedEvent>(OnExamineRequires);
         SubscribeLocalEvent<GunRequiresWieldComponent, ShotAttemptedEvent>(OnShootAttempt);
         SubscribeLocalEvent<GunWieldBonusComponent, ItemWieldedEvent>(OnGunWielded);
@@ -80,7 +81,16 @@ public abstract partial class SharedWieldableSystem : EntitySystem
             args.Message = Loc.GetString("wieldable-component-requires", ("item", uid));
         }
     }
-
+    //ds14-start
+    private void OnMeleeUnwieldedAttempt(EntityUid uid, MeleeRequiresUnwieldedComponent component, ref AttemptMeleeEvent args)
+    {
+        if (TryComp<WieldableComponent>(uid, out var wieldable) &&
+            wieldable.Wielded)
+        {
+            args.Cancelled = true;
+        }
+    }
+    //ds14-end
     private void OnShootAttempt(EntityUid uid, GunRequiresWieldComponent component, ref ShotAttemptedEvent args)
     {
         if (TryComp<WieldableComponent>(uid, out var wieldable) &&

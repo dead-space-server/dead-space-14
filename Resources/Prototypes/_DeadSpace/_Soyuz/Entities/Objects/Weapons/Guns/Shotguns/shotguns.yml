@@ -68,3 +68,16 @@
   - type: EmitSoundOnLand
     sound:
       path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_drop.ogg
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded

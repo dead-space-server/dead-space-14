@@ -148,6 +148,19 @@
     maxCharge: 5000
     startingCharge: 5000
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   parent: BasicHitscan
   id: PulseMK2
@@ -206,6 +219,19 @@
   - type: Appearance
   - type: GunRequiresWield
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   parent: BasicHitscan
   id: XrayLaserEmulator

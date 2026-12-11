@@ -7,6 +7,7 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Components;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wieldable.Components; // ds14
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -137,6 +138,14 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
             if (!TryComp<AltFireMeleeComponent>(weaponUid, out var altFireComponent) || altDown != BoundKeyState.Down)
                 return;
 
+            // DS14-start
+            if (TryComp<WieldableComponent>(weaponUid, out var wieldable) &&
+                wieldable.Wielded &&
+                HasComp<MeleeRequiresUnwieldedComponent>(weaponUid))
+            {
+                return;
+            }
+            // ds14-end
             switch(altFireComponent.AttackType)
             {
                 case AltFireAttackType.Light:

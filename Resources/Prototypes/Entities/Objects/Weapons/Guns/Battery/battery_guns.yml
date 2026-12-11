@@ -291,6 +291,19 @@
     pvsIncrease: 0.3
   #DS14-end
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: practice laser carbine
   parent: [BaseLaserRifle, BaseGunWieldable]
@@ -310,6 +323,19 @@
     pvsIncrease: 0.3
   #DS14-end
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: pulse pistol
   parent: [BaseWeaponBatterySmall, BaseCentcommContraband]
@@ -384,6 +410,19 @@
     maxCharge: 5000
     startingCharge: 5000
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: pulse rifle
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband]
@@ -420,6 +459,19 @@
     maxCharge: 40000
     startingCharge: 40000
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: laser cannon
   parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
@@ -462,6 +514,19 @@
     pvsIncrease: 0.3
   #DS14-end
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: portable particle decelerator
   parent: [BaseWeaponBattery, BaseEngineeringContraband]
@@ -525,6 +590,19 @@
     zeroVisible: true
   - type: Appearance
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: practice disabler
   parent: BaseWeaponBatterySmall
@@ -912,6 +990,19 @@
     autoRechargePauseTime: 5
   #DS14-end
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   name: energy magnum
   parent: [BaseWeaponBatterySmall, BaseGrandTheftContraband]
@@ -1003,6 +1094,19 @@
   - type: StaticPrice
     price: 100
 
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
 - type: entity
   parent: [WeaponAdvancedLaser, BaseXenoborgContraband]
   id: WeaponLaserGunXenoborg
