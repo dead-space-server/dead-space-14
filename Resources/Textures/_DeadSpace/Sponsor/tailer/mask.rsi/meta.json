@@ -12,7 +12,7 @@
             "directions": 4
         },
         {
-            "name": "equipped-MASK-vulp",
+            "name": "equipped-MASK-vulpkanin",
             "directions": 4
         },
         {
@@ -24,14 +24,6 @@
         },
         {
             "name": "inhand-right",
-            "directions": 4
-        },
-        {
-            "name": "up-equipped-MASK",
-            "directions": 4
-        },
-        {
-            "name": "up-equipped-MASK-vulp",
             "directions": 4
         }
     ]
