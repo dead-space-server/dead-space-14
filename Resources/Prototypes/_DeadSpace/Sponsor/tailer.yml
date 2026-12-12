@@ -17,6 +17,7 @@
     - 0,0,15,10
   - type: StorageFill
     contents:
+    - id: PaperLawTailer
     - id: ClothingOuterHardsuitTailer
     - id: ClothingBeltMilitaryWebbingTailer
     - id: ClothingUniformJumpsuitTailer
@@ -55,6 +56,35 @@
   components:
   - type: Sprite
     sprite: _DeadSpace/Sponsor/tailer/belt.rsi
+    layers:
+    - state: icon
+      map: [ "belt-base" ]
+    - state: icon-belt-jawsoflife
+      map: [ "icon-belt-jawsoflife" ]
+      visible: false
+    - state: icon-belt-multitool
+      map: [ "icon-belt-multitool" ]
+      visible: false
+    - state: icon-belt-powerdrill
+      map: [ "icon-belt-powerdrill" ]
+      visible: false
+  - type: Appearance
+  - type: ItemMapper
+    containerWhitelist: [ storagebase ]
+    spriteLayers:
+    - icon-belt-jawsoflife
+    - icon-belt-multitool
+    - icon-belt-powerdrill
+    mapLayers:
+      icon-belt-jawsoflife:
+        whitelist:
+          tags: [ JawsOfLife ]
+      icon-belt-multitool:
+        whitelist:
+          tags: [ Multitool ]
+      icon-belt-powerdrill:
+        whitelist:
+          tags: [ Powerdrill ]
   - type: Clothing
     sprite: _DeadSpace/Sponsor/tailer/belt.rsi
   - type: Item
@@ -280,6 +310,7 @@
     requiredSlot:
     - neck
     slot: head
+    storeExistingItem: true
   - type: ContainerContainer
     containers:
       toggleable-clothing: !type:ContainerSlot {}
@@ -352,10 +383,6 @@
     accentVColor: "#5e407b"
   - type: Tag
     tags: [ ]
-  - type: Item
-    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
-  - type: Clothing
-    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
 
 - type: entity
   parent: ClothingUnderwearStockingsBlack
@@ -370,8 +397,8 @@
 - type: entity
   parent: ClothingShoesBase
   id: ClothingShoesTailer
-  name: "чёрные ботинки"
-  description: "Пара чёрных ботинок."
+  name: "сандали"
+  description: "Обычные сандали, выглядят поношенными."
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
@@ -491,11 +518,23 @@
       map: [ "enum.ToggleableVisuals.Layer" ]
   - type: Item
     sprite: _DeadSpace/Sponsor/tailer/mantis.rsi
+    heldPrefix: off
+  - type: Wieldable
+    wieldedInhandPrefix: on
+    wieldSound:
+      collection: MantisReflect
+    unwieldSound:
+      collection: MantisReflect
+  - type: ItemToggle
+    onUse: false
+    onActivate: false
+  - type: MeleeRequiresWield
   - type: SwitchableWeapon
     damageOpen:
       types:
         Blunt: 0
   - type: MeleeWeapon
+    wideAnimationRotation: 135
     damage:
       types:
         Blunt: 0
@@ -860,3 +899,22 @@
     sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
   - type: Item
     sprite: _DeadSpace/Sponsor/tailer/tools_massscanner.rsi
+
+# документ
+- type: entity
+  parent: PaperPrintedCentcomm
+  id: PaperLawTailer
+  name: распечатанная лицензия
+  description: Роскошный лист бумаги с заголовком ЦентКома. Выглядит лучше, чем другие.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    stampState: paper_stamp-centcom
+    stampedBy:
+    - stampedColor: '#006600FF'
+      stampedName: Центральное Командование
+    - stampedColor: '#00BE00FF'
+      stampedName: Одобрено
+    content: paper-law-tailer
+  - type: Tag
+    tags: [ ]
