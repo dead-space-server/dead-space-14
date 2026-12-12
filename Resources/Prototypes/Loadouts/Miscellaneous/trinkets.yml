@@ -342,3 +342,9 @@
     back:
     - TowelColorWhite
   groupBy: "towels"
+
+- type: loadout
+  id: GreatDruidWreath
+  storage:
+    back:
+    - ADTClothingHeadHatsGreatDruidWreath
