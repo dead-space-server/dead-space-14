@@ -1,0 +1,193 @@
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodDetonation
+  components:
+  - type: Action
+    useDelay: 27
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: blooddetonation
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: BloodDetonation
+        blood: 19
+        magnitude: 36
+        seconds: 8
+        range: 5
+        requiresCompatibleBlood: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireSigilReturn
+  components:
+  - type: Action
+    useDelay: 3
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: sigilreturn
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: SigilReturn
+        blood: 15
+        range: 18
+
+- type: entity
+  id: VampireReturnSigil
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireReturnSigil
+  - type: TimedDespawn
+    lifetime: 28
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: Structures/Magic/Cult/rune.rsi
+    layers:
+    - state: cult5
+      color: "#bc6259"
+  - type: PointLight
+    color: "#ad524d"
+    radius: 1.15
+    energy: 1.1
+    castShadows: false
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireLivingRam
+  components:
+  - type: Action
+    useDelay: 28
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: livingram
+  - type: TargetAction
+    range: 2.5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: LivingRam
+        blood: 19
+        magnitude: 30
+        range: 2.5
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodChallenge
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodchallenge
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: BloodChallenge
+        blood: 12
+        magnitude: 30
+        seconds: 6
+        range: 4
+        overt: true
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireDreadFlight
+  components:
+  - type: Action
+    useDelay: 29
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: dreadflight
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [HumanoidAppearance]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: DreadFlight
+        blood: 16
+        magnitude: 4.2
+        seconds: 1.8
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireVeiledReflex
+  components:
+  - type: Action
+    useDelay: 31
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: veiledreflex
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: VeiledReflex
+        blood: 16
+        magnitude: 2
+        seconds: 5
+
+- type: vampireLesson
+  id: VampireBloodDetonation
+  clan: Tremere
+  branch: Thaumaturgy
+  requires: VampireBloodHex
+  action: ActionVampireBloodDetonation
+  price: 18
+
+- type: vampireLesson
+  id: VampireSigilReturn
+  clan: Tremere
+  branch: Wards
+  requires: VampireWard
+  action: ActionVampireSigilReturn
+  price: 21
+
+- type: vampireLesson
+  id: VampireLivingRam
+  clan: Brujah
+  branch: Celerity
+  requires: VampireRush
+  action: ActionVampireLivingRam
+  price: 21
+
+- type: vampireLesson
+  id: VampireBloodChallenge
+  clan: Brujah
+  branch: Potence
+  requires: VampireStrike
+  action: ActionVampireBloodChallenge
+  price: 16
+
+- type: vampireLesson
+  id: VampireDreadFlight
+  clan: Nosferatu
+  branch: Terror
+  requires: VampireColdPanic
+  action: ActionVampireDreadFlight
+  price: 22
+
+- type: vampireLesson
+  id: VampireVeiledReflex
+  clan: Nosferatu
+  branch: Obfuscation
+  requires: VampireShadowStep
+  action: ActionVampireVeiledReflex
+  price: 20

@@ -1,0 +1,306 @@
+﻿- type: antag
+  id: Vampire
+  name: vampire-role-name
+  antagonist: true
+  setPreference: false
+  objective: vampire-role-description
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVampire
+  name: Vampire Role
+  components:
+  - type: MindRole
+    antagPrototype: Vampire
+    subtype: vampire-role-name
+    exclusiveAntag: true
+
+- type: entity
+  parent: BaseGameRule
+  id: VampireSpawn
+  components:
+  - type: StationEvent
+    weight: 2
+    duration: null
+    earliestStart: 25
+    minimumPlayers: 25
+    maxOccurrences: 1
+  - type: VampireRule
+  - type: AntagLoadProfileRule
+    speciesOverride: Human
+  - type: AntagObjectives
+    objectives:
+    - VampireStationTakeoverObjective
+    - VampireCommandTakeoverObjective
+    - VampireSoloDevourObjective
+    - VampireMasqueradeObjective
+    - VampireCoffinObjective
+    - VampireSurviveObjective
+  - type: AntagSelection
+    agentName: vampire-role-name
+    definitions:
+    - spawnerPrototype: VampireCoffin
+      min: 1
+      max: 1
+      pickPlayer: false
+      components:
+      - type: Prying
+        pryPowered: true
+      mindRoles:
+      - MindRoleVampire
+  - type: DynamicRuleCost
+    cost: 55
+
+- type: startingGear
+  id: VampireStartingGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    shoes: ClothingShoesBootsLaceup
+    outerClothing: ClothingOuterCoatJensen
+    neck: ADTClothingNeckGothicCloak
+    head: ClothingHeadHatTophat
+    back: ClothingBackpackSatchelOfficial
+  inhand:
+  - EldritchBlade
+
+- type: startingGear
+  id: VampireStartingGearFemale
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtVictorianBlack
+    shoes: ClothingShoesBootsLaceup
+    head: ADTClothingHeadHatsBlackVeil
+    back: ClothingBackpackSatchelOfficial
+  inhand:
+  - EldritchBlade
+
+- type: startingGear
+  id: VampireStartingGearClanWar
+  inhand:
+  - EldritchBlade
+
+- type: entity
+  parent: CrateCoffin
+  id: VampirePersonalCoffin
+  name: crimson sarcophagus
+  description: A weathered stone coffin. The red lining shows through a gap under the lid.
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _DeadSpace/Vampire/sarcophagus.rsi
+    layers:
+    - state: base
+      map: [ "sarcophagusBase" ]
+    - state: awakening_shadow
+      visible: false
+      map: [ "awakeningShadow" ]
+    - state: closed
+      loop: false
+      map: [ "sarcophagusLid" ]
+    - sprite: Structures/Storage/Crates/coffin.rsi
+      state: paper
+      visible: false
+      map: [ "enum.PaperLabelVisuals.Layer" ]
+  - type: VampireHavenVisuals
+  - type: Icon
+    sprite: _DeadSpace/Vampire/sarcophagus.rsi
+    state: closed
+  - type: VampireHaven
+  - type: Damageable
+    damageContainer: VampireSarcophagus
+    damageModifierSet: null
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [Destruction]
+
+- type: damageContainer
+  id: VampireSarcophagus
+  supportedTypes: [Heat]
+
+- type: entity
+  parent: BaseObjective
+  id: VampireCoffinObjective
+  name: Keep your coffin intact
+  description: Protect the coffin in which you woke.
+  components:
+  - type: Objective
+    issuer: vampire-objective-issuer
+    difficulty: 1
+    icon:
+      sprite: _DeadSpace/Vampire/sarcophagus.rsi
+      state: closed
+  - type: VampireCoffinObjective
+
+- type: entity
+  parent: BaseSurviveObjective
+  id: VampireSurviveObjective
+  name: Live through the night
+  description: Survive until the round ends.
+  components:
+  - type: Objective
+    issuer: vampire-objective-issuer
+    difficulty: 1
+    icon:
+      sprite: Mobs/Animals/bat.rsi
+      state: bat
+
+- type: entity
+  id: VampireBatEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireFlightEffect
+  - type: TimedDespawn
+    lifetime: 1.15
+  - type: Sprite
+    drawdepth: Effects
+    sprite: Mobs/Animals/bat.rsi
+    state: bat
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVampireThrall
+  name: Vampire Thrall Role
+  components:
+  - type: MindRole
+    antagPrototype: Vampire
+    subtype: vampire-role-thrall
+    exclusiveAntag: true
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVampireFledgling
+  name: Vampire Fledgling Role
+  components:
+  - type: MindRole
+    antagPrototype: Vampire
+    subtype: vampire-role-fledgling
+    exclusiveAntag: true
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: VampireClingingBloodStatus
+  name: clinging blood
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 0.72
+    sprintSpeedModifier: 0.65
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: VampireStarvationStatus
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 0.85
+    sprintSpeedModifier: 0.75
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: VampireHolyWaterSlowStatus
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 0.8
+    sprintSpeedModifier: 0.8
+
+- type: entity
+  id: VampireVeilEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 2.2
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - sprite: Effects/spookysmoke.rsi
+      state: spookysmoke
+      color: "#48162ec4"
+
+- type: entity
+  id: VampireCoffin
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GhostRole
+    name: vampire-role-name
+    description: vampire-role-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles:
+    - MindRoleVampire
+    raffle:
+      settings: default
+  - type: GhostRoleAntagSpawner
+
+- type: antag
+  id: VampireClanWar
+  name: vampire-clan-war-name
+  antagonist: true
+  setPreference: false
+  objective: vampire-clan-war-description
+
+- type: entity
+  parent: BaseGameRule
+  id: VampireClanWar
+  components:
+  - type: GameRule
+    minPlayers: 40
+  - type: VampireRule
+    clanWar: true
+  - type: AntagSelection
+    agentName: vampire-clan-war-name
+    selectionTime: PostPlayerSpawn
+    definitions:
+    - prefRoles: [ VampireClanWar ]
+      pickFromAllEligible: true
+      requireNotDead: true
+      min: 3
+      max: 3
+      playerRatio: 5
+      mindRoles: [ MindRoleVampire ]
+  - type: DynamicRuleCost
+    cost: 85
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireClanWarObjective
+  name: vampire-clan-war-objective
+  description: vampire-clan-war-objective-desc
+  components:
+  - type: VampireClanWarObjective
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireStationTakeoverObjective
+  name: vampire-station-takeover-objective
+  description: vampire-station-takeover-objective-desc
+  components:
+  - type: VampireTakeoverObjective
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireCommandTakeoverObjective
+  name: vampire-command-takeover-objective
+  description: vampire-command-takeover-objective-desc
+  components:
+  - type: VampireTakeoverObjective
+    command: true
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireSoloBindObjective
+  name: vampire-solo-bind-objective
+  description: vampire-solo-bind-objective-desc
+  components:
+  - type: VampireRiteObjective
+    rite: Bind
+    count: 4
+
+- type: entity
+  parent: BaseVampireClanObjective
+  id: VampireSoloDevourObjective
+  name: vampire-solo-devour-objective
+  description: vampire-solo-devour-objective-desc
+  components:
+  - type: VampireRiteObjective
+    rite: Devour
+    count: 2

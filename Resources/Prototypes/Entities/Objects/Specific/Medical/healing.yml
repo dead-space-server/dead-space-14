@@ -252,6 +252,7 @@
   id: Bloodpack
   suffix: Full
   components:
+  - type: VampireBloodPack
   - type: Item
     heldPrefix: bloodpack
   - type: Tag

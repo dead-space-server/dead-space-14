@@ -1,0 +1,110 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.DeadSpace.Vampire;
+using Content.Shared.Eye.Blinding.Systems;
+using Content.Shared.Popups;
+using Robust.Shared.Prototypes;
+
+namespace Content.Server.DeadSpace.Vampire;
+
+public sealed partial class VampireSystem
+{
+    [Dependency] private BlurryVisionSystem _blur = default!;
+
+    private static readonly EntProtoId Starvation = "VampireStarvationStatus";
+    private static readonly EntProtoId HolySlow = "VampireHolyWaterSlowStatus";
+
+    private void InitializeWeaknesses()
+    {
+        SubscribeLocalEvent<VampireComponent, VampireHolyWaterExposureEvent>(OnHolyWater);
+        SubscribeLocalEvent<VampireComponent, GetBlurEvent>(OnHolyWaterBlur);
+    }
+
+    private void OnHolyWater(Entity<VampireComponent> vampire, ref VampireHolyWaterExposureEvent args)
+    {
+        if (!_mobs.IsAlive(vampire))
+            return;
+
+        var now = _timing.CurTime;
+        if (vampire.Comp.HolyWaterUntil <= now)
+            _popup.PopupEntity(Loc.GetString("vampire-holy-water-exposure"), vampire, vampire, PopupType.LargeCaution);
+
+        vampire.Comp.HolyWaterUntil = now + TimeSpan.FromSeconds(40);
+        vampire.Comp.HolyBlurUntil = now + TimeSpan.FromSeconds(2);
+        _status.TrySetStatusEffectDuration(vampire, HolySlow, TimeSpan.FromSeconds(5));
+        _blur.UpdateBlurMagnitude(vampire.Owner);
+    }
+
+    private void OnHolyWaterBlur(EntityUid uid, VampireComponent vampire, GetBlurEvent args)
+    {
+        if (vampire.HolyBlurUntil > _timing.CurTime)
+            args.Blur += 5f;
+    }
+
+    private bool FeedingBlocked(Entity<VampireComponent> vampire, bool silent = false)
+    {
+        if (vampire.Comp.HolyWaterUntil <= _timing.CurTime)
+            return false;
+
+        if (!silent)
+            _popup.PopupEntity(Loc.GetString("vampire-holy-water-feed-blocked"), vampire, vampire, PopupType.MediumCaution);
+        return true;
+    }
+
+    private void RefreshStarvation(Entity<VampireComponent> vampire)
+    {
+        var starving = vampire.Comp.Blood == 0;
+        _bloodstream.SetNaturalBloodlossRecoveryBlocked(vampire.Owner, starving);
+        if (starving)
+            _status.TrySetStatusEffectDuration(vampire, Starvation);
+        else
+            _status.TryRemoveStatusEffect(vampire, Starvation);
+    }
+
+    private void UpdateWeaknesses(Entity<VampireComponent> vampire)
+    {
+        var now = _timing.CurTime;
+        if (vampire.Comp.HolyBlurUntil is { } blurUntil && blurUntil <= now)
+        {
+            vampire.Comp.HolyBlurUntil = null;
+            _blur.UpdateBlurMagnitude(vampire.Owner);
+        }
+
+        if (vampire.Comp.NextWeaknessTick > now)
+            return;
+
+        vampire.Comp.NextWeaknessTick = now + TimeSpan.FromSeconds(1);
+        if (vampire.Comp.Blood == 0)
+        {
+            if (!_status.TryGetStatusEffect(vampire, Starvation, out _))
+                RefreshStarvation(vampire);
+            _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Bloodloss"] = 0.5f } },
+                ignoreResistances: true, interruptsDoAfters: false);
+        }
+
+        if (vampire.Comp.Blood <= 10 && vampire.Comp.NextThirstWarning <= now)
+        {
+            var empty = vampire.Comp.Blood == 0;
+            vampire.Comp.NextThirstWarning = now + TimeSpan.FromSeconds(empty ? 6 : 20);
+            _popup.PopupEntity(Loc.GetString(empty ? "vampire-starvation-warning" : "vampire-thirst-warning"),
+                vampire, vampire, empty ? PopupType.LargeCaution : PopupType.MediumCaution);
+        }
+
+        if (TryComp<DamageableComponent>(vampire, out var damage) &&
+            damage.Damage.DamageDict.TryGetValue("Holy", out var holy) && holy > 0)
+            _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Holy"] = -0.5f } },
+                ignoreResistances: true, interruptsDoAfters: false);
+    }
+
+    private void AllowHolyDamage(Entity<VampireComponent> vampire)
+    {
+        if (!TryComp<DamageableComponent>(vampire, out var damage))
+            return;
+
+        var supported = new DamageSpecifier(damage.Damage);
+        if (supported.DamageDict.TryAdd("Holy", 0))
+            _damage.SetDamageSpecifier((vampire.Owner, damage), supported);
+    }
+}

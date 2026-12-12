@@ -1,0 +1,75 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System.Numerics;
+using Content.Shared.DeadSpace.Vampire;
+using Robust.Client.Graphics;
+using Robust.Client.Player;
+using Robust.Shared.Enums;
+using Robust.Shared.Timing;
+
+namespace Content.Client.DeadSpace.Vampire;
+
+public sealed class VampireHuntOverlay : Overlay
+{
+    private readonly IEntityManager _entities;
+    private readonly IPlayerManager _player;
+    private readonly IGameTiming _timing;
+    private readonly SharedTransformSystem _transform;
+    private readonly Vector2[] _point = new Vector2[3];
+
+    public override OverlaySpace Space => OverlaySpace.WorldSpace;
+
+    public VampireHuntOverlay(IEntityManager entities, IPlayerManager player, IGameTiming timing,
+        SharedTransformSystem transform)
+    {
+        _entities = entities;
+        _player = player;
+        _timing = timing;
+        _transform = transform;
+    }
+
+    protected override bool BeforeDraw(in OverlayDrawArgs args) =>
+        _player.LocalEntity is { } local &&
+        _entities.HasComponent<VampireHuntComponent>(local) &&
+        _entities.TryGetComponent<EyeComponent>(local, out var eye) && args.Viewport.Eye == eye.Eye;
+
+    protected override void Draw(in OverlayDrawArgs args)
+    {
+        if (_player.LocalEntity is not { } local || !_entities.TryGetComponent<VampireHuntComponent>(local, out var hunt) ||
+            !_entities.TryGetComponent<TransformComponent>(local, out var xform) ||
+            !_entities.TryGetEntity(hunt.Map, out var map) || xform.MapUid != map)
+            return;
+
+        var handle = args.WorldHandle;
+        var rotation = args.Viewport.Eye?.Rotation ?? Angle.Zero;
+        var pulse = 0.65f + 0.35f * MathF.Pow(MathF.Sin((float) _timing.RealTime.TotalSeconds * 5), 4);
+        var red = Color.FromHex("#ff6451").WithAlpha(pulse);
+
+        for (var i = 0; i < hunt.Trails.Count; i++)
+        {
+            var position = hunt.Trails[i];
+            var alpha = 0.32f + 0.62f * (i + 1f) / hunt.Trails.Count;
+            handle.DrawCircle(position, 0.1f, Color.FromHex("#381522").WithAlpha(alpha));
+            handle.DrawCircle(position + new Vector2(-0.02f, 0.02f), 0.046f, red.WithAlpha(alpha));
+        }
+
+        foreach (var (target, lastPosition) in hunt.Hearts)
+        {
+            var position = lastPosition;
+            if (_entities.TryGetEntity(target, out var uid) &&
+                _entities.TryGetComponent<TransformComponent>(uid, out var targetXform) && targetXform.MapUid == map)
+                position = _transform.GetWorldPosition(targetXform);
+
+            var heart = position + rotation.RotateVec(new Vector2(0, 0.16f));
+            var right = rotation.RotateVec(new Vector2(0.06f, 0));
+            var up = rotation.RotateVec(new Vector2(0, 0.10f));
+            handle.DrawCircle(heart, 0.23f * pulse, red.WithAlpha(0.26f));
+            handle.DrawCircle(heart - right, 0.07f, red);
+            handle.DrawCircle(heart + right, 0.07f, red);
+            _point[0] = heart - right * 2;
+            _point[1] = heart + right * 2;
+            _point[2] = heart - up;
+            handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _point, red);
+        }
+    }
+}

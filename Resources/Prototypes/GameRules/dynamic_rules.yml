@@ -48,6 +48,15 @@
           - !type:MaxRuleOccurenceCondition
           - !type:PlayerCountCondition
             min: 10
+#ds14-start
+        - id: VampireClanWar
+          weight: 10
+          conditions:
+          - !type:HasBudgetCondition
+          - !type:MaxRuleOccurenceCondition
+          - !type:PlayerCountCondition
+            min: 40
+#ds14-end
       # Roundstart Minor Rules
       - !type:GroupSelector
         conditions:
@@ -91,6 +100,15 @@
           - !type:MaxRuleOccurenceCondition
           - !type:RoundDurationCondition
             min: 900 # 15 minutes
+        - id: VampireSpawn
+          weight: 12
+          conditions:
+          - !type:HasBudgetCondition
+          - !type:MaxRuleOccurenceCondition
+          - !type:PlayerCountCondition
+            min: 25
+          - !type:RoundDurationCondition
+            min: 1500
         - id: ParadoxCloneSpawn
           weight: 25
           conditions:

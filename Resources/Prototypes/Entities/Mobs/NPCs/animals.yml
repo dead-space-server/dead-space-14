@@ -2020,6 +2020,20 @@
   id: MobMouse
   description: Squeak!
   components:
+  # DS14-start
+  - type: Bloodstream
+    bloodRefreshAmount: 0.1
+    bloodlossDamage:
+      types:
+        Bloodloss: 0.3
+    bloodlossHealDamage:
+      types:
+        Bloodloss: -0.5
+    bloodReferenceSolution:
+      reagents:
+      - ReagentId: Blood
+        Quantity: 8
+  # DS14-end
   - type: AnimalChatter
     dataset: AnimalChatterMouse
   # DS14-start

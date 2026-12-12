@@ -1,0 +1,191 @@
+- type: entity
+  abstract: true
+  id: BaseVampireAction
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireAction
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: fang
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFeed
+  name: Feed
+  description: Feed at close range over four sips. Animal blood restores some reserve but grants no insight.
+  components:
+  - type: Action
+    useDelay: 8
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: feed
+  - type: TargetAction
+    range: 0.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ Bloodstream ]
+      tags: [ Bloodpack ]
+    canTargetSelf: false
+    event: !type:VampireFeedActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireMend
+  name: Blood mending
+  description: Spend 14 blood to mend physical wounds.
+  components:
+  - type: Action
+    useDelay: 22
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: mend
+  - type: InstantAction
+    event: !type:VampireMendActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireStrike
+  name: Brujah strike
+  description: Spend 10 blood to stagger a person with a heavy blow.
+  components:
+  - type: Action
+    useDelay: 16
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: strike
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireStrikeActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodHex
+  name: Blood hex
+  description: Spend 18 blood to wound a target and drain its blood from a distance.
+  components:
+  - type: Action
+    useDelay: 18
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodhex
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireBloodHexActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireObfuscate
+  name: Obfuscate
+  description: Spend 15 blood to hide your outline for five seconds.
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: obfuscate
+  - type: InstantAction
+    event: !type:VampireObfuscateActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireShadowStep
+  name: Shadow step
+  description: Spend 9 blood to move between two visible maintenance tiles.
+  components:
+  - type: Action
+    useDelay: 14
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: shadowstep
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireShadowStepActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHeartbeat
+  name: Hear heartbeats
+  description: Spend 7 blood to sense living prey nearby and locate the closest heartbeat.
+  components:
+  - type: Action
+    useDelay: 24
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: heartbeat
+  - type: InstantAction
+    event: !type:VampireHeartbeatActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireRush
+  name: Blood rush
+  description: Spend 9 blood to rush to a nearby tile in your line of sight.
+  components:
+  - type: Action
+    useDelay: 13
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: rush
+  - type: TargetAction
+    range: 4
+  - type: WorldTargetAction
+    event: !type:VampireRushActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFrenzy
+  name: Frenzy
+  description: Spend 17 blood to run faster for eight seconds. Nearby onlookers can spot the blood aura.
+  components:
+  - type: Action
+    useDelay: 35
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: frenzy
+  - type: InstantAction
+    event: !type:VampireFrenzyActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBrand
+  name: Blood brand
+  description: Spend 7 blood to mark a target for twenty seconds. A blood hex consumes the brand and knocks the target down.
+  components:
+  - type: Action
+    useDelay: 13
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: brand
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    whitelist:
+      components: [ MobState ]
+    canTargetSelf: false
+    event: !type:VampireBrandActionEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireWard
+  name: Blood ward
+  description: Spend 19 blood to set a sigil. After two seconds it can knock down the first person who steps on it.
+  components:
+  - type: Action
+    useDelay: 35
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: ward
+  - type: TargetAction
+    range: 4
+  - type: WorldTargetAction
+    event: !type:VampireWardActionEvent

@@ -16,6 +16,7 @@ namespace Content.Shared.Eye
         SubfloorCable = 1 << 5,
         SubfloorAtmos = 1 << 6,
         SubfloorDisposal = 1 << 7,
+        VampireHaven = 1 << 8,
         //DS-14 end
     }
 

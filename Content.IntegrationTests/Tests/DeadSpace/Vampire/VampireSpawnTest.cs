@@ -1,0 +1,894 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System;
+using System.Collections.Generic;
+using Content.Shared.Body.Components;
+using Content.Shared.Body.Systems;
+using Content.Shared.Chemistry;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Nutrition.Components;
+using System.Linq;
+using System.Numerics;
+using Content.Server.Antag;
+using Content.Server.Antag.Components;
+using Content.Server.Atmos.Components;
+using Content.Server.Backmen.Body.Components;
+using Content.Server.DeadSpace.Vampire;
+using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles;
+using Content.Server.Ghost.Roles.Components;
+using Content.Server.Mind;
+using Content.Server.NPC.HTN;
+using Content.Server.Roles.Jobs;
+using Content.Server.Station.Components;
+using Content.Server.Station.Systems;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Alert;
+using Content.Shared.Administration.Systems;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Verbs;
+using Robust.Shared.Localization;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.DeadSpace.Vampire;
+using Content.Shared.DoAfter;
+using Content.Shared.Eye;
+using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Stacks;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Station;
+using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
+using Content.Shared.Storage.EntitySystems;
+using Robust.Client.GameObjects;
+using Robust.Shared.Audio.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Timing;
+using FinishedDoAfter = Content.Shared.DoAfter.DoAfter;
+
+namespace Content.IntegrationTests.Tests.DeadSpace.Vampire;
+
+[TestFixture]
+public sealed class VampireSpawnTest
+{
+    [Test]
+    public async Task SarcophagusKeepsStoneLayersAndLidAnimatesEveryTime()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Dirty = true,
+            Connected = true,
+            PreloadClientResources = true,
+        });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+        var entities = client.EntMan;
+        EntityUid serverCoffin = default;
+        await server.WaitPost(() => serverCoffin = server.EntMan.SpawnAtPosition("VampirePersonalCoffin", map.GridCoords));
+        await pair.RunTicksSync(5);
+        var coffin = pair.ToClientUid(serverCoffin);
+
+        await client.WaitAssertion(() =>
+        {
+            var sprite = entities.GetComponent<SpriteComponent>(coffin);
+            var sprites = client.System<SpriteSystem>();
+            var appearance = client.System<AppearanceSystem>();
+            Assert.That(sprites.TryGetLayer(coffin, "sarcophagusBase", out var stone, false), Is.True);
+            Assert.That(sprites.TryGetLayer(coffin, "sarcophagusLid", out var lid, false), Is.True);
+
+            appearance.SetData(coffin, StorageVisuals.Open, false);
+            appearance.OnChangeData(coffin, sprite);
+            Assert.That(stone.Visible && lid.Visible, Is.True);
+
+            for (var i = 0; i < 2; i++)
+            {
+                appearance.SetData(coffin, StorageVisuals.Open, true);
+                appearance.OnChangeData(coffin, sprite);
+                Assert.That(stone.Visible && lid.Visible, Is.True);
+                Assert.That(lid.AutoAnimated, Is.True);
+                sprites.LayerSetAutoAnimated(coffin, "sarcophagusLid", false);
+
+                appearance.SetData(coffin, StorageVisuals.Open, false);
+                appearance.OnChangeData(coffin, sprite);
+                Assert.That(stone.Visible && lid.Visible, Is.True);
+                Assert.That(lid.AutoAnimated, Is.False);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BloodMagicRejectsIncompatibleSpeciesAndAcidicBloodPoisonsTheVampire()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Dirty = true,
+            Connected = false,
+        });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var sire = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var vampire = entities.EnsureComponent<VampireComponent>(sire);
+            var choose = new VampireChooseClanMessage("Tremere") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) choose, broadcast: true);
+            var minds = server.System<SharedMindSystem>();
+            var blood = server.System<BloodstreamSystem>();
+            var damage = entities.GetComponent<DamageableComponent>(sire);
+            var reserve = vampire.Blood;
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+
+            foreach (var (prototype, acidic) in new[]
+                     {
+                         ("MobSlimePerson", false), ("MobIPC", false), ("MobDiona", false),
+                         ("MobXenomorph", true), ("MobXeno", true),
+                     })
+            {
+                var target = entities.SpawnAtPosition(prototype, map.GridCoords.Offset(new Vector2(0.5f, 0)));
+                minds.TransferTo(minds.CreateMind(null, prototype), target);
+                var bloodstream = entities.GetComponentOrNull<BloodstreamComponent>(target);
+
+                var hex = new VampireBloodHexActionEvent { Performer = sire, Target = target };
+                entities.EventBus.RaiseLocalEvent(sire, (object) hex, broadcast: true);
+                Assert.That(hex.Handled, Is.False, prototype);
+                var spell = new VampireTargetInvocationEvent
+                {
+                    Performer = sire,
+                    Target = target,
+                    Spell = new VampireInvocation { Effect = VampireEffect.Tendrils, Blood = 5, Range = 4, Seconds = 4 },
+                };
+                entities.EventBus.RaiseLocalEvent(sire, (object) spell, broadcast: true);
+                Assert.That(spell.Handled, Is.False, prototype);
+
+                vampire.LastFedTarget = target;
+                vampire.BindingExpires = now + TimeSpan.FromSeconds(90);
+                var bind = new VampireRiteDoAfterEvent { Rite = VampireRite.Bind };
+                bind.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, sire, TimeSpan.Zero, bind, sire, target: target), now);
+                entities.EventBus.RaiseLocalEvent(sire, (object) bind, broadcast: true);
+                Assert.That(entities.HasComponent<VampireThrallComponent>(target), Is.False, prototype);
+
+                var poison = damage.Damage.DamageDict.GetValueOrDefault("Poison");
+                var before = bloodstream == null ? 0f : blood.GetBloodLevel((target, bloodstream));
+                var sip = new VampireFeedDoAfterEvent();
+                sip.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, sire, TimeSpan.Zero, sip, sire, target: target), now);
+                entities.EventBus.RaiseLocalEvent(sire, (object) sip, broadcast: true);
+                Assert.That(sip.Handled, Is.EqualTo(acidic), prototype);
+                Assert.That(sip.Repeat, Is.False, prototype);
+                Assert.That(damage.Damage.DamageDict.GetValueOrDefault("Poison") > poison, Is.EqualTo(acidic), prototype);
+                if (bloodstream != null)
+                    Assert.That(blood.GetBloodLevel((target, bloodstream)) < before, Is.EqualTo(acidic), prototype);
+                Assert.That(vampire.Blood, Is.EqualTo(reserve), prototype);
+                Assert.That(vampire.Insight, Is.Zero, prototype);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task EmbracingThrallsFreesBloodBondSlots()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Dirty = true,
+            Connected = false,
+        });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var sire = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var vampire = entities.EnsureComponent<VampireComponent>(sire);
+            var choose = new VampireChooseClanMessage("Tremere") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) choose, broadcast: true);
+
+            var minds = server.System<SharedMindSystem>();
+            var targets = new EntityUid[10];
+            var targetMinds = new EntityUid[targets.Length];
+            for (var i = 0; i < targets.Length; i++)
+            {
+                targets[i] = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0)));
+                targetMinds[i] = minds.CreateMind(null, $"Donor {i}");
+                minds.TransferTo(targetMinds[i], targets[i]);
+            }
+
+            void CompleteRite(EntityUid target, VampireRite rite, EntityUid caster)
+            {
+                var now = server.ResolveDependency<IGameTiming>().CurTime;
+                var member = entities.GetComponent<VampireComponent>(caster);
+                member.Blood = member.Profile.Capacity;
+                member.LastFedTarget = target;
+                member.BindingExpires = now + TimeSpan.FromSeconds(90);
+                var ev = new VampireRiteDoAfterEvent { Rite = rite };
+                ev.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, caster, TimeSpan.Zero, ev, caster, target: target), now);
+                entities.EventBus.RaiseLocalEvent(caster, (object) ev, broadcast: true);
+            }
+
+            foreach (var target in targets.Take(6))
+                CompleteRite(target, VampireRite.Bind, sire);
+            Assert.That(vampire.BoundMinds, Has.Count.EqualTo(5));
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[5]), Is.False);
+
+            CompleteRite(targets[0], VampireRite.Embrace, sire);
+            var fledgling = entities.GetComponent<VampireComponent>(targets[0]);
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            var recovery = now + TimeSpan.FromSeconds(600);
+            Assert.That(vampire.EmbraceRecoveryUntil, Is.EqualTo(recovery));
+            Assert.That(fledgling.EmbraceRecoveryUntil, Is.EqualTo(recovery));
+            var status = server.System<StatusEffectsSystem>();
+            foreach (var member in new[] { sire, targets[0] })
+            {
+                Assert.That(status.TryGetTime(member, "StatusEffectVampireEmbraceRecovery", out var regen), Is.True);
+                Assert.That(regen.EndEffectTime, Is.EqualTo(recovery));
+            }
+
+            CompleteRite(targets[5], VampireRite.Bind, sire);
+            vampire.EmbraceRecoveryUntil = now;
+            CompleteRite(targets[5], VampireRite.Embrace, sire);
+            Assert.That(vampire.BoundMinds, Has.Count.EqualTo(6));
+            Assert.That(vampire.EmbracedMinds, Is.EquivalentTo(new[] { targetMinds[0], targetMinds[5] }));
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[0]), Is.False);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[5]), Is.False);
+
+            Assert.That(fledgling.Learned.ContainsKey("VampireRiteBind"), Is.True);
+            vampire.Insight = fledgling.Insight = 100;
+            vampire.Learned.Add("VampireEruption", null);
+            var primordial = new VampireLearnMessage("VampireMassHysteria") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) primordial, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireMassHysteria"), Is.False);
+
+            foreach (var target in targets.Skip(6))
+                CompleteRite(target, VampireRite.Bind, targets[0]);
+            Assert.That(fledgling.BoundMinds, Has.Count.EqualTo(4));
+            entities.EventBus.RaiseLocalEvent(sire, (object) primordial, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireMassHysteria"), Is.True);
+
+            var otherFollower = entities.GetComponent<VampireComponent>(targets[5]);
+            foreach (var target in new[] { 1, 2 })
+            {
+                entities.GetComponent<VampireThrallComponent>(targets[target]).Sire = targets[5];
+                otherFollower.BoundMinds.Add(targetMinds[target]);
+            }
+            vampire.Insight = 100;
+            var tithe = new VampireLearnMessage("VampireBloodTithe") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) tithe, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireBloodTithe"), Is.False);
+
+            entities.GetComponent<VampireThrallComponent>(targets[1]).Sire = sire;
+            otherFollower.BoundMinds.Remove(targetMinds[1]);
+            entities.EventBus.RaiseLocalEvent(sire, (object) tithe, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireBloodTithe"), Is.True);
+
+            var ordinary = new VampireLearnMessage("VampireEruption") { Actor = targets[0] };
+            entities.EventBus.RaiseLocalEvent(targets[0], (object) ordinary, broadcast: true);
+            Assert.That(fledgling.Learned.ContainsKey("VampireEruption"), Is.True);
+            var followerPrimordial = new VampireLearnMessage("VampireMassHysteria") { Actor = targets[0] };
+            entities.EventBus.RaiseLocalEvent(targets[0], (object) followerPrimordial, broadcast: true);
+            Assert.That(fledgling.Learned.ContainsKey("VampireMassHysteria"), Is.False);
+
+            var outsider = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0, 0.6f)));
+            var hysteria = new VampireSelfInvocationEvent
+            {
+                Performer = sire,
+                Spell = new VampireInvocation { Effect = VampireEffect.MassHysteria, Range = 8, Seconds = 4, Magnitude = 30, Blood = 25 },
+            };
+            entities.EventBus.RaiseLocalEvent(sire, (object) hysteria, broadcast: true);
+            Assert.That(hysteria.Handled, Is.True);
+            Assert.That(status.TryGetStatusEffect(outsider, "StatusEffectParacusia", out _), Is.True);
+            Assert.That(status.TryGetStatusEffect(targets[6], "StatusEffectParacusia", out _), Is.False);
+
+            var learnEmbrace = new VampireLearnMessage("VampireRiteEmbrace") { Actor = targets[0] };
+            entities.EventBus.RaiseLocalEvent(targets[0], (object) learnEmbrace, broadcast: true);
+            Assert.That(fledgling.Learned.ContainsKey("VampireRiteEmbrace"), Is.True);
+            var mobs = server.System<MobStateSystem>();
+            var invalid = new VampireRiteActionEvent { Performer = sire, Target = outsider, Rite = VampireRite.Embrace };
+            entities.EventBus.RaiseLocalEvent(sire, (object) invalid, broadcast: true);
+            Assert.That(invalid.Handled, Is.False);
+            Assert.That(mobs.IsAlive(sire), Is.True);
+
+            var premature = new VampireRiteActionEvent { Performer = sire, Target = targets[1], Rite = VampireRite.Embrace };
+            entities.EventBus.RaiseLocalEvent(sire, (object) premature, broadcast: true);
+            Assert.That(premature.Handled, Is.True);
+            Assert.That(mobs.IsDead(sire), Is.True);
+            Assert.That(mobs.IsAlive(targets[0]), Is.True);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[1]), Is.True);
+
+            var fledglingAttempt = new VampireRiteActionEvent
+                { Performer = targets[0], Target = targets[6], Rite = VampireRite.Embrace };
+            entities.EventBus.RaiseLocalEvent(targets[0], (object) fledglingAttempt, broadcast: true);
+            Assert.That(fledglingAttempt.Handled, Is.True);
+            Assert.That(mobs.IsDead(targets[0]), Is.True);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[6]), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ClanWarDrawsThreePlayersAndReservesTheirChoices()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Dirty = true,
+            Connected = false,
+        });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var players = await server.AddDummySessions(4);
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            var tiles = server.ResolveDependency<ITileDefinitionManager>();
+            var layout = new List<(Vector2i, Tile)>();
+            for (var x = 1; x <= 8; x++)
+            {
+                var tile = x >= 5 ? "FloorTechMaint" : "Plating";
+                layout.Add((new Vector2i(x, 0), new Tile(tiles[tile].TileId)));
+            }
+            maps.SetTiles(map.Grid, layout);
+
+            var config = new StationConfig { StationPrototype = "TestStation", StationComponentOverrides = new() };
+            var station = server.System<StationSystem>().InitializeNewStation(config, [map.Grid.Owner]);
+            var minds = server.System<MindSystem>();
+            for (var i = 0; i < players.Length; i++)
+            {
+                var position = maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, new Vector2i(i, 0));
+                var body = entities.SpawnAtPosition("MobHuman", position);
+                minds.ControlMob(players[i].UserId, body);
+                Assert.That(entities.GetComponent<SatiationComponent>(body).Has(new("Hunger")), Is.True);
+            }
+
+            var rule = server.System<GameTicker>().AddGameRule("VampireClanWar", station);
+            var selection = entities.GetComponent<AntagSelectionComponent>(rule);
+            var antags = server.System<AntagSelectionSystem>();
+            antags.ChooseAntags((rule, selection), players);
+            antags.AssignPreSelectedSessions((rule, selection));
+
+            var war = entities.GetComponent<VampireRuleComponent>(rule);
+            Assert.That(selection.AssignedSessions, Has.Count.EqualTo(3));
+            Assert.That(war.Participants, Has.Count.EqualTo(3));
+            var elders = war.Participants.ToArray();
+            foreach (var elder in elders)
+            {
+                Assert.That(entities.GetComponent<VampireComponent>(elder).PowerMultiplier, Is.EqualTo(1f));
+                var needs = entities.GetComponent<SatiationComponent>(elder);
+                Assert.That(needs.Has(new("Hunger")), Is.False);
+                Assert.That(needs.Has(new("Thirst")), Is.False);
+            }
+            Assert.That(elders.Select(member => entities.GetComponent<VampireComponent>(member).Coffin).Distinct().Count(),
+                Is.EqualTo(3));
+
+            var first = new VampireChooseClanMessage("Nosferatu") { Actor = elders[0] };
+            entities.EventBus.RaiseLocalEvent(elders[0], (object) first, broadcast: true);
+            var conflict = new VampireChooseClanMessage("Nosferatu") { Actor = elders[1] };
+            entities.EventBus.RaiseLocalEvent(elders[1], (object) conflict, broadcast: true);
+            Assert.That(entities.GetComponent<VampireComponent>(elders[1]).Profile, Is.Null);
+
+            var second = new VampireChooseClanMessage("Brujah") { Actor = elders[1] };
+            entities.EventBus.RaiseLocalEvent(elders[1], (object) second, broadcast: true);
+            var third = new VampireChooseClanMessage("Tremere") { Actor = elders[2] };
+            entities.EventBus.RaiseLocalEvent(elders[2], (object) third, broadcast: true);
+            Assert.That(war.Elders, Has.Count.EqualTo(3));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GhostClaimsCoffinInMaintenanceAndEmerges()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+            Dirty = true,
+            DummyTicker = false,
+        });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var session = server.PlayerMan.Sessions.Single();
+        var coffin = EntityUid.Invalid;
+        var body = EntityUid.Invalid;
+        var donor = EntityUid.Invalid;
+        var donorMind = EntityUid.Invalid;
+        var bloodBeforeRite = 0;
+        var slashBeforeRest = 0;
+        var tickRate = server.ResolveDependency<IGameTiming>().TickRate;
+
+        await server.WaitAssertion(() =>
+        {
+            var tiles = server.ResolveDependency<ITileDefinitionManager>();
+            var maintenance = new Tile(tiles["FloorTechMaint"].TileId);
+            var plating = new Tile(tiles["Plating"].TileId);
+            var maps = server.System<SharedMapSystem>();
+            var alternate = new Vector2i(2, 0);
+            var blocked = new Vector2i(4, 0);
+            maps.SetTiles(map.Grid, [
+                (Vector2i.Zero, maintenance),
+                (new Vector2i(1, 0), plating),
+                (alternate, maintenance),
+                (new Vector2i(3, 0), plating),
+                (blocked, maintenance),
+            ]);
+            var primaryTile = maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, Vector2i.Zero);
+            var alternateTile = maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, alternate);
+            var table = entities.SpawnAtPosition("Table", alternateTile);
+            entities.SpawnAtPosition("CrateGenericSteel", maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, blocked));
+            var config = new StationConfig { StationPrototype = "TestStation", StationComponentOverrides = new() };
+            var station = server.System<StationSystem>().InitializeNewStation(config, [map.Grid.Owner]);
+            entities.EnsureComponent<StationEventEligibleComponent>(station);
+            var ticker = server.System<GameTicker>();
+            Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            var rule = ticker.AddGameRule("VampireSpawn", station);
+            var component = entities.GetComponent<VampireRuleComponent>(rule);
+            Assert.That(component.Location, Is.EqualTo(primaryTile));
+
+            entities.SpawnAtPosition("CrateGenericSteel", primaryTile);
+            entities.DeleteEntity(table);
+            ticker.StartGameRule(rule);
+
+            Assert.That(component.Coffin.HasValue, Is.True);
+            coffin = component.Coffin.GetValueOrDefault();
+            Assert.That(component.Location, Is.EqualTo(alternateTile));
+
+            var observer = entities.SpawnAtPosition("MobObserver", map.GridCoords);
+            if (session.AttachedEntity is { } initialCrewBody)
+                server.System<MetaDataSystem>().SetEntityPaused(initialCrewBody, true);
+            server.PlayerMan.SetAttachedEntity(session, observer);
+            var claim = new TakeGhostRoleEvent(session);
+            Assert.That(entities.HasComponent<EntityStorageComponent>(coffin), Is.False);
+            entities.EventBus.RaiseLocalEvent(coffin, ref claim);
+            Assert.That(claim.TookRole, Is.True);
+            coffin = component.Coffin.GetValueOrDefault();
+            Assert.That(entities.HasComponent<EntityStorageComponent>(coffin), Is.True);
+            body = session.AttachedEntity.GetValueOrDefault();
+
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(vampire.Coffin, Is.EqualTo(coffin));
+            Assert.That(vampire.Profile, Is.Null);
+            Assert.That(entities.GetComponent<MetaDataComponent>(body).EntityName,
+                Does.Match("^(Аларик|Кассиан|Люциан|Северин|Лилит|Серафина|Элеонора|Изольда) "));
+            Assert.That(server.System<SharedEntityStorageSystem>().TryOpenStorage(body, coffin, silent: true), Is.False);
+            Assert.That(entities.GetComponent<EntityStorageComponent>(coffin).OpenOnMove, Is.False);
+            Assert.That(vampire.PowerMultiplier, Is.EqualTo(1.5f));
+            Assert.That(vampire.Blood, Is.EqualTo(53));
+            var minds = server.System<SharedMindSystem>();
+            Assert.That(minds.TryGetMind(body, out _, out var mind), Is.True);
+            Assert.That(mind.Objectives.Select(uid => entities.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID),
+                Is.EquivalentTo(new[]
+                {
+                    "VampireStationTakeoverObjective", "VampireCommandTakeoverObjective",
+                    "VampireSoloDevourObjective", "VampireMasqueradeObjective", "VampireCoffinObjective", "VampireSurviveObjective",
+                }));
+            Assert.That(entities.HasComponent<RespiratorImmunityComponent>(body), Is.True);
+            Assert.That(vampire.Learned, Is.Empty);
+            Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Master, Is.EqualTo(body));
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+            entities.GetComponent<EntityStorageComponent>(coffin).Air.Clear();
+            Assert.That(entities.GetComponent<BarotraumaComponent>(body).HasImmunity, Is.True);
+        });
+
+        await pair.RunTicksSync(tickRate * 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(entities.GetComponent<BarotraumaComponent>(body).TakingDamage, Is.False);
+            var choose = new VampireChooseClanMessage("Nosferatu") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) choose, broadcast: true);
+            Assert.That(vampire.Clan, Is.EqualTo(VampireClan.Nosferatu));
+            Assert.That(vampire.BloodCapacity, Is.EqualTo(98));
+            Assert.That(vampire.Feed.HasValue, Is.True);
+            var appearance = entities.GetComponent<HumanoidAppearanceComponent>(body);
+            Assert.That(appearance.CustomBaseLayers[HumanoidVisualLayers.Head].Id?.Id, Is.EqualTo("MobVampireNosferatuHead"));
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Eyes));
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Special));
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.HeadTop));
+            server.System<SharedHumanoidAppearanceSystem>().SetLayersVisibility((body, appearance),
+                [HumanoidVisualLayers.Hair], visible: true);
+            server.System<RejuvenateSystem>().PerformRejuvenate(body);
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Hair));
+            var alerts = server.System<AlertsSystem>();
+            Assert.That(alerts.TryGetAlertState(body, new AlertKey(VampireVitalsComponent.ReserveAlert, null), out _), Is.True);
+            Assert.That(alerts.TryGetAlertState(body, new AlertKey(VampireVitalsComponent.StudyAlert, null), out _), Is.True);
+
+            var learn = new VampireLearnMessage("VampireObfuscate") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
+            Assert.That(vampire.Learned, Has.Count.EqualTo(1));
+            Assert.That(vampire.Learned.ContainsKey("VampireRiteBind"), Is.True);
+            Assert.That(entities.GetComponent<VampireActionComponent>(
+                vampire.Learned["VampireRiteBind"].GetValueOrDefault()).BloodCost, Is.EqualTo(12));
+        });
+
+        await pair.RunTicksSync(tickRate);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<EntityStorageComponent>(coffin).Open, Is.True);
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+            Assert.That(entities.GetComponent<VampireAwakeningComponent>(body).Stage, Is.EqualTo(VampireAwakeningStage.Lid));
+            var organ = entities.EntityQuery<AudioComponent>().Single(audio =>
+                audio.FileName == "/Audio/_DeadSpace/Vampire/awakening_organ.ogg");
+            Assert.That(organ.Global, Is.True);
+            Assert.That(organ.IncludedEntities, Is.EquivalentTo(new[] { body }));
+            Assert.That(server.System<SharedAppearanceSystem>().TryGetData(coffin, VampireHavenVisuals.AwakeningShadow, out bool shadow), Is.True);
+            Assert.That(shadow, Is.True);
+            Assert.That(server.System<ActionBlockerSystem>().CanMove(body), Is.False);
+        });
+
+        await pair.RunTicksSync(tickRate);
+        await server.WaitAssertion(() =>
+        {
+            var awakening = entities.GetComponent<VampireAwakeningComponent>(body);
+            Assert.That(awakening.Stage, Is.EqualTo(VampireAwakeningStage.Eyes));
+            Assert.That(awakening.Eyes.HasValue, Is.True);
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+            Assert.That(entities.GetComponent<BarotraumaComponent>(body).HasImmunity, Is.True);
+        });
+
+        await pair.RunTicksSync(tickRate * 3 / 4);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<VampireAwakeningComponent>(body).Stage, Is.EqualTo(VampireAwakeningStage.Fog));
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+        });
+
+        await pair.RunTicksSync(tickRate / 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<VampireAwakeningComponent>(body).Stage, Is.EqualTo(VampireAwakeningStage.Bats));
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+        });
+
+        await pair.RunTicksSync(tickRate * 2 + tickRate / 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<VampireAwakeningComponent>(body).Stage, Is.EqualTo(VampireAwakeningStage.Spoken));
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.Not.EqualTo(coffin));
+            Assert.That(server.System<SharedAppearanceSystem>().TryGetData(coffin, VampireHavenVisuals.AwakeningShadow, out bool shadow), Is.True);
+            Assert.That(shadow, Is.False);
+            Assert.That(entities.GetComponent<BarotraumaComponent>(body).HasImmunity, Is.False);
+            Assert.That(server.System<ActionBlockerSystem>().CanMove(body), Is.False);
+        });
+
+        await pair.RunTicksSync(tickRate * 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.HasComponent<VampireAwakeningComponent>(body), Is.False);
+            Assert.That(server.System<ActionBlockerSystem>().CanMove(body), Is.True);
+            var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            var summon = new VampireWorldInvocationEvent
+            {
+                Performer = body,
+                Target = position.Offset(new Vector2(0.65f, 0)),
+                Spell = new VampireInvocation { Effect = VampireEffect.Familiar, Range = 5 },
+            };
+            entities.EventBus.RaiseLocalEvent(body, (object) summon, broadcast: true);
+            Assert.That(summon.Handled, Is.True);
+            var familiar = entities.GetComponent<VampireComponent>(body).Familiar.Value;
+            var ghostRoles = server.System<GhostRoleSystem>();
+            Assert.That(entities.HasComponent<HTNComponent>(familiar), Is.False);
+            Assert.That(ghostRoles.GhostRoles.Any(role => role.Owner == familiar), Is.True);
+
+            var pilot = new VampireFamiliarControlEvent { Performer = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) pilot, broadcast: true);
+            Assert.That(pilot.Handled, Is.True);
+            Assert.That(session.AttachedEntity, Is.EqualTo(familiar));
+            Assert.That(ghostRoles.GhostRoles.Any(role => role.Owner == familiar), Is.False);
+
+            var release = new VampireFamiliarControlEvent { Performer = familiar };
+            entities.EventBus.RaiseLocalEvent(familiar, (object) release, broadcast: true);
+            Assert.That(release.Handled, Is.True);
+            Assert.That(session.AttachedEntity, Is.EqualTo(body));
+            Assert.That(ghostRoles.GhostRoles.Any(role => role.Owner == familiar), Is.True);
+            entities.DeleteEntity(familiar);
+
+            donor = entities.SpawnAtPosition("MobHuman", position.Offset(new Vector2(0.65f, 0)));
+            var minds = server.System<SharedMindSystem>();
+            donorMind = minds.CreateMind(null, "Blood donor");
+            minds.TransferTo(donorMind, donor);
+            server.System<JobSystem>().MindAddJob(donorMind, "Clown");
+            server.System<DamageableSystem>().TryChangeDamage(body,
+                new DamageSpecifier { DamageDict = { ["Slash"] = 10 } }, ignoreResistances: true);
+            var feed = new VampireFeedActionEvent { Performer = body, Target = donor };
+            entities.EventBus.RaiseLocalEvent(body, (object) feed, broadcast: true);
+            Assert.That(feed.Handled, Is.True);
+        });
+
+        var afterSecondSip = tickRate * 4 + tickRate / 4;
+        await pair.RunTicksSync(afterSecondSip);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<VampireComponent>(body).HumanBloodDrunk.Int(), Is.EqualTo(27));
+            Assert.That(entities.GetComponent<DamageableComponent>(body).Damage.DamageDict["Slash"].Int(), Is.LessThan(10));
+            Assert.That(entities.GetComponent<VampireComponent>(body).Insight, Is.InRange(1, 27));
+        });
+
+        await pair.RunTicksSync(tickRate * 9 - afterSecondSip);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var vitals = entities.GetComponent<VampireVitalsComponent>(body);
+            Assert.That(vampire.Insight, Is.EqualTo(27));
+            Assert.That(vampire.Honk, Is.True);
+            Assert.That(vampire.HumanBloodDrunk.Int(), Is.EqualTo(54));
+            var bloodstream = entities.GetComponent<BloodstreamComponent>(donor);
+            Assert.That(server.System<SharedSolutionContainerSystem>().TryGetSolution(donor,
+                bloodstream.BloodSolutionName, out _, out var blood), Is.True);
+            Assert.That(blood.Volume, Is.LessThan(bloodstream.BloodReferenceSolution.Volume));
+            Assert.That(vitals.Insight, Is.EqualTo(vampire.Insight));
+            Assert.That(vitals.Blood, Is.EqualTo(vampire.Blood));
+            Assert.That(vitals.Blood, Is.GreaterThan(35));
+
+            var locked = new VampireLearnMessage("VampireShadowStep") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) locked, broadcast: true);
+            Assert.That(vampire.Learned, Has.Count.EqualTo(1));
+
+            var learn = new VampireLearnMessage("VampireObfuscate") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
+            entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
+            Assert.That(vampire.Learned, Has.Count.EqualTo(2));
+            Assert.That(vampire.Insight, Is.EqualTo(16));
+            Assert.That(vitals.Insight, Is.EqualTo(16));
+            var upgrade = new VampireLearnMessage("VampireObfuscateRank") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) upgrade, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireObfuscateRank"), Is.False);
+
+            var feed = new VampireFeedActionEvent { Performer = body, Target = donor };
+            entities.EventBus.RaiseLocalEvent(body, (object) feed, broadcast: true);
+            Assert.That(feed.Handled, Is.True);
+        });
+
+        await pair.RunTicksSync(tickRate * 9);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(vampire.Insight, Is.EqualTo(30));
+            var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            var ipc = entities.SpawnAtPosition("MobIPC", position.Offset(new Vector2(-1, 0)));
+            var borg = entities.SpawnAtPosition("BorgChassisGeneric", position.Offset(new Vector2(0, -1)));
+            var hunt = new VampireSelfInvocationEvent
+            {
+                Performer = body,
+                Spell = new VampireInvocation { Effect = VampireEffect.Hunt, Range = 14 },
+            };
+            entities.EventBus.RaiseLocalEvent(body, (object) hunt, broadcast: true);
+            Assert.That(hunt.Handled, Is.True);
+            var vision = entities.GetComponent<VampireHuntComponent>(body);
+            Assert.That(vision.Range, Is.EqualTo(21f));
+            Assert.That(vision.Expires - server.ResolveDependency<IGameTiming>().CurTime, Is.EqualTo(TimeSpan.FromSeconds(15)));
+            var signatures = vision.Hearts;
+            Assert.That(signatures.ContainsKey(entities.GetNetEntity(donor)), Is.True);
+            Assert.That(signatures.ContainsKey(entities.GetNetEntity(ipc)), Is.False);
+            Assert.That(signatures.ContainsKey(entities.GetNetEntity(borg)), Is.False);
+
+            var originalAction = vampire.Learned["VampireObfuscate"];
+            var upgrade = new VampireLearnMessage("VampireObfuscateRank") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) upgrade, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireObfuscateRank"), Is.True);
+            Assert.That(vampire.Learned["VampireObfuscateRank"], Is.Null);
+            Assert.That(vampire.Learned["VampireObfuscate"], Is.EqualTo(originalAction));
+
+            var bind = new VampireRiteActionEvent { Performer = body, Target = donor, Rite = VampireRite.Bind };
+            bloodBeforeRite = vampire.Blood;
+            entities.EventBus.RaiseLocalEvent(body, (object) bind, broadcast: true);
+            Assert.That(bind.Handled, Is.True);
+        });
+
+        await pair.RunTicksSync(tickRate * 7);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var thrall = entities.GetComponent<VampireThrallComponent>(donor);
+            Assert.That(thrall.Sire, Is.EqualTo(body));
+            Assert.That(thrall.Mind, Is.EqualTo(donorMind));
+            Assert.That(vampire.BoundMinds, Does.Contain(donorMind));
+            var minds = server.System<SharedMindSystem>();
+            Assert.That(minds.TryGetMind(body, out var mindId, out var mind), Is.True);
+            var objectives = server.System<Content.Server.Objectives.ObjectivesSystem>();
+            var stationGoal = mind.Objectives.Single(uid => entities.TryGetComponent<VampireTakeoverObjectiveComponent>(uid, out var goal) && !goal.Command);
+            var commandGoal = mind.Objectives.Single(uid => entities.TryGetComponent<VampireTakeoverObjectiveComponent>(uid, out var goal) && goal.Command);
+            Assert.That(objectives.GetProgress(stationGoal, (mindId, mind)), Is.EqualTo(0.25f));
+            Assert.That(objectives.GetProgress(commandGoal, (mindId, mind)), Is.Zero);
+            entities.EnsureComponent<Content.Server.Revolutionary.Components.CommandStaffComponent>(donor);
+            Assert.That(objectives.GetProgress(stationGoal, (mindId, mind)), Is.Zero);
+            Assert.That(objectives.GetProgress(commandGoal, (mindId, mind)), Is.EqualTo(0.25f));
+            Assert.That(vampire.Blood, Is.EqualTo(bloodBeforeRite - 12));
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            var embrace = new VampireRiteDoAfterEvent { Rite = VampireRite.Embrace };
+            embrace.DoAfter = new FinishedDoAfter(0,
+                new DoAfterArgs(entities, body, TimeSpan.Zero, embrace, body, target: donor), now);
+            entities.EventBus.RaiseLocalEvent(body, (object) embrace, broadcast: true);
+            Assert.That(embrace.Handled, Is.True);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(donor), Is.False);
+            Assert.That(entities.GetComponent<VampireComponent>(donor).Fledgling, Is.True);
+            Assert.That(objectives.GetProgress(commandGoal, (mindId, mind)), Is.EqualTo(0.25f));
+            server.System<MobStateSystem>().ChangeMobState(donor, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(objectives.GetProgress(commandGoal, (mindId, mind)), Is.Zero);
+        });
+
+        await pair.RunTicksSync(tickRate * 9);
+        EntityUid pack = default;
+        var packCount = 0;
+        var reserveBeforePack = 0;
+        var insightBeforePack = 0;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.HasComponent<VampireHuntComponent>(body), Is.False);
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            pack = entities.SpawnAtPosition("Bloodpack", position.Offset(new Vector2(0.4f, 0)));
+            var stacks = server.System<SharedStackSystem>();
+            packCount = stacks.GetCount(pack);
+            reserveBeforePack = vampire.Blood;
+            insightBeforePack = vampire.Insight;
+            var feed = new VampireFeedActionEvent { Performer = body, Target = pack };
+            entities.EventBus.RaiseLocalEvent(body, (object) feed, broadcast: true);
+            Assert.That(feed.Handled, Is.True);
+            Assert.That(stacks.GetCount(pack), Is.EqualTo(packCount));
+            Assert.That(vampire.Blood, Is.EqualTo(reserveBeforePack));
+        });
+
+        await pair.RunTicksSync(tickRate + 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            Assert.That(server.System<SharedStackSystem>().GetCount(pack), Is.EqualTo(packCount - 1));
+            Assert.That(vampire.Blood, Is.EqualTo(Math.Min(reserveBeforePack + 4, vampire.BloodCapacity)));
+            Assert.That(vampire.Insight, Is.EqualTo(insightBeforePack));
+            entities.DeleteEntity(pack);
+
+            var gazeTarget = entities.SpawnAtPosition("MobHuman", position.Offset(new Vector2(1f, 0)));
+            var glasses = entities.SpawnAtPosition("ClothingEyesGlassesSecurity", position);
+            var inventory = server.System<InventorySystem>();
+            Assert.That(inventory.TryEquip(gazeTarget, glasses, "eyes", force: true), Is.True);
+            var gaze = new VampireTargetInvocationEvent
+            {
+                Performer = body,
+                Target = gazeTarget,
+                Spell = new VampireInvocation { Effect = VampireEffect.Mesmerize, Range = 4, Seconds = 5 },
+            };
+            entities.EventBus.RaiseLocalEvent(body, (object) gaze, broadcast: true);
+            Assert.That(gaze.Handled, Is.False);
+            inventory.TryUnequip(gazeTarget, "eyes", force: true);
+            entities.EventBus.RaiseLocalEvent(body, (object) gaze, broadcast: true);
+            Assert.That(gaze.Handled, Is.True);
+
+            var coffinStorage = server.System<SharedEntityStorageSystem>();
+            var transform = server.System<SharedTransformSystem>();
+            var originalPosition = entities.GetComponent<TransformComponent>(body).Coordinates;
+            transform.SetCoordinates(body, originalPosition.Offset(new Vector2(1.05f, 0)));
+            coffinStorage.CloseStorage(coffin);
+            var disguise = new VampireSelfInvocationEvent
+            {
+                Performer = body,
+                Spell = new VampireInvocation { Effect = VampireEffect.Camouflage, Blood = 5 },
+            };
+            var corpse = entities.SpawnAtPosition("MobHuman", originalPosition.Offset(new Vector2(3f, 0)));
+            server.System<MobStateSystem>().ChangeMobState(corpse, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(coffinStorage.Insert(corpse, coffin), Is.True);
+            var reserve = vampire.Blood;
+            entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
+            Assert.That(disguise.Handled, Is.False);
+            Assert.That(vampire.Blood, Is.EqualTo(reserve));
+            Assert.That(coffinStorage.Remove(corpse, coffin), Is.True);
+
+            entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
+            Assert.That(disguise.Handled, Is.True);
+            Assert.That(coffinStorage.Insert(corpse, coffin), Is.True);
+            Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.False);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask, Is.EqualTo((ushort) VisibilityFlags.Normal));
+
+            entities.DeleteEntity(corpse);
+            disguise.Handled = false;
+            entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
+            Assert.That(disguise.Handled, Is.True);
+            Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.True);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask,
+                Does.Not.EqualTo((ushort) VisibilityFlags.Normal));
+            coffinStorage.ToggleOpen(body, coffin);
+            Assert.That(coffinStorage.IsOpen(coffin), Is.True);
+            Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.False);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask, Is.EqualTo((ushort) VisibilityFlags.Normal));
+            coffinStorage.ToggleOpen(body, coffin);
+            Assert.That(coffinStorage.IsOpen(coffin), Is.False);
+            coffinStorage.ToggleOpen(body, coffin);
+            Assert.That(coffinStorage.IsOpen(coffin), Is.True);
+            transform.SetCoordinates(body, originalPosition);
+
+            server.System<DamageableSystem>().TryChangeDamage(body,
+                new DamageSpecifier { DamageDict = { ["Slash"] = 10 } }, ignoreResistances: true);
+            slashBeforeRest = entities.GetComponent<DamageableComponent>(body).Damage.DamageDict["Slash"].Int();
+            var verbs = new GetVerbsEvent<Verb>(body, coffin, null, null, true, true, true, []);
+            entities.EventBus.RaiseLocalEvent(coffin, verbs);
+            verbs.Verbs.Single(verb => verb.Text == Loc.GetString("vampire-haven-rest")).Act();
+            var storage = entities.GetComponent<EntityStorageComponent>(coffin);
+            storage.Air.Clear();
+            Assert.That(entities.HasComponent<SleepingComponent>(body), Is.True);
+        });
+
+        await pair.RunTicksSync(tickRate * 3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(entities.HasComponent<SleepingComponent>(body), Is.True);
+            Assert.That(vampire.RestEnds, Is.Not.Null);
+            Assert.That(entities.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(coffin));
+            Assert.That(entities.GetComponent<BarotraumaComponent>(body).TakingDamage, Is.False);
+            Assert.That(entities.GetComponent<DamageableComponent>(body).Damage.DamageDict["Slash"].Int(),
+                Is.LessThan(slashBeforeRest), $"Next recovery pulse: {vampire.RestPulse}, now: {server.ResolveDependency<IGameTiming>().CurTime}");
+            var damage = server.System<DamageableSystem>();
+            var bodyDamage = entities.GetComponent<DamageableComponent>(body);
+            var before = bodyDamage.TotalDamage;
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+            server.System<ReactiveSystem>().DoEntityReaction(body, new Solution("Holywater", 5), ReactionMethod.Touch);
+            Assert.That(bodyDamage.TotalDamage, Is.EqualTo(before));
+            Assert.That(vampire.HolyWaterUntil - now, Is.EqualTo(TimeSpan.FromSeconds(40)));
+            Assert.That(vampire.HolyBlurUntil - now, Is.EqualTo(TimeSpan.FromSeconds(2)));
+            Assert.That(server.System<StatusEffectsSystem>().TryGetStatusEffect(body, "VampireHolyWaterSlowStatus", out _), Is.True);
+            Assert.That(damage.TryChangeDamage(body, new DamageSpecifier { DamageDict = { ["Holy"] = 2 } }), Is.True);
+            Assert.That(bodyDamage.Damage.DamageDict["Holy"].Float(), Is.GreaterThan(0));
+
+            var coffinDamage = entities.GetComponent<DamageableComponent>(coffin);
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Blunt"] = 300 } });
+            Assert.That(coffinDamage.TotalDamage.Int(), Is.Zero);
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Heat"] = 80 } });
+            Assert.That(coffinDamage.TotalDamage.Int(), Is.EqualTo(80));
+
+            server.System<SharedEntityStorageSystem>().OpenStorage(coffin);
+            vampire.Blood = 0;
+            var bloodPack = entities.SpawnAtPosition("Bloodpack", entities.GetComponent<TransformComponent>(body).Coordinates);
+            var blocked = new VampireFeedActionEvent { Performer = body, Target = bloodPack };
+            entities.EventBus.RaiseLocalEvent(body, (object) blocked, broadcast: true);
+            Assert.That(blocked.Handled, Is.False);
+        });
+
+        await pair.RunTicksSync(tickRate * 3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var applied = entities.GetComponent<DamageableComponent>(body).Damage.DamageDict;
+            Assert.That(vampire.HolyBlurUntil, Is.Null);
+            Assert.That(applied["Holy"].Float(), Is.LessThan(2));
+            Assert.That(applied["Bloodloss"].Float(), Is.GreaterThanOrEqualTo(1));
+            Assert.That(server.System<StatusEffectsSystem>().TryGetStatusEffect(body, "VampireStarvationStatus", out _), Is.True);
+
+            server.System<DamageableSystem>().TryChangeDamage(coffin,
+                new DamageSpecifier { DamageDict = { ["Heat"] = 220 } });
+        });
+
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(vampire.Coffin, Is.Null);
+            var minds = server.System<SharedMindSystem>();
+            Assert.That(minds.TryGetMind(body, out var mindId, out var mind), Is.True);
+            var goal = mind.Objectives.Single(uid => entities.HasComponent<VampireCoffinObjectiveComponent>(uid));
+            var objectives = server.System<Content.Server.Objectives.ObjectivesSystem>();
+            Assert.That(objectives.GetInfo(goal, mindId, mind)?.Progress, Is.Zero);
+
+            vampire.Insight = 100;
+            var learn = new VampireLearnMessage("VampireCamouflage") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireCamouflage"), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}

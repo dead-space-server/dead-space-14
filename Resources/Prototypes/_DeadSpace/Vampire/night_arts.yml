@@ -1,0 +1,281 @@
+- type: polymorph
+  id: VampireBatForm
+  configuration:
+    entity: MobBat
+    forced: true
+    inventory: None
+    duration: 12
+    transferDamage: true
+    effectProto: VampireFxShadow
+
+- type: polymorph
+  id: VampireBloodForm
+  configuration:
+    entity: VampireBloodPuddle
+    forced: true
+    inventory: None
+    duration: 8
+    transferDamage: true
+    effectProto: VampireFxSiphon
+
+- type: entity
+  parent: MobBat
+  id: VampireBloodPuddle
+  name: crawling blood
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: HighFloorObjects
+    layers:
+    - sprite: _DeadSpace/Vampire/blood_puddle.rsi
+      state: blood_form
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: blood_form
+      Critical:
+        Base: blood_form
+      Dead:
+        Base: blood_form
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 4.5
+
+- type: entity
+  parent: MobBat
+  id: VampireFamiliarBat
+  name: vampire familiar
+  description: A small bat bound to its master by blood.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GhostRole
+    name: vampire-familiar-ghost-name
+    description: vampire-familiar-ghost-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+    reregisterOnGhost: true
+  - type: GhostTakeoverAvailable
+  - type: TimedDespawn
+    lifetime: 150
+  - type: PointLight
+    color: "#80292a"
+    radius: 1.4
+    energy: 0.8
+    castShadows: false
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampirePilotFamiliar
+  name: vampire-familiar-pilot
+  description: vampire-familiar-pilot-description
+  components:
+  - type: Action
+    useDelay: 1
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: pilotfamiliar
+  - type: InstantAction
+    event: !type:VampireFamiliarControlEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireReleaseFamiliar
+  name: vampire-familiar-release
+  description: vampire-familiar-release-description
+  components:
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: releasefamiliar
+  - type: InstantAction
+    event: !type:VampireFamiliarControlEvent
+
+- type: entity
+  parent: TrashBananaPeel
+  id: VampireHonkPeel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 24
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireMesmerize
+  name: vampire-spell-mesmerize
+  description: vampire-spell-mesmerize-description
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: mesmerize
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Mesmerize
+        blood: 12
+        range: 4
+        seconds: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBatForm
+  name: vampire-spell-batform
+  description: vampire-spell-batform-description
+  components:
+  - type: Action
+    useDelay: 27
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: batform
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BatForm
+        blood: 10
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodForm
+  name: vampire-spell-bloodform
+  description: vampire-spell-bloodform-description
+  components:
+  - type: Action
+    useDelay: 34
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodform
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodForm
+        blood: 16
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFamiliar
+  name: vampire-spell-familiar
+  description: vampire-spell-familiar-description
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: familiar
+  - type: TargetAction
+    range: 7
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Familiar
+        blood: 9
+        range: 7
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFamiliarPuppet
+  name: vampire-spell-familiarpuppet
+  description: vampire-spell-familiarpuppet-description
+  components:
+  - type: Action
+    useDelay: 42
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: familiarpuppet
+  - type: TargetAction
+    range: 20
+    checkCanAccess: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: FamiliarPuppet
+        blood: 21
+        range: 6
+        seconds: 9
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodTrail
+  name: vampire-spell-bloodtrail
+  description: vampire-spell-bloodtrail-description
+  components:
+  - type: Action
+    useDelay: 24
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodtrail
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodTrail
+        blood: 5
+        range: 14
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkSlip
+  name: vampire-spell-honkslip
+  description: vampire-spell-honkslip-description
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkslip
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: HonkSlip
+        blood: 3
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkPie
+  name: vampire-spell-honkpie
+  description: vampire-spell-honkpie-description
+  components:
+  - type: Action
+    useDelay: 14
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkpie
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: HonkPie
+        blood: 4
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkParade
+  name: vampire-spell-honkparade
+  description: vampire-spell-honkparade-description
+  components:
+  - type: Action
+    useDelay: 36
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkparade
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: HonkParade
+        blood: 9

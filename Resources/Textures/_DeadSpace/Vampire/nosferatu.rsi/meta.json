@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: https://github.com/dead-space-server/space-station-14-fobos/tree/master/Resources/Textures/Mobs/Species/Skeleton/parts.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "head",
+      "directions": 4
+    }
+  ]
+}
