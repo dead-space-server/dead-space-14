@@ -129,7 +129,8 @@ namespace Content.Server.Database
         /// </remarks>
         /// <param name="userId">The user to update</param>
         /// <param name="flags">The new ban exemption flags.</param>
-        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags);
+        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null); //DS-14
+        Task<bool> SetLegacyLinkedBan(int id, bool enabled); //DS-14
 
         /// <summary>
         /// Get current ban exemption flags for a user
@@ -599,11 +600,19 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.EditBan(id, reason, severity, expiration, editedBy, editedAt));
         }
 
-        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags)
+        //DS-14 start
+        public Task<bool> SetLegacyLinkedBan(int id, bool enabled)
         {
             DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags));
+            return RunDbCommand(() => _db.SetLegacyLinkedBan(id, enabled));
         }
+
+        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags, mask));
+        }
+        //DS-14 end
 
         public Task<ServerBanExemptFlags> GetBanExemption(NetUserId userId, CancellationToken cancel = default)
         {

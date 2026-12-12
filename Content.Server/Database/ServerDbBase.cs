@@ -1738,10 +1738,27 @@ namespace Content.Server.Database
             return exemption?.Flags;
         }
 
-        public async Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags)
+        //DS-14 start
+        public async Task<bool> SetLegacyLinkedBan(int id, bool enabled)
+        {
+            await using var db = await GetDb();
+            var changed = await db.DbContext.Ban
+                .Where(ban => ban.Id == id && ban.Type == BanType.Server &&
+                    !ban.Addresses!.Any() && ban.Players!.Count > 1)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(ban => ban.ExemptFlags, ban => enabled
+                    ? ban.ExemptFlags | ServerBanExemptFlags.LinkedBan
+                    : ban.ExemptFlags & ~ServerBanExemptFlags.LinkedBan));
+            return changed == 1;
+        }
+
+        public async Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null)
         {
             await WithUserIdMigrationWriteLockAsync(userId.UserId, async (db, _) =>
             {
+                var exemption = await db.BanExemption.SingleOrDefaultAsync(u => u.UserId == userId.UserId);
+                if (mask is { } selected)
+                    flags = ((exemption?.Flags ?? ServerBanExemptFlags.None) & ~selected) | (flags & selected);
+
                 if (flags == 0)
                 {
                     // Delete whatever is there.
@@ -1749,7 +1766,6 @@ namespace Content.Server.Database
                     return;
                 }
 
-                var exemption = await db.BanExemption.SingleOrDefaultAsync(u => u.UserId == userId.UserId);
                 if (exemption == null)
                 {
                     exemption = new ServerBanExemption
@@ -1764,6 +1780,8 @@ namespace Content.Server.Database
                 await db.SaveChangesAsync();
             });
         }
+
+        //DS-14 end
 
         public async Task<ServerBanExemptFlags> GetBanExemption(NetUserId userId, CancellationToken cancel)
         {

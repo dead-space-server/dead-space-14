@@ -12,6 +12,7 @@
            <Label Name="Whitelisted"/>
            <controls:ConfirmButton Name="WhitelistToggle" Text="{Loc 'player-panel-false'}" Visible="False"></controls:ConfirmButton>
        </BoxContainer>
+       <CheckBox Name="LinkedBanExemption" Text="{Loc player-panel-linked-ban-exemption}" Visible="False"/>
        <Label Name="Playtime"/>
        <Label Name="Notes"/>
        <Label Name="Bans"/>

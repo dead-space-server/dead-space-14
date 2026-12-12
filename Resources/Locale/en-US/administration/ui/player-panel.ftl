@@ -24,3 +24,4 @@ player-panel-true = True
 player-panel-follow = Follow
 player-panel-rollback-antag = Roll back antagonist
 player-panel-camera = Camera
+player-panel-linked-ban-exemption = Exempt from linked bans
