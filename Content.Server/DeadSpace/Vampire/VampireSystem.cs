@@ -69,6 +69,8 @@ public sealed partial class VampireSystem : EntitySystem
         InitializePresentation();
         InitializeDisciplines();
         InitializeHavens();
+        InitializeWeaknesses();
+        InitializeNosferatuAppearance();
         InitializeCodex();
         InitializeRites();
         InitializeCommune();
@@ -97,6 +99,7 @@ public sealed partial class VampireSystem : EntitySystem
             _satiation.RemoveSatiationType(vampire.Owner, type);
         }
 
+        AllowHolyDamage(vampire);
         _speed.RefreshMovementSpeedModifiers(vampire);
         RefreshVitals(vampire);
     }
@@ -139,6 +142,11 @@ public sealed partial class VampireSystem : EntitySystem
 
             _speed.RefreshMovementSpeedModifiers(vampire);
             RefreshHavenPressure(vampire);
+            _status.TryRemoveStatusEffect(vampire, Starvation);
+            _status.TryRemoveStatusEffect(vampire, HolySlow);
+            _bloodstream.SetNaturalBloodlossRecoveryBlocked(vampire.Owner, false);
+            vampire.Comp.HolyBlurUntil = null;
+            _blur.UpdateBlurMagnitude(vampire.Owner);
             RemComp<VampireVitalsComponent>(vampire);
             RemComp<VampireHuntComponent>(vampire);
             if (TryComp<VampireAwakeningComponent>(vampire, out var awakening))
@@ -175,36 +183,39 @@ public sealed partial class VampireSystem : EntitySystem
             args.PushText(Loc.GetString("vampire-nosferatu-examine"));
     }
 
-    private bool CanFeed(EntityUid vampire, EntityUid target, DonorBlood donorBlood, out int amount)
+    private const float BiteRange = 0.5f;
+
+    private bool CanFeed(EntityUid vampire, EntityUid target, DonorBlood donorBlood, out int amount, float range = BiteRange)
     {
         amount = 0;
         if (donorBlood is not (DonorBlood.Compatible or DonorBlood.Acidic) ||
             vampire == target || HasComp<VampireComponent>(target) ||
             _mobs.IsDead(target) ||
             !TryComp<BloodstreamComponent>(target, out var blood) || !blood.AllowBloodLevelModification ||
-            !_interaction.InRangeUnobstructed(vampire, target, range: 1.5f))
+            !_interaction.InRangeUnobstructed(vampire, target, range: range))
             return false;
 
         var fraction = _bloodstream.GetBloodLevel((target, blood));
         var person = HasComp<HumanoidAppearanceComponent>(target);
-        amount = Math.Min(18, (blood.BloodReferenceSolution.Volume * (fraction - (person ? 0.35f : 0f))).Int());
+        amount = Math.Min(54, (blood.BloodReferenceSolution.Volume * (fraction - (person ? 0.35f : 0f))).Int());
         return amount > 0;
     }
 
     private void OnFeed(Entity<VampireComponent> vampire, ref VampireFeedActionEvent args)
     {
         if (args.Handled || vampire.Comp.Profile is null || !_mobs.IsAlive(vampire) ||
-            vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire))
+            vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire) ||
+            FeedingBlocked(vampire))
             return;
 
-        if (TryDrinkBloodPack(vampire, args.Target))
+        if (TryStartDrinkingBloodPack(vampire, args.Target))
         {
             args.Handled = true;
             return;
         }
 
         if (_vampireTags.HasTag(args.Target, BloodPackTag) || _mobs.IsDead(args.Target) ||
-            !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: 1.5f))
+            !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: BiteRange))
             return;
 
         var donorBlood = GetDonorBlood(args.Target);
@@ -218,21 +229,25 @@ public sealed partial class VampireSystem : EntitySystem
         if (!CanFeed(vampire, args.Target, donorBlood, out _))
             return;
 
-        var doAfter = new DoAfterArgs(EntityManager, vampire, TimeSpan.FromSeconds(1 / vampire.Comp.PowerMultiplier),
+        var doAfter = new DoAfterArgs(EntityManager, vampire, TimeSpan.FromSeconds(2),
             new VampireFeedDoAfterEvent(), vampire, target: args.Target)
         {
             BreakOnMove = true,
             BreakOnDamage = true,
-            DistanceThreshold = 1.5f,
+            DistanceThreshold = BiteRange,
         };
         args.Handled = _doAfter.TryStartDoAfter(doAfter);
         if (args.Handled)
+        {
             Reveal(vampire);
+            _popup.PopupEntity(Loc.GetString("vampire-feed-warning"), args.Target, args.Target, PopupType.MediumCaution);
+        }
     }
 
     private void OnFeedComplete(Entity<VampireComponent> vampire, ref VampireFeedDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || vampire.Comp.Profile is not { } profile || args.Target is not { } target)
+        if (args.Handled || args.Cancelled || vampire.Comp.Profile is not { } profile || args.Target is not { } target ||
+            !_mobs.IsAlive(vampire) || FeedingBlocked(vampire, silent: true))
             return;
 
         var donorBlood = GetDonorBlood(target);
@@ -242,7 +257,7 @@ public sealed partial class VampireSystem : EntitySystem
             return;
 
         var person = HasComp<HumanoidAppearanceComponent>(target);
-        amount = Math.Min(amount, person ? (args.Sips % 2 == 0 ? 5 : 4) : 2);
+        amount = Math.Min(amount, person ? (args.Sips % 2 == 0 ? 15 : 12) : 2);
         var drained = FixedPoint2.Zero;
         foreach (var sample in blood.Contents.ToArray())
         {
@@ -272,7 +287,7 @@ public sealed partial class VampireSystem : EntitySystem
         {
             _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Poison"] = drained * 4 } },
                 ignoreResistances: true, origin: target);
-            PlayMagic(VampireEffect.Drain, Transform(target).Coordinates);
+            _vampireAudio.PlayPvs(SiphonSound, target);
             Witness(vampire, target);
             _popup.PopupEntity(Loc.GetString("vampire-feed-acidic"), vampire, vampire, PopupType.MediumCaution);
             _popup.PopupEntity(Loc.GetString("vampire-feed-victim"), target, target, PopupType.MediumCaution);
@@ -289,15 +304,19 @@ public sealed partial class VampireSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("vampire-honk-unlocked"), vampire, vampire);
         }
 
-        var donated = vampire.Comp.DonorInsight.GetValueOrDefault(donor);
         var consumed = drained.Int();
-        var total = Math.Min(54, donated + consumed);
-        vampire.Comp.DonorInsight[donor] = total;
-        int Yield(int volume) => vampire.Comp.ScaleWhole(person ? DonorReward(volume) : volume / 8);
-        vampire.Comp.Insight += Yield(total) - Yield(donated);
+        if (person)
+        {
+            var donated = vampire.Comp.DonorInsight.GetValueOrDefault(donor);
+            var total = Math.Min(162, donated + consumed);
+            vampire.Comp.DonorInsight[donor] = total;
+            vampire.Comp.Insight += vampire.Comp.ScaleWhole(DonorReward(total / 3)) -
+                vampire.Comp.ScaleWhole(DonorReward(donated / 3));
+        }
         vampire.Comp.HumanBloodDrunk += person ? drained : FixedPoint2.Zero;
-        RestoreAfterFeeding(vampire, consumed);
-        ChangeBlood(vampire, Math.Max(0, ScaleFeedReserve(vampire.Comp, person ? consumed * profile.FeedMultiplier : consumed / 2f)));
+        RestoreAfterFeeding(vampire, person ? consumed / 3 : consumed);
+        _bloodstream.TryModifyBloodLevel(vampire.Owner, drained);
+        ChangeBlood(vampire, Math.Max(0, ScaleFeedReserve(vampire.Comp, person ? consumed / 3f * profile.FeedMultiplier : consumed / 2f)));
         if (person)
         {
             vampire.Comp.LastFedTarget = target;
@@ -305,7 +324,7 @@ public sealed partial class VampireSystem : EntitySystem
         }
 
         _popup.PopupEntity(Loc.GetString("vampire-feed-ounces", ("amount", drained.Float())), vampire, vampire);
-        PlayMagic(VampireEffect.Drain, Transform(target).Coordinates);
+        _vampireAudio.PlayPvs(SiphonSound, target);
         if (args.Sips == 0)
         {
             if (person)
@@ -449,6 +468,7 @@ public sealed partial class VampireSystem : EntitySystem
                 UpdateClanProgress((uid, vampire));
                 UpdateShadow((uid, vampire));
                 UpdateBloodAndRest((uid, vampire));
+                UpdateWeaknesses((uid, vampire));
             }
             else if (vampire.RestEnds != null)
                 EndRest((uid, vampire));

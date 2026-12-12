@@ -129,6 +129,7 @@
 
 - type: vampireLesson
   id: VampireBloodCompass
+  requiresCoffin: true
   branch: Omens
   requires: VampirePulseCount
   action: ActionVampireBloodCompass
@@ -557,6 +558,7 @@
 
 - type: vampireLesson
   id: VampireCamouflage
+  requiresCoffin: true
   price: 5
   branch: Wards
   action: ActionVampireCamouflage
@@ -824,6 +826,7 @@
 
 - type: vampireLesson
   id: VampireHealingCoffin
+  requiresCoffin: true
   branch: Vitality
   price: 12
   action: ActionVampireHealingCoffin

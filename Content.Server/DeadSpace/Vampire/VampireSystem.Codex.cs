@@ -65,7 +65,8 @@ public sealed partial class VampireSystem
             vampire.Comp.Blood, profile != null ? vampire.Comp.BloodCapacity : 0, vampire.Comp.Insight,
             vampire.Comp.Learned.Keys.ToList(), vampire.Comp.Fledgling, CountThralls(vampire),
             TryComp<VampireRuleComponent>(vampire.Comp.ClanWar, out var war) ? war.Elders.Keys.ToList() : null, vampire.Comp.Honk,
-            progress.Thralls, progress.Followers, progress.PersonalThralls));
+            progress.Thralls, progress.Followers, progress.PersonalThralls,
+            vampire.Comp.Coffin is { } coffin && !TerminatingOrDeleted(coffin)));
     }
 
     private void OnChooseClan(Entity<VampireComponent> vampire, ref VampireChooseClanMessage args)
@@ -144,6 +145,7 @@ public sealed partial class VampireSystem
         if (args.Actor != vampire.Owner || vampire.Comp.Profile == null || !_mobs.IsAlive(vampire) ||
             !_prototypes.TryIndex(args.Lesson, out var lesson) || lesson.Price <= 0 ||
             vampire.Comp.Learned.ContainsKey(args.Lesson) || vampire.Comp.Insight < lesson.Price ||
+            (lesson.RequiresCoffin && (vampire.Comp.Coffin is not { } coffin || TerminatingOrDeleted(coffin))) ||
             (lesson.Clan is { } clan && clan != vampire.Comp.Clan) ||
             (lesson.Branch == VampireBranch.Honk && !vampire.Comp.Honk) ||
             ((lesson.ElderOnly || lesson.Primordial) && vampire.Comp.Fledgling) ||

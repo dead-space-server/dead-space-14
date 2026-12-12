@@ -1,6 +1,11 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Server.Station.Systems;
+using Content.Server.Cargo.Components;
+using Content.Server.Station.Components;
+using Content.Shared.Humanoid;
+using Content.Shared.Roles;
+using Robust.Shared.Prototypes;
 using Content.Shared.Mobs.Systems;
 using Content.Server.Antag;
 using Content.Server.Atmos.EntitySystems;
@@ -8,12 +13,14 @@ using Content.Server.StationEvents.Events;
 using Content.Server.Revolutionary.Components;
 using Content.Server.Roles.Jobs;
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
 using Content.Shared.Objectives.Components;
 using Content.Shared.Station.Components;
+using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.SubFloor;
 using Robust.Shared.Map;
@@ -36,6 +43,14 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
 
     [Dependency] private StationSystem _station = default!;
     [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private StationSpawningSystem _spawning = default!;
+    [Dependency] private MetaDataSystem _metadata = default!;
+    private static readonly ProtoId<StartingGearPrototype> VampireMaleGear = "VampireStartingGear";
+    private static readonly ProtoId<StartingGearPrototype> VampireFemaleGear = "VampireStartingGearFemale";
+    private static readonly ProtoId<StartingGearPrototype> VampireClanWarGear = "VampireStartingGearClanWar";
+    private static readonly string[] MaleNames = ["Аларик Вейн", "Кассиан Морвель", "Люциан Дюваль", "Северин Корвин"];
+    private static readonly string[] FemaleNames = ["Лилит Вейн", "Серафина Морвель", "Элеонора Дюваль", "Изольда Корвин"];
+
     [Dependency] private JobSystem _jobs = default!;
 
     private readonly HashSet<EntityUid> _tileOccupants = new();
@@ -63,7 +78,8 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             return;
         }
 
-        if (!TryGetRandomStation(out var station, rule: uid))
+        if (!TryGetRandomStation(out var station, IsCrewStation, uid) &&
+            !TryGetRandomStation(out station, IsCrewStation))
         {
             ForceEndSelf(uid, gameRule);
             return;
@@ -79,33 +95,26 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
         component.Location = location;
     }
 
+    private bool IsCrewStation(EntityUid station) =>
+        HasComp<StationEventEligibleComponent>(station) && !HasComp<TradeStationComponent>(station);
+
     private bool TryPickEmptyTile(EntityUid station, out EntityCoordinates location)
     {
         location = default;
-        if (!TryComp<StationDataComponent>(station, out var stationData))
+        if (_station.GetLargestGrid(station) is not { } gridUid ||
+            !TryComp<MapGridComponent>(gridUid, out var grid) || grid.ChunkCount == 0)
             return false;
 
-        var grids = new List<(EntityUid Uid, MapGridComponent Grid, Vector2i Min, Vector2i Max)>();
-        foreach (var gridUid in stationData.Grids)
-        {
-            if (!TryComp<MapGridComponent>(gridUid, out var grid) || grid.ChunkCount == 0)
-                continue;
-
-            var bounds = grid.LocalAABB;
-            var min = new Vector2i((int) MathF.Floor(bounds.Left / grid.TileSize),
-                (int) MathF.Floor(bounds.Bottom / grid.TileSize));
-            var max = new Vector2i((int) MathF.Ceiling(bounds.Right / grid.TileSize),
-                (int) MathF.Ceiling(bounds.Top / grid.TileSize));
-            if (max.X > min.X && max.Y > min.Y)
-                grids.Add((gridUid, grid, min, max));
-        }
-
-        if (grids.Count == 0)
+        var bounds = grid.LocalAABB;
+        var min = new Vector2i((int) MathF.Floor(bounds.Left / grid.TileSize),
+            (int) MathF.Floor(bounds.Bottom / grid.TileSize));
+        var max = new Vector2i((int) MathF.Ceiling(bounds.Right / grid.TileSize),
+            (int) MathF.Ceiling(bounds.Top / grid.TileSize));
+        if (max.X <= min.X || max.Y <= min.Y)
             return false;
 
         for (var attempt = 0; attempt < MaxCoffinPlacementAttempts; attempt++)
         {
-            var (gridUid, grid, min, max) = RobustRandom.Pick(grids);
             var index = new Vector2i(RobustRandom.Next(min.X, max.X), RobustRandom.Next(min.Y, max.Y));
             if (!_map.TryGetTileRef(gridUid, grid, index, out var tile) || !IsEmptyMaintenanceTile(gridUid, tile))
                 continue;
@@ -201,22 +210,33 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
         {
             vampire.ClanWar = rule.Owner;
             rule.Comp.Participants.Add(args.EntityUid);
+            _spawning.EquipStartingGear(args.EntityUid, VampireClanWarGear, raiseEvent: false);
             if (_station.GetOwningStation(args.EntityUid) is { } station && TryPickEmptyTile(station, out var tile))
                 vampire.Coffin = SpawnAtPosition("VampirePersonalCoffin", tile);
         }
         else if (rule.Comp.Coffin is { } spawner && Exists(spawner))
         {
             vampire.Coffin = SpawnAtPosition("VampirePersonalCoffin", Transform(spawner).Coordinates);
+            var female = TryComp<HumanoidAppearanceComponent>(args.EntityUid, out var humanoid) && humanoid.Sex == Sex.Female;
+            var name = RobustRandom.Pick(female ? FemaleNames : MaleNames);
+            _metadata.SetEntityName(args.EntityUid, name);
+            if (TryComp<MindContainerComponent>(args.EntityUid, out var mindContainer) && mindContainer.Mind is { } mind)
+                _metadata.SetEntityName(mind, name);
+            _spawning.EquipStartingGear(args.EntityUid, female ? VampireFemaleGear : VampireMaleGear, raiseEvent: false);
             rule.Comp.Coffin = vampire.Coffin;
             QueueDel(spawner);
         }
 
-        if (vampire.Coffin is { } coffin && Exists(coffin))
+        if (vampire.Coffin is { } coffin && TryComp<EntityStorageComponent>(coffin, out var storage))
         {
             Comp<VampireHavenComponent>(coffin).Master = args.EntityUid;
-            _storage.CloseStorage(coffin);
-            if (Transform(args.EntityUid).ParentUid != coffin)
-                _storage.Insert(args.EntityUid, coffin);
+            _storage.CloseStorage(coffin, storage);
+            if (Transform(args.EntityUid).ParentUid == coffin || _storage.Insert(args.EntityUid, coffin, storage))
+            {
+                storage.OpenOnMove = false;
+                Dirty(coffin, storage);
+            }
+
             _vampire.RefreshHavenPressure(args.EntityUid);
         }
 
@@ -225,6 +245,7 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
 
     private void OnCoffinProgress(Entity<VampireCoffinObjectiveComponent> objective, ref ObjectiveGetProgressEvent args)
     {
+        args.Progress = 0;
         if (TryComp<VampireComponent>(args.Mind.OwnedEntity, out var vampire) &&
             vampire.Coffin is { } coffin && Exists(coffin) && !TerminatingOrDeleted(coffin))
             args.Progress = 1;

@@ -579,6 +579,8 @@ public sealed partial class VampireCodexWindow : BaseWindow
     {
         if (state.Learned.Contains(lesson.ID))
             return "known";
+        if (lesson.RequiresCoffin && !state.HasCoffin)
+            return "no-coffin";
         if (state.Fledgling && (lesson.ElderOnly || lesson.Primordial))
             return "elder";
         if (lesson.Price == 0)

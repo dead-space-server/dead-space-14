@@ -24,7 +24,8 @@ public sealed class VampireCodexState(
     bool honk = false,
     int clanThralls = 0,
     int clanFollowers = 0,
-    int personalThralls = 0) : BoundUserInterfaceState
+    int personalThralls = 0,
+    bool hasCoffin = true) : BoundUserInterfaceState
 {
     public readonly ProtoId<VampireClanPrototype>? Clan = clan;
     public readonly int Blood = blood;
@@ -37,6 +38,7 @@ public sealed class VampireCodexState(
     public readonly int ClanThralls = clanThralls;
     public readonly int ClanFollowers = clanFollowers;
     public readonly int PersonalThralls = personalThralls;
+    public readonly bool HasCoffin = hasCoffin;
     public readonly List<VampireClan> ClaimedClans = claimedClans ?? [];
 }
 
@@ -62,6 +64,7 @@ public sealed partial class VampireLessonPrototype : IPrototype
     [DataField] public LocId? Description;
     [DataField] public bool Passive;
     [DataField] public bool Upgrade;
+    [DataField] public bool RequiresCoffin;
     [DataField(required: true)] public int Price;
     [DataField] public bool ElderOnly;
     [DataField] public bool Primordial;

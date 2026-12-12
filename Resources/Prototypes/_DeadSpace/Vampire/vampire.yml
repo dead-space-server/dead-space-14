@@ -43,7 +43,9 @@
       min: 1
       max: 1
       pickPlayer: false
-      startingGear: VampireStartingGear
+      components:
+      - type: Prying
+        pryPowered: true
       mindRoles:
       - MindRoleVampire
   - type: DynamicRuleCost
@@ -52,8 +54,29 @@
 - type: startingGear
   id: VampireStartingGear
   equipment:
-    jumpsuit: ClothingUniformJumpsuitColorGrey
-    shoes: ClothingShoesColorBlack
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    shoes: ClothingShoesBootsLaceup
+    outerClothing: ClothingOuterCoatJensen
+    neck: ADTClothingNeckGothicCloak
+    head: ClothingHeadHatTophat
+    back: ClothingBackpackSatchelOfficial
+  inhand:
+  - EldritchBlade
+
+- type: startingGear
+  id: VampireStartingGearFemale
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtVictorianBlack
+    shoes: ClothingShoesBootsLaceup
+    head: ADTClothingHeadHatsBlackVeil
+    back: ClothingBackpackSatchelOfficial
+  inhand:
+  - EldritchBlade
+
+- type: startingGear
+  id: VampireStartingGearClanWar
+  inhand:
+  - EldritchBlade
 
 - type: entity
   parent: CrateCoffin
@@ -77,19 +100,25 @@
       state: paper
       visible: false
       map: [ "enum.PaperLabelVisuals.Layer" ]
-    - sprite: Structures/Storage/Crates/generic.rsi
-      state: base
-      visible: false
-      map: [ "crateDisguiseBase" ]
-    - sprite: Structures/Storage/Crates/generic.rsi
-      state: closed
-      visible: false
-      map: [ "crateDisguiseLid" ]
   - type: VampireHavenVisuals
   - type: Icon
     sprite: _DeadSpace/Vampire/sarcophagus.rsi
     state: closed
   - type: VampireHaven
+  - type: Damageable
+    damageContainer: VampireSarcophagus
+    damageModifierSet: null
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [Destruction]
+
+- type: damageContainer
+  id: VampireSarcophagus
+  supportedTypes: [Heat]
 
 - type: entity
   parent: BaseObjective
@@ -158,6 +187,22 @@
   - type: MovementModStatusEffect
     walkSpeedModifier: 0.72
     sprintSpeedModifier: 0.65
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: VampireStarvationStatus
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 0.85
+    sprintSpeedModifier: 0.75
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: VampireHolyWaterSlowStatus
+  components:
+  - type: MovementModStatusEffect
+    walkSpeedModifier: 0.8
+    sprintSpeedModifier: 0.8
 
 - type: entity
   id: VampireVeilEffect

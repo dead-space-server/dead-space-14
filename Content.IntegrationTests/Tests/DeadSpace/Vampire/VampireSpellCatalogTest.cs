@@ -201,7 +201,8 @@ public sealed class VampireSpellCatalogTest
                     maps.SetTile(map.Grid.Owner, map.Grid.Comp, origin.Offset(new Vector2(x, y)), floor);
 
                 var caster = entities.SpawnAtPosition("MobHuman", origin.Offset(new Vector2(0.5f, 0.5f)));
-                var target = entities.SpawnAtPosition("MobHuman", origin.Offset(new Vector2(1.7f, 0.5f)));
+                var targetX = id == "ActionVampireFeed" ? 1.15f : 1.7f;
+                var target = entities.SpawnAtPosition("MobHuman", origin.Offset(new Vector2(targetX, 0.5f)));
                 var destination = origin.Offset(new Vector2(
                     id is "ActionVampireBlindCorner" or "ActionVampireShadowStep" ? 3.5f : 2.5f, 0.5f));
                 var vampire = entities.EnsureComponent<VampireComponent>(caster);
@@ -276,6 +277,8 @@ public sealed class VampireSpellCatalogTest
 
                 if (ev is VampireMendActionEvent || effect is VampireEffect.Heal or VampireEffect.DeepMend or VampireEffect.Rebirth)
                     Wound(caster);
+                if (effect == VampireEffect.DeepMend)
+                    server.System<BloodstreamSystem>().TryModifyBleedAmount(caster, 5);
                 if (effect == VampireEffect.Sanguine)
                     stamina.TryTakeStamina(caster, 45, visual: false);
                 EntityUid? light = null;
@@ -355,6 +358,8 @@ public sealed class VampireSpellCatalogTest
                 }
 
                 Assert.That(Cast(performer, uid, target, destination), Is.True, $"{id}: valid cast");
+                if (effect == VampireEffect.DeepMend)
+                    Assert.That(entities.GetComponent<BloodstreamComponent>(caster).BleedAmount, Is.Zero);
                 if (costsBlood && ev is not VampireRiteActionEvent)
                     Assert.That(vampire.Blood, Is.LessThan(reserve), $"{id}: spends blood");
                 if (entities.TryGetComponent<ActionComponent>(uid, out var component) &&
@@ -417,7 +422,7 @@ public sealed class VampireSpellCatalogTest
         await pair.RunTicksSync(timing.TickRate * 9);
         await server.WaitAssertion(() =>
         {
-            Assert.That(entities.GetComponent<VampireComponent>(feeder).HumanBloodDrunk.Int(), Is.EqualTo(18));
+            Assert.That(entities.GetComponent<VampireComponent>(feeder).HumanBloodDrunk.Int(), Is.EqualTo(54));
             foreach (var (rite, target, vampire) in delayed)
             {
                 switch (rite)

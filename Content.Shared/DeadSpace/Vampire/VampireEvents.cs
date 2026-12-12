@@ -96,6 +96,8 @@ public sealed partial class VampireRecallDoAfterEvent : SimpleDoAfterEvent;
 [Serializable, NetSerializable]
 public enum VampireHavenVisuals : byte
 {
-    Disguised,
     AwakeningShadow,
 }
+
+[Serializable, NetSerializable]
+public sealed partial class VampireBloodPackDoAfterEvent : SimpleDoAfterEvent;

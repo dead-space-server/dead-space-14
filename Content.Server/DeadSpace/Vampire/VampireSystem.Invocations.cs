@@ -449,12 +449,21 @@ public sealed partial class VampireSystem
         {
             DamageDict = { ["Slash"] = -amount, ["Piercing"] = -amount, ["Blunt"] = -amount, ["Heat"] = -amount },
         };
-        if (deep && TryComp<LimbBodyComponent>(target, out var limbs))
+        var healed = _damage.TryChangeDamage(target, healing, interruptsDoAfters: false);
+        if (!deep)
+            return healed;
+
+        if (TryComp<LimbBodyComponent>(target, out var limbs))
         {
+            healed |= _limbs.BleedTotal(target, limbs) > 0;
             _limbs.ClearInsides(target, limbs);
-            _stun.TryUnstun(target);
         }
-        return _damage.TryChangeDamage(target, healing, interruptsDoAfters: false);
+
+        if (TryComp<BloodstreamComponent>(target, out var bloodstream) && bloodstream.BleedAmount > 0)
+            healed |= _bloodstream.TryModifyBleedAmount((target, bloodstream), -bloodstream.BleedAmount);
+
+        _stun.TryUnstun(target);
+        return healed;
     }
 
     private bool StartRecall(Entity<VampireComponent> caster, TimeSpan duration)

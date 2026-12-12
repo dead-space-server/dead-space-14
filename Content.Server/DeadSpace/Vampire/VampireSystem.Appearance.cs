@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Humanoid;
+using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.Rejuvenate;
 
 namespace Content.Server.DeadSpace.Vampire;
 
@@ -17,6 +19,18 @@ public sealed partial class VampireSystem
         HumanoidVisualLayers.Hair,
         HumanoidVisualLayers.FacialHair,
     ];
+
+    private void InitializeNosferatuAppearance()
+    {
+        SubscribeLocalEvent<NosferatuAppearanceComponent, RejuvenateEvent>(OnNosferatuRejuvenated,
+            after: [typeof(LimbWoundSystem)]);
+    }
+
+    private void OnNosferatuRejuvenated(Entity<NosferatuAppearanceComponent> entity, ref RejuvenateEvent args)
+    {
+        if (TryComp<HumanoidAppearanceComponent>(entity, out var appearance))
+            _humanoid.SetLayersVisibility((entity.Owner, appearance), ReplacedFeatures, visible: false);
+    }
 
     private void ApplyNosferatuAppearance(EntityUid uid)
     {

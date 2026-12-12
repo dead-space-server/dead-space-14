@@ -5,6 +5,7 @@ using Robust.Shared.Prototypes;
 using Content.Server.Polymorph.Systems;
 using Content.Server.Roles.Jobs;
 using Content.Shared.DeadSpace.Vampire;
+using Content.Shared.DoAfter;
 using Content.Shared.Inventory;
 using Content.Shared.Overlays;
 using Content.Shared.Stacks;
@@ -26,6 +27,7 @@ public sealed partial class VampireSystem
 
     private void InitializeBloodPacks()
     {
+        SubscribeLocalEvent<VampireComponent, VampireBloodPackDoAfterEvent>(OnBloodPackComplete);
         SubscribeLocalEvent<VampireBloodPackComponent, GetVerbsEvent<AlternativeVerb>>(OnBloodPackVerb);
     }
 
@@ -39,23 +41,40 @@ public sealed partial class VampireSystem
         args.Verbs.Add(new AlternativeVerb
         {
             Text = Loc.GetString("vampire-blood-bag-verb"),
-            Act = () => TryDrinkBloodPack((user, vampire), pack.Owner),
+            Act = () => TryStartDrinkingBloodPack((user, vampire), pack.Owner),
         });
     }
 
-    private bool TryDrinkBloodPack(Entity<VampireComponent> vampire, EntityUid target)
+    private bool CanDrinkBloodPack(Entity<VampireComponent> vampire, EntityUid target) =>
+        _vampireTags.HasTag(target, BloodPackTag) && _mobs.IsAlive(vampire) &&
+        vampire.Comp.Profile != null && vampire.Comp.DominatedTarget == null &&
+        !HasComp<VampireAwakeningComponent>(vampire) && vampire.Comp.Blood < vampire.Comp.BloodCapacity &&
+        _interaction.InRangeUnobstructed(vampire.Owner, target, range: 1.5f);
+
+    private bool TryStartDrinkingBloodPack(Entity<VampireComponent> vampire, EntityUid target)
     {
-        if (!_vampireTags.HasTag(target, BloodPackTag) || !_mobs.IsAlive(vampire) ||
-            vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire) ||
-            vampire.Comp.Blood >= vampire.Comp.BloodCapacity ||
-            !_interaction.InRangeUnobstructed(vampire.Owner, target, range: 1.5f) ||
-            !_vampireStacks.TryUse(target, 1))
+        if (!CanDrinkBloodPack(vampire, target) || FeedingBlocked(vampire))
             return false;
 
-        var restored = Math.Min(vampire.Comp.ScaleWhole(6), vampire.Comp.BloodCapacity - vampire.Comp.Blood);
+        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, vampire, TimeSpan.FromSeconds(1),
+            new VampireBloodPackDoAfterEvent(), vampire, target: target)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = true,
+            DistanceThreshold = 1.5f,
+        });
+    }
+
+    private void OnBloodPackComplete(Entity<VampireComponent> vampire, ref VampireBloodPackDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || args.Target is not { } target ||
+            !CanDrinkBloodPack(vampire, target) || FeedingBlocked(vampire, silent: true) || !_vampireStacks.TryUse(target, 1))
+            return;
+
+        var restored = Math.Min(vampire.Comp.ScaleWhole(6) / 2, vampire.Comp.BloodCapacity - vampire.Comp.Blood);
         ChangeBlood(vampire, restored);
         _popup.PopupEntity(Loc.GetString("vampire-blood-bag-drunk", ("restored", restored)), vampire, vampire);
-        return true;
+        args.Handled = true;
     }
 
     private bool Mesmerize(Entity<VampireComponent> caster, EntityUid target, TimeSpan duration)

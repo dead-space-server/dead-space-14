@@ -197,8 +197,6 @@ public sealed partial class VampireSystem
             args.ModifySpeed(1f + 0.2f * vampire.PowerMultiplier, 1f + 0.4f * vampire.PowerMultiplier);
         else if (vampire.HasteUntil is not null)
             args.ModifySpeed(vampire.Haste, vampire.Haste);
-        else if (vampire.Blood == 0)
-            args.ModifySpeed(0.85f, 0.75f);
         else if (vampire.InShadow && vampire.Learned.ContainsKey(ShadowStride))
             args.ModifySpeed(1f + 0.12f * vampire.PowerMultiplier, 1f + 0.18f * vampire.PowerMultiplier);
     }
@@ -334,7 +332,7 @@ public sealed partial class VampireSystem
         var wasEmpty = vampire.Comp.Blood == 0;
         vampire.Comp.Blood = Math.Clamp(vampire.Comp.Blood + change, 0, vampire.Comp.BloodCapacity);
         if (wasEmpty != (vampire.Comp.Blood == 0))
-            _speed.RefreshMovementSpeedModifiers(vampire);
+            RefreshStarvation(vampire);
         RefreshCodex(vampire);
     }
 }

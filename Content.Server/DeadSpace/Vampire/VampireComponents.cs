@@ -39,6 +39,11 @@ public sealed partial class VampireComponent : Component
     public EntityUid? Coffin;
     public EntityUid? Feed;
     public EntityUid? Codex;
+    public TimeSpan HolyWaterUntil;
+    public TimeSpan? HolyBlurUntil;
+    public TimeSpan NextWeaknessTick;
+    public TimeSpan NextThirstWarning;
+    public EntityUid? RestCoffin;
     public int Insight;
     public int OrganTrophies;
     public TimeSpan BloodArmorUntil;

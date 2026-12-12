@@ -1,11 +1,18 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Construction.Components;
+using Content.Shared.Eye;
+using Robust.Server.GameObjects;
+using Robust.Server.GameStates;
+using Robust.Shared.Player;
 using Content.Shared.Atmos;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Examine;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Storage.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
@@ -18,11 +25,19 @@ public sealed partial class VampireSystem
     [Dependency] private BarotraumaSystem _barotrauma = default!;
 
     [Dependency] private SharedAppearanceSystem _havenAppearance = default!;
-    [Dependency] private MetaDataSystem _havenMetadata = default!;
+    [Dependency] private PvsOverrideSystem _havenPvs = default!;
+    [Dependency] private VisibilitySystem _havenVisibility = default!;
 
     private void InitializeHavens()
     {
         SubscribeLocalEvent<VampireHavenComponent, StorageBeforeOpenEvent>(OnHavenOpened);
+        SubscribeLocalEvent<VampireHavenComponent, EntInsertedIntoContainerMessage>(OnHavenContentsInserted);
+        SubscribeLocalEvent<VampireHavenComponent, StorageOpenAttemptEvent>(OnHavenOpenAttempt);
+        SubscribeLocalEvent<VampireHavenComponent, MapInitEvent>(OnHavenMapInit);
+        SubscribeLocalEvent<VampireHavenComponent, ComponentShutdown>(OnHavenShutdown);
+        SubscribeLocalEvent<VampireComponent, PlayerAttachedEvent>(OnHavenOwnerAttached);
+        SubscribeLocalEvent<VampireComponent, PlayerDetachedEvent>(OnHavenOwnerDetached);
+        SubscribeLocalEvent<EntityStorageComponent, GetVerbsEvent<Verb>>(OnOrdinaryCoffinVerbs);
         SubscribeLocalEvent<VampireHavenComponent, GetVerbsEvent<Verb>>(OnHavenVerbs);
         SubscribeLocalEvent<VampireHavenComponent, ExaminedEvent>(OnHavenExamined);
         SubscribeLocalEvent<VampireComponent, RefreshPressureImmunityEvent>(OnRefreshHavenPressure);
@@ -73,6 +88,45 @@ public sealed partial class VampireSystem
             args.PushText(Loc.GetString("vampire-haven-owned"));
     }
 
+    private void OnHavenMapInit(EntityUid uid, VampireHavenComponent haven, MapInitEvent args) =>
+        RemComp<ConstructionComponent>(uid);
+
+    private void OnHavenShutdown(Entity<VampireHavenComponent> haven, ref ComponentShutdown args)
+    {
+        if (haven.Comp.Master is not { } master ||
+            !TryComp<VampireComponent>(master, out var vampire) ||
+            vampire.Coffin != haven.Owner || TerminatingOrDeleted(master))
+            return;
+
+        vampire.Coffin = null;
+        RefreshCodex((master, vampire));
+    }
+
+    private void OnHavenOpenAttempt(Entity<VampireHavenComponent> haven, ref StorageOpenAttemptEvent args)
+    {
+        if (haven.Comp.Master is not { } owner ||
+            !TryComp<VampireComponent>(owner, out var vampire) ||
+            Transform(owner).ParentUid != haven.Owner ||
+            vampire.Profile != null && vampire.EmergeAt == null)
+            return;
+
+        args.Cancelled = true;
+        if (!args.Silent)
+            _popup.PopupEntity(Loc.GetString("vampire-haven-awaiting-clan"), haven, args.User);
+    }
+
+    private void OnHavenOwnerAttached(EntityUid uid, VampireComponent vampire, PlayerAttachedEvent args)
+    {
+        if (vampire.Coffin is { } coffin && TryComp<VampireHavenComponent>(coffin, out var haven) && haven.Disguised)
+            _havenPvs.AddForceSend(coffin, args.Player);
+    }
+
+    private void OnHavenOwnerDetached(EntityUid uid, VampireComponent vampire, PlayerDetachedEvent args)
+    {
+        if (vampire.Coffin is { } coffin && TryComp<VampireHavenComponent>(coffin, out var haven) && haven.Disguised)
+            _havenPvs.RemoveForceSend(coffin, args.Player);
+    }
+
     private bool ToggleHavenDisguise(Entity<VampireComponent> caster)
     {
         if (caster.Comp.Coffin is not { } coffin || !TryComp<VampireHavenComponent>(coffin, out var haven) ||
@@ -80,12 +134,28 @@ public sealed partial class VampireSystem
             !_interaction.InRangeUnobstructed(caster.Owner, coffin, range: 2f))
             return false;
 
+        if (!haven.Disguised && storage.Contents.ContainedEntities.Any(uid => HasComp<MobStateComponent>(uid)))
+        {
+            _popup.PopupEntity(Loc.GetString("vampire-haven-occupied"), caster, caster);
+            return false;
+        }
+
         SetHavenDisguise((coffin, haven), !haven.Disguised);
         return true;
     }
 
+    private void OnHavenContentsInserted(Entity<VampireHavenComponent> haven, ref EntInsertedIntoContainerMessage args)
+    {
+        if (haven.Comp.Disguised && HasComp<MobStateComponent>(args.Entity) &&
+            TryComp<EntityStorageComponent>(haven, out var storage) && args.Container == storage.Contents)
+            SetHavenDisguise(haven, false);
+    }
+
     private void OnHavenOpened(Entity<VampireHavenComponent> haven, ref StorageBeforeOpenEvent args)
     {
+        if (TryComp<EntityStorageComponent>(haven, out var storage))
+            storage.OpenOnMove = true;
+
         if (haven.Comp.Disguised)
             SetHavenDisguise(haven, false);
     }
@@ -93,26 +163,48 @@ public sealed partial class VampireSystem
     private void SetHavenDisguise(Entity<VampireHavenComponent> haven, bool disguised)
     {
         haven.Comp.Disguised = disguised;
-        _havenAppearance.SetData(haven, VampireHavenVisuals.Disguised, disguised);
-        _havenMetadata.SetEntityName(haven, Loc.GetString(disguised ? "vampire-haven-disguise-name" : "vampire-haven-real-name"));
-        _havenMetadata.SetEntityDescription(haven, Loc.GetString(disguised ? "vampire-haven-disguise-desc" : "vampire-haven-real-desc"));
+        _havenVisibility.SetLayer(haven.Owner, (ushort) (disguised ? VisibilityFlags.VampireHaven : VisibilityFlags.Normal));
+        if (TryComp<ActorComponent>(haven.Comp.Master, out var actor))
+        {
+            if (disguised)
+                _havenPvs.AddForceSend(haven.Owner, actor.PlayerSession);
+            else
+                _havenPvs.RemoveForceSend(haven.Owner, actor.PlayerSession);
+        }
     }
 
-    private bool BeginRest(Entity<VampireComponent> vampire, Entity<VampireHavenComponent> haven, bool empowered = false)
+    private bool BeginRest(Entity<VampireComponent> vampire, Entity<VampireHavenComponent> haven, bool empowered = false) =>
+        haven.Comp.Master == vampire.Owner && BeginCoffinRest(vampire, haven.Owner, empowered);
+
+    private void OnOrdinaryCoffinVerbs(Entity<EntityStorageComponent> coffin, ref GetVerbsEvent<Verb> args)
     {
-        if (haven.Comp.Master != vampire.Owner || vampire.Comp.RestEnds != null ||
+        if (!args.CanAccess || !args.CanInteract || MetaData(coffin).EntityPrototype?.ID != "CrateCoffin" ||
+            !TryComp<VampireComponent>(args.User, out var vampire) || vampire.Profile == null)
+            return;
+
+        var owner = args.User;
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString("vampire-haven-rest"),
+            Act = () => BeginCoffinRest((owner, vampire), coffin.Owner, empowered: false),
+        });
+    }
+
+    private bool BeginCoffinRest(Entity<VampireComponent> vampire, EntityUid coffin, bool empowered)
+    {
+        if (vampire.Comp.RestEnds != null ||
             vampire.Comp.RestAvailable > _timing.CurTime || !_mobs.IsAlive(vampire) ||
-            !_interaction.InRangeUnobstructed(vampire.Owner, haven.Owner, range: 1.5f) ||
-            !TryComp<EntityStorageComponent>(haven, out var storage) ||
-            (storage.Contents.ContainedEntities.Count != 0 && Transform(vampire).ParentUid != haven.Owner))
+            !_interaction.InRangeUnobstructed(vampire.Owner, coffin, range: 1.5f) ||
+            !TryComp<EntityStorageComponent>(coffin, out var storage) ||
+            (storage.Contents.ContainedEntities.Count != 0 && Transform(vampire).ParentUid != coffin))
             return false;
 
         if (storage.Open)
-            _storage.CloseStorage(haven, storage);
+            _storage.CloseStorage(coffin, storage);
 
-        if (Transform(vampire).ParentUid != haven.Owner)
+        if (Transform(vampire).ParentUid != coffin)
         {
-            if (storage.Contents.ContainedEntities.Count != 0 || !_storage.Insert(vampire, haven, storage))
+            if (storage.Contents.ContainedEntities.Count != 0 || !_storage.Insert(vampire, coffin, storage))
                 return false;
         }
 
@@ -121,6 +213,7 @@ public sealed partial class VampireSystem
 
         Reveal(vampire);
         vampire.Comp.EmpoweredRest = empowered;
+        vampire.Comp.RestCoffin = coffin;
         vampire.Comp.RestEnds = _timing.CurTime + TimeSpan.FromSeconds(16);
         vampire.Comp.RestPulse = _timing.CurTime + TimeSpan.FromSeconds(2);
         vampire.Comp.RestAvailable = _timing.CurTime + TimeSpan.FromSeconds(75);
@@ -152,7 +245,7 @@ public sealed partial class VampireSystem
         if (vampire.Comp.RestEnds is not { } restEnds)
             return;
 
-        if (vampire.Comp.Coffin is not { } coffin ||
+        if (vampire.Comp.RestCoffin is not { } coffin ||
             !TryComp<EntityStorageComponent>(coffin, out var storage) ||
             storage.Open || Transform(vampire).ParentUid != coffin ||
             !HasComp<SleepingComponent>(vampire))
@@ -165,7 +258,7 @@ public sealed partial class VampireSystem
         if (now >= vampire.Comp.RestPulse)
         {
             vampire.Comp.RestPulse = now + TimeSpan.FromSeconds(2);
-            RestoreAfterFeeding(vampire, vampire.Comp.EmpoweredRest ? 18 : 6);
+            RestoreAfterFeeding(vampire, vampire.Comp.EmpoweredRest ? 18 : coffin == vampire.Comp.Coffin ? 6 : 2);
             if (vampire.Comp.EmpoweredRest)
                 _bloodstream.TryModifyBloodLevel(vampire.Owner, vampire.Comp.ScaleWhole(12));
         }
@@ -174,7 +267,8 @@ public sealed partial class VampireSystem
             return;
 
         EndRest(vampire);
-        ChangeBlood(vampire, Math.Max(0, vampire.Comp.ScaleWhole(10) - vampire.Comp.Blood));
+        if (coffin == vampire.Comp.Coffin)
+            ChangeBlood(vampire, Math.Max(0, vampire.Comp.ScaleWhole(10) - vampire.Comp.Blood));
         _popup.PopupEntity(Loc.GetString("vampire-haven-rested"), vampire, vampire);
     }
 
@@ -185,6 +279,7 @@ public sealed partial class VampireSystem
 
         vampire.Comp.RestEnds = null;
         vampire.Comp.EmpoweredRest = false;
+        vampire.Comp.RestCoffin = null;
         _vampireSleep.TryWaking(vampire.Owner);
     }
 

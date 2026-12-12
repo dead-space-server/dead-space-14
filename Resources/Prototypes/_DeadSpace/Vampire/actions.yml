@@ -13,7 +13,7 @@
   parent: BaseVampireAction
   id: ActionVampireFeed
   name: Feed
-  description: Drink real blood from a living creature. Animal blood grants little insight.
+  description: Feed at close range over four sips. Animal blood restores some reserve but grants no insight.
   components:
   - type: Action
     useDelay: 8
@@ -21,7 +21,7 @@
       sprite: _DeadSpace/Vampire/discipline.rsi
       state: feed
   - type: TargetAction
-    range: 1.5
+    range: 0.5
   - type: EntityTargetAction
     whitelist:
       components: [ Bloodstream ]

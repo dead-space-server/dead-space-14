@@ -54,12 +54,12 @@ public sealed partial class VampireSystem
     private void OnClawsHit(EntityUid uid, VampireClawsComponent claws, MeleeHitEvent args)
     {
         if (!args.IsHit || args.User != claws.OwnerVampire || !TryComp<VampireComponent>(args.User, out var vampire) ||
-            vampire.Profile == null)
+            vampire.Profile == null || FeedingBlocked((args.User, vampire), silent: true))
             return;
 
         foreach (var target in args.HitEntities)
         {
-            if (!HasCompatibleBlood(target) || !CanFeed(args.User, target, DonorBlood.Compatible, out var available) ||
+            if (!HasCompatibleBlood(target) || !CanFeed(args.User, target, DonorBlood.Compatible, out var available, range: 1.5f) ||
                 !TryComp<BloodstreamComponent>(target, out var bloodstream))
                 continue;
 
@@ -76,6 +76,7 @@ public sealed partial class VampireSystem
             if (HasComp<HumanoidAppearanceComponent>(target))
                 vampire.HumanBloodDrunk += drained;
             RestoreAfterFeeding((args.User, vampire), drained);
+            _bloodstream.TryModifyBloodLevel(args.User, drained);
             ChangeBlood((args.User, vampire), Math.Min(drained, vampire.ScaleWhole(3)));
             PlayMagic(VampireEffect.Drain, Transform(target).Coordinates);
             break;

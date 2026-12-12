@@ -1215,14 +1215,7 @@
             Heat: -0.2
             Shock: -0.2
             Cold: -0.2
-      - !type:HealthChange
-        conditions:
-        - !type:VampireHolyWaterCondition
-        ignoreResistances: true
-        damage:
-          types:
-            Heat: 3
-            Holy: 2
+      - !type:VampireHolyWaterEffect #DS-14
   reactiveEffects:
     Extinguish:
       methods: [ Touch ]
@@ -1233,17 +1226,13 @@
       effects:
       - !type:HealthChange
         ignoreResistances: false
+        conditions: #DS-14
+        - !type:VampireHolyWaterCondition #DS-14
+          inverted: true #DS-14
         damage:
           types:
             Holy: 0.5
-      - !type:HealthChange
-        conditions:
-        - !type:VampireHolyWaterCondition
-        ignoreResistances: true
-        damage:
-          types:
-            Heat: 3
-            Holy: 2
+      - !type:VampireHolyWaterEffect #DS-14
   plantMetabolism:
   - !type:PlantAdjustWater
     amount: 1

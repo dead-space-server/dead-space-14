@@ -21,9 +21,11 @@ using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
 using Content.Server.NPC.HTN;
 using Content.Server.Roles.Jobs;
+using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Alert;
+using Content.Shared.Administration.Systems;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Verbs;
 using Robust.Shared.Localization;
@@ -32,6 +34,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
+using Content.Shared.Eye;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
@@ -56,7 +59,7 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Vampire;
 public sealed class VampireSpawnTest
 {
     [Test]
-    public async Task SarcophagusDisguiseReplacesStoneLayersAndLidAnimatesEveryTime()
+    public async Task SarcophagusKeepsStoneLayersAndLidAnimatesEveryTime()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
@@ -80,26 +83,20 @@ public sealed class VampireSpawnTest
             var appearance = client.System<AppearanceSystem>();
             Assert.That(sprites.TryGetLayer(coffin, "sarcophagusBase", out var stone, false), Is.True);
             Assert.That(sprites.TryGetLayer(coffin, "sarcophagusLid", out var lid, false), Is.True);
-            Assert.That(sprites.TryGetLayer(coffin, "crateDisguiseBase", out var crate, false), Is.True);
-            Assert.That(sprites.TryGetLayer(coffin, "crateDisguiseLid", out var crateLid, false), Is.True);
 
             appearance.SetData(coffin, StorageVisuals.Open, false);
-            appearance.SetData(coffin, VampireHavenVisuals.Disguised, true);
             appearance.OnChangeData(coffin, sprite);
-            Assert.That(stone.Visible || lid.Visible, Is.False);
-            Assert.That(crate.Visible && crateLid.Visible, Is.True);
+            Assert.That(stone.Visible && lid.Visible, Is.True);
 
             for (var i = 0; i < 2; i++)
             {
                 appearance.SetData(coffin, StorageVisuals.Open, true);
                 appearance.OnChangeData(coffin, sprite);
                 Assert.That(stone.Visible && lid.Visible, Is.True);
-                Assert.That(crate.Visible || crateLid.Visible, Is.False);
                 Assert.That(lid.AutoAnimated, Is.True);
                 sprites.LayerSetAutoAnimated(coffin, "sarcophagusLid", false);
 
                 appearance.SetData(coffin, StorageVisuals.Open, false);
-                appearance.SetData(coffin, VampireHavenVisuals.Disguised, false);
                 appearance.OnChangeData(coffin, sprite);
                 Assert.That(stone.Visible && lid.Visible, Is.True);
                 Assert.That(lid.AutoAnimated, Is.False);
@@ -435,6 +432,7 @@ public sealed class VampireSpawnTest
             entities.SpawnAtPosition("CrateGenericSteel", maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, blocked));
             var config = new StationConfig { StationPrototype = "TestStation", StationComponentOverrides = new() };
             var station = server.System<StationSystem>().InitializeNewStation(config, [map.Grid.Owner]);
+            entities.EnsureComponent<StationEventEligibleComponent>(station);
             var ticker = server.System<GameTicker>();
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
             var rule = ticker.AddGameRule("VampireSpawn", station);
@@ -464,6 +462,10 @@ public sealed class VampireSpawnTest
             var vampire = entities.GetComponent<VampireComponent>(body);
             Assert.That(vampire.Coffin, Is.EqualTo(coffin));
             Assert.That(vampire.Profile, Is.Null);
+            Assert.That(entities.GetComponent<MetaDataComponent>(body).EntityName,
+                Does.Match("^(Аларик|Кассиан|Люциан|Северин|Лилит|Серафина|Элеонора|Изольда) "));
+            Assert.That(server.System<SharedEntityStorageSystem>().TryOpenStorage(body, coffin, silent: true), Is.False);
+            Assert.That(entities.GetComponent<EntityStorageComponent>(coffin).OpenOnMove, Is.False);
             Assert.That(vampire.PowerMultiplier, Is.EqualTo(1.5f));
             Assert.That(vampire.Blood, Is.EqualTo(53));
             var minds = server.System<SharedMindSystem>();
@@ -497,6 +499,10 @@ public sealed class VampireSpawnTest
             Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Eyes));
             Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Special));
             Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.HeadTop));
+            server.System<SharedHumanoidAppearanceSystem>().SetLayersVisibility((body, appearance),
+                [HumanoidVisualLayers.Hair], visible: true);
+            server.System<RejuvenateSystem>().PerformRejuvenate(body);
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.Hair));
             var alerts = server.System<AlertsSystem>();
             Assert.That(alerts.TryGetAlertState(body, new AlertKey(VampireVitalsComponent.ReserveAlert, null), out _), Is.True);
             Assert.That(alerts.TryGetAlertState(body, new AlertKey(VampireVitalsComponent.StudyAlert, null), out _), Is.True);
@@ -603,23 +609,23 @@ public sealed class VampireSpawnTest
             Assert.That(feed.Handled, Is.True);
         });
 
-        var afterSecondSip = tickRate * 2 + tickRate / 4;
+        var afterSecondSip = tickRate * 4 + tickRate / 4;
         await pair.RunTicksSync(afterSecondSip);
         await server.WaitAssertion(() =>
         {
-            Assert.That(entities.EntityQuery<MetaDataComponent>().Any(meta => meta.EntityPrototype?.ID == "VampireFxBloodbreak"), Is.True);
+            Assert.That(entities.GetComponent<VampireComponent>(body).HumanBloodDrunk.Int(), Is.EqualTo(27));
             Assert.That(entities.GetComponent<DamageableComponent>(body).Damage.DamageDict["Slash"].Int(), Is.LessThan(10));
             Assert.That(entities.GetComponent<VampireComponent>(body).Insight, Is.InRange(1, 27));
         });
 
-        await pair.RunTicksSync(tickRate * 5 - afterSecondSip);
+        await pair.RunTicksSync(tickRate * 9 - afterSecondSip);
         await server.WaitAssertion(() =>
         {
             var vampire = entities.GetComponent<VampireComponent>(body);
             var vitals = entities.GetComponent<VampireVitalsComponent>(body);
             Assert.That(vampire.Insight, Is.EqualTo(27));
             Assert.That(vampire.Honk, Is.True);
-            Assert.That(vampire.HumanBloodDrunk.Int(), Is.EqualTo(18));
+            Assert.That(vampire.HumanBloodDrunk.Int(), Is.EqualTo(54));
             var bloodstream = entities.GetComponent<BloodstreamComponent>(donor);
             Assert.That(server.System<SharedSolutionContainerSystem>().TryGetSolution(donor,
                 bloodstream.BloodSolutionName, out _, out var blood), Is.True);
@@ -647,7 +653,7 @@ public sealed class VampireSpawnTest
             Assert.That(feed.Handled, Is.True);
         });
 
-        await pair.RunTicksSync(tickRate * 5);
+        await pair.RunTicksSync(tickRate * 9);
         await server.WaitAssertion(() =>
         {
             var vampire = entities.GetComponent<VampireComponent>(body);
@@ -716,22 +722,35 @@ public sealed class VampireSpawnTest
         });
 
         await pair.RunTicksSync(tickRate * 9);
+        EntityUid pack = default;
+        var packCount = 0;
+        var reserveBeforePack = 0;
+        var insightBeforePack = 0;
         await server.WaitAssertion(() =>
         {
             Assert.That(entities.HasComponent<VampireHuntComponent>(body), Is.False);
             var vampire = entities.GetComponent<VampireComponent>(body);
             var position = entities.GetComponent<TransformComponent>(body).Coordinates;
-            var pack = entities.SpawnAtPosition("Bloodpack", position.Offset(new Vector2(0.4f, 0)));
+            pack = entities.SpawnAtPosition("Bloodpack", position.Offset(new Vector2(0.4f, 0)));
             var stacks = server.System<SharedStackSystem>();
-            var packCount = stacks.GetCount(pack);
-            var reserve = vampire.Blood;
-            var insight = vampire.Insight;
+            packCount = stacks.GetCount(pack);
+            reserveBeforePack = vampire.Blood;
+            insightBeforePack = vampire.Insight;
             var feed = new VampireFeedActionEvent { Performer = body, Target = pack };
             entities.EventBus.RaiseLocalEvent(body, (object) feed, broadcast: true);
             Assert.That(feed.Handled, Is.True);
-            Assert.That(stacks.GetCount(pack), Is.EqualTo(packCount - 1));
-            Assert.That(vampire.Blood, Is.EqualTo(Math.Min(reserve + 9, vampire.BloodCapacity)));
-            Assert.That(vampire.Insight, Is.EqualTo(insight));
+            Assert.That(stacks.GetCount(pack), Is.EqualTo(packCount));
+            Assert.That(vampire.Blood, Is.EqualTo(reserveBeforePack));
+        });
+
+        await pair.RunTicksSync(tickRate + 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            Assert.That(server.System<SharedStackSystem>().GetCount(pack), Is.EqualTo(packCount - 1));
+            Assert.That(vampire.Blood, Is.EqualTo(Math.Min(reserveBeforePack + 4, vampire.BloodCapacity)));
+            Assert.That(vampire.Insight, Is.EqualTo(insightBeforePack));
             entities.DeleteEntity(pack);
 
             var gazeTarget = entities.SpawnAtPosition("MobHuman", position.Offset(new Vector2(1f, 0)));
@@ -760,12 +779,32 @@ public sealed class VampireSpawnTest
                 Performer = body,
                 Spell = new VampireInvocation { Effect = VampireEffect.Camouflage, Blood = 5 },
             };
+            var corpse = entities.SpawnAtPosition("MobHuman", originalPosition.Offset(new Vector2(3f, 0)));
+            server.System<MobStateSystem>().ChangeMobState(corpse, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(coffinStorage.Insert(corpse, coffin), Is.True);
+            var reserve = vampire.Blood;
+            entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
+            Assert.That(disguise.Handled, Is.False);
+            Assert.That(vampire.Blood, Is.EqualTo(reserve));
+            Assert.That(coffinStorage.Remove(corpse, coffin), Is.True);
+
+            entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
+            Assert.That(disguise.Handled, Is.True);
+            Assert.That(coffinStorage.Insert(corpse, coffin), Is.True);
+            Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.False);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask, Is.EqualTo((ushort) VisibilityFlags.Normal));
+
+            entities.DeleteEntity(corpse);
+            disguise.Handled = false;
             entities.EventBus.RaiseLocalEvent(body, (object) disguise, broadcast: true);
             Assert.That(disguise.Handled, Is.True);
             Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.True);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask,
+                Does.Not.EqualTo((ushort) VisibilityFlags.Normal));
             coffinStorage.ToggleOpen(body, coffin);
             Assert.That(coffinStorage.IsOpen(coffin), Is.True);
             Assert.That(entities.GetComponent<VampireHavenComponent>(coffin).Disguised, Is.False);
+            Assert.That(entities.GetComponent<MetaDataComponent>(coffin).VisibilityMask, Is.EqualTo((ushort) VisibilityFlags.Normal));
             coffinStorage.ToggleOpen(body, coffin);
             Assert.That(coffinStorage.IsOpen(coffin), Is.False);
             coffinStorage.ToggleOpen(body, coffin);
@@ -793,10 +832,61 @@ public sealed class VampireSpawnTest
             Assert.That(entities.GetComponent<BarotraumaComponent>(body).TakingDamage, Is.False);
             Assert.That(entities.GetComponent<DamageableComponent>(body).Damage.DamageDict["Slash"].Int(),
                 Is.LessThan(slashBeforeRest), $"Next recovery pulse: {vampire.RestPulse}, now: {server.ResolveDependency<IGameTiming>().CurTime}");
-            var heat = entities.GetComponent<DamageableComponent>(body).Damage.DamageDict.GetValueOrDefault("Heat");
+            var damage = server.System<DamageableSystem>();
+            var bodyDamage = entities.GetComponent<DamageableComponent>(body);
+            var before = bodyDamage.TotalDamage;
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
             server.System<ReactiveSystem>().DoEntityReaction(body, new Solution("Holywater", 5), ReactionMethod.Touch);
-            Assert.That(entities.GetComponent<DamageableComponent>(body).Damage.DamageDict.GetValueOrDefault("Heat"),
-                Is.GreaterThan(heat));
+            Assert.That(bodyDamage.TotalDamage, Is.EqualTo(before));
+            Assert.That(vampire.HolyWaterUntil - now, Is.EqualTo(TimeSpan.FromSeconds(40)));
+            Assert.That(vampire.HolyBlurUntil - now, Is.EqualTo(TimeSpan.FromSeconds(2)));
+            Assert.That(server.System<StatusEffectsSystem>().TryGetStatusEffect(body, "VampireHolyWaterSlowStatus", out _), Is.True);
+            Assert.That(damage.TryChangeDamage(body, new DamageSpecifier { DamageDict = { ["Holy"] = 2 } }), Is.True);
+            Assert.That(bodyDamage.Damage.DamageDict["Holy"].Float(), Is.GreaterThan(0));
+
+            var coffinDamage = entities.GetComponent<DamageableComponent>(coffin);
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Blunt"] = 300 } });
+            Assert.That(coffinDamage.TotalDamage.Int(), Is.Zero);
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Heat"] = 80 } });
+            Assert.That(coffinDamage.TotalDamage.Int(), Is.EqualTo(80));
+
+            server.System<SharedEntityStorageSystem>().OpenStorage(coffin);
+            vampire.Blood = 0;
+            var bloodPack = entities.SpawnAtPosition("Bloodpack", entities.GetComponent<TransformComponent>(body).Coordinates);
+            var blocked = new VampireFeedActionEvent { Performer = body, Target = bloodPack };
+            entities.EventBus.RaiseLocalEvent(body, (object) blocked, broadcast: true);
+            Assert.That(blocked.Handled, Is.False);
+        });
+
+        await pair.RunTicksSync(tickRate * 3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            var applied = entities.GetComponent<DamageableComponent>(body).Damage.DamageDict;
+            Assert.That(vampire.HolyBlurUntil, Is.Null);
+            Assert.That(applied["Holy"].Float(), Is.LessThan(2));
+            Assert.That(applied["Bloodloss"].Float(), Is.GreaterThanOrEqualTo(1));
+            Assert.That(server.System<StatusEffectsSystem>().TryGetStatusEffect(body, "VampireStarvationStatus", out _), Is.True);
+
+            server.System<DamageableSystem>().TryChangeDamage(coffin,
+                new DamageSpecifier { DamageDict = { ["Heat"] = 220 } });
+        });
+
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(body);
+            Assert.That(vampire.Coffin, Is.Null);
+            var minds = server.System<SharedMindSystem>();
+            Assert.That(minds.TryGetMind(body, out var mindId, out var mind), Is.True);
+            var goal = mind.Objectives.Single(uid => entities.HasComponent<VampireCoffinObjectiveComponent>(uid));
+            var objectives = server.System<Content.Server.Objectives.ObjectivesSystem>();
+            Assert.That(objectives.GetInfo(goal, mindId, mind)?.Progress, Is.Zero);
+
+            vampire.Insight = 100;
+            var learn = new VampireLearnMessage("VampireCamouflage") { Actor = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
+            Assert.That(vampire.Learned.ContainsKey("VampireCamouflage"), Is.False);
         });
 
         await pair.CleanReturnAsync();

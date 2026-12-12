@@ -20,9 +20,6 @@ public sealed partial class VampireHavenVisualsSystem : VisualizerSystem<Vampire
 
         var open = AppearanceSystem.TryGetData<bool>(uid, StorageVisuals.Open, out var storageOpen, args.Component) &&
                    storageOpen;
-        var disguised = !open &&
-                        AppearanceSystem.TryGetData<bool>(uid, VampireHavenVisuals.Disguised, out var disguise, args.Component) &&
-                        disguise;
         var shadow = open &&
                      AppearanceSystem.TryGetData<bool>(uid, VampireHavenVisuals.AwakeningShadow, out var awakening, args.Component) &&
                      awakening;
@@ -36,10 +33,6 @@ public sealed partial class VampireHavenVisualsSystem : VisualizerSystem<Vampire
             SpriteSystem.LayerSetRsiState(sprite, lid, lidState);
             SpriteSystem.LayerSetAutoAnimated(sprite, lid, open);
         }
-        SpriteSystem.LayerSetVisible(sprite, "sarcophagusBase", !disguised);
-        SpriteSystem.LayerSetVisible(sprite, "sarcophagusLid", !disguised);
         SpriteSystem.LayerSetVisible(sprite, "awakeningShadow", shadow);
-        SpriteSystem.LayerSetVisible(sprite, "crateDisguiseBase", disguised);
-        SpriteSystem.LayerSetVisible(sprite, "crateDisguiseLid", disguised);
     }
 }
