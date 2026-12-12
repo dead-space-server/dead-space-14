@@ -27,3 +27,17 @@
   sprites:
   - sprite: _DeadSpace/Mobs/Customization/human_hair.rsi
     state: china_tail
+- type: marking
+  id: HumanHairPhased
+  bodyPart: Hair
+  markingCategory: Hair
+  sprites:
+  - sprite: _DeadSpace/Mobs/Customization/human_hair.rsi
+    state: phased
+- type: marking
+  id: HumanHairMonday2
+  bodyPart: Hair
+  markingCategory: Hair
+  sprites:
+  - sprite: _DeadSpace/Mobs/Customization/human_hair.rsi
+    state: monday2
