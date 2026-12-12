@@ -10935,3 +10935,10 @@ Entries:
     message: Альтернативный вариант титров
   - type: Tweak
     message: Разморозка экипажа на шаттле
+- id: 1058
+  author: RIP6100
+  time: '2026-12-12T20:59:11.559835+00:00'
+  pr: 2961
+  changes:
+  - type: Tweak
+    message: Респрайт космической сакуры и её цветка. By Amaliz.
