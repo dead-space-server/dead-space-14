@@ -1,0 +1,59 @@
+- type: entity
+  name: Планшет для слежения
+  categories: [ DoNotMap ]
+  parent: [ BaseHandheldComputer, BaseGrandTheftContraband ]
+  id: HandheldTrackerMonitor
+  components:
+  - type: Item
+    shape:
+      - 0,0,1,0
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Security/trackermonitor.rsi
+    state: icon
+  - type: ActivatableUI
+    key: enum.TrackerMonitoringUIKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.TrackerMonitoringUIKey.Key:
+        type: TrackerMonitoringBoundUserInterface
+  - type: TrackerMonitoring
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    receiveFrequencyId: Tracker
+  - type: WirelessNetworkConnection
+    range: 500
+  - type: StationLimitedNetwork
+  - type: StaticPrice
+    price: 500
+
+- type: entity
+  name: Трекер
+  parent: BaseItem
+  id: Tracker
+  description: A hand-held crew monitor displaying the status of suit sensors.
+  components:
+  - type: Tracker
+    name: Трекер 1
+    whitelist:
+      components:
+        - MobState
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Security/tracker.rsi
+    state: icon
+  - type: ActivatableUI
+    key: enum.TrackerNameSetupUIKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.TrackerNameSetupUIKey.Key:
+        type: TrackerNameSetupBoundUi
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    transmitFrequencyId: Tracker
+  - type: WirelessNetworkConnection
+    range: 500
+  - type: StationLimitedNetwork
+  - type: HideFromExamineInHands
+  - type: StaticPrice
+    price: 500

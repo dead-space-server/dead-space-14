@@ -7,3 +7,9 @@
   id: CrewMonitorTaipan
   name: device-frequency-prototype-name-crew-monitor
   frequency: 1741
+
+- type: deviceFrequency
+  id: Tracker
+  name: device-frequency-prototype-name-tracker
+  frequency: 1222
+
