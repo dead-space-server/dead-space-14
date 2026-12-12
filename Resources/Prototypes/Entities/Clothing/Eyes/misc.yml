@@ -17,6 +17,17 @@
   - type: FlashImmunity
 
 - type: entity
+  parent: ClothingEyesBase
+  id: ClothingEyesBlindfoldThin
+  name: blindfold
+  description: The bind leading the seeing.
+  components:
+  - type: Sprite
+    sprite: Clothing/Eyes/Misc/blindfold.rsi
+  - type: Clothing
+    sprite: Clothing/Eyes/Misc/blindfold.rsi
+    
+- type: entity
   parent: ClothingHeadEyeBaseFlippable
   id: ClothingEyesEyepatch
   name: eyepatch

@@ -678,6 +678,16 @@
   - BibleNarsie
 
 - type: loadoutGroup
+  id: ChaplainEyewear
+  name: loadout-group-chaplain-glasses
+  minLimit: 0
+  loadouts:
+  - Glasses
+  - GlassesJamjar
+  - GlassesJensen
+  - ClothingEyesBlindfoldThin
+
+- type: loadoutGroup
   id: ChaplainUnderwear
   name: loadout-group-chaplain-underwear
   minLimit: 2
