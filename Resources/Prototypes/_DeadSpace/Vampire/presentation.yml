@@ -306,3 +306,16 @@
     radius: 4
     energy: 2
     castShadows: false
+
+- type: factionIcon
+  id: VampireThrallFaction
+  priority: 11
+  visibleToGhosts: false
+  showTo:
+    components:
+    - ShowAntagIcons
+    - VampireCombat
+    - VampireThrallIcon
+  icon:
+    sprite: /Textures/_DeadSpace/Interface/Misc/antag_icons.rsi
+    state: VampireThrall

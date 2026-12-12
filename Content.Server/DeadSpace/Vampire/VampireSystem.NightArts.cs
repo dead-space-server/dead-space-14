@@ -3,11 +3,11 @@
 using Content.Shared.Polymorph;
 using Robust.Shared.Prototypes;
 using Content.Server.Polymorph.Systems;
+using Content.Shared.Mindshield.Components;
 using Content.Server.Roles.Jobs;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
 using Content.Shared.Inventory;
-using Content.Shared.Overlays;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
@@ -79,7 +79,7 @@ public sealed partial class VampireSystem
 
     private bool Mesmerize(Entity<VampireComponent> caster, EntityUid target, TimeSpan duration)
     {
-        if (_gazeInventory.TryGetSlotEntity(target, "eyes", out var glasses) && HasComp<ShowJobIconsComponent>(glasses))
+        if (HasComp<MindShieldComponent>(target))
         {
             _popup.PopupEntity(Loc.GetString("vampire-gaze-blocked"), caster, caster);
             return false;

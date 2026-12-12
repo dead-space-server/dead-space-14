@@ -14,10 +14,14 @@ public sealed partial class VampireSystem
     private bool BeginDomination(Entity<VampireComponent> caster, EntityUid target, VampireInvocation spell, TimeSpan duration)
     {
         if (caster.Comp.DominatedTarget != null || HasComp<VampireComponent>(target) ||
-            !HasComp<ActorComponent>(target) || !HasComp<InputMoverComponent>(target) ||
+            (spell.Effect != VampireEffect.Lure && !HasComp<ActorComponent>(target)) ||
+            !HasComp<InputMoverComponent>(target) ||
             HasComp<RelayInputMoverComponent>(caster) || HasComp<RelayInputMoverComponent>(target) ||
             HasComp<MovementRelayTargetComponent>(target))
+        {
+            _popup.PopupEntity(Loc.GetString("vampire-domination-invalid"), caster, caster);
             return false;
+        }
 
         if (spell.Effect == VampireEffect.Lure && !IsInShadow(Transform(caster).Coordinates))
         {

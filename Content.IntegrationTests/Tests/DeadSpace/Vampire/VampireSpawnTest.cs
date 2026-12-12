@@ -23,6 +23,7 @@ using Content.Server.NPC.HTN;
 using Content.Server.Roles.Jobs;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
+using Content.Server.StationEvents;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Alert;
 using Content.Shared.Administration.Systems;
@@ -38,6 +39,7 @@ using Content.Shared.Eye;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
+using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Stacks;
 using Content.Shared.StatusEffectNew;
@@ -136,7 +138,7 @@ public sealed class VampireSpawnTest
                          ("MobXenomorph", true), ("MobXeno", true),
                      })
             {
-                var target = entities.SpawnAtPosition(prototype, map.GridCoords.Offset(new Vector2(0.5f, 0)));
+                var target = entities.SpawnAtPosition(prototype, map.GridCoords.Offset(new Vector2(0.2f, 0)));
                 minds.TransferTo(minds.CreateMind(null, prototype), target);
                 var bloodstream = entities.GetComponentOrNull<BloodstreamComponent>(target);
 
@@ -435,6 +437,10 @@ public sealed class VampireSpawnTest
             entities.EnsureComponent<StationEventEligibleComponent>(station);
             var ticker = server.System<GameTicker>();
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            var randomEvents = server.System<EventManagerSystem>()
+                .AvailableEvents(playerCountOverride: 100, currentTimeOverride: TimeSpan.FromHours(1));
+            Assert.That(randomEvents.Keys.Any(prototype => prototype.ID == "VampireSpawn"), Is.False);
+
             var rule = ticker.AddGameRule("VampireSpawn", station);
             var component = entities.GetComponent<VampireRuleComponent>(rule);
             Assert.That(component.Location, Is.EqualTo(primaryTile));
@@ -597,7 +603,7 @@ public sealed class VampireSpawnTest
             Assert.That(ghostRoles.GhostRoles.Any(role => role.Owner == familiar), Is.True);
             entities.DeleteEntity(familiar);
 
-            donor = entities.SpawnAtPosition("MobHuman", position.Offset(new Vector2(0.65f, 0)));
+            donor = entities.SpawnAtPosition("MobHuman", position.Offset(new Vector2(0.4f, 0)));
             var minds = server.System<SharedMindSystem>();
             donorMind = minds.CreateMind(null, "Blood donor");
             minds.TransferTo(donorMind, donor);
@@ -763,12 +769,14 @@ public sealed class VampireSpawnTest
                 Target = gazeTarget,
                 Spell = new VampireInvocation { Effect = VampireEffect.Mesmerize, Range = 4, Seconds = 5 },
             };
+            entities.EnsureComponent<MindShieldComponent>(gazeTarget);
             entities.EventBus.RaiseLocalEvent(body, (object) gaze, broadcast: true);
             Assert.That(gaze.Handled, Is.False);
-            inventory.TryUnequip(gazeTarget, "eyes", force: true);
+            entities.RemoveComponent<MindShieldComponent>(gazeTarget);
             entities.EventBus.RaiseLocalEvent(body, (object) gaze, broadcast: true);
             Assert.That(gaze.Handled, Is.True);
 
+            entities.DeleteEntity(donor);
             var coffinStorage = server.System<SharedEntityStorageSystem>();
             var transform = server.System<SharedTransformSystem>();
             var originalPosition = entities.GetComponent<TransformComponent>(body).Coordinates;

@@ -113,9 +113,11 @@ public sealed partial class VampireSystem
                 TryComp<VampireThrallComponent>(target.Owner, out var thrall) && thrall.Sire == caster.Owner)
                 continue;
 
-            caught |= _status.TryAddStatusEffectDuration(target.Owner, Slow, TimeSpan.FromSeconds(spell.Seconds));
+            caught |= ApplyClingingBlood(target.Owner, TimeSpan.FromSeconds(spell.Seconds));
         }
 
+        if (!caught)
+            _popup.PopupEntity(Loc.GetString("vampire-snare-no-target"), caster, caster);
         return caught;
     }
 
@@ -175,7 +177,7 @@ public sealed partial class VampireSystem
 
             var bleeding = Comp<BloodstreamComponent>(target.Owner).BleedAmount > 0 ||
                 TryComp<LimbBodyComponent>(target.Owner, out var limbs) && limbs.Zones.Any(zone => zone.Bleed > 0f);
-            if (!bleeding ||
+            if (!bleeding || !_interaction.InRangeUnobstructed(vampire, target.Owner, range: hunt.Range, overlapCheck: false) ||
                 hunt.LastTrail.TryGetValue(target.Owner, out var last) && Vector2.DistanceSquared(last, position) < 0.38f)
                 continue;
 

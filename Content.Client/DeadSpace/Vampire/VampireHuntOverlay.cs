@@ -2,10 +2,12 @@
 
 using System.Numerics;
 using Content.Shared.DeadSpace.Vampire;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Vampire;
 
@@ -15,17 +17,22 @@ public sealed class VampireHuntOverlay : Overlay
     private readonly IPlayerManager _player;
     private readonly IGameTiming _timing;
     private readonly SharedTransformSystem _transform;
+    private readonly SpriteSystem _sprites;
+    private static readonly ResPath TrailPath = new("/Textures/_DeadSpace/Vampire/blood_trail.rsi");
+    private static readonly SpriteSpecifier.Rsi Trail = new(TrailPath, "mist");
+    private static readonly SpriteSpecifier.Rsi AlternateTrail = new(TrailPath, "mist_alt");
     private readonly Vector2[] _point = new Vector2[3];
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 
     public VampireHuntOverlay(IEntityManager entities, IPlayerManager player, IGameTiming timing,
-        SharedTransformSystem transform)
+        SharedTransformSystem transform, SpriteSystem sprites)
     {
         _entities = entities;
         _player = player;
         _timing = timing;
         _transform = transform;
+        _sprites = sprites;
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args) =>
@@ -48,9 +55,12 @@ public sealed class VampireHuntOverlay : Overlay
         for (var i = 0; i < hunt.Trails.Count; i++)
         {
             var position = hunt.Trails[i];
-            var alpha = 0.32f + 0.62f * (i + 1f) / hunt.Trails.Count;
-            handle.DrawCircle(position, 0.1f, Color.FromHex("#381522").WithAlpha(alpha));
-            handle.DrawCircle(position + new Vector2(-0.02f, 0.02f), 0.046f, red.WithAlpha(alpha));
+            if (!args.WorldBounds.Contains(position))
+                continue;
+
+            var fading = 0.32f + 0.60f * (i + 1f) / hunt.Trails.Count;
+            var box = Box2.UnitCentered.Translated(position);
+            handle.DrawTextureRect(_sprites.Frame0(i % 2 == 0 ? Trail : AlternateTrail), box, Color.White.WithAlpha(fading));
         }
 
         foreach (var (target, lastPosition) in hunt.Hearts)

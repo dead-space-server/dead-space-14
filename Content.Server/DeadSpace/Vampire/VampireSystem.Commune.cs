@@ -42,6 +42,8 @@ public sealed partial class VampireSystem
     private void OnThrallCommuneShutdown(Entity<VampireThrallComponent> entity, ref ComponentShutdown args)
     {
         _actions.RemoveAction(entity.Owner, entity.Comp.CommuneReply);
+        if (!TerminatingOrDeleted(entity))
+            RemComp<VampireThrallIconComponent>(entity);
         if (entity.Comp.Mind == null && TryComp<VampireComponent>(entity.Comp.Sire, out var vampire))
             vampire.BoundBodies.Remove(entity.Owner);
     }

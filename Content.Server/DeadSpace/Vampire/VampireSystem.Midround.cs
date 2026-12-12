@@ -12,10 +12,12 @@ public sealed partial class VampireSystem
         if (!vampire.MidroundElder)
             return;
 
-        if (TryComp<ActionComponent>(action, out var discipline) && discipline.UseDelay is { } delay)
+        if (TryComp<ActionComponent>(action, out var discipline) && discipline.UseDelay is { } delay &&
+            MetaData(action).EntityPrototype?.ID != "ActionVampireBloodCompass")
             _actions.SetUseDelay(action, delay / vampire.PowerMultiplier);
 
-        if (TryComp<VampireActionComponent>(action, out var tuning) && _actions.GetEvent(action) is not VampireRiteActionEvent)
+        if (TryComp<VampireActionComponent>(action, out var tuning) &&
+            _actions.GetEvent(action) is not (VampireRiteActionEvent or VampireFeedActionEvent))
         {
             tuning.RangeMultiplier = vampire.PowerMultiplier;
             Dirty(action, tuning);

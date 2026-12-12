@@ -60,7 +60,10 @@ public sealed partial class VampireSystem
                 continue;
 
             if (TryComp<VampireComponent>(target.Owner, out var ally) && ally.BloodArmorUntil < expires)
+            {
                 ally.BloodArmorUntil = expires;
+                RefreshCombatState((target.Owner, ally));
+            }
 
             _stun.TryUnstun(target.Owner);
             _stamina.TryTakeStamina(target.Owner, -spell.Magnitude, visual: false);

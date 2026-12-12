@@ -151,7 +151,7 @@
   description: "После трёх секунд сосредоточения переносит к своему гробу на той же карте. Движение и урон прерывают обряд."
   components:
   - type: Action
-    useDelay: 42
+    useDelay: 180
     icon:
       sprite: _DeadSpace/Vampire/discipline.rsi
       state: bloodcompass
@@ -396,7 +396,7 @@
     canTargetSelf: false
     event: !type:VampireTargetInvocationEvent
       spell:
-        effect: Silence
+        effect: StolenWhisper
         blood: 9
         seconds: 10
         range: 2
@@ -423,6 +423,7 @@
         effect: Pull
         blood: 12
         magnitude: 2
+        seconds: 1.25
         range: 3
         overt: true
 
@@ -445,9 +446,9 @@
     canTargetSelf: false
     event: !type:VampireTargetInvocationEvent
       spell:
-        effect: Terror
+        effect: ColdPanic
         blood: 8
-        magnitude: 17
+        magnitude: 55
         range: 4
 
 - type: entity
@@ -469,9 +470,9 @@
     canTargetSelf: false
     event: !type:VampireTargetInvocationEvent
       spell:
-        effect: Daze
+        effect: DarkTrip
         blood: 11
-        seconds: 1.25
+        seconds: 0.5
         range: 1.5
 
 - type: entity
@@ -979,7 +980,8 @@
   - type: WorldTargetAction
     event: !type:VampireWorldInvocationEvent
       spell:
-        effect: Veil
+        effect: VaultMist
+        seconds: 6
         blood: 6
         range: 8
 
@@ -1004,6 +1006,7 @@
   description: vampire-spell-deepmend-description
   components:
   - type: Action
+    checkCanInteract: false
     useDelay: 36
     icon:
       sprite: _DeadSpace/Vampire/discipline.rsi

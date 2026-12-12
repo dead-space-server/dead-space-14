@@ -44,9 +44,10 @@
   components:
   - type: Item
     size: Small
+    sprite: _DeadSpace/Necromorfs/claws.rsi
   - type: Sprite
     sprite: _DeadSpace/Vampire/discipline.rsi
-    state: fang
+    state: claws
   - type: MeleeWeapon
     attackRate: 1.15
     angle: 0
@@ -54,6 +55,7 @@
       types:
         Slash: 13
   - type: VampireClaws
+  - type: Unremoveable
   - type: TimedDespawn
     lifetime: 20
 

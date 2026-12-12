@@ -97,9 +97,9 @@ public sealed partial class VampireSystem
             VampireEffect.Rebirth or VampireEffect.DeepMend => (RebirthFx, VitalSound, -8f),
             VampireEffect.Heal or VampireEffect.Sanguine or VampireEffect.Rouse or VampireEffect.Soothe
                 => (VitalFx, VitalSound, -11f),
-            VampireEffect.Cloak or VampireEffect.BatForm or VampireEffect.BloodForm or VampireEffect.Blackout or VampireEffect.Blink or VampireEffect.Veil or VampireEffect.Recall or VampireEffect.Silence
+            VampireEffect.Cloak or VampireEffect.BatForm or VampireEffect.BloodForm or VampireEffect.Blackout or VampireEffect.Blink or VampireEffect.Veil or VampireEffect.Recall or VampireEffect.Silence or VampireEffect.StolenWhisper
                 => (ShadowFx, ShadowSound, -16f),
-            VampireEffect.Repel or VampireEffect.Daze or VampireEffect.Dash or VampireEffect.Haste
+            VampireEffect.Repel or VampireEffect.Daze or VampireEffect.DarkTrip or VampireEffect.Dash or VampireEffect.Haste
                 => (ImpactFx, ImpactSound, -7f),
             VampireEffect.Command or VampireEffect.Pull or VampireEffect.ShadowSnare
                 => (ChainsFx, RiteSound, -10f),

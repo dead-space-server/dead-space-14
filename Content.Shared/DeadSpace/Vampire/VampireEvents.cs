@@ -58,6 +58,7 @@ public enum VampireEffect : byte
     BloodBond, MassHysteria, EternalDarkness,
     BloodTithe, ScarletSynod, BloodMarch, BlindNight,
     BloodDetonation, SigilReturn, LivingRam, BloodChallenge, DreadFlight, VeiledReflex,
+    DarkTrip, StolenWhisper, VaultMist, ColdPanic,
 }
 
 [DataDefinition]

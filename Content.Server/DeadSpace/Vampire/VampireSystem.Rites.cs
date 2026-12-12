@@ -32,6 +32,7 @@ public sealed partial class VampireSystem
         SubscribeLocalEvent<VampireRiteObjectiveComponent, ObjectiveGetProgressEvent>(OnRiteProgress);
         SubscribeLocalEvent<VampireLoyaltyObjectiveComponent, ObjectiveGetProgressEvent>(OnLoyaltyProgress);
         SubscribeLocalEvent<VampireThrallComponent, MindAddedMessage>(OnThrallMindAdded);
+        SubscribeLocalEvent<VampireComponent, MindAddedMessage>(OnFledglingMindAdded);
     }
 
     private static int RiteCost(VampireRite rite) => rite switch
@@ -59,8 +60,7 @@ public sealed partial class VampireSystem
             !_interaction.InRangeUnobstructed(caster.Owner, target, range: 1.5f))
             return false;
 
-        var boundByCaster = TryComp<VampireThrallComponent>(target, out var thrall) && mind != null &&
-            thrall.Sire == caster.Owner && thrall.Mind == mind;
+        var boundByCaster = TryComp<VampireThrallComponent>(target, out var thrall) && thrall.Sire == caster.Owner;
         switch (rite)
         {
             case VampireRite.Bind:
@@ -74,7 +74,7 @@ public sealed partial class VampireSystem
             case VampireRite.Embrace:
                 return boundByCaster && !_mobs.IsDead(target);
             case VampireRite.Devour:
-                return mind != null && (boundByCaster || HasComp<VampireComponent>(target)) &&
+                return (boundByCaster || HasComp<VampireComponent>(target)) &&
                     _mobs.IsDead(target) && !HasComp<VampireDevouredComponent>(target);
             default:
                 return false;
@@ -89,6 +89,12 @@ public sealed partial class VampireSystem
         if (HasComp<HumanoidAppearanceComponent>(args.Target) &&
             !CheckBloodSpellTarget(caster, args.Target))
             return;
+
+        if (args.Rite == VampireRite.Bind && HasComp<VampireThrallComponent>(args.Target))
+        {
+            _popup.PopupEntity(Loc.GetString("vampire-rite-already-thrall"), caster, caster);
+            return;
+        }
 
         if (args.Rite == VampireRite.Bind && CountThralls(caster) >= ThrallLimit)
         {
@@ -155,6 +161,9 @@ public sealed partial class VampireSystem
             {
                 var thrall = EnsureComp<VampireThrallComponent>(target);
                 thrall.Sire = caster;
+                var icon = EnsureComp<VampireThrallIconComponent>(target);
+                icon.Elder = GetNetEntity(FindClanElder(caster));
+                Dirty(target, icon);
                 if (caster.Comp.LastFedTarget == target)
                     caster.Comp.LastFedTarget = null;
                 if (mindId is { } thrallMind && mind != null)
@@ -169,10 +178,9 @@ public sealed partial class VampireSystem
             }
             case VampireRite.Embrace:
             {
-                var soul = mindId!.Value;
                 RemComp<VampireThrallComponent>(target);
-                _roles.MindRemoveRole((soul, mind), "MindRoleVampireThrall");
-                _roles.MindAddRole(soul, "MindRoleVampireFledgling", mind);
+                if (mindId is { } soul && mind != null)
+                    RegisterFledglingMind(caster, (soul, mind));
                 var fledgling = EnsureComp<VampireComponent>(target);
                 fledgling.Sire = caster;
                 fledgling.ClanFounder = FindClanElder(caster);
@@ -183,7 +191,6 @@ public sealed partial class VampireSystem
                 caster.Comp.EmbraceRecoveryUntil = fledgling.EmbraceRecoveryUntil = _timing.CurTime + EmbraceRecovery;
                 _status.TrySetStatusEffectDuration(caster.Owner, EmbraceRecoveryStatus, EmbraceRecovery);
                 _status.TrySetStatusEffectDuration(target, EmbraceRecoveryStatus, EmbraceRecovery);
-                caster.Comp.EmbracedMinds.Add(soul);
                 _bloodstream.TryModifyBloodLevel(target, 30);
                 AssignClan((target, fledgling), caster.Comp.Profile);
                 GrantCommuneReply(target, caster);
@@ -194,7 +201,6 @@ public sealed partial class VampireSystem
             }
             case VampireRite.Devour:
             {
-                var soul = mindId!.Value;
                 EnsureComp<VampireDevouredComponent>(target);
                 RemComp<VampireThrallComponent>(target);
                 if (TryComp<VampireComponent>(target, out var consumed) && consumed.ClanWar is { })
@@ -204,13 +210,16 @@ public sealed partial class VampireSystem
                 }
 
                 RemComp<VampireComponent>(target);
-                var vampireRoles = mind!.MindRoleContainer.ContainedEntities
-                    .Select(role => MetaData(role).EntityPrototype?.ID)
-                    .Where(id => id is "MindRoleVampireThrall" or "MindRoleVampireFledgling" or "MindRoleVampire")
-                    .Distinct().ToArray();
-                foreach (var role in vampireRoles)
-                    _roles.MindRemoveRole((soul, mind), role!);
-                caster.Comp.DevouredMinds.Add(soul);
+                if (mindId is { } soul && mind != null)
+                {
+                    var vampireRoles = mind.MindRoleContainer.ContainedEntities
+                        .Select(role => MetaData(role).EntityPrototype?.ID)
+                        .Where(id => id is "MindRoleVampireThrall" or "MindRoleVampireFledgling" or "MindRoleVampire")
+                        .Distinct().ToArray();
+                    foreach (var role in vampireRoles)
+                        _roles.MindRemoveRole((soul, mind), role!);
+                    caster.Comp.DevouredMinds.Add(soul);
+                }
                 caster.Comp.Insight += caster.Comp.ScaleWhole(35);
                 ChangeBlood(caster, caster.Comp.ScaleWhole(22));
                 if (caster.Comp.ClanWar == null)
@@ -240,6 +249,21 @@ public sealed partial class VampireSystem
         RefreshCodex(caster);
         Witness(caster, target);
         args.Handled = true;
+    }
+
+    private void OnFledglingMindAdded(EntityUid uid, VampireComponent vampire, MindAddedMessage args)
+    {
+        if (vampire.Fledgling && vampire.Sire is { } sire && TryComp<VampireComponent>(sire, out var caster))
+            RegisterFledglingMind((sire, caster), args.Mind);
+    }
+
+    private void RegisterFledglingMind(Entity<VampireComponent> caster, Entity<MindComponent> mind)
+    {
+        if (!caster.Comp.EmbracedMinds.Add(mind.Owner))
+            return;
+
+        _roles.MindRemoveRole((mind.Owner, mind.Comp), "MindRoleVampireThrall");
+        _roles.MindAddRole(mind.Owner, "MindRoleVampireFledgling", mind.Comp);
     }
 
     private void OnThrallMindAdded(EntityUid uid, VampireThrallComponent thrall, MindAddedMessage args)

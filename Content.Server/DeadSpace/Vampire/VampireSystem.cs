@@ -100,6 +100,7 @@ public sealed partial class VampireSystem : EntitySystem
         }
 
         AllowHolyDamage(vampire);
+        RefreshCombatState(vampire);
         _speed.RefreshMovementSpeedModifiers(vampire);
         RefreshVitals(vampire);
     }
@@ -148,6 +149,7 @@ public sealed partial class VampireSystem : EntitySystem
             vampire.Comp.HolyBlurUntil = null;
             _blur.UpdateBlurMagnitude(vampire.Owner);
             RemComp<VampireVitalsComponent>(vampire);
+            RemComp<VampireCombatComponent>(vampire);
             RemComp<VampireHuntComponent>(vampire);
             if (TryComp<VampireAwakeningComponent>(vampire, out var awakening))
                 EndAwakening((vampire.Owner, awakening));
@@ -183,7 +185,7 @@ public sealed partial class VampireSystem : EntitySystem
             args.PushText(Loc.GetString("vampire-nosferatu-examine"));
     }
 
-    private const float BiteRange = 0.5f;
+    private const float BiteRange = 0.25f;
 
     private bool CanFeed(EntityUid vampire, EntityUid target, DonorBlood donorBlood, out int amount, float range = BiteRange)
     {
@@ -472,6 +474,8 @@ public sealed partial class VampireSystem : EntitySystem
             }
             else if (vampire.RestEnds != null)
                 EndRest((uid, vampire));
+
+            RefreshCombatState((uid, vampire));
 
             if (TryComp<VampireHuntComponent>(uid, out var hunt))
                 UpdateHunt(uid, hunt);

@@ -6,13 +6,18 @@ using Content.Shared.Administration.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
+using Content.Shared.Movement.Systems;
 using Content.Shared.StatusEffectNew;
+using Content.Shared.Stunnable;
+using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Spawners;
 using LegacyStatusEffectsSystem = Content.Shared.StatusEffect.StatusEffectsSystem;
 
 namespace Content.Server.DeadSpace.Vampire;
@@ -25,9 +30,15 @@ public sealed partial class VampireSystem
     [Dependency] private LimbWoundSystem _limbs = default!;
     [Dependency] private SharedStaminaSystem _stamina = default!;
 
+    [Dependency] private VampireBarrierSystem _bloodBarrier = default!;
+    [Dependency] private MovementModStatusSystem _vampireSlow = default!;
+
     private static readonly EntProtoId Slow = "VampireClingingBloodStatus";
     private static readonly EntProtoId Mute = "StatusEffectMuted";
     private static readonly EntProtoId Mist = "VampireVeilEffect";
+
+    private bool ApplyClingingBlood(EntityUid target, TimeSpan duration) =>
+        _vampireSlow.TryUpdateMovementSpeedModDuration(target, Slow, duration, 0.72f, 0.65f);
 
     private void InitializeInvocations()
     {
@@ -45,7 +56,7 @@ public sealed partial class VampireSystem
         {
             VampireEffect.SigilReturn when HasReturnSigil(caster.Owner) => 0,
             VampireEffect.Mark or VampireEffect.Glyph or VampireEffect.Damage or VampireEffect.Drain or
-                VampireEffect.Silence or VampireEffect.BloodDetonation => RitualCost(caster.Comp, spell.Blood),
+                VampireEffect.Silence or VampireEffect.StolenWhisper or VampireEffect.BloodDetonation => RitualCost(caster.Comp, spell.Blood),
             _ => spell.Blood,
         };
 
@@ -126,6 +137,7 @@ public sealed partial class VampireSystem
                 if (caster.Comp.BloodArmorUntil > _timing.CurTime)
                     return false;
                 caster.Comp.BloodArmorUntil = _timing.CurTime + duration;
+                RefreshCombatState(caster);
                 return true;
             case VampireEffect.FamiliarSwap:
                 return SwapWithFamiliar(caster);
@@ -261,7 +273,7 @@ public sealed partial class VampireSystem
                 return _legacyStatusEffects.TryAddStatusEffect<PacifiedComponent>(
                     target, "Pacified", duration, true);
             case VampireEffect.Tendrils:
-                if (!_status.TryAddStatusEffectDuration(target, Slow, duration))
+                if (!ApplyClingingBlood(target, duration))
                     return false;
                 _stun.TryKnockdown(target, TimeSpan.FromSeconds(1.5 * caster.Comp.PowerMultiplier), drop: false);
                 return true;
@@ -273,7 +285,7 @@ public sealed partial class VampireSystem
                 _throwing.TryThrow(caster.Owner, jump, 10f, playSound: false, doSpin: false);
                 caster.Comp.BrandedTarget = target;
                 caster.Comp.BrandExpires = _timing.CurTime + duration;
-                _status.TryAddStatusEffectDuration(target, Slow, TimeSpan.FromSeconds(2 * caster.Comp.PowerMultiplier));
+                ApplyClingingBlood(target, TimeSpan.FromSeconds(2 * caster.Comp.PowerMultiplier));
                 return true;
             case VampireEffect.Mesmerize:
                 return Mesmerize(caster, target, duration);
@@ -303,10 +315,25 @@ public sealed partial class VampireSystem
             case VampireEffect.Drain:
                 return _bloodstream.TryModifyBloodLevel(target, -(int) spell.Magnitude);
             case VampireEffect.Slow:
-                return _status.TryAddStatusEffectDuration(target, Slow, duration);
+                return ApplyClingingBlood(target, duration);
+            case VampireEffect.StolenWhisper:
+                if (caster.Comp.Learned.ContainsKey(WhisperRank))
+                    duration *= 2.5;
+                goto case VampireEffect.Silence;
             case VampireEffect.Silence:
-                return _status.TryAddStatusEffectDuration(target, Mute,
-                    caster.Comp.Learned.ContainsKey(WhisperRank) ? duration + TimeSpan.FromSeconds(4 * caster.Comp.PowerMultiplier) : duration);
+                return _status.TryAddStatusEffectDuration(target, Mute, duration);
+            case VampireEffect.ColdPanic:
+                if (!TryComp<StaminaComponent>(target, out var stamina))
+                    return false;
+
+                var previousDamage = stamina.StaminaDamage;
+                var panicDamage = IsMaintenance(caster) ? 80f * caster.Comp.PowerMultiplier : spell.Magnitude;
+                _stamina.TakeStaminaDamage(target, panicDamage, stamina, source: caster.Owner, visual: false);
+                if (stamina.StaminaDamage <= previousDamage)
+                    return false;
+
+                _popup.PopupEntity(Loc.GetString("vampire-terror-victim"), target, target);
+                return true;
             case VampireEffect.Terror:
                 var terror = caster.Comp.Clan == VampireClan.Nosferatu && IsMaintenance(caster)
                     ? spell.Magnitude * 1.5f
@@ -324,9 +351,13 @@ public sealed partial class VampireSystem
                     return false;
                 _throwing.TryThrow(target, Vector2.Normalize(delta) * spell.Magnitude * sign, 5f, caster,
                     recoil: false, playSound: false, doSpin: false);
+                if (spell.Effect == VampireEffect.Pull && duration > TimeSpan.Zero)
+                    _stun.TryKnockdown(target, duration, drop: false);
                 if (spell.Effect == VampireEffect.Command)
                     _popup.PopupEntity(Loc.GetString("vampire-command-felt", ("sire", Name(caster))), target, target);
                 return true;
+            case VampireEffect.DarkTrip:
+                return _stun.TryUpdateParalyzeDuration(target, duration, drop: false);
             case VampireEffect.Daze:
                 return _stun.TryKnockdown(target, duration, drop: false);
             case VampireEffect.Mark:
@@ -341,8 +372,22 @@ public sealed partial class VampireSystem
     private void OnWorldInvocation(Entity<VampireComponent> caster, ref VampireWorldInvocationEvent args)
     {
         var spell = ScaleInvocation(caster.Comp, args.Spell);
-        if (args.Handled || !CanInvoke(caster, spell) ||
-            !TryGetFloor(caster, args.Target, spell.Range, out var floor))
+        if (args.Handled || !CanInvoke(caster, spell))
+            return;
+
+        if (spell.Effect == VampireEffect.BloodBarrier)
+        {
+            if (!_bloodBarrier.TryFindTile(args.Target, out var tile, out var center) ||
+                !_bloodBarrier.CanPlace(caster, tile, center, spell.Range))
+                return;
+
+            SpawnAtPosition("VampireBloodBarrier", center);
+            FinishInvocation(caster, spell, center);
+            args.Handled = true;
+            return;
+        }
+
+        if (!TryGetFloor(caster, args.Target, spell.Range, out var floor))
             return;
 
         switch (spell.Effect)
@@ -354,10 +399,6 @@ public sealed partial class VampireSystem
                 break;
             case VampireEffect.BlindNight:
                 if (!InvokeBlindNight(caster, floor, spell))
-                    return;
-                break;
-            case VampireEffect.BloodBarrier:
-                if (!RaiseBloodBarrier(caster, floor))
                     return;
                 break;
             case VampireEffect.RunningDecoy:
@@ -411,6 +452,12 @@ public sealed partial class VampireSystem
                 break;
             case VampireEffect.Veil:
                 SpawnAtPosition(Mist, floor);
+                _vampireAudio.PlayPvs(new SoundPathSpecifier("/Audio/Effects/stonedoor_openclose.ogg"),
+                    floor, AudioParams.Default.WithVolume(3f));
+                break;
+            case VampireEffect.VaultMist:
+                var mist = SpawnAtPosition("VampireVaultMist", floor);
+                Comp<TimedDespawnComponent>(mist).Lifetime = spell.Seconds;
                 break;
             default:
                 return;
@@ -462,8 +509,18 @@ public sealed partial class VampireSystem
         if (TryComp<BloodstreamComponent>(target, out var bloodstream) && bloodstream.BleedAmount > 0)
             healed |= _bloodstream.TryModifyBleedAmount((target, bloodstream), -bloodstream.BleedAmount);
 
-        _stun.TryUnstun(target);
-        return healed;
+        var unstunned = _stamina.TryExitStaminaCritical(target);
+        unstunned |= _status.TryRemoveStatusEffect(target, SharedStunSystem.StunId);
+        if (HasComp<StunnedComponent>(target))
+            unstunned |= _stun.TryUnstun(target);
+        if (HasComp<KnockedDownComponent>(target))
+        {
+            _stun.SetKnockdownTime(target, TimeSpan.Zero);
+            _stun.SetAutoStand(target, true);
+            _stun.TryStanding(target);
+            unstunned = true;
+        }
+        return healed || unstunned;
     }
 
     private bool StartRecall(Entity<VampireComponent> caster, TimeSpan duration)

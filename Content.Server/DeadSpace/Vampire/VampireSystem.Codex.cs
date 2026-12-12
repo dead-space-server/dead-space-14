@@ -118,6 +118,7 @@ public sealed partial class VampireSystem
         vampire.Comp.Clan = clan.Clan;
         vampire.Comp.Blood = Math.Min(vampire.Comp.BloodCapacity, vampire.Comp.Blood);
         vampire.Comp.BloodDue = _timing.CurTime + TimeSpan.FromSeconds(45);
+        RefreshCombatState(vampire);
         _actions.AddAction(vampire, ref vampire.Comp.Feed, FeedAction);
 
         EnsureBindingRite(vampire);

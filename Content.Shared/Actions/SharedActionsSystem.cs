@@ -451,14 +451,14 @@ public abstract partial class SharedActionsSystem : EntitySystem
             return comp.CanTargetSelf;
 
         var targetAction = Comp<TargetActionComponent>(uid);
+        var range = targetAction.Range * (TryComp<VampireActionComponent>(ent, out var vampire) ? vampire.RangeMultiplier : 1f); //DS-14
 
         // not using the ValidateBaseTarget logic since its raycast fails if the target is e.g. a wall
         if (targetAction.CheckCanAccess)
-            return _interaction.InRangeAndAccessible(user, target, targetAction.Range, targetAction.AccessMask);
+            return _interaction.InRangeAndAccessible(user, target, range, targetAction.AccessMask); //DS-14
 
         // Just check normal in range, allowing <= 0 range to mean infinite range.
-        if (targetAction.Range > 0
-            && !_transform.InRange(user, target, targetAction.Range))
+        if (range > 0 && !_transform.InRange(user, target, range)) //DS-14
             return false;
 
         // If checkCanAccess isn't set, we allow targeting things in containers

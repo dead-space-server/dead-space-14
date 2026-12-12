@@ -1,7 +1,5 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Shared.Damage;
-using Content.Shared.Damage.Systems;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.DeadSpace.Vampire;
@@ -45,22 +43,23 @@ public sealed partial class VampireSystem
         SubscribeLocalEvent<VampireComponent, VampireBrandActionEvent>(OnBrand);
         SubscribeLocalEvent<VampireComponent, VampireWardActionEvent>(OnWard);
         SubscribeLocalEvent<VampireComponent, RefreshMovementSpeedModifiersEvent>(OnSpeed);
-        SubscribeLocalEvent<VampireComponent, DamageModifyEvent>(OnVampireDamage);
     }
 
-    private void OnVampireDamage(Entity<VampireComponent> vampire, ref DamageModifyEvent args)
+    private void RefreshCombatState(Entity<VampireComponent> vampire)
     {
-        var armored = vampire.Comp.BloodArmorUntil > _timing.CurTime;
-        var warFlesh = vampire.Comp.FrenzyUntil != null && vampire.Comp.Learned.ContainsKey(WarFlesh);
-        if (!armored && !warFlesh && !vampire.Comp.MidroundElder)
+        var state = EnsureComp<VampireCombatComponent>(vampire);
+        var frenzy = vampire.Comp.Learned.ContainsKey(WarFlesh) ? vampire.Comp.FrenzyUntil : null;
+        var power = vampire.Comp.MidroundElder ? vampire.Comp.PowerMultiplier : 1f;
+        var elder = GetNetEntity(FindClanElder(vampire));
+        if (state.Elder == elder && state.ArmorUntil == vampire.Comp.BloodArmorUntil &&
+            state.FrenzyUntil == frenzy && state.Power == power)
             return;
 
-        var reduced = new DamageSpecifier();
-        foreach (var (type, amount) in args.Damage.DamageDict)
-            reduced.DamageDict[type] = amount > 0 ? amount * (armored ? 0.55f : warFlesh ? 0.7f : 1f) /
-                (type == "Holy" ? 1f : vampire.Comp.PowerMultiplier) : amount;
-
-        args.Damage = reduced;
+        state.Elder = elder;
+        state.ArmorUntil = vampire.Comp.BloodArmorUntil;
+        state.FrenzyUntil = frenzy;
+        state.Power = power;
+        Dirty(vampire, state);
     }
 
     private bool IsMaintenance(EntityUid entity) =>
@@ -91,9 +90,17 @@ public sealed partial class VampireSystem
     {
         const int cost = 9;
         if (args.Handled || vampire.Comp.Clan != VampireClan.Nosferatu ||
-            !CanSpend(vampire, cost) || !IsMaintenance(vampire.Owner) ||
-            !TryGetFloor(vampire, args.Target, 5f * vampire.Comp.PowerMultiplier, out var floor) || !IsMaintenance(_transform.ToMapCoordinates(floor)))
+            !CanSpend(vampire, cost) ||
+            !TryGetFloor(vampire, args.Target, 5f * vampire.Comp.PowerMultiplier, out var floor))
             return;
+
+        var origin = Transform(vampire).Coordinates;
+        if (!(IsMaintenance(vampire.Owner) && IsMaintenance(_transform.ToMapCoordinates(floor))) &&
+            !(IsInShadow(origin) && IsInShadow(floor)))
+        {
+            _popup.PopupEntity(Loc.GetString("vampire-shadow-step-invalid"), vampire, vampire);
+            return;
+        }
 
         if (_lookup.GetEntitiesInRange<HumanoidAppearanceComponent>(floor, 0.65f).Count > 0)
             return;
@@ -170,6 +177,7 @@ public sealed partial class VampireSystem
 
         var ascended = vampire.Comp.Learned.ContainsKey(FrenzyRank);
         vampire.Comp.FrenzyUntil = _timing.CurTime + TimeSpan.FromSeconds((ascended ? 12 : 8) * vampire.Comp.PowerMultiplier);
+        RefreshCombatState(vampire);
         if (ascended)
         {
             var centre = Transform(vampire).Coordinates;

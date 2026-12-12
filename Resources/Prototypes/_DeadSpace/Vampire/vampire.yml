@@ -20,6 +20,7 @@
   id: VampireSpawn
   components:
   - type: StationEvent
+    willNotStartRandomly: true
     weight: 2
     duration: null
     earliestStart: 25
@@ -216,6 +217,31 @@
     - sprite: Effects/spookysmoke.rsi
       state: spookysmoke
       color: "#48162ec4"
+
+- type: entity
+  id: VampireVaultMist
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: TimedDespawn
+    lifetime: 6
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      mist:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        layer: [ InteractImpassable ]
+  - type: Occluder
+  - type: Sprite
+    drawdepth: Effects
+    sprite: Effects/chemsmoke.rsi
+    layers:
+    - state: chemsmoke
+      color: "#b7a3b4"
 
 - type: entity
   id: VampireCoffin

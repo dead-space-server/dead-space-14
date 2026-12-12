@@ -24,6 +24,7 @@
   name: crawling blood
   categories: [ HideSpawnMenu ]
   components:
+  - type: VampireBloodPuddle
   - type: Sprite
     drawdepth: HighFloorObjects
     layers:

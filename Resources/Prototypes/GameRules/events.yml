@@ -48,7 +48,6 @@
     children:
     - id: DragonSpawn
     - id: NinjaSpawn
-    - id: VampireSpawn
     - id: ParadoxCloneSpawn
     - id: SleeperAgents
     - id: ZombieOutbreak

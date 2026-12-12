@@ -18,6 +18,8 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Gravity;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Light.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
@@ -106,7 +108,7 @@ public sealed class VampireSpellCatalogTest
                         Cast("VampireStolenWhisper", target, origin);
                         var status = server.System<StatusEffectsSystem>();
                         Assert.That(status.TryGetTime(target, "StatusEffectMuted", out var mute), Is.True);
-                        Assert.That(mute.EndEffectTime - now, Is.EqualTo(TimeSpan.FromSeconds(14)));
+                        Assert.That(mute.EndEffectTime - now, Is.EqualTo(TimeSpan.FromSeconds(25)));
                         break;
                     case "VampireHuntRank":
                         Cast("VampireBloodCompassWide", target, origin);
@@ -201,7 +203,7 @@ public sealed class VampireSpellCatalogTest
                     maps.SetTile(map.Grid.Owner, map.Grid.Comp, origin.Offset(new Vector2(x, y)), floor);
 
                 var caster = entities.SpawnAtPosition("MobHuman", origin.Offset(new Vector2(0.5f, 0.5f)));
-                var targetX = id == "ActionVampireFeed" ? 1.15f : 1.7f;
+                var targetX = id == "ActionVampireFeed" ? 0.9f : 1.7f;
                 var target = entities.SpawnAtPosition("MobHuman", origin.Offset(new Vector2(targetX, 0.5f)));
                 var destination = origin.Offset(new Vector2(
                     id is "ActionVampireBlindCorner" or "ActionVampireShadowStep" ? 3.5f : 2.5f, 0.5f));
@@ -220,7 +222,6 @@ public sealed class VampireSpellCatalogTest
                         minds.ControlMob(players.Dequeue().UserId, caster);
                         break;
                     case "ActionVampireDominate":
-                    case "ActionVampireLure":
                     case "ActionVampireFamiliarPuppet":
                         minds.ControlMob(players.Dequeue().UserId, target);
                         break;
@@ -278,7 +279,11 @@ public sealed class VampireSpellCatalogTest
                 if (ev is VampireMendActionEvent || effect is VampireEffect.Heal or VampireEffect.DeepMend or VampireEffect.Rebirth)
                     Wound(caster);
                 if (effect == VampireEffect.DeepMend)
+                {
                     server.System<BloodstreamSystem>().TryModifyBleedAmount(caster, 5);
+                    stamina.TakeStaminaDamage(caster, 100, visual: false);
+                    Assert.That(entities.GetComponent<StaminaComponent>(caster).Critical, Is.True);
+                }
                 if (effect == VampireEffect.Sanguine)
                     stamina.TryTakeStamina(caster, 45, visual: false);
                 EntityUid? light = null;
@@ -357,9 +362,21 @@ public sealed class VampireSpellCatalogTest
                     vampire.Blood = reserve;
                 }
 
+                if (effect == VampireEffect.BloodBarrier)
+                {
+                    var occupied = entities.GetComponent<TransformComponent>(target).Coordinates;
+                    Assert.That(Cast(performer, uid, target, occupied), Is.False, "Cannot place a barrier on a mob.");
+                }
+
                 Assert.That(Cast(performer, uid, target, destination), Is.True, $"{id}: valid cast");
                 if (effect == VampireEffect.DeepMend)
+                {
                     Assert.That(entities.GetComponent<BloodstreamComponent>(caster).BleedAmount, Is.Zero);
+                    Assert.That(entities.GetComponent<StaminaComponent>(caster).Critical, Is.False);
+                    var status = server.System<StatusEffectsSystem>();
+                    Assert.That(status.TryGetStatusEffect(caster, SharedStunSystem.StunId, out var stun), Is.True);
+                    Assert.That(entities.IsQueuedForDeletion(stun.Value), Is.True);
+                }
                 if (costsBlood && ev is not VampireRiteActionEvent)
                     Assert.That(vampire.Blood, Is.LessThan(reserve), $"{id}: spends blood");
                 if (entities.TryGetComponent<ActionComponent>(uid, out var component) &&
@@ -379,6 +396,13 @@ public sealed class VampireSpellCatalogTest
                     case VampireEffect.BloodTithe:
                         Assert.That(entities.GetComponent<DamageableComponent>(target).TotalDamage.Double(), Is.GreaterThan(0), id);
                         break;
+                    case VampireEffect.ColdPanic:
+                        Assert.That(entities.GetComponent<StaminaComponent>(target).StaminaDamage, Is.EqualTo(80f), id);
+                        break;
+                    case VampireEffect.DarkTrip:
+                        Assert.That(entities.HasComponent<StunnedComponent>(target), Is.True, id);
+                        Assert.That(entities.HasComponent<KnockedDownComponent>(target), Is.True, id);
+                        break;
                     case VampireEffect.Daze:
                     case VampireEffect.Mesmerize:
                         Assert.That(entities.HasComponent<KnockedDownComponent>(target), Is.True, id);
@@ -386,8 +410,10 @@ public sealed class VampireSpellCatalogTest
                     case VampireEffect.Pacify:
                         Assert.That(entities.HasComponent<PacifiedComponent>(target), Is.True, id);
                         break;
-                    case VampireEffect.Puppet:
                     case VampireEffect.Lure:
+                        Assert.That(entities.GetComponent<MovementRelayTargetComponent>(target).Source, Is.EqualTo(caster));
+                        goto case VampireEffect.Puppet;
+                    case VampireEffect.Puppet:
                     case VampireEffect.FamiliarPuppet:
                         Assert.That(vampire.DominatedTarget, Is.EqualTo(target), id);
                         break;
@@ -396,6 +422,8 @@ public sealed class VampireSpellCatalogTest
                     case VampireEffect.ShadowSnare:
                         Assert.That(server.System<StatusEffectsSystem>()
                             .TryGetStatusEffect(target, "VampireClingingBloodStatus", out _), Is.True, id);
+                        Assert.That(entities.GetComponent<MovementSpeedModifierComponent>(target).SprintSpeedModifier,
+                            Is.LessThan(1f), id);
                         break;
                     case VampireEffect.Blink:
                         Assert.That(transform.GetWorldPosition(caster), Is.EqualTo(transform.ToMapCoordinates(destination).Position), id);
@@ -404,6 +432,19 @@ public sealed class VampireSpellCatalogTest
                     case VampireEffect.BloodTrail:
                         Assert.That(entities.GetComponent<VampireHuntComponent>(caster).TrailOnly,
                             Is.EqualTo(effect == VampireEffect.BloodTrail), id);
+                        break;
+                    case VampireEffect.VaultMist:
+                        var beyondMist = destination.Offset(new Vector2(1f, 0f));
+                        var interaction = server.System<SharedInteractionSystem>();
+                        Assert.That(interaction.InRangeUnobstructed(caster, beyondMist, range: 4f), Is.False,
+                            "The mist blocks interaction rays.");
+                        break;
+                    case VampireEffect.Claws:
+                        var hands = server.System<SharedHandsSystem>();
+                        var claws = hands.EnumerateHeld(caster).Single(entities.HasComponent<VampireClawsComponent>);
+                        Assert.That(hands.TryDrop(caster, claws), Is.False);
+                        Assert.That(hands.TryPickupAnyHand(target, claws), Is.False);
+                        Assert.That(hands.IsHolding(caster, claws), Is.True);
                         break;
                     case VampireEffect.OrganTrophy:
                         Assert.That(vampire.OrganTrophies, Is.EqualTo(1), id);

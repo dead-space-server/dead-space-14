@@ -42,6 +42,7 @@ public sealed class VampireAdminTest
         {
             var body = entities.SpawnAtPosition("MobHuman", map.GridCoords);
             var vampire = entities.EnsureComponent<VampireComponent>(body);
+            Assert.That(entities.GetComponent<VampireCombatComponent>(body).Elder, Is.EqualTo(entities.GetNetEntity(body)));
             entities.EventBus.RaiseLocalEvent(body, (object) new VampireChooseClanMessage("Nosferatu")
                 { Actor = body }, broadcast: true);
             var now = server.ResolveDependency<IGameTiming>().CurTime;
@@ -72,10 +73,10 @@ public sealed class VampireAdminTest
             {
                 Assert.That(Complete(target, VampireRite.Bind), Is.True);
                 Assert.That(minds.TryGetMind(target, out _, out _), Is.False);
+                Assert.That(entities.GetComponent<VampireThrallIconComponent>(target).Elder, Is.EqualTo(entities.GetNetEntity(body)));
             }
             Assert.That(vampire.BoundBodies, Has.Count.EqualTo(5));
             Assert.That(Complete(targets[5], VampireRite.Bind), Is.False);
-            Assert.That(Complete(targets[0], VampireRite.Embrace), Is.False);
 
             console.ExecuteCommand($"vampire testmind {entities.GetNetEntity(targets[0])} Clown");
             Assert.That(minds.TryGetMind(targets[0], out var mind, out _), Is.True);
@@ -88,6 +89,12 @@ public sealed class VampireAdminTest
             Assert.That(vampire.EmbraceRecoveryUntil, Is.GreaterThan(now));
             console.ExecuteCommand($"vampire recovery 0 {entities.GetNetEntity(body)}");
             Assert.That(vampire.EmbraceRecoveryUntil, Is.EqualTo(TimeSpan.Zero));
+
+            Assert.That(Complete(targets[1], VampireRite.Embrace), Is.True);
+            Assert.That(entities.GetComponent<VampireComponent>(targets[1]).Fledgling, Is.True);
+            Assert.That(entities.GetComponent<VampireCombatComponent>(targets[1]).Elder, Is.EqualTo(entities.GetNetEntity(body)));
+            Assert.That(entities.HasComponent<VampireThrallIconComponent>(targets[1]), Is.False);
+            Assert.That(minds.TryGetMind(targets[1], out _, out _), Is.False);
         });
 
         await pair.CleanReturnAsync();

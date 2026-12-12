@@ -9,7 +9,6 @@ using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Humanoid;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Maps;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Map;
 using Robust.Shared.Spawners;
@@ -92,22 +91,10 @@ public sealed partial class VampireSystem
 
         QueueDel(target);
         caster.Comp.OrganTrophies++;
-        _popup.PopupEntity(Loc.GetString("vampire-organ-trophy", ("count", caster.Comp.OrganTrophies)), caster, caster);
-        return true;
-    }
-
-    private bool RaiseBloodBarrier(Entity<VampireComponent> caster, EntityCoordinates floor)
-    {
-        var world = _transform.ToMapCoordinates(floor);
-        if (!_map.TryFindGridAt(world, out var gridUid, out var grid))
-            return false;
-
-        var index = _map.TileIndicesFor(gridUid, grid, world);
-        if (!_map.TryGetTileRef(gridUid, grid, index, out var tile) ||
-            _lookup.GetEntitiesInTile(tile, LookupFlags.Dynamic | LookupFlags.Static).Count > 0)
-            return false;
-
-        SpawnAtPosition("VampireBloodBarrier", floor);
+        _popup.PopupEntity(Loc.GetString("vampire-organ-trophy", ("count", caster.Comp.OrganTrophies),
+            ("claws", caster.Comp.ScaleWhole(4 + caster.Comp.OrganTrophies / 2)),
+            ("skull", caster.Comp.OrganTrophies * 2 * caster.Comp.PowerMultiplier),
+            ("leaps", caster.Comp.ScaleWhole(3 + caster.Comp.OrganTrophies / 3))), caster, caster);
         return true;
     }
 
@@ -128,7 +115,7 @@ public sealed partial class VampireSystem
             if (_mobs.IsAlive(target) && _interaction.InRangeUnobstructed(projectile, target, range: 1.1f))
             {
                 _damage.TryChangeDamage(target, new DamageSpecifier { DamageDict = { ["Poison"] = damage } }, origin: caster.Owner);
-                _status.TryAddStatusEffectDuration(target, Slow, duration);
+                ApplyClingingBlood(target, duration);
                 PlayMagic(VampireEffect.Drain, Transform(target).Coordinates);
             }
 

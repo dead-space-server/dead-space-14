@@ -21,7 +21,7 @@
       sprite: _DeadSpace/Vampire/discipline.rsi
       state: feed
   - type: TargetAction
-    range: 0.5
+    range: 0.25
   - type: EntityTargetAction
     whitelist:
       components: [ Bloodstream ]
@@ -99,7 +99,7 @@
   parent: BaseVampireAction
   id: ActionVampireShadowStep
   name: Shadow step
-  description: Spend 9 blood to move between two visible maintenance tiles.
+  description: Spend 9 blood to move between two visible tiles in maintenance or two dark tiles.
   components:
   - type: Action
     useDelay: 14
