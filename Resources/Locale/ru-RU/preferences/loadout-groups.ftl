@@ -77,6 +77,7 @@ loadout-group-chaplain-outerclothing = Священник, верхняя оде
 loadout-group-chaplain-neck = Священник, шея
 loadout-group-chaplain-underwear = Священник, нижнее бельё
 loadout-group-chaplain-bible = Священная книга
+loadout-group-chaplain-glasses = Священник, очки
 
 loadout-group-janitor-head = Уборщик, голова
 loadout-group-janitor-jumpsuit = Уборщик, комбинезон
