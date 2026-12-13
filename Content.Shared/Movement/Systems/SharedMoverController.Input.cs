@@ -1,3 +1,4 @@
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.Numerics;
 using Content.Shared.Alert;
 using Content.Shared.CCVar;
@@ -622,6 +623,9 @@ namespace Content.Shared.Movement.Systems
             {
                 if (session?.AttachedEntity == null) return false;
 
+                if (entManager.HasComponent<VampireDominatedComponent>(session.AttachedEntity.Value)) //DS-14
+                    return false; //DS-14
+
                 _controller.HandleDirChange(session.AttachedEntity.Value, _dir, message.SubTick, message.State == BoundKeyState.Down);
                 return false;
             }
@@ -639,6 +643,9 @@ namespace Content.Shared.Movement.Systems
             public override bool HandleCmdMessage(IEntityManager entManager, ICommonSession? session, IFullInputCmdMessage message)
             {
                 if (session?.AttachedEntity == null) return false;
+
+                if (entManager.HasComponent<VampireDominatedComponent>(session.AttachedEntity.Value)) //DS-14
+                    return false; //DS-14
 
                 _controller.HandleRunChange(session.AttachedEntity.Value, message.SubTick, message.State == BoundKeyState.Down);
                 return false;
