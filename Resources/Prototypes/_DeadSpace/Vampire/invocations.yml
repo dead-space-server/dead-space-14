@@ -1002,8 +1002,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireDeepMend
-  name: vampire-spell-deepmend
-  description: vampire-spell-deepmend-description
+  name: "Blood Stitch"
+  description: "Stops external bleeding, mends wounds, repairs damaged organs and removes stuns."
   components:
   - type: Action
     checkCanInteract: false
@@ -1021,8 +1021,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireRebirth
-  name: vampire-spell-rebirth
-  description: vampire-spell-rebirth-description
+  name: "Second Birth"
+  description: "Fully restores the body, including missing limbs and organs."
   components:
   - type: Action
     useDelay: 95
@@ -1038,8 +1038,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireDominate
-  name: vampire-spell-dominate
-  description: vampire-spell-dominate-description
+  name: "Strings of Will"
+  description: "Take control of a victim's movement for seven seconds."
   components:
   - type: Action
     useDelay: 42
@@ -1062,8 +1062,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireLure
-  name: vampire-spell-lure
-  description: vampire-spell-lure-description
+  name: "Call from the Dark"
+  description: "Seize a nearby victim’s movement from the shadows for 5 seconds. Your movement keys control their body."
   components:
   - type: Action
     useDelay: 32
@@ -1086,8 +1086,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireCamouflage
-  name: vampire-spell-camouflage
-  description: vampire-spell-camouflage-description
+  name: "Sarcophagus Veil"
+  description: "Hides your closed sarcophagus from everyone else while nobody is inside. Opening it breaks the veil."
   components:
   - type: Action
     useDelay: 8
@@ -1103,8 +1103,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBloodquake
-  name: vampire-spell-bloodquake
-  description: vampire-spell-bloodquake-description
+  name: "Bloodquake"
+  description: "Deal 54 blunt damage through armor to enemies within 4 tiles and knock them down for 3 seconds."
   components:
   - type: Action
     useDelay: 35
@@ -1124,8 +1124,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireEruption
-  name: vampire-spell-eruption
-  description: vampire-spell-eruption-description
+  name: "Ruptured Veins"
+  description: "Enemies within 3.5 tiles of the selected point take 42 heat damage and lose up to 22 fl oz of blood."
   components:
   - type: Action
     useDelay: 40
@@ -1146,8 +1146,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireSharedBlood
-  name: vampire-spell-sharedblood
-  description: vampire-spell-sharedblood-description
+  name: "Blood Bond"
+  description: "Each second, share accumulated damage evenly between you and the living members of your clan's retinue. The healthier take on wounds from the injured. Costs 5 fl oz of blood per second. Cast again to break the bond."
   components:
   - type: Action
     useDelay: 2
@@ -1163,8 +1163,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireMassHysteria
-  name: vampire-spell-masshysteria
-  description: vampire-spell-masshysteria-description
+  name: "Mass Hysteria"
+  description: "Enemies within 8 tiles are slowed for 4 seconds, lose stamina, and hear hallucinations for 30 seconds."
   components:
   - type: Action
     useDelay: 60
@@ -1184,8 +1184,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireEternalDarkness
-  name: vampire-spell-eternaldarkness
-  description: vampire-spell-eternaldarkness-description
+  name: "Eternal Darkness"
+  description: "Carry darkness with you. Station lights go out within 4 tiles and enemies within 6 tiles freeze down to −40 °C. Costs 5 fl oz of blood per second. Cast again to end the aura."
   components:
   - type: Action
     useDelay: 10
@@ -1202,8 +1202,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireCommune
-  name: vampire-spell-commune
-  description: vampire-spell-commune-description
+  name: "Commune"
+  description: "Speak to your retinue through thought at any distance. Thralls and fledglings can answer using the same action."
   components:
   - type: Action
     useDelay: 2

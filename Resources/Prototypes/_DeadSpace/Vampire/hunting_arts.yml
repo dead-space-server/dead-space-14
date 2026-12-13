@@ -119,8 +119,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireClaws
-  name: vampire-spell-claws
-  description: vampire-spell-claws-description
+  name: "Blood Claws"
+  description: "Conjure claws for 20 seconds. Strikes drain blood and heal you."
   components:
   - type: Action
     useDelay: 30
@@ -136,8 +136,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireTendrils
-  name: vampire-spell-tendrils
-  description: vampire-spell-tendrils-description
+  name: "Blood Tendrils"
+  description: "Trip and slow the target."
   components:
   - type: Action
     useDelay: 24
@@ -160,8 +160,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBloodBarrier
-  name: vampire-spell-bloodbarrier
-  description: vampire-spell-bloodbarrier-description
+  name: "Blood Barrier"
+  description: "Block a free tile with a blood wall for 8 seconds."
   components:
   - type: Action
     useDelay: 28
@@ -180,8 +180,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBloodArmor
-  name: vampire-spell-bloodarmor
-  description: vampire-spell-bloodarmor-description
+  name: "Blood Armor"
+  description: "Reduce incoming damage for 10 seconds."
   components:
   - type: Action
     useDelay: 30
@@ -198,8 +198,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampirePacify
-  name: vampire-spell-pacify
-  description: vampire-spell-pacify-description
+  name: "Prohibition of Violence"
+  description: "Pacify the target for 9 seconds."
   components:
   - type: Action
     useDelay: 28
@@ -222,8 +222,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireRunningDecoy
-  name: vampire-spell-runningdecoy
-  description: vampire-spell-runningdecoy-description
+  name: "Fleeing Double"
+  description: "Send a decoy running away from the selected point."
   components:
   - type: Action
     useDelay: 20
@@ -242,8 +242,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireOrganTrophy
-  name: vampire-spell-organtrophy
-  description: vampire-spell-organtrophy-description
+  name: "Claim a Trophy"
+  description: "Consume a detached organ. Up to six trophies strengthen claws, skulls and hound pounces."
   components:
   - type: Action
     useDelay: 4
@@ -265,8 +265,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireTrophySkull
-  name: vampire-spell-trophyskull
-  description: vampire-spell-trophyskull-description
+  name: "Blighted Skull"
+  description: "Launch a skull that poisons and slows the target. Trophies increase damage."
   components:
   - type: Action
     useDelay: 20
@@ -290,8 +290,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireLeapingMark
-  name: vampire-spell-leapingmark
-  description: vampire-spell-leapingmark-description
+  name: "Hunter’s Pounce"
+  description: "Leap toward your target and mark them. Your next heavy strike against the mark deals extra damage."
   components:
   - type: Action
     useDelay: 20
@@ -314,8 +314,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireFamiliarSwap
-  name: vampire-spell-familiarswap
-  description: vampire-spell-familiarswap-description
+  name: "Familiar Swap"
+  description: "Swap places with your familiar bat."
   components:
   - type: Action
     useDelay: 22
@@ -331,8 +331,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHealingCoffin
-  name: vampire-spell-healingcoffin
-  description: vampire-spell-healingcoffin-description
+  name: "Restorative Sleep"
+  description: "Sleep in your sarcophagus to heal wounds and restore blood in your body."
   components:
   - type: Action
     useDelay: 85
@@ -348,8 +348,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHoundForm
-  name: vampire-spell-houndform
-  description: vampire-spell-houndform-description
+  name: "Blood Hound"
+  description: "Become a hound for 12 seconds and gain a chain of pounces."
   components:
   - type: Action
     useDelay: 40
@@ -365,8 +365,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBatShriek
-  name: vampire-spell-batshriek
-  description: vampire-spell-batshriek-description
+  name: "Ultrasonic Shriek"
+  description: "Knock down nearby enemies."
   components:
   - type: Action
     useDelay: 8
@@ -382,8 +382,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHoundPounce
-  name: vampire-spell-houndpounce
-  description: vampire-spell-houndpounce-description
+  name: "Chain of Pounces"
+  description: "Leap from one target to the next. Trophies add pounces."
   components:
   - type: Action
     useDelay: 10

@@ -2,7 +2,6 @@
 
 using System.Linq;
 using Content.Server.Atmos.EntitySystems;
-using Content.Server.Construction.Components;
 using Content.Shared.Eye;
 using Robust.Server.GameObjects;
 using Robust.Server.GameStates;
@@ -48,7 +47,6 @@ public sealed partial class VampireSystem
         SubscribeLocalEvent<VampireHavenComponent, StorageOpenAttemptEvent>(OnHavenOpenAttempt);
         SubscribeLocalEvent<VampireHavenComponent, SlipEvent>(OnHavenSlip);
         SubscribeLocalEvent<VampireHavenComponent, StartCollideEvent>(OnHavenTripContact);
-        SubscribeLocalEvent<VampireHavenComponent, MapInitEvent>(OnHavenMapInit);
         SubscribeLocalEvent<VampireHavenComponent, ComponentShutdown>(OnHavenShutdown);
         SubscribeLocalEvent<VampireComponent, PlayerAttachedEvent>(OnHavenOwnerAttached);
         SubscribeLocalEvent<VampireComponent, PlayerDetachedEvent>(OnHavenOwnerDetached);
@@ -102,9 +100,6 @@ public sealed partial class VampireSystem
         if (haven.Comp.Master == args.Examiner)
             args.PushText(Loc.GetString("vampire-haven-owned"));
     }
-
-    private void OnHavenMapInit(EntityUid uid, VampireHavenComponent haven, MapInitEvent args) =>
-        RemComp<ConstructionComponent>(uid);
 
     private void OnHavenShutdown(Entity<VampireHavenComponent> haven, ref ComponentShutdown args)
     {

@@ -80,7 +80,7 @@
   - EldritchBlade
 
 - type: entity
-  parent: CrateCoffin
+  parent: CrateGeneric
   id: VampirePersonalCoffin
   name: crimson sarcophagus
   description: A weathered stone coffin with a crimson lining. Only holy damage can destroy it.
@@ -296,24 +296,24 @@
 - type: entity
   parent: BaseVampireClanObjective
   id: VampireClanWarObjective
-  name: vampire-clan-war-objective
-  description: vampire-clan-war-objective-desc
+  name: "Ascend above the rival clans"
+  description: "Destroy both rival clans and outdrink each of them in humanoid blood."
   components:
   - type: VampireClanWarObjective
 
 - type: entity
   parent: BaseVampireClanObjective
   id: VampireStationTakeoverObjective
-  name: vampire-station-takeover-objective
-  description: vampire-station-takeover-objective-desc
+  name: "Subjugate the station crew"
+  description: "Keep at least four living non-command crew members bound to you until the end of the shift. Crew you embraced as vampires also count."
   components:
   - type: VampireTakeoverObjective
 
 - type: entity
   parent: BaseVampireClanObjective
   id: VampireCommandTakeoverObjective
-  name: vampire-command-takeover-objective
-  description: vampire-command-takeover-objective-desc
+  name: "Subjugate station command"
+  description: "Keep at least four living department heads bound to you until the end of the shift. Heads you embraced as vampires also count."
   components:
   - type: VampireTakeoverObjective
     command: true
@@ -321,8 +321,8 @@
 - type: entity
   parent: BaseVampireClanObjective
   id: VampireSoloBindObjective
-  name: vampire-solo-bind-objective
-  description: vampire-solo-bind-objective-desc
+  name: "Bind the station"
+  description: "Bind at least four different people with your blood."
   components:
   - type: VampireRiteObjective
     rite: Bind
@@ -331,8 +331,8 @@
 - type: entity
   parent: BaseVampireClanObjective
   id: VampireSoloDevourObjective
-  name: vampire-solo-devour-objective
-  description: vampire-solo-devour-objective-desc
+  name: "Sate the ancient hunger"
+  description: "Devour at least two blood-bound victims."
   components:
   - type: VampireRiteObjective
     rite: Devour

@@ -489,6 +489,9 @@ public sealed partial class VampireSystem : EntitySystem
         var effects = EntityQueryEnumerator<VampireFlightEffectComponent, TransformComponent>();
         while (effects.MoveNext(out var uid, out var flight, out var xform))
         {
+            if (!xform.ParentUid.IsValid())
+                continue;
+
             var sideways = new Vector2(-flight.Velocity.Y, flight.Velocity.X);
             var sway = 0.18f * MathF.Sin(flight.Age * 17f);
             flight.Age += frameTime;

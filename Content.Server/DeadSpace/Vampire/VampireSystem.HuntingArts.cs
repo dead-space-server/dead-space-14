@@ -200,6 +200,9 @@ public sealed partial class VampireSystem
         var copies = EntityQueryEnumerator<VampireDecoyComponent, TransformComponent>();
         while (copies.MoveNext(out var uid, out var copy, out var xform))
         {
+            if (!xform.ParentUid.IsValid())
+                continue;
+
             var next = xform.Coordinates.Offset(copy.Direction * 3f * frameTime);
             if (_interaction.InRangeUnobstructed(uid, next, range: 1f))
                 _transform.SetCoordinates(uid, next);

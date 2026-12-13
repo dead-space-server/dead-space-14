@@ -68,8 +68,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampirePilotFamiliar
-  name: vampire-familiar-pilot
-  description: vampire-familiar-pilot-description
+  name: "Familiar's Eyes"
+  description: "Enter your unclaimed familiar and take control of its flight. Your body stays behind."
   components:
   - type: Action
     useDelay: 1
@@ -82,8 +82,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireReleaseFamiliar
-  name: vampire-familiar-release
-  description: vampire-familiar-release-description
+  name: "Return to Your Body"
+  description: "Leave the familiar here and return to your own body."
   components:
   - type: Action
     icon:
@@ -103,8 +103,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireMesmerize
-  name: vampire-spell-mesmerize
-  description: vampire-spell-mesmerize-description
+  name: "Mesmerizing Gaze"
+  description: "Locks a victim in a stupor for 5 seconds. A mindshield protects the target."
   components:
   - type: Action
     useDelay: 30
@@ -127,8 +127,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBatForm
-  name: vampire-spell-batform
-  description: vampire-spell-batform-description
+  name: "Wings of the Night"
+  description: "Become a bat for twelve seconds."
   components:
   - type: Action
     useDelay: 27
@@ -144,8 +144,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBloodForm
-  name: vampire-spell-bloodform
-  description: vampire-spell-bloodform-description
+  name: "Crimson Puddle"
+  description: "Flow across the floor as blood for 8 seconds, seeping through closed airlocks. Cooldown is 1 minute."
   components:
   - type: Action
     useDelay: 60
@@ -161,8 +161,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireFamiliar
-  name: vampire-spell-familiar
-  description: vampire-spell-familiar-description
+  name: "Blood Familiar"
+  description: "Summon a familiar for 150 seconds. The bat acts as a conduit for your spells. A ghost can claim it, or you can fly an unclaimed bat yourself with Familiar's Eyes."
   components:
   - type: Action
     useDelay: 25
@@ -181,8 +181,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireFamiliarPuppet
-  name: vampire-spell-familiarpuppet
-  description: vampire-spell-familiarpuppet-description
+  name: "Familiar's Will"
+  description: "Control the movement of a target within 6 tiles of your familiar for 9 seconds. Your familiar must stay close to you."
   components:
   - type: Action
     useDelay: 42
@@ -206,8 +206,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireBloodTrail
-  name: vampire-spell-bloodtrail
-  description: vampire-spell-bloodtrail-description
+  name: "Blood Trail"
+  description: "For 18 seconds, reveals the bloody mist left by moving, bleeding prey in sight."
   components:
   - type: Action
     useDelay: 24
@@ -224,8 +224,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHonkSlip
-  name: vampire-spell-honkslip
-  description: vampire-spell-honkslip-description
+  name: "Banana Ambush"
+  description: "Leave a slippery peel on the selected tile. It disappears after a short time."
   components:
   - type: Action
     useDelay: 10
@@ -244,8 +244,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHonkPie
-  name: vampire-spell-honkpie
-  description: vampire-spell-honkpie-description
+  name: "Cream Barrage"
+  description: "Hurl a banana cream pie at a target."
   components:
   - type: Action
     useDelay: 14
@@ -267,8 +267,8 @@
 - type: entity
   parent: BaseVampireAction
   id: ActionVampireHonkParade
-  name: vampire-spell-honkparade
-  description: vampire-spell-honkparade-description
+  name: "Honk Parade"
+  description: "Scatter banana peels to the sound of a bike horn and beating wings."
   components:
   - type: Action
     useDelay: 36
