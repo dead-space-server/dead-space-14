@@ -145,6 +145,7 @@ public sealed partial class VampireSystem : EntitySystem
             RefreshHavenPressure(vampire);
             _status.TryRemoveStatusEffect(vampire, Starvation);
             _status.TryRemoveStatusEffect(vampire, HolySlow);
+            _status.TryRemoveStatusEffect(vampire, BrokenMasquerade);
             _bloodstream.SetNaturalBloodlossRecoveryBlocked(vampire.Owner, false);
             vampire.Comp.HolyBlurUntil = null;
             _blur.UpdateBlurMagnitude(vampire.Owner);
@@ -290,7 +291,7 @@ public sealed partial class VampireSystem : EntitySystem
             _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Poison"] = drained * 4 } },
                 ignoreResistances: true, origin: target);
             _vampireAudio.PlayPvs(SiphonSound, target);
-            Witness(vampire, target);
+            Witness(vampire);
             _popup.PopupEntity(Loc.GetString("vampire-feed-acidic"), vampire, vampire, PopupType.MediumCaution);
             _popup.PopupEntity(Loc.GetString("vampire-feed-victim"), target, target, PopupType.MediumCaution);
             args.Handled = true;
@@ -330,7 +331,7 @@ public sealed partial class VampireSystem : EntitySystem
         if (args.Sips == 0)
         {
             if (person)
-                Witness(vampire, target);
+                Witness(vampire);
             _popup.PopupEntity(Loc.GetString("vampire-feed-victim"), target, target, PopupType.MediumCaution);
         }
 

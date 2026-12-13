@@ -25,6 +25,14 @@
   description: vampire-alert-study-desc
 
 - type: alert
+  id: VampireBrokenMasquerade
+  icons:
+  - sprite: _DeadSpace/Vampire/discipline.rsi
+    state: thinblood
+  name: vampire-alert-masquerade-name
+  description: vampire-alert-masquerade-desc
+
+- type: alert
   id: VampireEmbraceRecovery
   icons:
   - sprite: _DeadSpace/Vampire/discipline.rsi

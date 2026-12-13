@@ -57,6 +57,8 @@ vampire-heartbeats = Сердец поблизости - { $count }. Ближа�
 vampire-brand-victim = По венам проходит ледяная тяжесть.
 vampire-witness-observer = Ты видишь, как { $vampire } использует кровь сверхъестественным образом.
 vampire-witness-count = Твои способности видели { $count } разных людей.
+vampire-alert-masquerade-name = Маскарад нарушен
+vampire-alert-masquerade-desc = Твой секрет знают как минимум три живых свидетеля. Максимальный запас крови снижен на 20%.
 
 ent-VampireNosferatuObjective = Создай тайную сеть
     .desc = Свяжи своей кровью двух разных слуг.
@@ -65,7 +67,7 @@ ent-VampireBrujahObjective = Воспитай наследника
 ent-VampireTremereObjective = Поглоти сущность
     .desc = Поглоти сущность погибшего вампира или своего кровного слуги.
 ent-VampireMasqueradeObjective = Сохрани Маскарад
-    .desc = Позволь менее чем трём разным свидетелям увидеть твоё кормление или явное применение сил крови.
+    .desc = Следи, чтобы у твоего кормления и явного применения сил крови было меньше трёх свидетелей. Мёртвые и связанные кровью слуги не учитываются.
 ent-VampireBloodWard = кровавая печать
     .desc = Тёмно-красный знак на полу.
 ent-ActionVampireShadowStep = Шаг по теням

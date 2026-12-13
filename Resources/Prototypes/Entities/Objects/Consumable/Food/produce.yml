@@ -650,12 +650,7 @@
   components:
   - type: Clothing
     slots: [NECK]
-    clothingVisuals:
-      neck:
-      - sprite: Objects/Specific/Hydroponics/garlic.rsi
-        state: produce
-        scale: "0.5, 0.5"
-        offset: "0, 0.15"
+    sprite: Objects/Specific/Hydroponics/garlic.rsi
   - type: FlavorProfile
     flavors:
       - garlic

@@ -31,15 +31,24 @@ public sealed partial class VampireComponent : Component
     [DataField] public int Blood = 35;
     public bool MidroundElder;
     public float PowerMultiplier => MidroundElder ? 1.5f : 1f;
-    public int BloodCapacity => ScaleWhole(Profile.Capacity);
+    public int BloodCapacity
+    {
+        get
+        {
+            var capacity = ScaleWhole(Profile.Capacity);
+            return MasqueradeBroken ? (int) MathF.Round(capacity * 0.8f) : capacity;
+        }
+    }
     public int ScaleWhole(int value) => (int) MathF.Round(value * PowerMultiplier, MidpointRounding.AwayFromZero);
     public EntityUid? ClanWar;
     public VampireClanPrototype Profile = default!;
     public readonly HashSet<EntityUid> Witnesses = new();
+    public bool MasqueradeBroken;
     public EntityUid? Coffin;
     public EntityUid? Feed;
     public EntityUid? Codex;
     public TimeSpan HolyWaterUntil;
+    public TimeSpan NextHolyWaterScream;
     public TimeSpan? HolyBlurUntil;
     public TimeSpan NextWeaknessTick;
     public TimeSpan NextThirstWarning;

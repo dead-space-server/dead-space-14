@@ -72,7 +72,7 @@
   parent: BaseVampireClanObjective
   id: VampireMasqueradeObjective
   name: Preserve the Masquerade
-  description: Allow fewer than three different bystanders to witness your feeding or overt blood powers.
+  description: Keep the number of witnesses to your feeding or overt blood powers below three. The dead and blood-bound thralls no longer count.
   components:
   - type: VampireMasqueradeObjective
 

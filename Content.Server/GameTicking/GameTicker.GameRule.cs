@@ -104,12 +104,13 @@ public sealed partial class GameTicker
         RaiseLocalEvent(ruleEntity, ref ev, true);
 
         var currentTime = RunLevel == GameRunLevel.PreRoundLobby ? TimeSpan.Zero : RoundDuration();
+        var historyRuleName = ruleId + (HasComp<EndedGameRuleComponent>(ruleEntity) ? " (Cancelled)" : " (Pending)"); //DS-14
         if (!HasComp<RoundstartStationVariationRuleComponent>(ruleEntity) && !HasComp<StationVariationPassRuleComponent>(ruleEntity))
         {
-            _allPreviousGameRules.Add((currentTime, ruleId + " (Pending)"));
+            _allPreviousGameRules.Add((currentTime, historyRuleName)); //DS-14
         }
 
-        EntityManager.System<GameRulesServerSystem>().RegisterRuleEntity(currentTime, ruleId + " (Pending)", ruleEntity); // DS14
+        EntityManager.System<GameRulesServerSystem>().RegisterRuleEntity(currentTime, historyRuleName, ruleEntity); //DS-14
 
         return ruleEntity;
     }

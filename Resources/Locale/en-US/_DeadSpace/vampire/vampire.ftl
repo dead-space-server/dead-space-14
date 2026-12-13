@@ -57,6 +57,8 @@ vampire-heartbeats = Heartbeats nearby: { $count }. The nearest is about { $dist
 vampire-brand-victim = A cold pressure settles over your veins.
 vampire-witness-observer = You saw { $vampire } use blood in an unnatural way.
 vampire-witness-count = Your powers have been witnessed by { $count } different people.
+vampire-alert-masquerade-name = Masquerade broken
+vampire-alert-masquerade-desc = At least three living witnesses know your secret. Your maximum blood reserve is reduced by 20%.
 
 ent-VampireNosferatuObjective = Build a hidden network
     .desc = Bind two different people to your blood.
@@ -65,7 +67,7 @@ ent-VampireBrujahObjective = Raise an heir
 ent-VampireTremereObjective = Consume the essence
     .desc = Devour the essence of a dead vampire or of a person you bound.
 ent-VampireMasqueradeObjective = Preserve the Masquerade
-    .desc = Allow fewer than three different bystanders to witness your feeding or overt blood powers.
+    .desc = Keep the number of witnesses to your feeding or overt blood powers below three. The dead and blood-bound thralls no longer count.
 ent-VampireBloodWard = blood sigil
     .desc = A dark red mark drawn on the floor.
 ent-ActionVampireShadowStep = Shadow step

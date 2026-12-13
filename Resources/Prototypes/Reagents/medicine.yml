@@ -1233,6 +1233,7 @@
           types:
             Holy: 0.5
       - !type:VampireHolyWaterEffect #DS-14
+        scream: true #DS-14
   plantMetabolism:
   - !type:PlantAdjustWater
     amount: 1

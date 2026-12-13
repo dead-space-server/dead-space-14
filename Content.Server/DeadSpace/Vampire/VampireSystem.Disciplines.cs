@@ -311,6 +311,7 @@ public sealed partial class VampireSystem
         {
             var uid = observer.Owner;
             if (uid == vampire.Owner || uid == victim || HasComp<VampireComponent>(uid) ||
+                HasComp<VampireThrallComponent>(uid) ||
                 HasComp<SleepingComponent>(uid) || !_mobs.IsAlive(uid) ||
                 !_minds.TryGetMind(uid, out var mind, out _) ||
                 !_interaction.InRangeUnobstructed(uid, vampire.Owner, range: 5f))
@@ -321,9 +322,13 @@ public sealed partial class VampireSystem
                     PopupType.MediumCaution);
         }
 
-        if (before != vampire.Comp.Witnesses.Count)
-            _popup.PopupEntity(Loc.GetString("vampire-witness-count", ("count", vampire.Comp.Witnesses.Count)),
-                vampire, vampire, PopupType.MediumCaution);
+        if (before == vampire.Comp.Witnesses.Count)
+            return;
+
+        var witnesses = CountMasqueradeWitnesses(vampire.Comp);
+        _popup.PopupEntity(Loc.GetString("vampire-witness-count", ("count", witnesses)),
+            vampire, vampire, PopupType.MediumCaution);
+        RefreshMasquerade(vampire, witnesses);
     }
 
     private void Reveal(Entity<VampireComponent> vampire)

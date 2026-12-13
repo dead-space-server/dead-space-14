@@ -4,9 +4,11 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Eye.Blinding.Systems;
+using Content.Shared.Mind;
 using Content.Shared.Nutrition;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
+using Content.Shared.Speech.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Vampire;
@@ -17,7 +19,9 @@ public sealed partial class VampireSystem
 
     private static readonly EntProtoId Starvation = "VampireStarvationStatus";
     private static readonly EntProtoId HolySlow = "VampireHolyWaterSlowStatus";
+    private static readonly EntProtoId BrokenMasquerade = "VampireBrokenMasqueradeStatus";
     private static readonly EntProtoId Garlic = "FoodGarlic";
+    internal const int MasqueradeWitnessLimit = 3;
 
     private void InitializeWeaknesses()
     {
@@ -38,6 +42,11 @@ public sealed partial class VampireSystem
         vampire.Comp.HolyBlurUntil = now + TimeSpan.FromSeconds(2);
         _status.TrySetStatusEffectDuration(vampire, HolySlow, TimeSpan.FromSeconds(5));
         _blur.UpdateBlurMagnitude(vampire.Owner);
+
+        if (args.Scream && vampire.Comp.NextHolyWaterScream <= now &&
+            TryComp<VocalComponent>(vampire, out var vocal) &&
+            _vampireChat.TryEmoteWithChat(vampire, vocal.ScreamId, ignoreActionBlocker: true, forceEmote: true))
+            vampire.Comp.NextHolyWaterScream = now + TimeSpan.FromSeconds(2);
     }
 
     private void OnHolyWaterBlur(EntityUid uid, VampireComponent vampire, GetBlurEvent args)
@@ -84,6 +93,36 @@ public sealed partial class VampireSystem
             _status.TryRemoveStatusEffect(vampire, Starvation);
     }
 
+    internal int CountMasqueradeWitnesses(VampireComponent vampire)
+    {
+        var count = 0;
+        foreach (var witness in vampire.Witnesses)
+        {
+            if (TryComp<MindComponent>(witness, out var mind) && mind.OwnedEntity is { } body &&
+                !TerminatingOrDeleted(body) && !_mobs.IsDead(body) &&
+                !HasComp<VampireThrallComponent>(body) && !HasComp<VampireComponent>(body))
+                count++;
+        }
+
+        return count;
+    }
+
+    private void RefreshMasquerade(Entity<VampireComponent> vampire, int witnesses)
+    {
+        var broken = vampire.Comp.ClanWar == null && witnesses >= MasqueradeWitnessLimit;
+        if (broken && !_status.TryGetStatusEffect(vampire, BrokenMasquerade, out _))
+            _status.TrySetStatusEffectDuration(vampire, BrokenMasquerade);
+
+        if (vampire.Comp.MasqueradeBroken == broken)
+            return;
+
+        vampire.Comp.MasqueradeBroken = broken;
+        if (!broken)
+            _status.TryRemoveStatusEffect(vampire, BrokenMasquerade);
+
+        ChangeBlood(vampire, 0);
+    }
+
     private void UpdateWeaknesses(Entity<VampireComponent> vampire)
     {
         var now = _timing.CurTime;
@@ -97,6 +136,9 @@ public sealed partial class VampireSystem
             return;
 
         vampire.Comp.NextWeaknessTick = now + TimeSpan.FromSeconds(1);
+        if (vampire.Comp.Witnesses.Count >= MasqueradeWitnessLimit)
+            RefreshMasquerade(vampire, CountMasqueradeWitnesses(vampire.Comp));
+
         if (vampire.Comp.Blood == 0)
         {
             if (!_status.TryGetStatusEffect(vampire, Starvation, out _))

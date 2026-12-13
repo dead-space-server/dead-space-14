@@ -198,6 +198,13 @@
     sprintSpeedModifier: 0.75
 
 - type: entity
+  parent: MobStatusEffectBase
+  id: VampireBrokenMasqueradeStatus
+  components:
+  - type: StatusEffectAlert
+    alert: VampireBrokenMasquerade
+
+- type: entity
   parent: StatusEffectSlowdown
   id: VampireHolyWaterSlowStatus
   components:

@@ -9,6 +9,7 @@ using Robust.Shared.Prototypes;
 using Content.Shared.Mobs.Systems;
 using Content.Server.Antag;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.GameTicking;
 using Content.Server.StationEvents.Events;
 using Content.Server.Revolutionary.Components;
 using Content.Server.Roles.Jobs;
@@ -31,8 +32,6 @@ namespace Content.Server.DeadSpace.Vampire;
 
 public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleComponent>
 {
-    private const int MaxCoffinPlacementAttempts = 512;
-
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
@@ -78,21 +77,29 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             return;
         }
 
-        if (!TryGetRandomStation(out var station, IsCrewStation, uid) &&
-            !TryGetRandomStation(out station, IsCrewStation))
-        {
-            ForceEndSelf(uid, gameRule);
+        if (TryPrepareCoffinLocation(uid, component) || GameTicker.RunLevel == GameRunLevel.PreRoundLobby)
             return;
+
+        Log.Warning("VampireSpawn could not find a free maintenance tile on an eligible crew station.");
+        ForceEndSelf(uid, gameRule);
+    }
+
+    private bool TryPrepareCoffinLocation(EntityUid rule, VampireRuleComponent component)
+    {
+        if (!component.Station.IsValid() || TerminatingOrDeleted(component.Station))
+        {
+            if (!TryGetRandomStation(out var station, IsCrewStation, rule) &&
+                !TryGetRandomStation(out station, IsCrewStation))
+                return false;
+
+            component.Station = station.Value;
         }
 
-        component.Station = station.Value;
-        if (!TryPickEmptyTile(station.Value, out var location))
-        {
-            ForceEndSelf(uid, gameRule);
-            return;
-        }
+        if (!TryPickEmptyTile(component.Station, out var location))
+            return false;
 
         component.Location = location;
+        return true;
     }
 
     private bool IsCrewStation(EntityUid station) =>
@@ -105,30 +112,32 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             !TryComp<MapGridComponent>(gridUid, out var grid) || grid.ChunkCount == 0)
             return false;
 
-        var bounds = grid.LocalAABB;
-        var min = new Vector2i((int) MathF.Floor(bounds.Left / grid.TileSize),
-            (int) MathF.Floor(bounds.Bottom / grid.TileSize));
-        var max = new Vector2i((int) MathF.Ceiling(bounds.Right / grid.TileSize),
-            (int) MathF.Ceiling(bounds.Top / grid.TileSize));
-        if (max.X <= min.X || max.Y <= min.Y)
-            return false;
-
-        for (var attempt = 0; attempt < MaxCoffinPlacementAttempts; attempt++)
+        var candidates = new List<TileRef>();
+        foreach (var tile in _map.GetAllTilesEnumerator(gridUid, grid))
         {
-            var index = new Vector2i(RobustRandom.Next(min.X, max.X), RobustRandom.Next(min.Y, max.Y));
-            if (!_map.TryGetTileRef(gridUid, grid, index, out var tile) || !IsEmptyMaintenanceTile(gridUid, tile))
+            if (IsMaintenanceTile(tile))
+                candidates.Add(tile);
+        }
+
+        RobustRandom.Shuffle(candidates);
+        foreach (var tile in candidates)
+        {
+            if (!IsEmptyMaintenanceTile(gridUid, tile))
                 continue;
 
-            location = _map.GridTileToLocal(gridUid, grid, index);
+            location = _map.GridTileToLocal(gridUid, grid, tile.GridIndices);
             return true;
         }
 
         return false;
     }
 
+    private bool IsMaintenanceTile(TileRef tile) =>
+        !tile.Tile.IsEmpty && _tiles[tile.Tile.TypeId].ID.StartsWith("FloorTechMaint", StringComparison.Ordinal);
+
     private bool IsEmptyMaintenanceTile(EntityUid grid, TileRef tile, EntityUid? ignore = null)
     {
-        if (tile.Tile.IsEmpty || !_tiles[tile.Tile.TypeId].ID.StartsWith("FloorTechMaint", StringComparison.Ordinal) ||
+        if (!IsMaintenanceTile(tile) ||
             _atmos.IsTileAirBlockedCached(grid, tile.GridIndices))
             return false;
 
@@ -182,17 +191,17 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             return;
         }
 
-        var location = rule.Comp.Location.GetValueOrDefault();
-        if ((rule.Comp.Location == null || !LocationIsStillEmpty(location)) &&
-            !TryPickEmptyTile(rule.Comp.Station, out location))
+        if ((rule.Comp.Location is not { } location || !LocationIsStillEmpty(location)) &&
+            !TryPrepareCoffinLocation(rule, rule.Comp))
         {
+            Log.Warning("VampireSpawn could not place the coffin on a free maintenance tile.");
             QueueDel(args.Entity);
             if (TryComp<GameRuleComponent>(rule, out var gameRule))
                 ForceEndSelf(rule, gameRule);
             return;
         }
 
-        rule.Comp.Location = location;
+        location = rule.Comp.Location.GetValueOrDefault();
         rule.Comp.Coffin = args.Entity;
         args.Coordinates.Add(_transform.ToMapCoordinates(location));
     }
@@ -288,8 +297,8 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
 
     private void OnMasqueradeProgress(Entity<VampireMasqueradeObjectiveComponent> objective, ref ObjectiveGetProgressEvent args)
     {
-        if (TryComp<VampireComponent>(args.Mind.OwnedEntity, out var vampire) && vampire.Witnesses.Count < 3)
-            args.Progress = 1;
+        args.Progress = TryComp<VampireComponent>(args.Mind.OwnedEntity, out var vampire) &&
+            _vampire.CountMasqueradeWitnesses(vampire) < VampireSystem.MasqueradeWitnessLimit ? 1f : 0f;
     }
 
     private void OnTakeoverProgress(Entity<VampireTakeoverObjectiveComponent> objective, ref ObjectiveGetProgressEvent args)

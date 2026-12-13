@@ -20,7 +20,7 @@ public sealed partial class VampireAuraSystem : EntitySystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
 
-    private const float AuraRadius = 2.6f;
+    private const float AuraRadius = 4f;
     private static readonly Color AuraColor = Color.FromHex("#f08491");
     private readonly Dictionary<EntityUid, EntityUid> _auras = new();
     private readonly HashSet<Entity<VampireCombatComponent>> _nearbyVampires = new();
