@@ -648,6 +648,9 @@
   id: FoodGarlic
   description: Delicious, but with a potentially overwhelming odor.
   components:
+  - type: Clothing
+    slots: [NECK]
+    sprite: Objects/Specific/Hydroponics/garlic.rsi
   - type: FlavorProfile
     flavors:
       - garlic

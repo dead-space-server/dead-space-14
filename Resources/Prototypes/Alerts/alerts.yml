@@ -5,6 +5,10 @@
   id: BaseAlertOrder
   order:
     - category: Health
+    # DS14-start
+    - alertType: VampireReserve
+    - alertType: VampireStudy
+    # DS14-end
     - alertType: ChangelingCocoon
     - category: Stamina
     - alertType: SuitPower

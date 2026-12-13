@@ -426,6 +426,17 @@ public abstract partial class SharedStaminaSystem : EntitySystem
         // DS14-end
     }
 
+    //DS-14 start
+    public bool TryExitStaminaCritical(EntityUid uid)
+    {
+        if (!TryComp<StaminaComponent>(uid, out var stamina) || !stamina.Critical)
+            return false;
+
+        ExitStamCrit(uid, stamina);
+        return true;
+    }
+    //DS-14 end
+
     private void ExitStamCrit(EntityUid uid, StaminaComponent? component = null)
     {
         if (!Resolve(uid, ref component) ||
