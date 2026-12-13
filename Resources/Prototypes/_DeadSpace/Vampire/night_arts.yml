@@ -148,7 +148,7 @@
   description: vampire-spell-bloodform-description
   components:
   - type: Action
-    useDelay: 34
+    useDelay: 60
     icon:
       sprite: _DeadSpace/Vampire/discipline.rsi
       state: bloodform

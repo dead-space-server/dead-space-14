@@ -11,7 +11,6 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Map;
-using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Vampire;
@@ -35,8 +34,6 @@ public sealed partial class VampireSystem
 
         var claws = SpawnAtPosition("VampireHuntingClaws", position);
         Comp<VampireClawsComponent>(claws).OwnerVampire = caster;
-        if (TryComp<TimedDespawnComponent>(claws, out var despawn))
-            despawn.Lifetime *= caster.Comp.PowerMultiplier;
         if (_vampireHands.TryPickupAnyHand(caster.Owner, claws))
             return true;
 

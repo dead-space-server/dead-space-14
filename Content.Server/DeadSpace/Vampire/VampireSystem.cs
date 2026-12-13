@@ -228,7 +228,7 @@ public sealed partial class VampireSystem : EntitySystem
             return;
         }
 
-        if (!CanFeed(vampire, args.Target, donorBlood, out _))
+        if (!CanFeed(vampire, args.Target, donorBlood, out _) || BiteBlocked(vampire, args.Target))
             return;
 
         var doAfter = new DoAfterArgs(EntityManager, vampire, TimeSpan.FromSeconds(2),
@@ -253,7 +253,7 @@ public sealed partial class VampireSystem : EntitySystem
             return;
 
         var donorBlood = GetDonorBlood(target);
-        if (!CanFeed(vampire, target, donorBlood, out var amount) ||
+        if (!CanFeed(vampire, target, donorBlood, out var amount) || BiteBlocked(vampire, target) ||
             !TryComp<BloodstreamComponent>(target, out var bloodstream) ||
             !_solutions.TryGetSolution(target, bloodstream.BloodSolutionName, out var bloodEntity, out var blood))
             return;

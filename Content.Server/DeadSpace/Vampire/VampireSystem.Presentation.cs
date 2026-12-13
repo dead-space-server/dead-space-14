@@ -45,6 +45,7 @@ public sealed partial class VampireSystem
     private static readonly SoundSpecifier ImpactSound = new SoundPathSpecifier("/Audio/Effects/thudswoosh.ogg");
     private static readonly SoundSpecifier RiteSound = new SoundPathSpecifier("/Audio/Magic/staff_animation.ogg");
     private static readonly SoundSpecifier ShadowSound = new SoundPathSpecifier("/Audio/Magic/Eldritch/voidblink.ogg");
+    private static readonly SoundSpecifier CurtainSound = new SoundPathSpecifier("/Audio/Effects/teleport_departure.ogg");
     private static readonly SoundSpecifier VitalSound = new SoundPathSpecifier("/Audio/Magic/staff_healing.ogg");
     private static readonly SoundSpecifier SiphonSound = new SoundPathSpecifier("/Audio/Effects/Fluids/blood2.ogg");
     private static readonly SoundSpecifier OmenSound = new SoundPathSpecifier("/Audio/Magic/ethereal_enter.ogg");
@@ -97,7 +98,8 @@ public sealed partial class VampireSystem
             VampireEffect.Rebirth or VampireEffect.DeepMend => (RebirthFx, VitalSound, -8f),
             VampireEffect.Heal or VampireEffect.Sanguine or VampireEffect.Rouse or VampireEffect.Soothe
                 => (VitalFx, VitalSound, -11f),
-            VampireEffect.Cloak or VampireEffect.BatForm or VampireEffect.BloodForm or VampireEffect.Blackout or VampireEffect.Blink or VampireEffect.Veil or VampireEffect.Recall or VampireEffect.Silence or VampireEffect.StolenWhisper
+            VampireEffect.Veil => (ShadowFx, CurtainSound, 3f),
+            VampireEffect.Cloak or VampireEffect.BatForm or VampireEffect.BloodForm or VampireEffect.Blackout or VampireEffect.Blink or VampireEffect.Recall or VampireEffect.Silence or VampireEffect.StolenWhisper
                 => (ShadowFx, ShadowSound, -16f),
             VampireEffect.Repel or VampireEffect.Daze or VampireEffect.DarkTrip or VampireEffect.Dash or VampireEffect.Haste
                 => (ImpactFx, ImpactSound, -7f),

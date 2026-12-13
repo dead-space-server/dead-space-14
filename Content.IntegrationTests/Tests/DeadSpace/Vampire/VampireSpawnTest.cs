@@ -854,8 +854,9 @@ public sealed class VampireSpawnTest
 
             var coffinDamage = entities.GetComponent<DamageableComponent>(coffin);
             damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Blunt"] = 300 } });
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Heat"] = 300 } });
             Assert.That(coffinDamage.TotalDamage.Int(), Is.Zero);
-            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Heat"] = 80 } });
+            damage.TryChangeDamage(coffin, new DamageSpecifier { DamageDict = { ["Holy"] = 80 } });
             Assert.That(coffinDamage.TotalDamage.Int(), Is.EqualTo(80));
 
             server.System<SharedEntityStorageSystem>().OpenStorage(coffin);
@@ -877,7 +878,7 @@ public sealed class VampireSpawnTest
             Assert.That(server.System<StatusEffectsSystem>().TryGetStatusEffect(body, "VampireStarvationStatus", out _), Is.True);
 
             server.System<DamageableSystem>().TryChangeDamage(coffin,
-                new DamageSpecifier { DamageDict = { ["Heat"] = 220 } });
+                new DamageSpecifier { DamageDict = { ["Holy"] = 220 } });
         });
 
         await pair.RunTicksSync(3);

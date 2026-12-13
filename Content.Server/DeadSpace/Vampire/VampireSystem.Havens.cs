@@ -12,10 +12,18 @@ using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Examine;
+using Content.Shared.Gravity;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Physics;
+using Content.Shared.Slippery;
 using Content.Shared.Storage.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Collision.Shapes;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 
 namespace Content.Server.DeadSpace.Vampire;
 
@@ -27,12 +35,19 @@ public sealed partial class VampireSystem
     [Dependency] private SharedAppearanceSystem _havenAppearance = default!;
     [Dependency] private PvsOverrideSystem _havenPvs = default!;
     [Dependency] private VisibilitySystem _havenVisibility = default!;
+    [Dependency] private FixtureSystem _havenFixtures = default!;
+    [Dependency] private SlipperySystem _havenSlippery = default!;
+    [Dependency] private SharedGravitySystem _havenGravity = default!;
+
+    private const string HavenTripFixture = "havenTrip";
 
     private void InitializeHavens()
     {
         SubscribeLocalEvent<VampireHavenComponent, StorageBeforeOpenEvent>(OnHavenOpened);
         SubscribeLocalEvent<VampireHavenComponent, EntInsertedIntoContainerMessage>(OnHavenContentsInserted);
         SubscribeLocalEvent<VampireHavenComponent, StorageOpenAttemptEvent>(OnHavenOpenAttempt);
+        SubscribeLocalEvent<VampireHavenComponent, SlipEvent>(OnHavenSlip);
+        SubscribeLocalEvent<VampireHavenComponent, StartCollideEvent>(OnHavenTripContact);
         SubscribeLocalEvent<VampireHavenComponent, MapInitEvent>(OnHavenMapInit);
         SubscribeLocalEvent<VampireHavenComponent, ComponentShutdown>(OnHavenShutdown);
         SubscribeLocalEvent<VampireComponent, PlayerAttachedEvent>(OnHavenOwnerAttached);
@@ -160,9 +175,45 @@ public sealed partial class VampireSystem
             SetHavenDisguise(haven, false);
     }
 
+    private void OnHavenSlip(Entity<VampireHavenComponent> haven, ref SlipEvent args)
+    {
+        if (haven.Comp.Disguised)
+            _storage.OpenStorage(haven);
+    }
+
+    private void OnHavenTripContact(Entity<VampireHavenComponent> haven, ref StartCollideEvent args)
+    {
+        if (!haven.Comp.Disguised || args.OurFixtureId != HavenTripFixture || args.OtherEntity == haven.Comp.Master ||
+            !args.OtherFixture.Hard || args.OtherBody.BodyStatus != BodyStatus.OnGround ||
+            !_mobs.IsAlive(args.OtherEntity) || _havenGravity.IsWeightless(args.OtherEntity) ||
+            !TryComp<SlipperyComponent>(haven, out var slippery))
+            return;
+
+        _havenSlippery.TrySlip(haven, slippery, args.OtherEntity, requiresContact: false);
+    }
+
     private void SetHavenDisguise(Entity<VampireHavenComponent> haven, bool disguised)
     {
         haven.Comp.Disguised = disguised;
+        if (TryComp<FixturesComponent>(haven, out var fixtures) && fixtures.Fixtures.TryGetValue("fix1", out var collider))
+        {
+            _disciplinePhysics.SetHard(haven, collider, !disguised, fixtures);
+            if (disguised)
+            {
+                var footprint = new PolygonShape();
+                footprint.SetAsBox(Box2.UnitCentered);
+                _havenFixtures.TryCreateFixture(haven, footprint, HavenTripFixture, density: 0f, hard: false,
+                    collisionLayer: (int) CollisionGroup.SlipLayer, manager: fixtures);
+            }
+            else
+                _havenFixtures.DestroyFixture(haven, HavenTripFixture, manager: fixtures);
+        }
+
+        if (disguised)
+            EnsureComp<SlipperyComponent>(haven);
+        else
+            RemComp<SlipperyComponent>(haven);
+
         _havenVisibility.SetLayer(haven.Owner, (ushort) (disguised ? VisibilityFlags.VampireHaven : VisibilityFlags.Normal));
         if (TryComp<ActorComponent>(haven.Comp.Master, out var actor))
         {

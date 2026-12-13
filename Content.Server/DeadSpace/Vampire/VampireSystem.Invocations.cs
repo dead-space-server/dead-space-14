@@ -2,6 +2,7 @@
 
 using Content.Shared.DeadSpace.Body.Limbs;
 using System.Numerics;
+using Content.Shared.Actions.Events;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.CombatMode.Pacification;
@@ -46,6 +47,7 @@ public sealed partial class VampireSystem
         SubscribeLocalEvent<VampireComponent, VampireTargetInvocationEvent>(OnTargetInvocation);
         SubscribeLocalEvent<VampireComponent, VampireWorldInvocationEvent>(OnWorldInvocation);
         SubscribeLocalEvent<VampireComponent, VampireRecallDoAfterEvent>(OnRecallComplete);
+        SubscribeLocalEvent<VampireActionComponent, ActionPerformedEvent>(OnInvocationPerformed);
     }
 
     private bool CanInvoke(Entity<VampireComponent> caster, VampireInvocation spell) =>
@@ -86,6 +88,12 @@ public sealed partial class VampireSystem
 
         if (!CanInvoke(caster, spell))
             return;
+
+        if (spell.Effect == VampireEffect.Recall)
+        {
+            args.Handled = StartRecall(caster, args.Action, TimeSpan.FromSeconds(spell.Seconds));
+            return;
+        }
 
         if (spell.Effect == VampireEffect.SigilReturn)
         {
@@ -193,8 +201,6 @@ public sealed partial class VampireSystem
             case VampireEffect.Call:
                 ScatterBats(position, (int) spell.Magnitude);
                 return true;
-            case VampireEffect.Recall:
-                return StartRecall(caster, duration);
             case VampireEffect.Sanguine:
                 return _stamina.TryTakeStamina(caster, -spell.Magnitude, visual: false);
             default:
@@ -452,8 +458,6 @@ public sealed partial class VampireSystem
                 break;
             case VampireEffect.Veil:
                 SpawnAtPosition(Mist, floor);
-                _vampireAudio.PlayPvs(new SoundPathSpecifier("/Audio/Effects/stonedoor_openclose.ogg"),
-                    floor, AudioParams.Default.WithVolume(3f));
                 break;
             case VampireEffect.VaultMist:
                 var mist = SpawnAtPosition("VampireVaultMist", floor);
@@ -523,28 +527,48 @@ public sealed partial class VampireSystem
         return healed || unstunned;
     }
 
-    private bool StartRecall(Entity<VampireComponent> caster, TimeSpan duration)
+    private void OnInvocationPerformed(Entity<VampireActionComponent> action, ref ActionPerformedEvent args)
+    {
+        if (_actions.GetEvent(action.Owner) is not VampireSelfInvocationEvent { Spell.Effect: VampireEffect.Recall } invocation ||
+            !TryComp<VampireComponent>(args.Performer, out var vampire))
+            return;
+
+        var castTime = ScaleInvocation(vampire, invocation.Spell).Seconds;
+        _actions.SetCooldown(action.Owner, TimeSpan.FromSeconds(castTime));
+    }
+
+    private bool StartRecall(Entity<VampireComponent> caster, EntityUid action, TimeSpan duration)
     {
         if (caster.Comp.Coffin is not { } coffin || !Exists(coffin) ||
             Transform(coffin).MapID != Transform(caster).MapID || _containers.IsEntityInContainer(caster))
             return false;
 
-        var delay = new DoAfterArgs(EntityManager, caster, duration, new VampireRecallDoAfterEvent(), caster)
+        var delay = new DoAfterArgs(EntityManager, caster, duration, new VampireRecallDoAfterEvent(GetNetEntity(action)), caster)
         {
             BreakOnMove = true,
             BreakOnDamage = true,
+            NeedHand = false,
         };
         return _doAfter.TryStartDoAfter(delay);
     }
 
     private void OnRecallComplete(Entity<VampireComponent> caster, ref VampireRecallDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || caster.Comp.Coffin is not { } coffin || !Exists(coffin) ||
-            Transform(coffin).MapID != Transform(caster).MapID)
+        if (args.Handled || !TryGetEntity(args.Action, out var actionUid) ||
+            _actions.GetAction(actionUid.Value, logError: false) is not { } action || action.Comp.AttachedEntity != caster.Owner)
             return;
 
+        if (args.Cancelled || caster.Comp.Coffin is not { } coffin || TerminatingOrDeleted(coffin) ||
+            Transform(coffin).MapID != Transform(caster).MapID || _containers.IsEntityInContainer(caster) ||
+            _actions.GetEvent(action.Owner) is not VampireSelfInvocationEvent invocation || !CanInvoke(caster, invocation.Spell))
+        {
+            _actions.RemoveCooldown((action.Owner, action.Comp));
+            return;
+        }
+
         _transform.DropNextTo(caster.Owner, coffin);
-        PlayMagic(VampireEffect.Recall, Transform(caster).Coordinates);
+        FinishInvocation(caster, invocation.Spell, Transform(caster).Coordinates);
+        _actions.StartUseDelay((action.Owner, action.Comp));
         args.Handled = true;
     }
 

@@ -1,12 +1,16 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Linq;
+using Content.Server.Mindshield;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
+using Content.Shared.Implants;
+using Content.Shared.Implants.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Objectives.Components;
@@ -24,6 +28,7 @@ public sealed partial class VampireSystem
 
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private MobThresholdSystem _embraceThresholds = default!;
+    [Dependency] private SharedSubdermalImplantSystem _vampireImplants = default!;
 
     private void InitializeRites()
     {
@@ -33,6 +38,8 @@ public sealed partial class VampireSystem
         SubscribeLocalEvent<VampireLoyaltyObjectiveComponent, ObjectiveGetProgressEvent>(OnLoyaltyProgress);
         SubscribeLocalEvent<VampireThrallComponent, MindAddedMessage>(OnThrallMindAdded);
         SubscribeLocalEvent<VampireComponent, MindAddedMessage>(OnFledglingMindAdded);
+        SubscribeLocalEvent<VampireComponent, MindShieldImplantAttemptEvent>(OnVampireMindShield);
+        SubscribeLocalEvent<VampireThrallComponent, MindShieldImplantAttemptEvent>(OnThrallMindShield);
     }
 
     private static int RiteCost(VampireRite rite) => rite switch
@@ -65,6 +72,7 @@ public sealed partial class VampireSystem
         {
             case VampireRite.Bind:
                 if (thrall != null || HasComp<VampireComponent>(target) || _mobs.IsDead(target) ||
+                    WasFreedFromBloodBond(target, mind) ||
                     CountThralls(caster) >= ThrallLimit ||
                     mind is { } mindId && (_roles.MindIsExclusiveAntagonist(mindId) || caster.Comp.BoundMinds.Contains(mindId)))
                     return false;
@@ -103,6 +111,12 @@ public sealed partial class VampireSystem
         }
 
         var mind = _minds.TryGetMind(args.Target, out var mindId, out _) ? (EntityUid?) mindId : null;
+        if (args.Rite == VampireRite.Bind && WasFreedFromBloodBond(args.Target, mind))
+        {
+            _popup.PopupEntity(Loc.GetString("vampire-rite-bind-freed"), caster, caster);
+            return;
+        }
+
         if (!CanPerformRite(caster, args.Target, args.Rite, mind))
         {
             _popup.PopupEntity(Loc.GetString(args.Rite switch
@@ -159,6 +173,7 @@ public sealed partial class VampireSystem
         {
             case VampireRite.Bind:
             {
+                BreakThrallMindShield(target);
                 var thrall = EnsureComp<VampireThrallComponent>(target);
                 thrall.Sire = caster;
                 var icon = EnsureComp<VampireThrallIconComponent>(target);
@@ -249,6 +264,58 @@ public sealed partial class VampireSystem
         RefreshCodex(caster);
         Witness(caster, target);
         args.Handled = true;
+    }
+
+    private bool WasFreedFromBloodBond(EntityUid body, EntityUid? mind) =>
+        HasComp<VampireFreedThrallComponent>(body) ||
+        mind is { } freed && HasComp<VampireFreedThrallComponent>(freed);
+
+    private void BreakThrallMindShield(EntityUid target)
+    {
+        if (TryComp<ImplantedComponent>(target, out var implanted))
+        {
+            var implants = implanted.ImplantContainer.ContainedEntities
+                .Where(implant => HasComp<MindShieldImplantComponent>(implant)).ToArray();
+            if (implants.Length != 0)
+                _popup.PopupEntity(Loc.GetString("vampire-mindshield-break"), target);
+
+            foreach (var implant in implants)
+                _vampireImplants.ForceRemove((target, implanted), implant);
+        }
+
+        RemComp<MindShieldComponent>(target);
+    }
+
+    private void OnVampireMindShield(Entity<VampireComponent> vampire, ref MindShieldImplantAttemptEvent args)
+    {
+        args.Cancelled = true;
+        _popup.PopupEntity(Loc.GetString("vampire-mindshield-break"), vampire);
+    }
+
+    private void OnThrallMindShield(Entity<VampireThrallComponent> thrall, ref MindShieldImplantAttemptEvent args)
+    {
+        var sire = thrall.Comp.Sire;
+        EnsureComp<VampireFreedThrallComponent>(thrall);
+        if (_minds.TryGetMind(thrall, out var currentMind, out _))
+            EnsureComp<VampireFreedThrallComponent>(currentMind);
+
+        if (thrall.Comp.Mind is { } mindId && TryComp<MindComponent>(mindId, out var mind))
+        {
+            EnsureComp<VampireFreedThrallComponent>(mindId);
+            _roles.MindRemoveRole((mindId, mind), "MindRoleVampireThrall");
+            for (var i = mind.Objectives.Count - 1; i >= 0; i--)
+            {
+                var objective = mind.Objectives[i];
+                if (HasComp<VampireLoyaltyObjectiveComponent>(objective) || HasComp<VampireClanWarObjectiveComponent>(objective))
+                    _minds.TryRemoveObjective(mindId, mind, i);
+            }
+        }
+
+        RemComp(thrall, thrall.Comp);
+        if (TryComp<VampireComponent>(sire, out var vampire))
+            RefreshClanCodices((sire, vampire));
+
+        _popup.PopupEntity(Loc.GetString("vampire-thrall-freed"), thrall, thrall);
     }
 
     private void OnFledglingMindAdded(EntityUid uid, VampireComponent vampire, MindAddedMessage args)

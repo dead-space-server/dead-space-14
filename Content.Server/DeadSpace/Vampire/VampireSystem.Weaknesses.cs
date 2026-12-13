@@ -4,6 +4,8 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Eye.Blinding.Systems;
+using Content.Shared.Nutrition;
+using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 
@@ -15,6 +17,7 @@ public sealed partial class VampireSystem
 
     private static readonly EntProtoId Starvation = "VampireStarvationStatus";
     private static readonly EntProtoId HolySlow = "VampireHolyWaterSlowStatus";
+    private static readonly EntProtoId Garlic = "FoodGarlic";
 
     private void InitializeWeaknesses()
     {
@@ -50,6 +53,24 @@ public sealed partial class VampireSystem
 
         if (!silent)
             _popup.PopupEntity(Loc.GetString("vampire-holy-water-feed-blocked"), vampire, vampire, PopupType.MediumCaution);
+        return true;
+    }
+
+    private bool BiteBlocked(EntityUid vampire, EntityUid target)
+    {
+        var attempt = new IngestionAttemptEvent(IngestionSystem.DefaultFlags);
+        RaiseLocalEvent(vampire, ref attempt);
+        if (attempt.Cancelled)
+        {
+            if (attempt.Blocker is { } blocker)
+                _popup.PopupEntity(Loc.GetString("ingestion-remove-mask", ("entity", blocker)), vampire, vampire);
+            return true;
+        }
+
+        if (!_gazeInventory.TryGetSlotEntity(target, "neck", out var item) || MetaData(item.Value).EntityPrototype?.ID != Garlic.Id)
+            return false;
+
+        _popup.PopupEntity(Loc.GetString("vampire-feed-garlic"), vampire, vampire, PopupType.MediumCaution);
         return true;
     }
 

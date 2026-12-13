@@ -19,9 +19,11 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Implants;
 using Content.Shared.Interaction;
 using Content.Shared.Light.Components;
 using Content.Shared.Mind;
+using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
@@ -177,6 +179,9 @@ public sealed class VampireSpellCatalogTest
         EntityUid feeder = default;
         EntityUid recall = default;
         EntityUid recallCoffin = default;
+        EntityUid recallAction = default;
+        var recallReserve = 0;
+        EntityUid originalMindShield = default;
         var count = 0;
 
         await server.WaitAssertion(() =>
@@ -296,6 +301,8 @@ public sealed class VampireSpellCatalogTest
                     {
                         recall = caster;
                         recallCoffin = coffin;
+                        recallAction = uid;
+                        recallReserve = vampire.Blood;
                     }
                 }
 
@@ -336,6 +343,9 @@ public sealed class VampireSpellCatalogTest
                     {
                         if (rite.Rite == VampireRite.Bind)
                         {
+                            originalMindShield = server.System<SharedSubdermalImplantSystem>()
+                                .AddImplant(target, "MindShieldImplant").GetValueOrDefault();
+                            Assert.That(entities.HasComponent<MindShieldComponent>(target), Is.True);
                             vampire.LastFedTarget = target;
                             vampire.BindingExpires = timing.CurTime + TimeSpan.FromSeconds(90);
                         }
@@ -377,7 +387,9 @@ public sealed class VampireSpellCatalogTest
                     Assert.That(status.TryGetStatusEffect(caster, SharedStunSystem.StunId, out var stun), Is.True);
                     Assert.That(entities.IsQueuedForDeletion(stun.Value), Is.True);
                 }
-                if (costsBlood && ev is not VampireRiteActionEvent)
+                if (effect == VampireEffect.Recall)
+                    Assert.That(vampire.Blood, Is.EqualTo(reserve), $"{id}: charges only after the return");
+                else if (costsBlood && ev is not VampireRiteActionEvent)
                     Assert.That(vampire.Blood, Is.LessThan(reserve), $"{id}: spends blood");
                 if (entities.TryGetComponent<ActionComponent>(uid, out var component) &&
                     component.UseDelay is { } delay && delay > TimeSpan.Zero)
@@ -456,8 +468,22 @@ public sealed class VampireSpellCatalogTest
                     case VampireEffect.Camouflage:
                         Assert.That(entities.GetComponent<VampireHavenComponent>(vampire.Coffin.Value).Disguised, Is.True, id);
                         break;
+                    case VampireEffect.Recall:
+                        var casting = entities.GetComponent<ActionComponent>(uid).Cooldown.Value;
+                        Assert.That(casting.End - casting.Start, Is.EqualTo(TimeSpan.FromSeconds(3)));
+                        Wound(caster);
+                        break;
                 }
             }
+        });
+
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(recall);
+            Assert.That(vampire.Blood, Is.EqualTo(recallReserve));
+            Assert.That(entities.GetComponent<ActionComponent>(recallAction).Cooldown, Is.Null);
+            Assert.That(Cast(recall, recallAction, recallCoffin, map.GridCoords), Is.True);
         });
 
         await pair.RunTicksSync(timing.TickRate * 9);
@@ -469,7 +495,20 @@ public sealed class VampireSpellCatalogTest
                 switch (rite)
                 {
                     case VampireRite.Bind:
-                        Assert.That(entities.HasComponent<VampireThrallComponent>(target), Is.True);
+                        var thrall = entities.GetComponent<VampireThrallComponent>(target);
+                        Assert.That(entities.EntityExists(originalMindShield), Is.False);
+                        Assert.That(entities.HasComponent<MindShieldComponent>(target), Is.False);
+
+                        var implants = server.System<SharedSubdermalImplantSystem>();
+                        implants.AddImplant(target, "MindShieldImplant");
+                        Assert.That(entities.HasComponent<MindShieldComponent>(target), Is.True);
+                        Assert.That(entities.HasComponent<VampireThrallComponent>(target), Is.False);
+                        Assert.That(entities.HasComponent<VampireFreedThrallComponent>(target), Is.True);
+                        Assert.That(entities.HasComponent<VampireFreedThrallComponent>(thrall.Mind.Value), Is.True);
+
+                        var broken = implants.AddImplant(thrall.Sire, "MindShieldImplant");
+                        Assert.That(broken.HasValue && entities.IsQueuedForDeletion(broken.Value), Is.True);
+                        Assert.That(entities.HasComponent<MindShieldComponent>(thrall.Sire), Is.False);
                         break;
                     case VampireRite.Embrace:
                         Assert.That(entities.GetComponent<VampireComponent>(target).Fledgling, Is.True);
@@ -482,6 +521,9 @@ public sealed class VampireSpellCatalogTest
 
             Assert.That(Vector2.Distance(transform.GetWorldPosition(recall), transform.GetWorldPosition(recallCoffin)),
                 Is.LessThan(1f), "Recall completes at the sarcophagus");
+            Assert.That(entities.GetComponent<VampireComponent>(recall).Blood, Is.EqualTo(recallReserve - 12));
+            var cooldown = entities.GetComponent<ActionComponent>(recallAction).Cooldown.Value;
+            Assert.That(cooldown.End - cooldown.Start, Is.EqualTo(TimeSpan.FromSeconds(180)));
         });
         TestContext.Progress.WriteLine($"Validated {count} vampire action prototypes.");
         await pair.CleanReturnAsync();

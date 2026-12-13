@@ -13,7 +13,7 @@ public sealed partial class VampireSystem
             return;
 
         if (TryComp<ActionComponent>(action, out var discipline) && discipline.UseDelay is { } delay &&
-            MetaData(action).EntityPrototype?.ID != "ActionVampireBloodCompass")
+            MetaData(action).EntityPrototype?.ID is not ("ActionVampireBloodCompass" or "ActionVampireBloodForm"))
             _actions.SetUseDelay(action, delay / vampire.PowerMultiplier);
 
         if (TryComp<VampireActionComponent>(action, out var tuning) &&

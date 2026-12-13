@@ -9,6 +9,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Physics;
@@ -268,13 +269,14 @@ public sealed partial class VampireSystem
         if (threat.MapId != location.MapId || away.LengthSquared() < 0.0625f)
             return false;
 
-        var local = (-_transform.GetWorldRotation(transform.ParentUid)).RotateVec(Vector2.Normalize(away));
+        var worldRotation = _transform.GetWorldRotation(transform.ParentUid);
+        var local = (-worldRotation).RotateVec(Vector2.Normalize(away));
         foreach (var turn in EscapeTurns)
         {
             var candidate = turn.RotateVec(local);
             if (TryGetFloor(target, transform.Coordinates.Offset(candidate * 0.85f), 1.4f, out var floor) && SigilCanReceive(floor))
             {
-                direction = candidate;
+                direction = worldRotation.RotateVec(candidate);
                 return true;
             }
         }
@@ -294,7 +296,11 @@ public sealed partial class VampireSystem
 
         target.Comp.EndsAt = TimeSpan.Zero;
         if (target.Comp.Moving)
+        {
             _disciplinePhysics.SetLinearVelocity(target, Vector2.Zero);
+            var movement = new SpriteMoveEvent(TryComp<InputMoverComponent>(target, out var mover) && mover.HasDirectionalMovement);
+            RaiseLocalEvent(target, ref movement);
+        }
         _vampireBlocker.UpdateCanMove(target);
     }
 
@@ -384,7 +390,14 @@ public sealed partial class VampireSystem
             }
 
             _disciplinePhysics.SetLinearVelocity(fleeing, direction * dread.Speed);
-            dread.Moving = true;
+            if (!HasComp<NoRotateOnMoveComponent>(fleeing))
+                _transform.SetWorldRotation(fleeing, direction.ToWorldAngle());
+            if (!dread.Moving)
+            {
+                dread.Moving = true;
+                var movement = new SpriteMoveEvent(true);
+                RaiseLocalEvent(fleeing, ref movement);
+            }
         }
     }
 }

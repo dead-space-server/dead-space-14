@@ -92,7 +92,17 @@ public sealed partial class VampireWorldInvocationEvent : WorldTargetActionEvent
 }
 
 [Serializable, NetSerializable]
-public sealed partial class VampireRecallDoAfterEvent : SimpleDoAfterEvent;
+public sealed partial class VampireRecallDoAfterEvent : DoAfterEvent
+{
+    public readonly NetEntity Action;
+
+    public VampireRecallDoAfterEvent(NetEntity action)
+    {
+        Action = action;
+    }
+
+    public override DoAfterEvent Clone() => new VampireRecallDoAfterEvent(Action);
+}
 
 [Serializable, NetSerializable]
 public enum VampireHavenVisuals : byte

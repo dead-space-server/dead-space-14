@@ -202,6 +202,8 @@ public sealed partial class VampireCodexWindow : BaseWindow
 
     private void Rebuild()
     {
+        if (_treeScroll is { Parent: { } treeParent } treeScroll)
+            treeParent.RemoveChild(treeScroll);
         _page.RemoveAllChildren();
         _book.RemoveAllChildren();
         _footer.RemoveAllChildren();
@@ -350,6 +352,7 @@ public sealed partial class VampireCodexWindow : BaseWindow
             return;
         if (_branch is null || !branches.Contains(_branch.Value))
         {
+            _treeScroll = null;
             var defaultBranch = state.Fledgling ? VampireBranch.Vitality : VampireBranch.Dominion;
             _branch = branches.Contains(defaultBranch) ? defaultBranch : branches[0];
         }
@@ -417,15 +420,14 @@ public sealed partial class VampireCodexWindow : BaseWindow
 
         graph.MinSize = new Vector2(depth * (TreeCardSize.X + TreeSpacing.X) - TreeSpacing.X + 24,
             row * (TreeCardSize.Y + TreeSpacing.Y) - TreeSpacing.Y + 24);
-        var position = _treeScroll is { } previousTree
-            ? new Vector2(previousTree.HScroll, previousTree.VScroll)
-            : Vector2.Zero;
-        var focusPosition = _treeScroll == null && focus != null ? buttons[focus.ID].Position : (Vector2?) null;
-        var treeScroll = new GrimoireTreeScroll(position, focusPosition) { MinHeight = 166, Margin = new Thickness(6) };
-        WarmScrollbars(treeScroll);
-        _treeScroll = treeScroll;
-        treeScroll.AddChild(graph);
-        sheet.AddChild(treeScroll);
+        if (_treeScroll == null)
+        {
+            var focusPosition = focus != null ? buttons[focus.ID].Position : (Vector2?) null;
+            _treeScroll = new GrimoireTreeScroll(focusPosition) { MinHeight = 166, Margin = new Thickness(6) };
+            WarmScrollbars(_treeScroll);
+        }
+        _treeScroll.SetGraph(graph);
+        sheet.AddChild(_treeScroll);
         leaf.AddChild(sheet);
         if (_branch == VampireBranch.Dominion)
         {
@@ -760,24 +762,27 @@ public sealed partial class VampireCodexWindow : BaseWindow
         }
     }
 
-    private sealed class GrimoireTreeScroll(Vector2 initialPosition, Vector2? focusPosition) : ScrollContainer
+    private sealed class GrimoireTreeScroll(Vector2? focusPosition) : ScrollContainer
     {
-        private bool _restored;
+        private Control? _graph;
+        private Vector2? _focus = focusPosition;
+
+        public void SetGraph(Control graph)
+        {
+            if (_graph != null)
+                RemoveChild(_graph);
+            _graph = graph;
+            AddChild(graph);
+        }
 
         protected override Vector2 ArrangeOverride(Vector2 finalSize)
         {
             var result = base.ArrangeOverride(finalSize);
-            if (!_restored)
+            if (_focus is { } focus)
             {
-                _restored = true;
-                var position = initialPosition;
-                if (focusPosition is { } focus)
-                {
-                    position.X = Math.Max(0, focus.X + TreeCardSize.X + 24 - finalSize.X);
-                    position.Y = Math.Max(0, focus.Y - 6);
-                }
-                HScroll = position.X;
-                VScroll = position.Y;
+                _focus = null;
+                HScroll = Math.Max(0, focus.X + TreeCardSize.X + 24 - finalSize.X);
+                VScroll = Math.Max(0, focus.Y - 6);
             }
             return result;
         }

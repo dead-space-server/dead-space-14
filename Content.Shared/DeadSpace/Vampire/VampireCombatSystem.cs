@@ -45,13 +45,10 @@ public sealed partial class VampireCombatSystem : EntitySystem
     {
         var resistance = vampire.ArmorUntil > _timing.CurTime ? 0.55f :
             vampire.FrenzyUntil > _timing.CurTime ? 0.7f : 1f;
-        if (resistance == 1f && vampire.Power == 1f)
-            return;
-
         var reduced = new DamageSpecifier();
         foreach (var (type, amount) in args.Damage.DamageDict)
             reduced.DamageDict[type] = amount > 0
-                ? amount * resistance / (type == "Holy" ? 1f : vampire.Power)
+                ? amount * resistance / (type == "Holy" ? 2f * vampire.Power : vampire.Power)
                 : amount;
         args.Damage = reduced;
     }

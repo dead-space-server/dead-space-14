@@ -83,7 +83,7 @@
   parent: CrateCoffin
   id: VampirePersonalCoffin
   name: crimson sarcophagus
-  description: A weathered stone coffin. The red lining shows through a gap under the lid.
+  description: A weathered stone coffin with a crimson lining. Only holy damage can destroy it.
   components:
   - type: Sprite
     noRot: true
@@ -119,7 +119,7 @@
 
 - type: damageContainer
   id: VampireSarcophagus
-  supportedTypes: [Heat]
+  supportedTypes: [Holy]
 
 - type: entity
   parent: BaseObjective

@@ -45,12 +45,23 @@
   - type: Item
     size: Small
     sprite: _DeadSpace/Necromorfs/claws.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        color: "#b3284d"
+      right:
+      - state: inhand-right
+        color: "#b3284d"
   - type: Sprite
     sprite: _DeadSpace/Vampire/discipline.rsi
-    state: claws
+    layers:
+    - state: claws
+      color: "#b3284d"
   - type: MeleeWeapon
     attackRate: 1.15
     angle: 0
+    soundHit:
+      collection: KatanaHitSound
     damage:
       types:
         Slash: 13
