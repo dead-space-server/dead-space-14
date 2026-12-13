@@ -102,3 +102,31 @@
   - type: UseDelay
     delay: 0.5
   # TODO: tag as being for H.O.N.K. only!!!
+
+
+# для тестов хитскана и проджектайлов потом вырезать
+- type: entity
+  id: MechEquipmentPulseRifle
+  parent: WeaponPulseRifle
+  components:
+  - type: MechEquipment
+  - type: CanShootFromContainer
+  - type: Item
+    size: Ginormous
+  - type: Gun
+    minAngle: 0
+    maxAngle: 0
+
+- type: entity
+  id: MechEquipmentWeaponLaserRifle
+  parent: WeaponLaserRifle
+  components:
+  - type: MechEquipment
+  - type: CanShootFromContainer
+  - type: Item
+    size: Ginormous
+  - type: Gun
+    minAngle: 0
+    maxAngle: 0
+
+

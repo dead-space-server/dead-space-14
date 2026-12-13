@@ -7,6 +7,7 @@ using Content.Shared.DeadSpace.Wizard.Runes; //DS-14
 using Content.Shared.Mobs.Components; // DS14
 using Content.Shared.Weapons.Hitscan.Components;
 using Content.Shared.Weapons.Hitscan.Events;
+using Content.Shared.Weapons.Ranged.Components; // DS14
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -53,13 +54,28 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         var ignored = args.IgnoredEntities;
         // DS14-start
         var executionTarget = args.ExecutionTarget;
+        var canShootFromContainer = HasComp<CanShootFromContainerComponent>(args.Gun);
+        if (canShootFromContainer)
+        {
+            ignored ??= [];
+            var current = args.Gun;
+            while (_container.TryGetContainingContainer((current, null, null), out var container))
+            {
+                current = container.Owner;
+                if (!ignored.Contains(current))
+                    ignored.Add(current);
+            }
+
+            args.IgnoredEntities = ignored;
+        }
+
         var result = executionTarget != null
             ? rayCastResults.FirstOrNull(hit =>
                 ignored?.Contains(hit.HitEntity) != true &&
                 (hit.HitEntity == executionTarget ||
                  !HasComp<MobStateComponent>(hit.HitEntity) &&
                   CompOrNull<RequireProjectileTargetComponent>(hit.HitEntity)?.Active != true))
-            : _container.IsEntityOrParentInContainer(shooter)
+            : _container.IsEntityOrParentInContainer(shooter) && !canShootFromContainer
                 ? rayCastResults.FirstOrNull(hit => ignored?.Contains(hit.HitEntity) != true)
                 : rayCastResults.FirstOrNull(hit =>
                     ignored?.Contains(hit.HitEntity) != true &&

@@ -33,6 +33,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedContainerSystem _container = default!; // DS14
     [Dependency] private IGameTiming _timing = default!; // DS14 - pre-v288 IoC
     [Dependency] private EntityWhitelistSystem _whitelist = default!; // DS14 - pre-v288 IoC
     [Dependency] private INetManager _net = default!; //DS-14
@@ -279,7 +280,31 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             && (args.OtherEntity == component.Shooter || args.OtherEntity == component.Weapon))
         {
             args.Cancelled = true;
+            return; // DS14
         }
+
+        // DS14-start
+        if (component.Weapon is not { } weapon ||
+            !HasComp<CanShootFromContainerComponent>(weapon))
+        {
+            return;
+        }
+
+        var current = weapon;
+        while (_container.TryGetContainingContainer((current, null, null), out var container))
+        {
+            current = container.Owner;
+
+            if (current == component.Shooter)
+                continue;
+
+            if (args.OtherEntity == current)
+            {
+                args.Cancelled = true;
+                return;
+            }
+        }
+        // DS14-end
     }
 
     // DS14-start

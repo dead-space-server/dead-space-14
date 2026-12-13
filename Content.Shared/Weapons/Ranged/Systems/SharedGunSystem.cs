@@ -241,6 +241,19 @@ public abstract partial class SharedGunSystem : EntitySystem
     {
         gun = default;
 
+        //DS14-start
+        var getGun = new GetGunEvent();
+        RaiseLocalEvent(entity, getGun);
+        if (getGun.Handled)
+        {
+            if (getGun.Gun is { } selected && TryComp(selected, out GunComponent? selectedGun))
+            {
+                gun = (selected, selectedGun);
+                return true;
+            }
+        }
+        //DS14-end
+
         if (_hands.GetActiveItem(entity) is { } held &&
             TryComp(held, out GunComponent? gunComp))
         {

@@ -15,6 +15,8 @@ using Content.Shared.Storage.Components;
 using Content.Shared.Vehicle;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Ranged.Components; //DS14
+using Content.Shared.Weapons.Ranged.Events; //DS14
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
 using Robust.Shared.Network;
@@ -50,6 +52,7 @@ public abstract partial class SharedMechSystem : EntitySystem
         SubscribeLocalEvent<MechComponent, DestructionEventArgs>(OnDestruction);
         SubscribeLocalEvent<MechComponent, EntityStorageIntoContainerAttemptEvent>(OnEntityStorageDump);
         SubscribeLocalEvent<VehicleOperatorComponent, GetMeleeWeaponEvent>(OnGetMeleeWeapon);
+        SubscribeLocalEvent<VehicleOperatorComponent, GetGunEvent>(OnGetGun); //DS14
         SubscribeLocalEvent<MechComponent, DragDropTargetEvent>(OnDragDrop);
         SubscribeLocalEvent<MechComponent, CanDropTargetEvent>(OnCanDragDrop);
         SubscribeLocalEvent<MechComponent, VehicleOperatorSetEvent>(OnOperatorSet);
@@ -391,6 +394,31 @@ public abstract partial class SharedMechSystem : EntitySystem
         args.Weapon = weapon;
         args.Handled = true;
     }
+
+    //DS14-start
+    private void OnGetGun(Entity<VehicleOperatorComponent> ent, ref GetGunEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        if (ent.Comp.Vehicle is not { } vehicle)
+            return;
+
+        if (!TryComp<MechComponent>(vehicle, out var mech))
+            return;
+
+        args.Handled = true;
+
+        if (mech.CurrentSelectedEquipment is not { } equipment ||
+            !HasComp<GunComponent>(equipment) ||
+            !HasComp<CanShootFromContainerComponent>(equipment))
+        {
+            return;
+        }
+
+        args.Gun = equipment;
+    }
+    //DS14-end
 
     private void UpdateAppearance(EntityUid uid, MechComponent? component = null,
         AppearanceComponent? appearance = null)
