@@ -57,7 +57,7 @@
       - Prying
   - type: ToolTileCompatible
   - type: Prying
-    pryPowered: true
+    pryPowered: true #DS14
   - type: UseDelay
     delay: 1
   - type: StealTarget
