@@ -70,7 +70,7 @@
       path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_pickup.ogg
   - type: EmitSoundOnDrop
     sound:
-      path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_drop.ogg
+      path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/rifle/rifle_drop.ogg
   - type: EmitSoundOnLand
     sound:
       path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_drop.ogg
