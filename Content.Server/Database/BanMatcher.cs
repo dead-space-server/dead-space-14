@@ -32,12 +32,7 @@ public static class BanMatcher
     /// <returns>True if the ban matches the provided player info.</returns>
     public static bool BanMatches(BanDef ban, in PlayerInfo player)
     {
-        var exemptFlags = player.ExemptFlags;
-        // Any flag to bypass BlacklistedRange bans.
-        if (exemptFlags != ServerBanExemptFlags.None)
-            exemptFlags |= ServerBanExemptFlags.BlacklistedRange;
-
-        if ((ban.ExemptFlags & exemptFlags) != 0)
+        if ((ban.ExemptFlags & GetEffectiveExemptFlags(player.ExemptFlags)) != 0) //DS-14
             return false;
 
         var playerAddr = player.Address;
@@ -82,6 +77,15 @@ public static class BanMatcher
 
         return false;
     }
+
+    //DS-14 start
+    internal static ServerBanExemptFlags GetEffectiveExemptFlags(ServerBanExemptFlags flags)
+    {
+        return (flags & ~ServerBanExemptFlags.LinkedBan) != ServerBanExemptFlags.None
+            ? flags | ServerBanExemptFlags.BlacklistedRange
+            : flags;
+    }
+    //DS-14 end
 
     /// <summary>
     /// A simple struct containing player info used to match bans against.

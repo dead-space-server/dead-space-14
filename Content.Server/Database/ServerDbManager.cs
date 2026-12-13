@@ -129,7 +129,8 @@ namespace Content.Server.Database
         /// </remarks>
         /// <param name="userId">The user to update</param>
         /// <param name="flags">The new ban exemption flags.</param>
-        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags);
+        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null); //DS-14
+        Task<bool> SetLegacyLinkedBan(int id, bool enabled); //DS-14
 
         /// <summary>
         /// Get current ban exemption flags for a user
@@ -164,6 +165,9 @@ namespace Content.Server.Database
             IPAddress address,
             ImmutableTypedHwid? hwId);
         Task<PlayerRecord?> GetPlayerRecordByUserName(string userName, CancellationToken cancel = default);
+
+        // DS14
+        Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default);
         Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default);
         Task<int> CountPlayersWithLastAddress(IPAddress address, DateTime seenAfter, CancellationToken cancel = default);
 
@@ -596,11 +600,19 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.EditBan(id, reason, severity, expiration, editedBy, editedAt));
         }
 
-        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags)
+        //DS-14 start
+        public Task<bool> SetLegacyLinkedBan(int id, bool enabled)
         {
             DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags));
+            return RunDbCommand(() => _db.SetLegacyLinkedBan(id, enabled));
         }
+
+        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags, mask));
+        }
+        //DS-14 end
 
         public Task<ServerBanExemptFlags> GetBanExemption(NetUserId userId, CancellationToken cancel = default)
         {
@@ -638,6 +650,13 @@ namespace Content.Server.Database
         {
             DbReadOpsMetric.Inc();
             return RunDbCommand(() => _db.GetPlayerRecordByUserName(userName, cancel));
+        }
+
+        // DS14
+        public Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetLinkedAccountsAsync(userId, since, maxAccounts, cancel));
         }
 
         public Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default)

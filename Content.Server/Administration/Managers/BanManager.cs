@@ -183,7 +183,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
         // DS14-bans-weebhook-end
 
-        KickMatchingConnectedPlayers(banDef, "newly placed ban");
+        await KickMatchingConnectedPlayers(banDef, "newly placed ban"); //DS-14
     }
 
     private NoteSeverity GetSeverityForServerBan(CreateBanInfo banInfo, CVarDef<string> defaultCVar)
@@ -198,14 +198,23 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         return NoteSeverity.None;
     }
 
-    private void KickMatchingConnectedPlayers(BanDef def, string source)
+    private async Task KickMatchingConnectedPlayers(BanDef def, string source) //DS-14
     {
         var prison = _systems.GetEntitySystem<PrisonSystem>();
 
-        foreach (var player in _playerManager.Sessions)
+        foreach (var player in _playerManager.Sessions.ToArray()) //DS-14
         {
             if (BanMatchesPlayer(player, def))
             {
+                //DS-14 start
+                if (def.ExemptFlags.HasFlag(ServerBanExemptFlags.LinkedBan) &&
+                    (await _db.GetBanExemption(player.UserId)).HasFlag(ServerBanExemptFlags.LinkedBan))
+                    continue;
+
+                if (player.Status == SessionStatus.Disconnected)
+                    continue;
+                //DS-14 end
+
                 if (prison.TrySendToPrison(player, def))
                 {
                     _sawmill.Info($"Sent player {player.Name} ({player.UserId}) to prison through {source}");
@@ -228,7 +237,8 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             ModernHWIds = player.Channel.UserData.ModernHWIds,
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
             // If this is the case, we assume they have all flags to avoid false-positives.
-            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All),
+            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All) &
+                          ~ServerBanExemptFlags.LinkedBan, //DS-14
             IsNewPlayer = false,
         };
 
@@ -378,6 +388,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             GetSeverityForServerBan(banInfo, CCVars.ServerBanDefaultSeverity),
             banInfo.BanningAdmin,
             null,
+            exemptFlags: (banInfo as CreateServerBanInfo)?.ExemptFlags ?? ServerBanExemptFlags.None, //DS-14
             roles: roleBans,
             sendToPrison: banInfo is CreateServerBanInfo serverBanInfo && serverBanInfo.SendToPrison), expires);
     }

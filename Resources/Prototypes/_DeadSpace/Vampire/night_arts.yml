@@ -1,0 +1,282 @@
+- type: polymorph
+  id: VampireBatForm
+  configuration:
+    entity: MobBat
+    forced: true
+    inventory: None
+    duration: 12
+    transferDamage: true
+    effectProto: VampireFxShadow
+
+- type: polymorph
+  id: VampireBloodForm
+  configuration:
+    entity: VampireBloodPuddle
+    forced: true
+    inventory: None
+    duration: 8
+    transferDamage: true
+    effectProto: VampireFxSiphon
+
+- type: entity
+  parent: MobBat
+  id: VampireBloodPuddle
+  name: crawling blood
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VampireBloodPuddle
+  - type: Sprite
+    drawdepth: HighFloorObjects
+    layers:
+    - sprite: _DeadSpace/Vampire/blood_puddle.rsi
+      state: blood_form
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: blood_form
+      Critical:
+        Base: blood_form
+      Dead:
+        Base: blood_form
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 4.5
+
+- type: entity
+  parent: MobBat
+  id: VampireFamiliarBat
+  name: vampire familiar
+  description: A small bat bound to its master by blood.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GhostRole
+    name: vampire-familiar-ghost-name
+    description: vampire-familiar-ghost-description
+    rules: ghost-role-information-antagonist-rules
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+    reregister: true
+  - type: GhostTakeoverAvailable
+  - type: TimedDespawn
+    lifetime: 150
+  - type: PointLight
+    color: "#80292a"
+    radius: 1.4
+    energy: 0.8
+    castShadows: false
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampirePilotFamiliar
+  name: "Familiar's Eyes"
+  description: "Enter your unclaimed familiar and take control of its flight. Your body stays behind."
+  components:
+  - type: Action
+    useDelay: 1
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: pilotfamiliar
+  - type: InstantAction
+    event: !type:VampireFamiliarControlEvent
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireReleaseFamiliar
+  name: "Return to Your Body"
+  description: "Leave the familiar here and return to your own body."
+  components:
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: releasefamiliar
+  - type: InstantAction
+    event: !type:VampireFamiliarControlEvent
+
+- type: entity
+  parent: TrashBananaPeel
+  id: VampireHonkPeel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 24
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireMesmerize
+  name: "Mesmerizing Gaze"
+  description: "Locks a victim in a stupor for 5 seconds. A mindshield protects the target."
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: mesmerize
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: Mesmerize
+        blood: 12
+        range: 4
+        seconds: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBatForm
+  name: "Wings of the Night"
+  description: "Become a bat for twelve seconds."
+  components:
+  - type: Action
+    useDelay: 27
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: batform
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BatForm
+        blood: 10
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodForm
+  name: "Crimson Puddle"
+  description: "Flow across the floor as blood for 8 seconds, seeping through closed airlocks. Cooldown is 1 minute."
+  components:
+  - type: Action
+    useDelay: 60
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodform
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodForm
+        blood: 16
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFamiliar
+  name: "Blood Familiar"
+  description: "Summon a familiar for 150 seconds. The bat acts as a conduit for your spells. A ghost can claim it, or you can fly an unclaimed bat yourself with Familiar's Eyes."
+  components:
+  - type: Action
+    useDelay: 25
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: familiar
+  - type: TargetAction
+    range: 7
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: Familiar
+        blood: 9
+        range: 7
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireFamiliarPuppet
+  name: "Familiar's Will"
+  description: "Control the movement of a target within 6 tiles of your familiar for 9 seconds. Your familiar must stay close to you."
+  components:
+  - type: Action
+    useDelay: 42
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: familiarpuppet
+  - type: TargetAction
+    range: 20
+    checkCanAccess: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: FamiliarPuppet
+        blood: 21
+        range: 6
+        seconds: 9
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireBloodTrail
+  name: "Blood Trail"
+  description: "For 18 seconds, reveals the bloody mist left by moving, bleeding prey in sight."
+  components:
+  - type: Action
+    useDelay: 24
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: bloodtrail
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: BloodTrail
+        blood: 5
+        range: 14
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkSlip
+  name: "Banana Ambush"
+  description: "Leave a slippery peel on the selected tile. It disappears after a short time."
+  components:
+  - type: Action
+    useDelay: 10
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkslip
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VampireWorldInvocationEvent
+      spell:
+        effect: HonkSlip
+        blood: 3
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkPie
+  name: "Cream Barrage"
+  description: "Hurl a banana cream pie at a target."
+  components:
+  - type: Action
+    useDelay: 14
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkpie
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components: [ HumanoidAppearance ]
+    event: !type:VampireTargetInvocationEvent
+      spell:
+        effect: HonkPie
+        blood: 4
+        range: 5
+
+- type: entity
+  parent: BaseVampireAction
+  id: ActionVampireHonkParade
+  name: "Honk Parade"
+  description: "Scatter banana peels to the sound of a bike horn and beating wings."
+  components:
+  - type: Action
+    useDelay: 36
+    icon:
+      sprite: _DeadSpace/Vampire/discipline.rsi
+      state: honkparade
+  - type: InstantAction
+    event: !type:VampireSelfInvocationEvent
+      spell:
+        effect: HonkParade
+        blood: 9

@@ -52,6 +52,15 @@ public sealed partial class MindShieldSystem : EntitySystem
 
     private void OnImplantImplanted(Entity<MindShieldImplantComponent> ent, ref ImplantImplantedEvent ev)
     {
+        //DS-14 start
+        var attempt = new MindShieldImplantAttemptEvent();
+        RaiseLocalEvent(ev.Implanted, ref attempt);
+        if (attempt.Cancelled)
+        {
+            QueueDel(ev.Implant);
+            return;
+        }
+        //DS-14 end
         EnsureComp<MindShieldComponent>(ev.Implanted);
         var unitologyEvent = new UnitologyMindShieldAddedEvent();
         RaiseLocalEvent(ev.Implanted, ref unitologyEvent);
@@ -86,4 +95,9 @@ public sealed partial class MindShieldSystem : EntitySystem
         RemComp<MindShieldComponent>(args.Implanted);
     }
 }
+
+//DS-14 start
+[ByRefEvent]
+public record struct MindShieldImplantAttemptEvent(bool Cancelled = false);
+//DS-14 end
 

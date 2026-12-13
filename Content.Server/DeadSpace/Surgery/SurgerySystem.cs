@@ -115,10 +115,13 @@ public sealed partial class SurgerySystem : EntitySystem
         var query = EntityQueryEnumerator<SurgerySiteComponent>();
         while (query.MoveNext(out var uid, out var site))
         {
-            if (site.SpringBone > 0f && _timing.CurTime >= site.SpringAt)
+            foreach (var (zone, relapse) in site.BoneRelapses)
             {
-                _limbs.ApplyEdit(uid, site.Zone, new LimbEdit { Bone = site.SpringBone });
-                site.SpringBone = 0f;
+                if (_timing.CurTime < relapse.At)
+                    continue;
+
+                site.BoneRelapses.Remove(zone);
+                _limbs.ApplyEdit(uid, zone, new LimbEdit { Bone = relapse.Damage });
             }
 
             site.Accumulator += frameTime;
@@ -453,13 +456,17 @@ public sealed partial class SurgerySystem : EntitySystem
         var key = KeptKey(zone, message.Part, back);
         var same = zone == site.Zone && message.Part == site.Part && back == site.Back;
         var open = !site.Done && site.Layers.Count > 0 && WoundOpen(site);
+        var replace = same && site.Step == 0 && site.Layers.All(layer => layer.Integrity >= 1f && !layer.Retracted)
+                           && message.Part.Length == 0 && message.Operation.Length > 0 && message.Operation != site.Queued
+                           && _prototype.TryIndex<SurgeryOperationPrototype>(message.Operation, out var replacement)
+                           && FitsAsked(patient.Value, user, zone, replacement);
         if (open && !same)
             Keep(site);
 
-        if (!same || site.Done || site.Layers.Count == 0)
+        if (!same || replace || site.Done || site.Layers.Count == 0)
         {
             site.Done = false;
-            if (site.Kept.TryGetValue(key, out var kept) && WoundOpen(kept.Layers))
+            if (!replace && site.Kept.TryGetValue(key, out var kept) && WoundOpen(kept.Layers))
                 RestoreKept(site, kept, zone);
             else
             {
@@ -538,6 +545,12 @@ public sealed partial class SurgerySystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (!TryComp<SurgerySiteComponent>(ent.Owner, out var site) || site.Done
+            || site.Revision != args.Revision || site.Step != args.Step || site.CloseStep != args.CloseStep
+            || Held(args.User) != args.Used
+            || (Operation(ent.Owner, site, out var operation) ? operation.ID : string.Empty) != args.Operation)
+            return;
+
         Cut(args.User, new SurgeryCutMessage
         {
             Patient = GetNetEntity(ent.Owner),
@@ -569,8 +582,8 @@ public sealed partial class SurgerySystem : EntitySystem
         }
         else if (HasComp<LimbImplantComponent>(used) && UndoVerb(patient, site) == (byte) SurgeryVerbKind.Insert)
         {
-            if (TryUndo(patient, site, SurgeryVerbKind.Insert, used))
-                Send(patient, user, site, null, string.Empty, true);
+            if (TryUndo(patient, user, site, SurgeryVerbKind.Insert, used, out var line))
+                Send(patient, user, site, Held(user), line, true);
             return true;
         }
         else
@@ -584,7 +597,16 @@ public sealed partial class SurgerySystem : EntitySystem
             return true;
         }
 
-        _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, TimeSpan.FromSeconds(1.5), new SurgeryStepDoAfterEvent { Verb = (byte) verb, Organ = organ }, patient, target: patient, used: used)
+        var action = new SurgeryStepDoAfterEvent
+        {
+            Verb = (byte) verb,
+            Organ = organ,
+            Revision = site.Revision,
+            Step = site.Step,
+            CloseStep = site.CloseStep,
+            Operation = Operation(patient, site, out var operation) ? operation.ID : string.Empty,
+        };
+        _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, TimeSpan.FromSeconds(1.5), action, patient, target: patient, used: used)
         {
             BreakOnMove = true,
             BreakOnHandChange = true,
@@ -646,6 +668,18 @@ public sealed partial class SurgerySystem : EntitySystem
             return;
         }
 
+        if (verb == SurgeryVerbKind.Cauterize && !WelderReady(held, user, out var welderLine))
+        {
+            Send(patient.Value, user, site, held, welderLine, false);
+            return;
+        }
+
+        if (TryUndo(patient.Value, user, site, verb, held, out var undoLine))
+        {
+            Send(patient.Value, user, site, Held(user), undoLine, false);
+            return;
+        }
+
         if (verb == SurgeryVerbKind.Insert
             && held is { } spareItem
             && HasComp<OrganComponent>(spareItem)
@@ -654,23 +688,11 @@ public sealed partial class SurgerySystem : EntitySystem
             && WoundOpen(site)
             && SpareOrgan(patient.Value, site, spareItem) is { } spare)
         {
-            var placed = new SurgeryResult { PlaceOrgan = true, Key = "surgery-inserted" };
-            _port.Apply(patient.Value, site.Zone, spare, placed, spareItem, user);
-            Send(patient.Value, user, site, Held(user), placed.Key, false);
+            var placed = _port.TryPlaceOrgan(patient.Value, spare, spareItem, new SurgeryResult(), user, out _);
+            Send(patient.Value, user, site, Held(user), placed ? "surgery-inserted" : "surgery-insert-short", false);
             return;
         }
 
-        if (verb == SurgeryVerbKind.Cauterize && !WelderReady(held, user, out var welderLine))
-        {
-            Send(patient.Value, user, site, held, welderLine, false);
-            return;
-        }
-
-        if (TryUndo(patient.Value, site, verb, held))
-        {
-            Send(patient.Value, user, site, held, string.Empty, false);
-            return;
-        }
         if (verb == SurgeryVerbKind.Clamp && message.Organ != 255 && message.Organ != 254)
             site.Chosen = message.Organ;
         if (verb == SurgeryVerbKind.Extract && message.Organ == 254)
@@ -753,6 +775,18 @@ public sealed partial class SurgerySystem : EntitySystem
         }
 
         Operation(patient.Value, site, out var before);
+        if (verb == SurgeryVerbKind.Insert)
+        {
+            var fits = before != null && site.Step < before.Steps.Count && before.Steps[site.Step] is { Verb: SurgeryVerbKind.Insert } insertion
+                ? InsertFits(patient.Value, insertion, held)
+                : held is { } item && !HasComp<LimbImplantComponent>(item);
+            if (!fits)
+            {
+                Send(patient.Value, user, site, held, "surgery-wrong-hand", false);
+                return;
+            }
+        }
+
         var closeIndex = before == null || site.Step < before.Steps.Count ? -1 : CloseIndex(before, site);
         var closedStep = false;
         var reported = message.Progress;
@@ -862,11 +896,20 @@ public sealed partial class SurgerySystem : EntitySystem
         }
 
         var neededInsert = stepVerb == SurgeryVerbKind.Insert && operation != null && operation.Steps[site.Step].Need.Count > 0;
-        if (stepVerb == SurgeryVerbKind.Insert && verb == SurgeryVerbKind.Insert && operation != null
-            && !InsertFits(patient.Value, operation.Steps[site.Step], held))
+        LimbOrgan? organ = null;
+        if (!string.IsNullOrEmpty(stepOrgan) && Enum.TryParse<LimbOrgan>(stepOrgan, out var named))
+            organ = named;
+        else if (site.Part.Length == 0)
+            organ = site.Chosen != 255 ? (LimbOrgan) site.Chosen : message.Organ == 255 ? null : (LimbOrgan) message.Organ;
+
+        var consumedOrgan = false;
+        if (result.PlaceOrgan && !neededInsert && held is { } donorOrgan && HasComp<OrganComponent>(donorOrgan)
+            && (organ is not { } targetOrgan || !OrganMissing(patient.Value, targetOrgan)
+                || !_port.TryPlaceOrgan(patient.Value, targetOrgan, donorOrgan, result, user, out consumedOrgan)))
         {
             result.PlaceOrgan = false;
-            result.PlaceImplant = false;
+            result.Rejected = true;
+            result.Key = "surgery-insert-short";
         }
 
         var advance = stepVerb == SurgeryVerbKind.Clamp
@@ -932,6 +975,15 @@ public sealed partial class SurgerySystem : EntitySystem
                 result.Key = "surgery-organ-gone";
                 advance = false;
             }
+        }
+
+        if (result.RemoveOrgan && organ is { } extractedOrgan
+            && !_port.TryTakeOrgan(patient.Value, extractedOrgan, result, user))
+        {
+            result.RemoveOrgan = false;
+            result.Rejected = true;
+            result.Key = "surgery-organ-gone";
+            advance = false;
         }
 
         if (result.RemoveImplant && (implantSlot.Length == 0 || !_implants.Occupied(patient.Value, implantSlot)))
@@ -1067,7 +1119,9 @@ public sealed partial class SurgerySystem : EntitySystem
                 else if (held != null)
                     SpendSkin(held.Value);
             }
+            site.ConsumedOrgan = consumedOrgan;
             site.Step++;
+            site.Revision++;
             site.Rolled = 255;
             if (Operation(patient.Value, site, out var finished) && site.Step >= finished.Steps.Count)
             {
@@ -1082,6 +1136,7 @@ public sealed partial class SurgerySystem : EntitySystem
                  && CloseReady(closing, site.Layers[index], result))
         {
             site.CloseStep = closeIndex + 1;
+            site.Revision++;
             closedStep = true;
         }
 
@@ -1100,12 +1155,15 @@ public sealed partial class SurgerySystem : EntitySystem
 
         if (result.Bone < 0f && place.BoneFloor > 0f && !site.Gel)
         {
-            site.SpringBone = -result.Bone;
-            site.SpringAt = _timing.CurTime + TimeSpan.FromSeconds(30);
+            site.BoneRelapses[site.Zone] = new SurgeryBoneRelapse
+            {
+                Damage = -result.Bone,
+                At = _timing.CurTime + TimeSpan.FromSeconds(30),
+            };
         }
         else if (result.Bone < 0f)
         {
-            site.SpringBone = 0f;
+            site.BoneRelapses.Remove(site.Zone);
         }
 
         if (!result.SetHealth && _prototype.TryIndex<SurgeryHealthPrototype>(HealthRules, out var costs))
@@ -1129,24 +1187,19 @@ public sealed partial class SurgerySystem : EntitySystem
             result.Health = (gain - loss) * LimbWoundRules.HealthFor(site.Zone, CompOrNull<LimbBodyComponent>(patient.Value));
         }
 
-        LimbOrgan? organ = null;
-        if (!string.IsNullOrEmpty(stepOrgan) && Enum.TryParse<LimbOrgan>(stepOrgan, out var named))
-            organ = named;
-        else if (site.Part.Length == 0)
-            organ = site.Chosen != 255 ? (LimbOrgan) site.Chosen : message.Organ == 255 ? null : (LimbOrgan) message.Organ;
-        else if (verb == SurgeryVerbKind.Extract)
+        if (site.Part.Length > 0 && organ == null && verb == SurgeryVerbKind.Extract)
             result.RemoveOrgan = false;
 
         if (!implantStep)
         {
             var lodging = verb == SurgeryVerbKind.Insert && held != null && !HasComp<OrganComponent>(held.Value) && !HasComp<LimbImplantComponent>(held.Value);
-            if (lodging && (_cavity.Blocked(held!.Value) || Unpocketable(held.Value)))
+            if (!neededInsert && lodging && (_cavity.Blocked(held!.Value) || Unpocketable(held.Value)))
             {
                 result.PlaceOrgan = false;
                 result.Rejected = true;
                 result.Key = string.Empty;
             }
-            else if (lodging)
+            else if (!neededInsert && lodging)
             {
                 if (!OpenCavity(site) || !_cavity.Fits(site.Zone, held!.Value))
                 {
@@ -1170,14 +1223,6 @@ public sealed partial class SurgerySystem : EntitySystem
                         result.PlaceOrgan = false;
                     }
                 }
-            }
-            else if (verb == SurgeryVerbKind.Insert
-                && (organ == null || !OrganMissing(patient.Value, organ.Value) || !HeldIs(patient.Value, held, organ.Value))
-                && !neededInsert)
-            {
-                result.PlaceOrgan = false;
-                result.Rejected = true;
-                result.Key = "surgery-insert-short";
             }
         }
 
@@ -1391,6 +1436,8 @@ public sealed partial class SurgerySystem : EntitySystem
             gone.Add(LimbZone.Eyes);
             gone.Add(LimbZone.Mouth);
         }
+        foreach (var zone in gone)
+            site.BoneRelapses.Remove(zone);
 
         var current = KeptKey(site.Zone, site.Part, site.Back);
         var changed = false;
@@ -1783,7 +1830,7 @@ public sealed partial class SurgerySystem : EntitySystem
         if (target >= operation.Steps.Count)
             return 255;
 
-        return UndoOf(operation.Steps[target], site.Step >= operation.Steps.Count);
+        return UndoOf(operation.Steps[target], site.Step >= operation.Steps.Count, site.ConsumedOrgan);
     }
 
     private int SpreadClose(SurgeryOperationPrototype operation, SurgerySiteComponent site)
@@ -1799,16 +1846,21 @@ public sealed partial class SurgerySystem : EntitySystem
         return index;
     }
 
-    private static byte UndoOf(SurgeryStep step, bool closing)
+    private static byte UndoOf(SurgeryStep step, bool closing, bool consumedOrgan)
     {
         if (step.Verb == SurgeryVerbKind.Retract)
             return closing ? (byte) 255 : (byte) SurgeryVerbKind.Retract;
 
+        if (step.Verb is SurgeryVerbKind.Insert or SurgeryVerbKind.Extract
+            && (consumedOrgan || step.Organ.Length == 0 && step.Implant.Length == 0))
+            return 255;
+
         return ParseUndo(step.Undo);
     }
 
-    private bool TryUndo(EntityUid patient, SurgerySiteComponent site, SurgeryVerbKind verb, EntityUid? held)
+    private bool TryUndo(EntityUid patient, EntityUid user, SurgerySiteComponent site, SurgeryVerbKind verb, EntityUid? held, out string line)
     {
+        line = string.Empty;
         if (!VerbAllowed(verb, held, site) || !Operation(patient, site, out var operation) || site.Step <= 0)
             return false;
 
@@ -1819,16 +1871,33 @@ public sealed partial class SurgerySystem : EntitySystem
         if (site.Step < operation.Steps.Count && operation.Steps[site.Step].Verb == verb)
             return false;
 
-        if (UndoOf(operation.Steps[target], site.Step >= operation.Steps.Count) != (byte) verb)
+        if (UndoOf(operation.Steps[target], site.Step >= operation.Steps.Count, site.ConsumedOrgan) != (byte) verb)
             return false;
 
         var undone = operation.Steps[target];
-        if (verb == SurgeryVerbKind.Insert && undone.Implant.Length > 0
-            && (held == null || !_implants.TryInsert(patient, undone.Implant, held.Value)))
-            return false;
+        if (undone.Implant.Length > 0)
+        {
+            if (verb == SurgeryVerbKind.Insert && (held == null || !_implants.TryInsert(patient, undone.Implant, held.Value)))
+                line = "surgery-implant-fit";
+            if (verb == SurgeryVerbKind.Extract && !_implants.TryExtract(patient, undone.Implant, out _))
+                line = "surgery-implant-gone";
+        }
+        else if (Enum.TryParse<LimbOrgan>(undone.Organ, out var organ))
+        {
+            if (verb == SurgeryVerbKind.Insert
+                && (held == null || !OrganMissing(patient, organ) || !_port.TryPlaceOrgan(patient, organ, held.Value, new SurgeryResult(), user, out _)))
+                line = "surgery-insert-short";
+            if (verb == SurgeryVerbKind.Extract && !_port.TryTakeOrgan(patient, organ, new SurgeryResult(), user))
+                line = "surgery-organ-gone";
+        }
+
+        if (line.Length > 0)
+            return true;
 
         Revert(site, undone);
+        site.ConsumedOrgan = false;
         site.Step = target;
+        site.Revision++;
         if (site.Step == 0 && !StepApplied(operation.Steps[0], site))
             Finish(patient, site);
         return true;
@@ -1896,6 +1965,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private static void RestoreKept(SurgerySiteComponent site, SurgeryKept kept, LimbZone zone)
     {
+        site.Revision++;
         site.Done = false;
         site.Zone = zone;
         site.Part = kept.Part;
@@ -1906,6 +1976,7 @@ public sealed partial class SurgerySystem : EntitySystem
         site.CloseStep = kept.CloseStep;
         site.Chosen = kept.Chosen;
         site.Clamped = kept.Clamped;
+        site.ConsumedOrgan = kept.ConsumedOrgan;
         site.Germs = kept.Germs;
         site.Gel = kept.Gel;
         site.Cut = kept.Cut;
@@ -1924,6 +1995,7 @@ public sealed partial class SurgerySystem : EntitySystem
             Step = site.Step,
             Chosen = site.Chosen,
             Clamped = site.Clamped,
+            ConsumedOrgan = site.ConsumedOrgan,
             Germs = site.Germs,
             Gel = site.Gel,
             Cut = site.Cut,
@@ -1934,6 +2006,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private static void CloseSite(SurgerySiteComponent site)
     {
+        site.Revision++;
         for (var i = 0; i < site.Layers.Count; i++)
         {
             var layer = site.Layers[i];
@@ -1945,6 +2018,7 @@ public sealed partial class SurgerySystem : EntitySystem
         site.Step = 0;
         site.CloseStep = 0;
         site.Clamped = false;
+        site.ConsumedOrgan = false;
         site.Chosen = 255;
         site.Queued = "";
         site.Kept.Remove(KeptKey(site.Zone, site.Part, site.Back));
@@ -1954,6 +2028,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private void Rebuild(EntityUid patient, SurgerySiteComponent site)
     {
+        site.Revision++;
         var anatomyId = AnatomyId(patient, site.Zone);
         if (site.Part.Length > 0
             && _prototype.TryIndex<SurgeryPartPrototype>(site.Part, out var part)
@@ -1967,6 +2042,7 @@ public sealed partial class SurgerySystem : EntitySystem
         site.Step = 0;
         site.Chosen = 255;
         site.Clamped = false;
+        site.ConsumedOrgan = false;
         foreach (var kind in anatomy.Layers)
             site.Layers.Add(new SurgeryLayerState { Kind = kind, Integrity = 1f });
     }
@@ -2166,7 +2242,8 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private bool HeldIs(EntityUid patient, EntityUid? held, LimbOrgan organ)
     {
-        return held != null && SurgeryOrganKindComponent.Matches(EntityManager, held.Value, organ.ToString(), Machine(patient));
+        return held is { } item && HasComp<OrganComponent>(item)
+               && SurgeryOrganKindComponent.Matches(EntityManager, item, organ.ToString(), Machine(patient));
     }
 
     private bool OrganLeft(EntityUid patient, SurgerySiteComponent site)

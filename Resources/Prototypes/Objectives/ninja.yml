@@ -218,4 +218,15 @@
       sprite: Objects/Tools/thief_beacon.rsi
       state: extraction_point
   - type: NinjaStealMoneyCondition
+
+- type: entity
+  parent: [BaseNinjaObjective, BaseCodeObjective]
+  id: MixJibsObjective
+  name: Взлом станционного учета
+  description: Используйте перчатки на консоли станционного учёта, чтобы перемешать данные в учётных записях ID-карт экипажа.
+  components:
+  - type: Objective
+    icon:
+      sprite: Structures/Machines/computers.rsi
+      state: computer
 # DS14-end

@@ -457,6 +457,12 @@ public sealed class CCCCVars
     public static readonly CVarDef<bool> RoundEndCreditsEnabled =
         CVarDef.Create("deadspace.round_end_credits.enabled", true, CVar.SERVERONLY);
 
+    public const string RoundEndCreditsClassic = "classic";
+    public const string RoundEndCreditsSpotlight = "spotlight";
+
+    public static readonly CVarDef<string> RoundEndCreditsStyle =
+        CVarDef.Create("deadspace.round_end_credits.style", RoundEndCreditsClassic, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     public static readonly CVarDef<bool> RoundEndLegacySummary =
         CVarDef.Create("deadspace.round_end.legacy_summary", false, CVar.SERVER | CVar.REPLICATED);
 

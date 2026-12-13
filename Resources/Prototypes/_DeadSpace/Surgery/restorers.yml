@@ -146,6 +146,39 @@
     price: 2000
 
 - type: entity
+  parent: BaseLimbRestorer
+  id: LimbRestorerBorg
+  name: Borg field autosurgeon
+  description: A autosurgeon designed only for borgs. Does a full internal repair.
+  components:
+  - type: Sprite
+    state: borg
+  - type: LimbRestorer
+    charges: 2
+    maxCharges: 2
+    recharge: 90
+    deleteEmpty: false
+    prime: 5
+    delay: 30
+    allowSelf: false
+    health: 0.5
+    primeSound:
+      path: /Audio/Machines/twobeep.ogg
+    heal:
+    - Bleed
+    - Fracture
+    - Shard
+    - Flesh
+    - Skin
+    - Atrophy
+    - Health
+    - Organs
+    - Infection
+    - Rejection
+  - type: StaticPrice
+    price: 2000
+
+- type: entity
   id: ActionLimbRestorerImplant
   name: Emergency reconstruction
   description: Fire the implant. Rebuilds the inside of the body in a second.
