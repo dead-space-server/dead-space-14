@@ -409,6 +409,16 @@
       state: cream
       sprite: Objects/Specific/Hydroponics/aloe.rsi
 
+#DS14-start
+- type: entity
+  parent: AloeCream
+  id: AloeCream1 
+  suffix: 1
+  components:
+  - type: Stack
+    count: 1
+#DS14-end
+
 - type: entity
   parent: BaseHealingItem
   id: HealingToolbox

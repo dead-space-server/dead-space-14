@@ -9,6 +9,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Robust.Shared.Configuration;
 using Robust.Shared.Console;
+using Robust.Shared.Log;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -42,7 +43,9 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
 
     public string Help =>
         "linkedban find <ник|id> [дней=30, до 365] — показать связанные аккаунты\n" +
-        "linkedban confirm <код> <причина> [минуты=0] — забанить найденную группу (0 — навсегда)";
+        "linkedban confirm <код> <причина> [минуты=0] — забанить найденную группу (0 — навсегда)\n" +
+        "linkedban mark <ID бана> — пометить проверенный старый каскадный бан\n" +
+        "linkedban unmark <ID бана> — снять метку каскадного бана";
 
     public async void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -102,7 +105,7 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
             if (!Enum.TryParse(_cfg.GetCVar(CCVars.ServerBanDefaultSeverity), out NoteSeverity severity))
                 severity = NoteSeverity.High;
 
-            var ban = new CreateServerBanInfo(args[2]);
+            var ban = new CreateServerBanInfo(args[2]).WithLinkedBanExemption();
             ban.WithBanningAdmin(shell.Player?.UserId);
             foreach (var account in pending.Found.Accounts)
             {
@@ -119,7 +122,21 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
 
             ban.WithSeverity(severity);
             _bans.CreateServerBan(ban);
-            shell.WriteLine($"Забанено аккаунтов: {pending.Found.Accounts.Count}, HWID: {pending.Found.Hwids.Count}. Онлайн кикнуты.");
+            shell.WriteLine($"Каскадный бан оформлен для группы из {pending.Found.Accounts.Count} аккаунтов и {pending.Found.Hwids.Count} HWID. Учитываются исключения в карточках игроков.");
+            return;
+        }
+
+        if (args.Length == 2 && args[0] is "mark" or "unmark" && int.TryParse(args[1], out var banId) && banId > 0)
+        {
+            var marked = args[0] == "mark";
+            if (!await _db.SetLegacyLinkedBan(banId, marked))
+            {
+                shell.WriteError($"Бан №{banId} не найден или не подходит: ожидается серверный бан нескольких аккаунтов без бана по IP.");
+                return;
+            }
+
+            Logger.InfoS(BanManager.SawmillId, $"{shell.Player?.Name ?? "server console"} set the linked ban flag on ban #{banId} to {marked}");
+            shell.WriteLine(marked ? $"Бан №{banId} помечен как каскадный." : $"С бана №{banId} снята метка каскадного бана.");
             return;
         }
 
@@ -129,7 +146,7 @@ public sealed partial class LinkedBanCommand : IConsoleCommand
     public CompletionResult GetCompletion(IConsoleShell shell, string[] args)
     {
         return args.Length == 1
-            ? CompletionResult.FromHintOptions(new[] { "find", "confirm" }, "find | confirm")
+            ? CompletionResult.FromHintOptions(new[] { "find", "confirm", "mark", "unmark" }, "find | confirm | mark | unmark")
             : CompletionResult.Empty;
     }
 }

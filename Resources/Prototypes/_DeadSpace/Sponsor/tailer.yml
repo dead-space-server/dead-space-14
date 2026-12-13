@@ -56,6 +56,35 @@
   components:
   - type: Sprite
     sprite: _DeadSpace/Sponsor/tailer/belt.rsi
+    layers:
+    - state: icon
+      map: [ "belt-base" ]
+    - state: icon-belt-jawsoflife
+      map: [ "icon-belt-jawsoflife" ]
+      visible: false
+    - state: icon-belt-multitool
+      map: [ "icon-belt-multitool" ]
+      visible: false
+    - state: icon-belt-powerdrill
+      map: [ "icon-belt-powerdrill" ]
+      visible: false
+  - type: Appearance
+  - type: ItemMapper
+    containerWhitelist: [ storagebase ]
+    spriteLayers:
+    - icon-belt-jawsoflife
+    - icon-belt-multitool
+    - icon-belt-powerdrill
+    mapLayers:
+      icon-belt-jawsoflife:
+        whitelist:
+          tags: [ JawsOfLife ]
+      icon-belt-multitool:
+        whitelist:
+          tags: [ Multitool ]
+      icon-belt-powerdrill:
+        whitelist:
+          tags: [ Powerdrill ]
   - type: Clothing
     sprite: _DeadSpace/Sponsor/tailer/belt.rsi
   - type: Item
@@ -281,6 +310,7 @@
     requiredSlot:
     - neck
     slot: head
+    storeExistingItem: true
   - type: ContainerContainer
     containers:
       toggleable-clothing: !type:ContainerSlot {}
@@ -353,10 +383,6 @@
     accentVColor: "#5e407b"
   - type: Tag
     tags: [ ]
-  - type: Item
-    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
-  - type: Clothing
-    sprite: _DeadSpace/Sponsor/tailer/pda.rsi
 
 - type: entity
   parent: ClothingUnderwearStockingsBlack
@@ -371,8 +397,8 @@
 - type: entity
   parent: ClothingShoesBase
   id: ClothingShoesTailer
-  name: "чёрные ботинки"
-  description: "Пара чёрных ботинок."
+  name: "сандали"
+  description: "Обычные сандали, выглядят поношенными."
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
@@ -508,6 +534,7 @@
       types:
         Blunt: 0
   - type: MeleeWeapon
+    wideAnimationRotation: 135
     damage:
       types:
         Blunt: 0
