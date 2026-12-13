@@ -1,11 +1,16 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Server.Atmos.EntitySystems;
+using Content.Server.Bible.Components;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Eye.Blinding.Systems;
+using Content.Shared.Hands;
 using Content.Shared.Mind;
 using Content.Shared.Nutrition;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
 using Content.Shared.Speech.Components;
@@ -16,6 +21,7 @@ namespace Content.Server.DeadSpace.Vampire;
 public sealed partial class VampireSystem
 {
     [Dependency] private BlurryVisionSystem _blur = default!;
+    [Dependency] private FlammableSystem _vampireFire = default!;
 
     private static readonly EntProtoId Starvation = "VampireStarvationStatus";
     private static readonly EntProtoId HolySlow = "VampireHolyWaterSlowStatus";
@@ -27,6 +33,45 @@ public sealed partial class VampireSystem
     {
         SubscribeLocalEvent<VampireComponent, VampireHolyWaterExposureEvent>(OnHolyWater);
         SubscribeLocalEvent<VampireComponent, GetBlurEvent>(OnHolyWaterBlur);
+        SubscribeLocalEvent<VampireComponent, BeforeEquippingHandEvent>(OnVampirePickup);
+        SubscribeLocalEvent<VampireComponent, IngestingEvent>(OnVampireIngesting);
+    }
+
+    private void OnVampirePickup(Entity<VampireComponent> vampire, ref BeforeEquippingHandEvent args)
+    {
+        if (args.Cancelled)
+            return;
+
+        if (MetaData(args.Item).EntityPrototype?.ID == Garlic.Id)
+        {
+            args.Cancelled = true;
+            _popup.PopupEntity(Loc.GetString("vampire-garlic-pickup"), vampire, vampire);
+            return;
+        }
+
+        if (!HasComp<BibleComponent>(args.Item))
+            return;
+
+        args.Cancelled = true;
+        _transform.DropNextTo(args.Item, vampire.Owner);
+        _popup.PopupEntity(Loc.GetString("vampire-bible-pickup"), vampire, vampire, PopupType.MediumCaution);
+        if (TryComp<FlammableComponent>(vampire, out var flammable))
+        {
+            _vampireFire.AdjustFireStacks(vampire, 2f, flammable);
+            _vampireFire.Ignite(vampire, args.Item, flammable);
+        }
+
+        _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Holy"] = 10 } },
+            ignoreResistances: true, origin: args.Item);
+    }
+
+    private void OnVampireIngesting(Entity<VampireComponent> vampire, ref IngestingEvent args)
+    {
+        if (args.Split.Volume <= 0 || !TryComp<FlavorProfileComponent>(args.Food, out var flavor) || !flavor.Flavors.Contains("garlic"))
+            return;
+
+        _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Poison"] = 5 } },
+            ignoreResistances: true, origin: args.Food);
     }
 
     private void OnHolyWater(Entity<VampireComponent> vampire, ref VampireHolyWaterExposureEvent args)

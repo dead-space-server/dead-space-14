@@ -27,6 +27,7 @@ using Content.Server.StationEvents;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Alert;
 using Content.Shared.Administration.Systems;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Verbs;
 using Robust.Shared.Localization;
@@ -36,12 +37,16 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
 using Content.Shared.Eye;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
+using Content.Shared.Implants;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mindshield.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Nutrition;
 using Content.Shared.Speech.Components;
 using Content.Shared.Stacks;
 using Content.Shared.StatusEffectNew;
@@ -49,6 +54,7 @@ using Content.Shared.Station;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Strip.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
@@ -296,6 +302,138 @@ public sealed class VampireSpawnTest
     }
 
     [Test]
+    public async Task VampireDropsHolyItemsAndIsPoisonedByGarlicFood()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = false });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            entities.EnsureComponent<VampireComponent>(vampire);
+            var nearby = map.GridCoords.Offset(new Vector2(0.5f, 0));
+            var donor = entities.SpawnAtPosition("MobHuman", nearby);
+            var garlic = entities.SpawnAtPosition("FoodGarlic", nearby);
+            var hands = server.System<SharedHandsSystem>();
+            var inventory = server.System<InventorySystem>();
+            var transform = server.System<SharedTransformSystem>();
+            var solutions = server.System<SharedSolutionContainerSystem>();
+            var damage = entities.GetComponent<DamageableComponent>(vampire);
+            var now = server.ResolveDependency<IGameTiming>().CurTime;
+
+            Assert.That(hands.TryPickup(vampire, garlic), Is.False);
+            Assert.That(inventory.TryEquip(donor, garlic, "neck", force: true), Is.True);
+            var strip = new StrippableDoAfterEvent(false, true, "neck");
+            strip.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, vampire, TimeSpan.Zero, strip, vampire, donor, garlic), now);
+            entities.EventBus.RaiseLocalEvent(vampire, strip);
+            Assert.That(inventory.TryGetSlotEntity(donor, "neck", out _), Is.False);
+            Assert.That(hands.IsHolding(vampire, garlic), Is.False);
+            Assert.That(transform.GetMapCoordinates(garlic), Is.EqualTo(transform.GetMapCoordinates(donor)));
+            Assert.That(damage.TotalDamage.Int(), Is.Zero);
+
+            void Eat(EntityUid eater, EntityUid food)
+            {
+                Assert.That(solutions.TryGetSolution(food, "food", out _, out var before), Is.True);
+                var volume = before.Volume.Float();
+                var eating = new EatingDoAfterEvent();
+                eating.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, eater, TimeSpan.Zero, eating, eater, target: food), now);
+                entities.EventBus.RaiseLocalEvent(eater, eating);
+                if (entities.EntityExists(food))
+                {
+                    Assert.That(solutions.TryGetSolution(food, "food", out _, out var after), Is.True);
+                    Assert.That(after.Volume.Float(), Is.LessThan(volume));
+                }
+            }
+
+            Eat(vampire, entities.SpawnAtPosition("FoodBreadPlainSlice", nearby));
+            Assert.That(damage.Damage.DamageDict.GetValueOrDefault("Poison").Int(), Is.Zero);
+            Eat(vampire, entities.SpawnAtPosition("FoodBreadGarlicSlice", nearby));
+            Assert.That(damage.Damage.DamageDict["Poison"].Int(), Is.EqualTo(5));
+            Eat(donor, entities.SpawnAtPosition("FoodBreadGarlicSlice", nearby));
+            Assert.That(entities.GetComponent<DamageableComponent>(donor).Damage.DamageDict.GetValueOrDefault("Poison").Int(), Is.Zero);
+
+            var taco = entities.SpawnAtPosition("FoodTacoShell", nearby);
+            var addGarlic = new InteractUsingEvent(donor, garlic, taco, nearby);
+            entities.EventBus.RaiseLocalEvent(taco, addGarlic);
+            Assert.That(addGarlic.Handled, Is.True);
+            Eat(vampire, taco);
+            Assert.That(damage.Damage.DamageDict["Poison"].Int(), Is.EqualTo(10));
+
+            var bible = entities.SpawnAtPosition("Bible", nearby);
+            Assert.That(hands.TryPickup(vampire, bible), Is.False);
+            Assert.That(hands.IsHolding(vampire, bible), Is.False);
+            Assert.That(transform.GetMapCoordinates(bible), Is.EqualTo(transform.GetMapCoordinates(vampire)));
+            Assert.That(damage.Damage.DamageDict["Holy"].Int(), Is.EqualTo(10));
+            Assert.That(entities.GetComponent<FlammableComponent>(vampire).OnFire, Is.True);
+            Assert.That(hands.TryPickup(donor, bible), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BrokenBloodBondsStopCountingTowardsTheBindingObjective()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = false });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var minds = server.System<SharedMindSystem>();
+            var sire = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var sireMind = minds.CreateMind(null, "Vampire");
+            minds.TransferTo(sireMind, sire);
+            var vampire = entities.EnsureComponent<VampireComponent>(sire);
+            var choose = new VampireChooseClanMessage("Tremere") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) choose, broadcast: true);
+
+            var target = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0)));
+            var targetMind = minds.CreateMind(null, "Donor");
+            minds.TransferTo(targetMind, target);
+            var goal = sireMind.Comp.Objectives.Single(uid =>
+                entities.TryGetComponent<VampireRiteObjectiveComponent>(uid, out var objective) && objective.Rite == VampireRite.Bind);
+            var objectives = server.System<Content.Server.Objectives.ObjectivesSystem>();
+            var mobs = server.System<MobStateSystem>();
+
+            bool Bind()
+            {
+                var now = server.ResolveDependency<IGameTiming>().CurTime;
+                vampire.Blood = vampire.BloodCapacity;
+                vampire.LastFedTarget = target;
+                vampire.BindingExpires = now + TimeSpan.FromSeconds(90);
+                var rite = new VampireRiteDoAfterEvent { Rite = VampireRite.Bind };
+                rite.DoAfter = new FinishedDoAfter(0, new DoAfterArgs(entities, sire, TimeSpan.Zero, rite, sire, target: target), now);
+                entities.EventBus.RaiseLocalEvent(sire, (object) rite, broadcast: true);
+                return rite.Handled;
+            }
+
+            Assert.That(Bind(), Is.True);
+            Assert.That(objectives.GetProgress(goal, sireMind), Is.EqualTo(0.25f));
+
+            mobs.ChangeMobState(sire, MobState.Dead);
+            Assert.That(vampire.BoundMinds, Is.Empty);
+            Assert.That(objectives.GetProgress(goal, sireMind), Is.Zero);
+
+            mobs.ChangeMobState(sire, MobState.Alive);
+            Assert.That(Bind(), Is.True);
+            Assert.That(objectives.GetProgress(goal, sireMind), Is.EqualTo(0.25f));
+
+            server.System<SharedSubdermalImplantSystem>().AddImplant(target, "MindShieldImplant");
+            Assert.That(vampire.BoundMinds, Is.Empty);
+            Assert.That(objectives.GetProgress(goal, sireMind), Is.Zero);
+            Assert.That(Bind(), Is.True);
+            Assert.That(entities.HasComponent<MindShieldComponent>(target), Is.False);
+            Assert.That(objectives.GetProgress(goal, sireMind), Is.EqualTo(0.25f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task EmbracingThrallsFreesBloodBondSlots()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
@@ -418,19 +556,37 @@ public sealed class VampireSpawnTest
             Assert.That(invalid.Handled, Is.False);
             Assert.That(mobs.IsAlive(sire), Is.True);
 
+            var mindless = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0, -0.5f)));
+            CompleteRite(mindless, VampireRite.Bind, sire);
+            Assert.That(vampire.BoundBodies, Does.Contain(mindless));
+
+            void AssertReleased(int target)
+            {
+                Assert.That(entities.HasComponent<VampireThrallComponent>(targets[target]), Is.False);
+                Assert.That(entities.HasComponent<VampireThrallIconComponent>(targets[target]), Is.False);
+                var mind = entities.GetComponent<MindComponent>(targetMinds[target]);
+                Assert.That(mind.Objectives.Any(objective => entities.HasComponent<VampireLoyaltyObjectiveComponent>(objective)), Is.False);
+                Assert.That(mind.MindRoleContainer.ContainedEntities.Any(role =>
+                    entities.GetComponent<MetaDataComponent>(role).EntityPrototype?.ID == "MindRoleVampireThrall"), Is.False);
+            }
+
             var premature = new VampireRiteActionEvent { Performer = sire, Target = targets[1], Rite = VampireRite.Embrace };
             entities.EventBus.RaiseLocalEvent(sire, (object) premature, broadcast: true);
             Assert.That(premature.Handled, Is.True);
             Assert.That(mobs.IsDead(sire), Is.True);
             Assert.That(mobs.IsAlive(targets[0]), Is.True);
-            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[1]), Is.True);
+            AssertReleased(1);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(mindless), Is.False);
+            Assert.That(vampire.BoundBodies, Is.Empty);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[2]), Is.True);
+            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[6]), Is.True);
 
             var fledglingAttempt = new VampireRiteActionEvent
                 { Performer = targets[0], Target = targets[6], Rite = VampireRite.Embrace };
             entities.EventBus.RaiseLocalEvent(targets[0], (object) fledglingAttempt, broadcast: true);
             Assert.That(fledglingAttempt.Handled, Is.True);
             Assert.That(mobs.IsDead(targets[0]), Is.True);
-            Assert.That(entities.HasComponent<VampireThrallComponent>(targets[6]), Is.True);
+            AssertReleased(6);
         });
 
         await pair.CleanReturnAsync();

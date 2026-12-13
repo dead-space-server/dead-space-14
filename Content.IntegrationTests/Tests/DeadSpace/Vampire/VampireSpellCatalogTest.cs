@@ -503,8 +503,7 @@ public sealed class VampireSpellCatalogTest
                         implants.AddImplant(target, "MindShieldImplant");
                         Assert.That(entities.HasComponent<MindShieldComponent>(target), Is.True);
                         Assert.That(entities.HasComponent<VampireThrallComponent>(target), Is.False);
-                        Assert.That(entities.HasComponent<VampireFreedThrallComponent>(target), Is.True);
-                        Assert.That(entities.HasComponent<VampireFreedThrallComponent>(thrall.Mind.Value), Is.True);
+                        Assert.That(vampire.BoundMinds, Does.Not.Contain(thrall.Mind.Value));
 
                         var broken = implants.AddImplant(thrall.Sire, "MindShieldImplant");
                         Assert.That(broken.HasValue && entities.IsQueuedForDeletion(broken.Value), Is.True);

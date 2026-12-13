@@ -108,9 +108,6 @@ public sealed partial class VampireThrallComponent : Component
 }
 
 [RegisterComponent]
-public sealed partial class VampireFreedThrallComponent : Component;
-
-[RegisterComponent]
 public sealed partial class VampireFamiliarComponent : Component
 {
     public EntityUid Master;

@@ -55,7 +55,7 @@
     description: vampire-familiar-ghost-description
     rules: ghost-role-information-antagonist-rules
     mindRoles: [ MindRoleGhostRoleFamiliar ]
-    reregisterOnGhost: true
+    reregister: true
   - type: GhostTakeoverAvailable
   - type: TimedDespawn
     lifetime: 150
