@@ -60,11 +60,13 @@
   equipment:
     mask: ClothingMaskPlague
 
+#DS14-start
 #Eyewear
 - type: loadout
   id: ClothingEyesBlindfoldThin
   equipment:
     eyes: ClothingEyesBlindfoldThin
+#DS14-end
 
 # Jumpsuit
 - type: loadout
