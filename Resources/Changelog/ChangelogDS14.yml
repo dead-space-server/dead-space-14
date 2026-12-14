@@ -11008,3 +11008,10 @@ Entries:
   changes:
   - type: Add
     message: Новый антагонист
+- id: 1067
+  author: Springfizzle1
+  time: '2026-12-14T08:30:23.524739+00:00'
+  pr: 2960
+  changes:
+  - type: Tweak
+    message: пожарный топор теперь вскрывает работающие шлюзы как челюсти жизни.
