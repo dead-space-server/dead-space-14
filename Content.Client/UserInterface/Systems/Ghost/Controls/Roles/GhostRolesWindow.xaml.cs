@@ -43,6 +43,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
         public void ClearEntries()
         {
             NoRolesMessage.Visible = true;
+            SearchBar.Visible = false; //DS-14
             EntryContainer.RemoveAllChildren();
             _collapsibleBoxes.Clear();
             // DS14-start
@@ -80,6 +81,12 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 
             var ghostRoleInfos = roles.ToList();
             var rolesCount = ghostRoleInfos.Count;
+            //DS-14 start
+            var hasSpawnLocations = ghostRoleInfos.Any(role => role.SpawnLocation.HasValue);
+            var categoryCount = hasSpawnLocations ? 1 : rolesCount;
+            if (hasSpawnLocations)
+                ghostRoleInfos = ghostRoleInfos.OrderBy(role => role.SpawnLocation).ToList();
+            //DS-14 end
 
             var info = new GhostRoleInfoBox(name, description);
             var buttons = new GhostRoleButtonsBox(hasAccess, reason, ghostRoleInfos, spriteSystem);
@@ -96,9 +103,9 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 
             // DS14-start
             if (_categoryRoleCounts.ContainsKey(category))
-                _categoryRoleCounts[category] += rolesCount;
+                _categoryRoleCounts[category] += categoryCount; //DS-14
             else
-                _categoryRoleCounts[category] = rolesCount;
+                _categoryRoleCounts[category] = categoryCount; //DS-14
 
             if (!_addedCategories.Contains(category))
             {
@@ -124,7 +131,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             }
             // DS14-end
 
-            if (rolesCount > 1)
+            if (rolesCount > 1 && !hasSpawnLocations) //DS-14
             {
                 var buttonHeading = new CollapsibleHeading(Loc.GetString("ghost-roles-window-available-button", ("rolesCount", rolesCount)));
 

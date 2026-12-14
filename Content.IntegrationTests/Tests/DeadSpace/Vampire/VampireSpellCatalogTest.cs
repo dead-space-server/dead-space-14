@@ -281,8 +281,13 @@ public sealed class VampireSpellCatalogTest
                     _ => null,
                 };
 
-                if (ev is VampireMendActionEvent || effect is VampireEffect.Heal or VampireEffect.DeepMend or VampireEffect.Rebirth)
+                var healsCaster = ev is VampireMendActionEvent || effect is VampireEffect.Heal or VampireEffect.DeepMend or VampireEffect.Rebirth;
+                if (healsCaster)
+                {
                     Wound(caster);
+                    damage.TryChangeDamage(caster, new DamageSpecifier { DamageDict = { ["Holy"] = 3 } }, ignoreResistances: true);
+                    Assert.That(entities.GetComponent<DamageableComponent>(caster).Damage.DamageDict["Holy"].Double(), Is.EqualTo(3), id);
+                }
                 if (effect == VampireEffect.DeepMend)
                 {
                     server.System<BloodstreamSystem>().TryModifyBleedAmount(caster, 5);
@@ -379,6 +384,8 @@ public sealed class VampireSpellCatalogTest
                 }
 
                 Assert.That(Cast(performer, uid, target, destination), Is.True, $"{id}: valid cast");
+                if (healsCaster)
+                    Assert.That(entities.GetComponent<DamageableComponent>(caster).Damage.DamageDict["Holy"].Double(), Is.Zero, id);
                 if (effect == VampireEffect.DeepMend)
                 {
                     Assert.That(entities.GetComponent<BloodstreamComponent>(caster).BleedAmount, Is.Zero);

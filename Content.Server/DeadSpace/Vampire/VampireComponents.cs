@@ -14,13 +14,22 @@ namespace Content.Server.DeadSpace.Vampire;
 [RegisterComponent]
 public sealed partial class VampireRuleComponent : Component
 {
-    public EntityCoordinates? Location;
     public EntityUid Station;
     [DataField] public bool ClanWar;
+    [DataField] public bool ManualAssignment;
     public readonly Dictionary<VampireClan, EntityUid> Elders = new();
     public readonly Dictionary<VampireClan, float> BloodOfFallen = new();
     public readonly HashSet<EntityUid> Participants = new();
+    public readonly Dictionary<int, EntityUid> SpawnPoints = new();
+    public EntityUid? SelectedSpawnPoint;
     public EntityUid? Coffin;
+}
+
+[RegisterComponent]
+public sealed partial class VampireSpawnPointComponent : Component
+{
+    public EntityUid Rule;
+    public int Number;
 }
 
 [RegisterComponent]

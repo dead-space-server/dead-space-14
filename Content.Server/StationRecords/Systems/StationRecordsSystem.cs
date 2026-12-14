@@ -84,7 +84,7 @@ public sealed partial class StationRecordsSystem : SharedStationRecordsSystem
         }
     }
 
-    private void CreateGeneralRecord(EntityUid station, EntityUid player, HumanoidCharacterProfile profile,
+    public void CreateGeneralRecord(EntityUid station, EntityUid player, HumanoidCharacterProfile profile, //DS-14
         string? jobId, StationRecordsComponent records)
     {
         // TODO make PlayerSpawnCompleteEvent.JobId a ProtoId

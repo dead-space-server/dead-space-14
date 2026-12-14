@@ -315,6 +315,8 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         foreach (var def in ent.Comp.Definitions)
         {
             ChooseAntags(ent, pool, def, midround: midround);
+            if (HasComp<EndedGameRuleComponent>(ent)) //DS-14
+                return; //DS-14
         }
 
         ent.Comp.PreSelectionsComplete = true;
@@ -335,6 +337,13 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         var existingAntagCount = ent.Comp.PreSelectedSessions.TryGetValue(def, out var existingAntags) ? existingAntags.Count : 0;
         var count = GetTargetAntagCount(ent, GetTotalPlayerCount(pool), def) - existingAntagCount;
         var playerPool = GetPlayerPool(ent, pool, def, count); // DS14
+        //DS-14 start
+        if (def.RequireFullSelection && playerPool.Count < count)
+        {
+            GameTicker.EndGameRule(ent);
+            return;
+        }
+        //DS-14 end
 
         // if there is both a spawner and players getting picked, let it fall back to a spawner.
         var noSpawner = def.SpawnerPrototype == null;

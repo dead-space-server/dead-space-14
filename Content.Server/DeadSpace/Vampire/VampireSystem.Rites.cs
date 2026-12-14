@@ -192,7 +192,8 @@ public sealed partial class VampireSystem
                     RegisterFledglingMind(caster, (soul, mind));
                 var fledgling = EnsureComp<VampireComponent>(target);
                 fledgling.Sire = caster;
-                fledgling.ClanFounder = FindClanElder(caster);
+                var elder = FindClanElder(caster);
+                fledgling.ClanFounder = elder;
                 fledgling.ClanWar = caster.Comp.ClanWar;
                 if (TryComp<VampireRuleComponent>(fledgling.ClanWar, out var war))
                     war.Participants.Add(target);
@@ -205,7 +206,7 @@ public sealed partial class VampireSystem
                 GrantCommuneReply(target, caster);
                 RefreshClanCodices(caster);
                 OpenCodex((target, fledgling));
-                _antags.SendBriefing(target, Loc.GetString("vampire-fledgling-briefing", ("sire", Name(caster))), Color.Red, null);
+                _antags.SendBriefing(target, Loc.GetString("vampire-fledgling-briefing", ("sire", Name(caster)), ("elder", Name(elder))), Color.Red, null);
                 break;
             }
             case VampireRite.Devour:
