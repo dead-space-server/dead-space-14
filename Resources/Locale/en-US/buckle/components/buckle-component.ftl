@@ -4,5 +4,4 @@ buckle-component-other-already-buckled-message = {$owner} is already buckled in!
 buckle-component-cannot-buckle-message = You can't buckle yourself there!
 buckle-component-other-cannot-buckle-message = You can't buckle {$owner} there!
 buckle-component-cannot-fit-message = You can't fit there!
-buckle-component-no-space-message = There's no room left
 buckle-component-other-cannot-fit-message = {$owner} can't fit there!
