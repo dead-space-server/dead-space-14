@@ -1,0 +1,34 @@
+- type: entity
+  parent: BaseHealingItem
+  id: BloodpackOpened
+  name: opened blood pack
+  description: A punctured pack containing universal donor blood.
+  components:
+  - type: Item
+    heldPrefix: bloodpack
+  - type: Sprite
+    layers:
+    - state: bloodpack-empty
+    - state: bloodpack-liquid-5
+      map: ["enum.SolutionContainerLayers.Fill"]
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    solutionName: blood
+    maxFillLevels: 5
+    fillBaseName: bloodpack-liquid-
+  - type: SolutionContainerManager
+    solutions:
+      blood:
+        maxVol: 15
+        reagents:
+        - ReagentId: DonorBlood
+          Quantity: 15
+  - type: DrawableSolution
+    solution: blood
+  - type: ExaminableSolution
+    solution: blood
+    exactVolume: true
+  - type: SolutionItemStatus
+    solution: blood
+  - type: DeleteOnSolutionEmpty
+    solution: blood
