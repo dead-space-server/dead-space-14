@@ -5,6 +5,7 @@ using Content.Shared.Polymorph.Components;
 using Content.Shared.Polymorph.Systems;
 using Robust.Client.GameObjects;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes; // DS14
 
 namespace Content.Client.Polymorph.Systems;
 
@@ -12,6 +13,7 @@ public sealed partial class ChameleonProjectorSystem : SharedChameleonProjectorS
 {
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!; // DS14
 
     private EntityQuery<AppearanceComponent> _appearanceQuery;
     private EntityQuery<SpriteComponent> _spriteQuery;
@@ -24,6 +26,7 @@ public sealed partial class ChameleonProjectorSystem : SharedChameleonProjectorS
         _spriteQuery = GetEntityQuery<SpriteComponent>();
 
         SubscribeLocalEvent<ChameleonDisguiseComponent, AfterAutoHandleStateEvent>(OnHandleState);
+        SubscribeLocalEvent<ChameleonDisguiseComponent, ComponentStartup>(OnDisguiseStartup); // DS14
 
         SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<ChameleonDisguisedComponent, ComponentShutdown>(OnShutdown);
@@ -32,7 +35,38 @@ public sealed partial class ChameleonProjectorSystem : SharedChameleonProjectorS
 
     private void OnHandleState(Entity<ChameleonDisguiseComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        CopyComp<SpriteComponent>(ent);
+        // DS14-start
+        if (ent.Comp.Running)
+            UpdateDisguise(ent);
+    }
+
+    private void OnDisguiseStartup(Entity<ChameleonDisguiseComponent> ent, ref ComponentStartup args)
+    {
+        UpdateDisguise(ent);
+    }
+
+    private void UpdateDisguise(Entity<ChameleonDisguiseComponent> ent)
+    {
+        if (ent.Comp.SourceEntity != ent.Owner &&
+            _spriteQuery.TryComp(ent.Comp.SourceEntity, out var sourceSprite) && sourceSprite.Initialized)
+        {
+            var sprite = EnsureComp<SpriteComponent>(ent);
+            _sprite.CopySprite((ent.Comp.SourceEntity, sourceSprite), (ent.Owner, sprite));
+
+            var shaders = _sprite.GetPostShaders(sprite);
+            for (var i = shaders.Count - 1; i >= 0; i--)
+            {
+                if (shaders[i].Prototype.Id == null)
+                    _sprite.RemovePostShader(sprite, shaders[i].Id);
+            }
+        }
+        else if (ent.Comp.SourceProto is { } sourceProto &&
+                 _prototypes.TryIndex(sourceProto, out var prototype) &&
+                 prototype.TryComp<SpriteComponent>(out var prototypeSprite, EntityManager.ComponentFactory))
+        {
+            CopyComp(ent.Comp.SourceEntity, ent, prototypeSprite);
+        }
+        // DS14-end
         CopyComp<GenericVisualizerComponent>(ent);
         CopyComp<SolutionContainerVisualsComponent>(ent);
         CopyComp<BurnStateVisualsComponent>(ent);
