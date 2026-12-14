@@ -8,7 +8,6 @@ using Robust.Server.GameStates;
 using Robust.Shared.Player;
 using Content.Shared.Atmos;
 using Content.Shared.Bed.Sleep;
-using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Examine;
 using Content.Shared.Gravity;
@@ -331,10 +330,6 @@ public sealed partial class VampireSystem
 
     private void RestoreAfterFeeding(Entity<VampireComponent> vampire, int consumed)
     {
-        var amount = -consumed * 0.5f * vampire.Comp.PowerMultiplier;
-        _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier
-        {
-            DamageDict = { ["Slash"] = amount, ["Piercing"] = amount, ["Blunt"] = amount, ["Heat"] = amount },
-        }, interruptsDoAfters: false);
+        Mend(vampire.Owner, consumed * 0.5f * vampire.Comp.PowerMultiplier);
     }
 }

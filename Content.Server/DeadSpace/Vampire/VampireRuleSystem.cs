@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using Content.Server.Station.Systems;
 using Content.Server.Cargo.Components;
 using Content.Server.Station.Components;
@@ -8,24 +9,36 @@ using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 using Content.Shared.Mobs.Systems;
 using Content.Server.Antag;
+using Content.Server.Antag.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles;
+using Content.Server.Ghost.Roles.Components;
+using Content.Server.Ghost.Roles.Events;
 using Content.Server.StationEvents.Events;
 using Content.Server.Revolutionary.Components;
 using Content.Server.Roles.Jobs;
+using Content.Server.StationRecords.Systems;
+using Content.Shared.Access;
+using Content.Shared.Access.Systems;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
+using Content.Shared.Inventory;
 using Content.Shared.Maps;
 using Content.Shared.Objectives.Components;
+using Content.Shared.Popups;
+using Content.Shared.Preferences;
 using Content.Shared.Station.Components;
+using Content.Shared.StationRecords;
 using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.SubFloor;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 
 namespace Content.Server.DeadSpace.Vampire;
@@ -39,14 +52,25 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedEntityStorageSystem _storage = default!;
     [Dependency] private VampireSystem _vampire = default!;
+    [Dependency] private AntagSelectionSystem _antags = default!;
+    [Dependency] private GhostRoleSystem _ghostRoles = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     [Dependency] private StationSystem _station = default!;
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
+    [Dependency] private StationRecordsSystem _records = default!;
+    [Dependency] private SharedAccessSystem _access = default!;
     [Dependency] private MetaDataSystem _metadata = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     private static readonly ProtoId<StartingGearPrototype> VampireMaleGear = "VampireStartingGear";
     private static readonly ProtoId<StartingGearPrototype> VampireFemaleGear = "VampireStartingGearFemale";
+    private static readonly ProtoId<StartingGearPrototype> VampireAssistantGear = "VampireStartingGearAssistant";
     private static readonly ProtoId<StartingGearPrototype> VampireClanWarGear = "VampireStartingGearClanWar";
+    private static readonly ProtoId<StartingGearPrototype> VampireIdentificationGear = "VampireIdentificationGear";
+    private static readonly ProtoId<JobPrototype> AssistantJob = "Passenger";
+    private static readonly ProtoId<AccessLevelPrototype> MaintenanceAccess = "Maintenance";
+    private const int SpawnPointCount = 3;
     private static readonly string[] MaleNames = ["Аларик Вейн", "Кассиан Морвель", "Люциан Дюваль", "Северин Корвин"];
     private static readonly string[] FemaleNames = ["Лилит Вейн", "Серафина Морвель", "Элеонора Дюваль", "Изольда Корвин"];
 
@@ -57,8 +81,11 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<RulePlayerJobsAssignedEvent>(OnJobsAssigned);
         SubscribeLocalEvent<VampireRuleComponent, AntagSelectLocationEvent>(OnLocation);
         SubscribeLocalEvent<VampireRuleComponent, AfterAntagEntitySelectedEvent>(OnSelected);
+        SubscribeLocalEvent<VampireSpawnPointComponent, GhostRoleAvailabilityEvent>(OnSpawnPointAvailability);
+        SubscribeLocalEvent<VampireSpawnPointComponent, TakeGhostRoleEvent>(OnTakeSpawnPoint);
         SubscribeLocalEvent<VampireCoffinObjectiveComponent, ObjectiveGetProgressEvent>(OnCoffinProgress);
         SubscribeLocalEvent<VampireClanWarObjectiveComponent, ObjectiveGetProgressEvent>(OnClanWarProgress);
         SubscribeLocalEvent<VampireMasqueradeObjectiveComponent, ObjectiveGetProgressEvent>(OnMasqueradeProgress);
@@ -68,7 +95,7 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
     protected override void Added(EntityUid uid, VampireRuleComponent component, GameRuleComponent gameRule, GameRuleAddedEvent args)
     {
         base.Added(uid, component, gameRule, args);
-        if (component.ClanWar)
+        if (component.ClanWar || component.ManualAssignment)
             return;
 
         if (GameTicker.IsGameRuleActive("VampireClanWar"))
@@ -77,28 +104,48 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             return;
         }
 
-        if (TryPrepareCoffinLocation(uid, component) || GameTicker.RunLevel == GameRunLevel.PreRoundLobby)
+        if (GameTicker.RunLevel == GameRunLevel.PreRoundLobby ||
+            TryFindCoffinStation(uid, component) && TryPickEmptyTile(component.Station, out _))
             return;
 
         Log.Warning("VampireSpawn could not find a free maintenance tile on an eligible crew station.");
         ForceEndSelf(uid, gameRule);
     }
 
-    private bool TryPrepareCoffinLocation(EntityUid rule, VampireRuleComponent component)
+    protected override void Started(EntityUid uid, VampireRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {
-        if (!component.Station.IsValid() || TerminatingOrDeleted(component.Station))
+        base.Started(uid, component, gameRule, args);
+        if (GameTicker.RunLevel != GameRunLevel.PreRoundLobby && !component.ClanWar && !component.ManualAssignment)
+            OfferSpawnPoints((uid, component));
+    }
+
+    protected override void Ended(EntityUid uid, VampireRuleComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
+    {
+        base.Ended(uid, component, gameRule, args);
+        _ghostRoles.CancelRaffle(uid);
+        RemoveSpawnPoints(component);
+    }
+
+    private void OnJobsAssigned(RulePlayerJobsAssignedEvent args)
+    {
+        var rules = QueryActiveRules();
+        while (rules.MoveNext(out var uid, out _, out var rule, out _))
         {
-            if (!TryGetRandomStation(out var station, IsCrewStation, rule) &&
-                !TryGetRandomStation(out station, IsCrewStation))
-                return false;
-
-            component.Station = station.Value;
+            if (!rule.ClanWar && !rule.ManualAssignment && rule.Coffin == null && rule.SpawnPoints.Count == 0)
+                OfferSpawnPoints((uid, rule));
         }
+    }
 
-        if (!TryPickEmptyTile(component.Station, out var location))
+    private bool TryFindCoffinStation(EntityUid rule, VampireRuleComponent component)
+    {
+        if (component.Station.IsValid() && !TerminatingOrDeleted(component.Station))
+            return true;
+
+        if (!TryGetRandomStation(out var station, IsCrewStation, rule) &&
+            !TryGetRandomStation(out station, IsCrewStation))
             return false;
 
-        component.Location = location;
+        component.Station = station.Value;
         return true;
     }
 
@@ -107,13 +154,20 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
 
     private bool TryPickEmptyTile(EntityUid station, out EntityCoordinates location)
     {
-        location = default;
+        var locations = PickEmptyTiles(station, 1);
+        location = locations.FirstOrDefault();
+        return locations.Count > 0;
+    }
+
+    private List<EntityCoordinates> PickEmptyTiles(EntityUid station, int count, HashSet<EntityCoordinates>? excluded = null)
+    {
+        var locations = new List<EntityCoordinates>(count);
         if (_station.GetLargestGrid(station) is not { } gridUid ||
             !TryComp<MapGridComponent>(gridUid, out var grid) || grid.ChunkCount == 0)
-            return false;
+            return locations;
 
         var candidates = new List<TileRef>();
-        foreach (var tile in _map.GetAllTilesEnumerator(gridUid, grid))
+        foreach (var tile in _map.GetAllTiles(gridUid, grid))
         {
             if (IsMaintenanceTile(tile))
                 candidates.Add(tile);
@@ -122,14 +176,19 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
         RobustRandom.Shuffle(candidates);
         foreach (var tile in candidates)
         {
+            var location = _map.GridTileToLocal(gridUid, grid, tile.GridIndices);
+            if (excluded?.Contains(location) == true)
+                continue;
+
             if (!IsEmptyMaintenanceTile(gridUid, tile))
                 continue;
 
-            location = _map.GridTileToLocal(gridUid, grid, tile.GridIndices);
-            return true;
+            locations.Add(location);
+            if (locations.Count == count)
+                break;
         }
 
-        return false;
+        return locations;
     }
 
     private bool IsMaintenanceTile(TileRef tile) =>
@@ -161,49 +220,104 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
         _map.TryGetTileRef(location.EntityId, grid, _map.TileIndicesFor(location.EntityId, grid, location), out var tile) &&
         IsEmptyMaintenanceTile(location.EntityId, tile, ignore);
 
-    private void OnLocation(Entity<VampireRuleComponent> rule, ref AntagSelectLocationEvent args)
+    private void OfferSpawnPoints(Entity<VampireRuleComponent> rule)
     {
-        if (rule.Comp.ClanWar)
-            return;
-
-        if (args.Session != null)
+        var points = rule.Comp.SpawnPoints;
+        foreach (var (number, point) in points.ToArray())
         {
-            if (rule.Comp.Coffin is not { } marker || !Exists(marker))
-                return;
-
-            var spawn = Transform(marker).Coordinates;
-            if (!LocationIsStillEmpty(spawn, marker))
-            {
-                if (TryPickEmptyTile(rule.Comp.Station, out var replacement))
-                {
-                    spawn = replacement;
-                    _transform.SetCoordinates(marker, spawn);
-                    rule.Comp.Location = spawn;
-                }
-                else
-                {
-                    QueueDel(marker);
-                    rule.Comp.Coffin = null;
-                }
-            }
-
-            args.Coordinates.Add(_transform.ToMapCoordinates(spawn));
-            return;
+            if (TerminatingOrDeleted(point) || EntityManager.IsQueuedForDeletion(point))
+                points.Remove(number);
         }
 
-        if ((rule.Comp.Location is not { } location || !LocationIsStillEmpty(location)) &&
-            !TryPrepareCoffinLocation(rule, rule.Comp))
+        if (points.Count >= SpawnPointCount)
+            return;
+
+        if (TryFindCoffinStation(rule, rule.Comp))
+        {
+            var excluded = points.Values.Select(uid => Transform(uid).Coordinates).ToHashSet();
+            var locations = PickEmptyTiles(rule.Comp.Station, SpawnPointCount - points.Count, excluded);
+            var locationIndex = 0;
+            for (var number = 1; number <= SpawnPointCount && locationIndex < locations.Count; number++)
+            {
+                if (points.ContainsKey(number))
+                    continue;
+
+                var marker = SpawnAtPosition("VampireCoffin", locations[locationIndex++]);
+                var point = Comp<VampireSpawnPointComponent>(marker);
+                point.Rule = rule;
+                point.Number = number;
+                points.Add(number, marker);
+                Comp<GhostRoleComponent>(marker).RoleName = Loc.GetString("vampire-spawn-point-name", ("number", number));
+            }
+        }
+
+        if (points.Count == 0)
         {
             Log.Warning("VampireSpawn could not place the coffin on a free maintenance tile.");
-            QueueDel(args.Entity);
-            if (TryComp<GameRuleComponent>(rule, out var gameRule))
-                ForceEndSelf(rule, gameRule);
+            ForceEndSelf(rule);
+        }
+    }
+
+    private void RemoveSpawnPoints(VampireRuleComponent rule)
+    {
+        foreach (var point in rule.SpawnPoints.Values)
+            QueueDel(point);
+        rule.SpawnPoints.Clear();
+        _ghostRoles.UpdateAllEui();
+    }
+
+    private bool TryGetSpawnRule(Entity<VampireSpawnPointComponent> point,
+        out Entity<VampireRuleComponent, AntagSelectionComponent> rule)
+    {
+        rule = default;
+        var uid = point.Comp.Rule;
+        if (!TryComp<VampireRuleComponent>(uid, out var vampire) ||
+            !TryComp<AntagSelectionComponent>(uid, out var selection) ||
+            !GameTicker.IsGameRuleActive(uid) ||
+            vampire.Coffin != null || vampire.SelectedSpawnPoint != null ||
+            !vampire.SpawnPoints.TryGetValue(point.Comp.Number, out var marker) || marker != point.Owner)
+            return false;
+
+        rule = (uid, vampire, selection);
+        return true;
+    }
+
+    private void OnSpawnPointAvailability(Entity<VampireSpawnPointComponent> point, ref GhostRoleAvailabilityEvent args)
+    {
+        if (!TryGetSpawnRule(point, out _))
+            args.Cancel();
+    }
+
+    private void OnTakeSpawnPoint(Entity<VampireSpawnPointComponent> point, ref TakeGhostRoleEvent args)
+    {
+        if (args.TookRole || !HasComp<GhostComponent>(args.Player.AttachedEntity) ||
+            !TryGetSpawnRule(point, out var rule))
+            return;
+
+        if (!LocationIsStillEmpty(Transform(point).Coordinates, point))
+        {
+            rule.Comp1.SpawnPoints.Remove(point.Comp.Number);
+            QueueDel(point);
+            _popup.PopupCursor(Loc.GetString("vampire-spawn-point-occupied"), args.Player);
+            OfferSpawnPoints((rule.Owner, rule.Comp1));
+            _ghostRoles.UpdateAllEui();
             return;
         }
 
-        location = rule.Comp.Location.GetValueOrDefault();
-        rule.Comp.Coffin = args.Entity;
-        args.Coordinates.Add(_transform.ToMapCoordinates(location));
+        rule.Comp1.SelectedSpawnPoint = point;
+        _antags.MakeAntag((rule.Owner, rule.Comp2), args.Player, rule.Comp2.Definitions[0]);
+        rule.Comp1.SelectedSpawnPoint = null;
+        if (rule.Comp1.Coffin == null)
+            return;
+
+        args.TookRole = true;
+        RemoveSpawnPoints(rule.Comp1);
+    }
+
+    private void OnLocation(Entity<VampireRuleComponent> rule, ref AntagSelectLocationEvent args)
+    {
+        if (rule.Comp.SelectedSpawnPoint is { } marker)
+            args.Coordinates.Add(_transform.GetMapCoordinates(marker));
     }
 
     private void OnSelected(Entity<VampireRuleComponent> rule, ref AfterAntagEntitySelectedEvent args)
@@ -223,17 +337,48 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
             if (_station.GetOwningStation(args.EntityUid) is { } station && TryPickEmptyTile(station, out var tile))
                 vampire.Coffin = SpawnAtPosition("VampirePersonalCoffin", tile);
         }
-        else if (rule.Comp.Coffin is { } spawner && Exists(spawner))
+        else if (rule.Comp.ManualAssignment)
+        {
+            vampire.Coffin = _station.GetOwningStation(args.EntityUid) is { } station && TryPickEmptyTile(station, out var tile)
+                ? SpawnAtPosition("VampirePersonalCoffin", tile)
+                : Spawn("VampirePersonalCoffin", _transform.GetMapCoordinates(args.EntityUid));
+        }
+        else if (rule.Comp.SelectedSpawnPoint is { } spawner)
         {
             vampire.Coffin = SpawnAtPosition("VampirePersonalCoffin", Transform(spawner).Coordinates);
             var female = TryComp<HumanoidAppearanceComponent>(args.EntityUid, out var humanoid) && humanoid.Sex == Sex.Female;
-            var name = RobustRandom.Pick(female ? FemaleNames : MaleNames);
+            var coverName = RobustRandom.Pick(female ? FemaleNames : MaleNames);
+            var name = coverName;
+            for (var suffix = 2; _records.GetRecordByName(rule.Comp.Station, name) != null; suffix++)
+                name = $"{coverName} {suffix}";
             _metadata.SetEntityName(args.EntityUid, name);
             if (TryComp<MindContainerComponent>(args.EntityUid, out var mindContainer) && mindContainer.Mind is { } mind)
                 _metadata.SetEntityName(mind, name);
-            _spawning.EquipStartingGear(args.EntityUid, female ? VampireFemaleGear : VampireMaleGear, raiseEvent: false);
+            var outfit = female ? VampireFemaleGear : VampireMaleGear;
+            if (RobustRandom.Prob(0.5f))
+                outfit = VampireAssistantGear;
+            _spawning.EquipStartingGear(args.EntityUid, outfit, raiseEvent: false);
             rule.Comp.Coffin = vampire.Coffin;
-            QueueDel(spawner);
+        }
+
+        if (_inventory.TryGetSlotContainer(args.EntityUid, "id", out var idSlot, out _) && idSlot.ContainedEntity == null)
+        {
+            _spawning.EquipStartingGear(args.EntityUid, VampireIdentificationGear, raiseEvent: false);
+            _spawning.SetPdaAndIdCardData(args.EntityUid, Name(args.EntityUid), PrototypeManager.Index(AssistantJob), station: null);
+            if (rule.Comp.SelectedSpawnPoint != null && idSlot.ContainedEntity is { } card && _access.TryGetTags(card) is { } tags)
+                _access.TrySetTags(card, [.. tags, MaintenanceAccess]);
+        }
+
+        if (rule.Comp.SelectedSpawnPoint != null &&
+            TryComp<StationRecordsComponent>(rule.Comp.Station, out var records) &&
+            TryComp<HumanoidAppearanceComponent>(args.EntityUid, out var appearance))
+        {
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies(appearance.Species.Id)
+                .WithName(Name(args.EntityUid))
+                .WithAge(appearance.Age)
+                .WithSex(appearance.Sex)
+                .WithGender(appearance.Gender);
+            _records.CreateGeneralRecord(rule.Comp.Station, args.EntityUid, profile, AssistantJob.Id, records);
         }
 
         if (vampire.Coffin is { } coffin && TryComp<EntityStorageComponent>(coffin, out var storage))
@@ -250,6 +395,20 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
         }
 
         _vampire.OpenCodex((args.EntityUid, vampire));
+    }
+
+    public bool CanAssignAdminVampire(EntityUid target) =>
+        !TerminatingOrDeleted(target) &&
+        HasComp<HumanoidAppearanceComponent>(target) &&
+        _mobs.IsAlive(target) &&
+        Transform(target).MapID != MapId.Nullspace &&
+        !HasComp<VampireComponent>(target) &&
+        !HasComp<VampireThrallComponent>(target);
+
+    public void AssignAdminVampire(EntityUid target, ICommonSession session)
+    {
+        if (session.AttachedEntity == target && CanAssignAdminVampire(target))
+            _antags.ForceMakeAntag<VampireRuleComponent>(session, "VampireAdminSpawn", forceNewRule: true);
     }
 
     private void OnCoffinProgress(Entity<VampireCoffinObjectiveComponent> objective, ref ObjectiveGetProgressEvent args)

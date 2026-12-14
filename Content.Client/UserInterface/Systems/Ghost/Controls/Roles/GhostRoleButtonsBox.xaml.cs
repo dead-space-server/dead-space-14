@@ -48,7 +48,19 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                     });
                 }
 
-                Buttons.AddChild(button);
+                //DS-14 start
+                if (role.SpawnLocation is { } location)
+                {
+                    var row = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 2 };
+                    row.AddChild(new Label { Text = Loc.GetString("ghost-roles-window-spawn-location", ("number", location)) });
+                    row.AddChild(button);
+                    Buttons.AddChild(row);
+                }
+                else
+                {
+                    Buttons.AddChild(button);
+                }
+                //DS-14 end
             }
         }
     }
