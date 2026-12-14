@@ -6,6 +6,8 @@
   abstract: true
   id: BaseUniquePet
   components:
+  - type: Body
+    prototype: AnimalFull # DS14
   - type: Grammar
     attributes:
       proper: true # Makes the pet's ingame name count as a proper noun (e.g, they have colored names when that accessibility setting is enabled)

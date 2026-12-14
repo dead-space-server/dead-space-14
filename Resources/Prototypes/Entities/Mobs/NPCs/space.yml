@@ -384,7 +384,7 @@
     - type: StealthOnMove
       passiveVisibilityRate: -0.25
       movementVisibilityRate: 0.25
-    #DS14-start
+    # DS14-start
     - type: GhostRole
       makeSentient: true
       name: ghost-role-information-space-snake-name
@@ -397,14 +397,14 @@
     - type: GhostTakeoverAvailable
     - type: GhostRoleNotifys 
       groupPrototype: CobraGroup
-    #DS14-end
+    # DS14-end
 
 - type: entity
   id: MobCobraSpaceSalvage
-  parent: MobSpaceBasic #DS14
+  parent: MobSpaceBasic # DS14
   suffix: "Salvage Ruleset"
   components:
-    #DS14-start
+    # DS14-start
     - type: Sprite
       drawdepth: Mobs
       sprite: Mobs/Animals/spacecobra.rsi
@@ -490,7 +490,7 @@
     - type: StealthOnMove
       passiveVisibilityRate: -0.25
       movementVisibilityRate: 0.25
-    #DS14-end
+    # DS14-end
     - type: SalvageMobRestrictions
 
 - type: entity
@@ -605,7 +605,7 @@
     size: Small
   # DS14-end
   - type: Body
-    prototype: Animal # DS14
+    prototype: AnimalFull # DS14
   - type: GhostRole
     makeSentient: true
     allowSpeech: false
@@ -737,10 +737,10 @@
         visualType: Large
         messages: [ "snail-hurt-by-salt-popup" ]
         probability: 0.66
-  #DS14-start
+  # DS14-start
   - type: GhostRoleNotifys
     groupPrototype: PetsGroup
-  #DS14-end
+  # DS14-end
 
 - type: entity
   parent: MobSnail

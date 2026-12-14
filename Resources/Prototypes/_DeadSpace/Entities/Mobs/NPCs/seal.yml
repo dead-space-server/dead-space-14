@@ -99,6 +99,9 @@
 - type: entity
   parent: [BaseMobSeal, SimpleMobBase]
   id: MobSeal
+  components:
+  - type: Body
+    prototype: AnimalFull # DS14
 
 - type: entity
   parent: MobSeal
@@ -164,6 +167,8 @@
   name: strange seal
   description: An extremely strange seal... Wait, are those implants?...
   components:
+  - type: Body
+    prototype: AnimalFull # DS14
   - type: Sprite
     sprite: _DeadSpace/Mobs/Animals/Seal/deathsquad.rsi
     layers:
