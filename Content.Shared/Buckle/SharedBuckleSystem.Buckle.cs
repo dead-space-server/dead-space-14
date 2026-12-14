@@ -297,7 +297,7 @@ public abstract partial class SharedBuckleSystem
         if (strapComp.MaxCapacity > 0 && strapComp.BuckledEntities.Count >= strapComp.MaxCapacity)
         {
             if (popup)
-                _popup.PopupClient(Loc.GetString("buckle-component-no-space-message"), user, PopupType.Medium);
+                _popup.PopupClient(Loc.GetString("buckle-component-no-space-message"), user);
             return false;
         }
         // DS14-end
