@@ -7836,6 +7836,8 @@ entities:
     components:
     - type: Transform
       parent: 10630
+    - type: Action
+      container: 10630
 - proto: AdminInstantEffectFlash
   entities:
   - uid: 8429
