@@ -9,6 +9,8 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Client.UserInterface.RichText;
+using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -411,23 +413,14 @@ public sealed partial class VampireCodexWindow : BaseWindow
         _selection = selected.ID;
         var details = Column(0);
         details.AddChild(BuildDetails(selected, state, theme));
-        var graph = new GrimoireGraph(theme.Title, theme.Edge);
-        var buttons = new Dictionary<string, GrimoireButton>();
-        var depth = 0;
-        var row = 0;
-        foreach (var root in roots)
-            PlaceTreeNode(root, 0);
-
-        graph.MinSize = new Vector2(depth * (TreeCardSize.X + TreeSpacing.X) - TreeSpacing.X + 24,
-            row * (TreeCardSize.Y + TreeSpacing.Y) - TreeSpacing.Y + 24);
         if (_treeScroll == null)
         {
-            var focusPosition = focus != null ? buttons[focus.ID].Position : (Vector2?) null;
-            _treeScroll = new GrimoireTreeScroll(focusPosition) { MinHeight = 166, Margin = new Thickness(6) };
+            _treeScroll = new GrimoireTreeScroll(focus != null) { MinHeight = 166, Margin = new Thickness(6) };
             WarmScrollbars(_treeScroll);
         }
-        _treeScroll.SetGraph(graph);
-        sheet.AddChild(_treeScroll);
+        var viewport = _treeScroll;
+        viewport.SetGraphFactory(BuildGraph);
+        sheet.AddChild(viewport);
         leaf.AddChild(sheet);
         if (_branch == VampireBranch.Dominion)
         {
@@ -443,74 +436,100 @@ public sealed partial class VampireCodexWindow : BaseWindow
         spread.AddChild(leaf);
         _book.AddChild(spread);
 
-        Vector2 PlaceTreeNode(VampireLessonPrototype lesson, int column)
+        GrimoireGraph BuildGraph(float zoom)
         {
-            depth = Math.Max(depth, column + 1);
-            var descendants = children.TryGetValue(lesson.ID, out var links)
-                ? links.Select(child => PlaceTreeNode(child, column + 1)).ToArray()
-                : [];
-            var y = descendants.Length == 0 ? 12 + row++ * (TreeCardSize.Y + TreeSpacing.Y)
-                : (descendants[0].Y + descendants[^1].Y) / 2;
-            var at = new Vector2(12 + column * (TreeCardSize.X + TreeSpacing.X), y);
-            var card = BuildNode(lesson, state, theme);
-            graph.AddChild(card);
-            LayoutContainer.SetPosition(card, at);
-            foreach (var target in descendants)
-                graph.Connections.Add((at + new Vector2(TreeCardSize.X, TreeCardSize.Y / 2),
-                    target + new Vector2(0, TreeCardSize.Y / 2), state.Learned.Contains(lesson.ID)));
+            var graph = new GrimoireGraph(theme.Title, theme.Edge, zoom) { MouseFilter = MouseFilterMode.Ignore };
+            var buttons = new Dictionary<string, GrimoireButton>();
+            var depth = 0;
+            var row = 0;
+            foreach (var root in roots)
+                PlaceTreeNode(root, 0);
 
-            buttons.Add(lesson.ID, card);
-            card.OnPressed += _ =>
+            graph.MinSize = new Vector2(depth * (TreeCardSize.X + TreeSpacing.X) - TreeSpacing.X + 24,
+                row * (TreeCardSize.Y + TreeSpacing.Y) - TreeSpacing.Y + 24) * zoom;
+            return graph;
+
+            Vector2 PlaceTreeNode(VampireLessonPrototype lesson, int column)
             {
-                if (_selection is { } previous && buttons.TryGetValue(previous.Id, out var prior))
-                    prior.SetSelected(false);
-                _selection = lesson.ID;
-                card.SetSelected(true);
-                details.RemoveAllChildren();
-                details.AddChild(BuildDetails(lesson, state, theme));
-            };
-            return at;
+                depth = Math.Max(depth, column + 1);
+                var descendants = children.TryGetValue(lesson.ID, out var links)
+                    ? links.Select(child => PlaceTreeNode(child, column + 1)).ToArray()
+                    : [];
+                var y = descendants.Length == 0 ? 12 + row++ * (TreeCardSize.Y + TreeSpacing.Y)
+                    : (descendants[0].Y + descendants[^1].Y) / 2;
+                var at = new Vector2(12 + column * (TreeCardSize.X + TreeSpacing.X), y);
+                var card = BuildNode(lesson, state, theme, zoom, viewport);
+                graph.AddChild(card);
+                LayoutContainer.SetPosition(card, at * zoom);
+                if (lesson.ID == focus?.ID)
+                    graph.FocusPosition = at * zoom;
+
+                foreach (var target in descendants)
+                    graph.Connections.Add((at + new Vector2(TreeCardSize.X, TreeCardSize.Y / 2),
+                        target + new Vector2(0, TreeCardSize.Y / 2), state.Learned.Contains(lesson.ID)));
+
+                buttons.Add(lesson.ID, card);
+                card.OnPressed += _ =>
+                {
+                    if (_selection is { } previous && buttons.TryGetValue(previous.Id, out var prior))
+                        prior.SetSelected(false);
+                    _selection = lesson.ID;
+                    card.SetSelected(true);
+                    details.RemoveAllChildren();
+                    details.AddChild(BuildDetails(lesson, state, theme));
+                };
+                return at;
+            }
         }
     }
 
-    private GrimoireButton BuildNode(VampireLessonPrototype lesson, VampireCodexState state, BookTheme theme)
+    private GrimoireButton BuildNode(VampireLessonPrototype lesson, VampireCodexState state, BookTheme theme,
+        float zoom, GrimoireTreeScroll viewport)
     {
         var status = GetStatus(lesson, state);
         var kind = lesson.Primordial ? "primordial" : lesson.Passive ? "passive" : lesson.Upgrade ? "upgrade" : "active";
         var accent = lesson.Primordial || status == "known" ? theme.Title : status == "ready" ? Ready : theme.Edge;
         var card = new GrimoireButton(theme.Card, theme.ChosenCard, _selection?.Id == lesson.ID, accent)
-            { MinSize = TreeCardSize, MaxSize = TreeCardSize, RectClipContent = true };
-        var text = Column(3);
-        text.Margin = new Thickness(11, 8);
+            {
+                MinSize = TreeCardSize * zoom,
+                MaxSize = TreeCardSize * zoom,
+                RectClipContent = true,
+                Tree = viewport,
+                Zoom = zoom,
+            };
+        var text = Column((int) MathF.Round(3 * zoom));
+        text.Margin = new Thickness(11 * zoom, 8 * zoom);
         text.MouseFilter = MouseFilterMode.Ignore;
-        text.AddChild(Paragraph(Loc.GetString($"vampire-card-kind-{kind}"),
+        text.AddChild(NodeText(Loc.GetString($"vampire-card-kind-{kind}"),
             lesson.Primordial ? theme.Title : lesson.Passive || lesson.Upgrade ? Passive : Ash));
-        var title = Row(6);
+        var title = Row((int) MathF.Round(6 * zoom));
         title.MouseFilter = MouseFilterMode.Ignore;
         if (TryLessonIcon(lesson) is { } icon)
-            title.AddChild(Icon(icon, 31));
-        title.AddChild(Paragraph(LessonName(lesson)));
+            title.AddChild(Icon(icon, 31 * zoom));
+        title.AddChild(NodeText(LessonName(lesson)));
         text.AddChild(title);
-        text.AddChild(Paragraph(Loc.GetString($"vampire-card-state-{status}", ("price", lesson.Price)),
+        text.AddChild(NodeText(Loc.GetString($"vampire-card-state-{status}", ("price", lesson.Price)),
             status is "known" or "ready" ? accent : Ash));
         if (lesson.Requires is { } requirement)
-            text.AddChild(Paragraph(Loc.GetString("vampire-card-requires", ("name", LessonName(_prototypes.Index(requirement))))));
+            text.AddChild(NodeText(Loc.GetString("vampire-card-requires", ("name", LessonName(_prototypes.Index(requirement))))));
 
         if (lesson.RequiredClanThralls > 0 && lesson.RequiredClanFollowers > 0)
         {
-            text.AddChild(Paragraph(Loc.GetString("vampire-card-clan-summary", ("thralls", state.ClanThralls),
+            text.AddChild(NodeText(Loc.GetString("vampire-card-clan-summary", ("thralls", state.ClanThralls),
                 ("requiredThralls", lesson.RequiredClanThralls), ("followers", state.ClanFollowers),
                 ("requiredFollowers", lesson.RequiredClanFollowers))));
         }
         else if (lesson.RequiredClanThralls > 0)
-            text.AddChild(Paragraph(Loc.GetString("vampire-card-clan-thralls", ("current", state.ClanThralls), ("required", lesson.RequiredClanThralls))));
+            text.AddChild(NodeText(Loc.GetString("vampire-card-clan-thralls", ("current", state.ClanThralls), ("required", lesson.RequiredClanThralls))));
         else if (lesson.RequiredClanFollowers > 0)
-            text.AddChild(Paragraph(Loc.GetString("vampire-card-clan-followers", ("current", state.ClanFollowers), ("required", lesson.RequiredClanFollowers))));
+            text.AddChild(NodeText(Loc.GetString("vampire-card-clan-followers", ("current", state.ClanFollowers), ("required", lesson.RequiredClanFollowers))));
         if (lesson.RequiredPersonalThralls > 0)
-            text.AddChild(Paragraph(Loc.GetString("vampire-card-own-thralls", ("current", state.PersonalThralls), ("required", lesson.RequiredPersonalThralls))));
+            text.AddChild(NodeText(Loc.GetString("vampire-card-own-thralls", ("current", state.PersonalThralls), ("required", lesson.RequiredPersonalThralls))));
 
         card.AddChild(text);
         return card;
+
+        RichTextLabel NodeText(string value, Color? color = null) => Paragraph(value, color, zoom);
     }
 
     private Control BuildDetails(VampireLessonPrototype lesson, VampireCodexState state, BookTheme theme)
@@ -722,6 +741,8 @@ public sealed partial class VampireCodexWindow : BaseWindow
 
     private sealed class GrimoireButton : ContainerButton
     {
+        public GrimoireTreeScroll? Tree { get; init; }
+        public float Zoom { get; init; } = 1;
         private bool _selected;
         private readonly StyleBoxTexture? _resting;
         private readonly StyleBoxTexture _raised;
@@ -758,38 +779,151 @@ public sealed partial class VampireCodexWindow : BaseWindow
         {
             base.Draw(handle);
             if (_accent is { } accent)
-                handle.DrawRect(UIBox2.FromDimensions(new Vector2(5, 14) * UIScale, new Vector2(2, 23) * UIScale), accent);
+                handle.DrawRect(UIBox2.FromDimensions(new Vector2(5, 14) * (UIScale * Zoom), new Vector2(2, 23) * (UIScale * Zoom)), accent);
+        }
+
+        protected override void KeyBindDown(GUIBoundKeyEventArgs args)
+        {
+            if (args.Function == EngineKeyFunctions.UIClick)
+                Tree?.BeginPan(args.PointerLocation.Position / UIScale);
+            base.KeyBindDown(args);
+        }
+
+        protected override void MouseMove(GUIMouseMoveEventArgs args)
+        {
+            base.MouseMove(args);
+            Tree?.MovePan(args.GlobalPosition);
+        }
+
+        protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+        {
+            if (args.Function == EngineKeyFunctions.UIClick && Tree?.EndPan() == true)
+            {
+                UserInterfaceManager.ControlFocused = null;
+                args.Handle();
+                return;
+            }
+
+            base.KeyBindUp(args);
+        }
+
+        protected override void ControlFocusExited()
+        {
+            base.ControlFocusExited();
+            Tree?.EndPan();
         }
     }
 
-    private sealed class GrimoireTreeScroll(Vector2? focusPosition) : ScrollContainer
+    private sealed class GrimoireTreeScroll(bool focusSelection) : ScrollContainer
     {
-        private Control? _graph;
-        private Vector2? _focus = focusPosition;
+        private Func<float, GrimoireGraph>? _buildGraph;
+        private GrimoireGraph? _graph;
+        private float _zoom = 1;
+        private bool _focusSelection = focusSelection;
+        private Vector2? _pendingScroll;
+        private Vector2? _panStart;
+        private Vector2 _lastPointer;
+        private bool _panning;
 
-        public void SetGraph(Control graph)
+        public void SetGraphFactory(Func<float, GrimoireGraph> buildGraph)
         {
+            _buildGraph = buildGraph;
+            RebuildGraph();
+        }
+
+        private void RebuildGraph()
+        {
+            EndPan();
             if (_graph != null)
                 RemoveChild(_graph);
-            _graph = graph;
-            AddChild(graph);
+            _graph = _buildGraph!(_zoom);
+            AddChild(_graph);
         }
+
+        protected override void MouseWheel(GUIMouseWheelEventArgs args)
+        {
+            if (_buildGraph == null || args.Delta.Y == 0)
+                return;
+
+            args.Handle();
+            var zoom = Math.Clamp(_zoom * MathF.Pow(1.2f, args.Delta.Y), 0.55f, 2f);
+            if (zoom == _zoom)
+                return;
+
+            var pointer = args.RelativePosition;
+            _pendingScroll = ((_pendingScroll ?? GetScrollValue()) + pointer) * (zoom / _zoom) - pointer;
+            _zoom = zoom;
+            RebuildGraph();
+        }
+
+        public void BeginPan(Vector2 pointer)
+        {
+            _panStart = _lastPointer = pointer;
+            _panning = false;
+        }
+
+        public void MovePan(Vector2 pointer)
+        {
+            if (_panStart is not { } start || !_panning && Vector2.DistanceSquared(start, pointer) < 25)
+                return;
+
+            _panning = true;
+            SetScrollValue(GetScrollValue() + _lastPointer - pointer);
+            _lastPointer = pointer;
+        }
+
+        public bool EndPan()
+        {
+            var dragged = _panning;
+            _panStart = null;
+            _panning = false;
+            return dragged;
+        }
+
+        protected override void KeyBindDown(GUIBoundKeyEventArgs args)
+        {
+            if (args.Function != EngineKeyFunctions.UIClick)
+                return;
+
+            BeginPan(args.PointerLocation.Position / UIScale);
+            args.Handle();
+        }
+
+        protected override void MouseMove(GUIMouseMoveEventArgs args) => MovePan(args.GlobalPosition);
+
+        protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+        {
+            if (args.Function == EngineKeyFunctions.UIClick)
+                EndPan();
+        }
+
+        protected override void ControlFocusExited() => EndPan();
 
         protected override Vector2 ArrangeOverride(Vector2 finalSize)
         {
             var result = base.ArrangeOverride(finalSize);
-            if (_focus is { } focus)
+            var scroll = _pendingScroll;
+            _pendingScroll = null;
+            if (_focusSelection)
             {
-                _focus = null;
-                HScroll = Math.Max(0, focus.X + TreeCardSize.X + 24 - finalSize.X);
-                VScroll = Math.Max(0, focus.Y - 6);
+                _focusSelection = false;
+                if (scroll == null && _graph?.FocusPosition is { } focus)
+                    scroll = new Vector2(focus.X + TreeCardSize.X + 24 - finalSize.X, focus.Y - 6);
             }
+
+            if (scroll is { } offset)
+            {
+                SetScrollValue(offset);
+                return base.ArrangeOverride(finalSize);
+            }
+
             return result;
         }
     }
 
-    private sealed class GrimoireGraph(Color bright, Color dim) : LayoutContainer
+    private sealed class GrimoireGraph(Color bright, Color dim, float zoom) : LayoutContainer
     {
+        public Vector2? FocusPosition;
         public readonly List<(Vector2 Start, Vector2 End, bool Known)> Connections = [];
 
         protected override void Draw(DrawingHandleScreen handle)
@@ -820,18 +954,25 @@ public sealed partial class VampireCodexWindow : BaseWindow
                 Line(bottom, left, colour);
             }
 
-            void Line(Vector2 from, Vector2 to, Color color) => handle.DrawLine(from * UIScale, to * UIScale, color);
+            void Line(Vector2 from, Vector2 to, Color color) => handle.DrawLine(from * (UIScale * zoom), to * (UIScale * zoom), color);
         }
     }
 
-    private static RichTextLabel Paragraph(string text, Color? color = null)
+    private static RichTextLabel Paragraph(string text, Color? color = null, float zoom = 1)
     {
         var label = new RichTextLabel { HorizontalExpand = true, MouseFilter = MouseFilterMode.Ignore };
         var message = new FormattedMessage();
         message.PushColor(color ?? Paper);
+        if (zoom != 1)
+            message.PushTag(new MarkupNode("font", null, new Dictionary<string, MarkupParameter>
+            {
+                ["size"] = new(LongValue: (int) MathF.Round(FontTag.DefaultSize * zoom)),
+            }));
         message.AddText(text);
+        if (zoom != 1)
+            message.Pop();
         message.Pop();
-        label.SetMessage(message);
+        label.SetMessage(message, tagsAllowed: [typeof(ColorTag), typeof(FontTag)]);
         return label;
     }
 

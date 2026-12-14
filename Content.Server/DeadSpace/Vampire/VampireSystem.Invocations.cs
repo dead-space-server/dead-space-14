@@ -498,7 +498,7 @@ public sealed partial class VampireSystem
     {
         var healing = new DamageSpecifier
         {
-            DamageDict = { ["Slash"] = -amount, ["Piercing"] = -amount, ["Blunt"] = -amount, ["Heat"] = -amount },
+            DamageDict = { ["Slash"] = -amount, ["Piercing"] = -amount, ["Blunt"] = -amount, ["Heat"] = -amount, ["Holy"] = -amount },
         };
         var healed = _damage.TryChangeDamage(target, healing, interruptsDoAfters: false);
         if (!deep)

@@ -116,8 +116,9 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                     Name: role.Name.Split("(")[0], // DS14
                     role.Description,
                     role.Category, // DS14
+                    role.SpawnGroup, //DS-14
                     //  Check the prototypes for role requirements and bans
-                    requirementsManager.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason),
+                    HasAccess: requirementsManager.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason), //DS-14
                     reason));
 
             // Add a new entry for each role group
@@ -127,7 +128,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                 var name = group.Key.Name;
                 var description = group.Key.Description;
                 var category = group.Key.Category; // DS14
-                var prototypesAllowed = group.Key.Item4; // DS14
+                var prototypesAllowed = group.Key.HasAccess; //DS-14
 
                 // Adding a new role
                 _window.AddEntry(name, description, category,prototypesAllowed, reason, group, spriteSystem);
