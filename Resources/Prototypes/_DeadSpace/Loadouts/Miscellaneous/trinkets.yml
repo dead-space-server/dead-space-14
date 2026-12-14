@@ -978,7 +978,7 @@
     back:
     - PlushieGenesis
   groupBy: "plushie"
-  
+
 - type: loadout
   id: PlushieGnar
   storage:
@@ -992,3 +992,9 @@
     back:
     - PlushieFyrmorAlt
   groupBy: "plushie"
+
+- type: loadout
+  id: GreatDruidWreath
+  storage:
+    back:
+    - ADTClothingHeadHatsGreatDruidWreath
