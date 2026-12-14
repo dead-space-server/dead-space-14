@@ -69,10 +69,15 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
         // DS14-start
         if (!TryCreateClone(ent, spawner, out var clone, out var attempts) || clone is not { } cloneUid)
         {
+            // DS14-start
             Log.Error($"Unable to make a paradox clone after {attempts} of {MaxCloneTargetAttempts} target attempts. Ending gamerule.");
-            ent.Comp.OriginalMind = null;
-            ent.Comp.OriginalBody = null;
-            ForceEndSelf(ent.Owner);
+            if (ent.Comp.CloneMinds.Count == 0)
+            {
+                ent.Comp.OriginalMind = null;
+                ent.Comp.OriginalBody = null;
+                ForceEndSelf(ent.Owner);
+            }
+            // DS14-end
             return;
         }
         // DS14-end
@@ -82,8 +87,7 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
 
         var gibComp = EnsureComp<GibOnRoundEndComponent>(cloneUid);
         gibComp.SpawnProto = ent.Comp.GibProto;
-        gibComp.PreventGibbingObjectives = new() { "ParadoxCloneKillObjective" }; // don't gib them if they killed the original.
-
+        gibComp.PreventGibbingObjectives = new() { "ParadoxCloneKillAllObjective" }; //DS14
         // turn their suit sensors off so they don't immediately get noticed
         _sensor.SetAllSensors(cloneUid, SuitSensorMode.SensorOff);
 
@@ -156,6 +160,11 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
 
         if (!_mind.TryGetMind(args.EntityUid, out var cloneMindId, out var cloneMindComp))
             return;
+
+        // DS14-start
+        if (!ent.Comp.CloneMinds.Contains(cloneMindId))
+            ent.Comp.CloneMinds.Add(cloneMindId);
+        // DS14-end
 
         _mind.CopyObjectives(ent.Comp.OriginalMind.Value, (cloneMindId, cloneMindComp), ent.Comp.ObjectiveWhitelist, ent.Comp.ObjectiveBlacklist);
     }
