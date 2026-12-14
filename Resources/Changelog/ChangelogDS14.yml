@@ -11015,3 +11015,10 @@ Entries:
   changes:
   - type: Tweak
     message: пожарный топор теперь вскрывает работающие шлюзы как челюсти жизни.
+- id: 1068
+  author: BlueDogDoc
+  time: '2026-12-14T08:34:14.892345+00:00'
+  pr: 2968
+  changes:
+  - type: Fix
+    message: Фонарик на Сили
