@@ -11022,3 +11022,10 @@ Entries:
   changes:
   - type: Fix
     message: Фонарик на Сили
+- id: 1069
+  author: Springfizzle1
+  time: '2026-12-14T14:13:35.389395+00:00'
+  pr: 2947
+  changes:
+  - type: Add
+    message: Большой венок друидов добавлен в безделушки в кастомизации должностей
