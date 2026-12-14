@@ -39,6 +39,8 @@ public sealed class GizmoEtchBathBoundUserInterface : BoundUserInterface
 
 public sealed class GizmoEtchBathWindow : DefaultWindow
 {
+    private const float MeterAreaHeight = 38f;
+
     [Dependency] private readonly IGameTiming _timing = default!;
 
     public event Action? OnStart;
@@ -78,6 +80,7 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
         layers.AddChild(_board);
         layers.AddChild(_meter);
         LayoutContainer.SetAnchorPreset(_board, LayoutContainer.LayoutPreset.Wide);
+        LayoutContainer.SetMarginBottom(_board, -MeterAreaHeight);
         LayoutContainer.SetAnchorPreset(_meter, LayoutContainer.LayoutPreset.Wide);
         bath.AddChild(layers);
         root.AddChild(bath);
@@ -197,25 +200,36 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
         {
             base.Draw(handle);
             var size = PixelSize;
+            var bathBottom = MathF.Round(size.Y - MeterAreaHeight * UIScale);
             if (Running)
-                handle.DrawRect(new UIBox2(Vector2.Zero, size), Color.FromHex("#9cff5a").WithAlpha(0.08f));
+                handle.DrawRect(new UIBox2(0, 0, size.X, bathBottom), Color.FromHex("#9cff5a").WithAlpha(0.08f));
 
             foreach (var bubble in _bubbles)
-                handle.DrawCircle(new Vector2(bubble.X * size.X, bubble.Y * size.Y), 2f + bubble.Z * 4f, Color.FromHex("#d8ffb8").WithAlpha(0.35f), false);
+            {
+                var radius = 2f + bubble.Z * 4f;
+                var position = new Vector2(bubble.X * size.X, bubble.Y * bathBottom);
+                if (position.Y + radius <= bathBottom)
+                    handle.DrawCircle(position, radius, Color.FromHex("#d8ffb8").WithAlpha(0.35f), false);
+            }
 
-            var bar = new UIBox2(16f, size.Y - 30f, size.X - 16f, size.Y - 12f);
+            var margin = MathF.Round(12f * UIScale);
+            var height = MathF.Round(18f * UIScale);
+            var top = MathF.Round((bathBottom + size.Y - height) / 2f);
+            var border = MathF.Max(1f, MathF.Round(UIScale));
+            var bar = new UIBox2(margin, top, size.X - margin, top + height);
+            handle.DrawRect(bar, Color.FromHex("#858a81"));
+            bar = new UIBox2(bar.TopLeft + new Vector2(border), bar.BottomRight - new Vector2(border));
             handle.DrawRect(bar, Color.FromHex("#101410"));
-            var scale = 1.3f;
-            float X(float t) => bar.Left + bar.Width * Math.Clamp(t / scale, 0f, 1f);
+            const float scale = 1.3f;
+            float X(float t) => bar.Left + MathF.Round(bar.Width * Math.Clamp(t / scale, 0f, 1f));
             handle.DrawRect(new UIBox2(X(Low), bar.Top, X(High), bar.Bottom), Color.FromHex("#3cff6a").WithAlpha(0.6f));
             handle.DrawRect(new UIBox2(X(High), bar.Top, X(scale), bar.Bottom), Color.FromHex("#ff3c3c").WithAlpha(0.25f));
             if (Running)
             {
                 var fill = Progress >= Low && Progress <= High ? Color.FromHex("#9cff9c") : Color.FromHex("#e8c35a");
-                handle.DrawRect(new UIBox2(bar.Left, bar.Top + 4, X(Progress), bar.Bottom - 4), fill);
+                var inset = MathF.Round(bar.Height / 4f);
+                handle.DrawRect(new UIBox2(bar.Left, bar.Top + inset, X(Progress), bar.Bottom - inset), fill);
             }
-
-            handle.DrawRect(bar, Color.White.WithAlpha(0.5f), false);
         }
     }
 }

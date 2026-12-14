@@ -54,8 +54,20 @@ public sealed class GizmoScriptTest : ContentUnitTest
   pins:
   - { name: ""+"", kind: Positive, x: 0, y: 0 }
   - { name: s, kind: Signal, x: 1, y: 1 }
+
+- type: gizmoPart
+  id: TestDisplay
+  name: test
+  prefix: display
+  item: Nothing
+  role: Display
+  width: 3
+  height: 2
+  pins:
+  - { name: s, kind: Signal, x: 0, y: 1 }
 ";
 
+    private static readonly ProtoId<GizmoPartPrototype> TestLightId = "TestLight";
     private IPrototypeManager _proto;
 
     private sealed class Host : IGizmoHost
@@ -364,6 +376,94 @@ end";
         layout.Traces.Add(new GizmoTrace(0, 2, 2, 2, 3));
         layout.Traces.Add(new GizmoTrace(0, 2, 3, 2, 4));
         return layout;
+    }
+
+    [Test]
+    public void RotatedPinsAndFootprintFollowThePart()
+    {
+        var proto = _proto.Index(TestLightId);
+        var part = new GizmoPlacedPart(proto.ID, "light1", 2, 2);
+        var signal = proto.Pins[0];
+        var ground = proto.Pins[2];
+
+        Assert.That(part.PinPosition(proto, signal), Is.EqualTo(new Vector2i(2, 2)));
+        part.QuarterTurns = 2;
+        Assert.That(part.PinPosition(proto, signal), Is.EqualTo(new Vector2i(4, 2)));
+        Assert.That(part.PinPosition(proto, ground), Is.EqualTo(new Vector2i(2, 2)));
+        part.QuarterTurns = 3;
+        Assert.That(part.PinPosition(proto, signal), Is.EqualTo(new Vector2i(2, 4)));
+        Assert.That(part.PinPosition(proto, ground), Is.EqualTo(new Vector2i(2, 2)));
+
+        part.QuarterTurns = 1;
+        var layout = new GizmoBoardLayout();
+        layout.Parts.Add(part);
+        layout.Traces.Add(new GizmoTrace(0, 1, 4, 2, 4));
+        layout.Vias.Add(new Vector2i(2, 4));
+        var serializer = IoCManager.Resolve<ISerializationManager>();
+        var copy = serializer.Read<GizmoBoardLayout>(serializer.WriteValue(layout.Clone()));
+        Assert.That(copy.Parts[0].QuarterTurns, Is.EqualTo(1));
+        Assert.That(copy.Parts[0].Size(proto), Is.EqualTo(new Vector2i(1, 3)));
+        Assert.That(GizmoNetlist.Validate(copy, 5, 5, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.None));
+
+        var net = new GizmoNetlist(copy, 5, 5, _proto);
+        Assert.That(net.FootprintAt(2, 4), Is.Zero);
+        Assert.That(net.FootprintAt(4, 2), Is.EqualTo(-1));
+        Assert.That(net.PinNet[new GizmoPinRef(0, 2)], Is.EqualTo(net.NetOfNode(1, 2, 4)));
+        Assert.That(net.PinNet[new GizmoPinRef(0, 2)], Is.EqualTo(net.NetOfNode(0, 1, 4)));
+        Assert.That(net.PinNet[new GizmoPinRef(0, 0)], Is.EqualTo(net.NetOfNode(0, 2, 2)));
+
+        copy.Parts.Add(new GizmoPlacedPart("TestBattery", "bat1", 2, 4));
+        Assert.That(GizmoNetlist.Validate(copy, 5, 5, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.PartOverlap));
+        copy.Parts.RemoveAt(1);
+        Assert.That(GizmoNetlist.Validate(copy, 5, 4, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.OutOfBounds));
+        copy.Parts[0].QuarterTurns = 4;
+        Assert.That(GizmoNetlist.Validate(copy, 5, 5, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.InvalidRotation));
+    }
+
+    [Test]
+    public void RotationKeepsTheCenterAndFitsAgainstTheBoardEdge()
+    {
+        var proto = _proto.Index(TestLightId);
+        var interior = new GizmoPlacedPart(proto.ID, "light1", 1, 2);
+        var boardSize = new Vector2i(5, 5);
+        interior.RotateClockwise(proto, boardSize);
+
+        Assert.That(new Vector2i(interior.X, interior.Y), Is.EqualTo(new Vector2i(2, 1)));
+        Assert.That(interior.Size(proto), Is.EqualTo(new Vector2i(1, 3)));
+        for (var i = 0; i < 3; i++)
+            interior.RotateClockwise(proto, boardSize);
+        Assert.That(new Vector2i(interior.X, interior.Y), Is.EqualTo(new Vector2i(1, 2)));
+        Assert.That(interior.QuarterTurns, Is.Zero);
+
+        var edge = new GizmoPlacedPart(proto.ID, "light2", 2, 4);
+        edge.RotateClockwise(proto, boardSize);
+        var layout = new GizmoBoardLayout();
+        layout.Parts.Add(edge);
+        Assert.That(new Vector2i(edge.X, edge.Y), Is.EqualTo(new Vector2i(3, 2)));
+        Assert.That(GizmoNetlist.Validate(layout, boardSize.X, boardSize.Y, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.None));
+    }
+
+    [TestCase("TestBattery", 1, 2)]
+    [TestCase("TestDisplay", 2, 3)]
+    public void RotationSnapsHalfCellOffsetsWithoutDrift(string prototype, int rotatedWidth, int rotatedHeight)
+    {
+        ProtoId<GizmoPartPrototype> id = prototype;
+        var proto = _proto.Index(id);
+        var boardSize = new Vector2i(12, 12);
+        var part = new GizmoPlacedPart(proto.ID, "part1", 4, 4);
+
+        for (var turn = 1; turn <= 4; turn++)
+        {
+            part.RotateClockwise(proto, boardSize);
+
+            var quarterTurn = turn % 2 == 1;
+            Assert.That(new Vector2i(part.X, part.Y), Is.EqualTo(new Vector2i(quarterTurn ? 5 : 4, 4)));
+            Assert.That(part.Size(proto), Is.EqualTo(quarterTurn
+                ? new Vector2i(rotatedWidth, rotatedHeight)
+                : new Vector2i(rotatedHeight, rotatedWidth)));
+        }
+
+        Assert.That(part.QuarterTurns, Is.Zero);
     }
 
     [Test]

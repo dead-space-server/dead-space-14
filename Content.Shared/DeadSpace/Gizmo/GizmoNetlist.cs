@@ -17,6 +17,7 @@ public enum GizmoLayoutError : byte
     TraceCrossing,
     CopperBudget,
     TooManyParts,
+    InvalidRotation,
 }
 
 public readonly record struct GizmoPinRef(int Part, int Pin);
@@ -64,9 +65,10 @@ public sealed class GizmoNetlist
             if (proto == null)
                 continue;
 
-            for (var dx = 0; dx < proto.Width; dx++)
+            var size = part.Size(proto);
+            for (var dx = 0; dx < size.X; dx++)
             {
-                for (var dy = 0; dy < proto.Height; dy++)
+                for (var dy = 0; dy < size.Y; dy++)
                 {
                     var x = part.X + dx;
                     var y = part.Y + dy;
@@ -105,8 +107,7 @@ public sealed class GizmoNetlist
             for (var p = 0; p < proto.Pins.Count; p++)
             {
                 var pin = proto.Pins[p];
-                var x = part.X + pin.X;
-                var y = part.Y + pin.Y;
+                var (x, y) = part.PinPosition(proto, pin);
                 if (!InBounds(x, y))
                     continue;
 
@@ -140,8 +141,7 @@ public sealed class GizmoNetlist
                     continue;
 
                 var pin = proto.Pins[p];
-                var x = part.X + pin.X;
-                var y = part.Y + pin.Y;
+                var (x, y) = part.PinPosition(proto, pin);
                 if (!InBounds(x, y))
                     continue;
 
@@ -304,6 +304,7 @@ public sealed class GizmoNetlist
         var footprint = new int[width * height];
         Array.Fill(footprint, -1);
         var names = new HashSet<string>();
+        var pins = new HashSet<Vector2i>();
         for (var i = 0; i < layout.Parts.Count; i++)
         {
             var part = layout.Parts[i];
@@ -311,10 +312,13 @@ public sealed class GizmoNetlist
                 return GizmoLayoutError.UnknownPart;
             if (string.IsNullOrEmpty(part.Name) || part.Name.Length > 16 || !names.Add(part.Name))
                 return GizmoLayoutError.DuplicateName;
+            if (part.QuarterTurns > 3)
+                return GizmoLayoutError.InvalidRotation;
 
-            for (var dx = 0; dx < proto.Width; dx++)
+            var size = part.Size(proto);
+            for (var dx = 0; dx < size.X; dx++)
             {
-                for (var dy = 0; dy < proto.Height; dy++)
+                for (var dy = 0; dy < size.Y; dy++)
                 {
                     var x = part.X + dx;
                     var y = part.Y + dy;
@@ -326,14 +330,8 @@ public sealed class GizmoNetlist
                     cell = i;
                 }
             }
-        }
-
-        var pins = new HashSet<Vector2i>();
-        for (var i = 0; i < layout.Parts.Count; i++)
-        {
-            var proto = protos.Index<GizmoPartPrototype>(layout.Parts[i].Part);
             foreach (var pin in proto.Pins)
-                pins.Add(new Vector2i(layout.Parts[i].X + pin.X, layout.Parts[i].Y + pin.Y));
+                pins.Add(part.PinPosition(proto, pin));
         }
 
         var diagonals = new HashSet<(byte, int, int, bool)>();

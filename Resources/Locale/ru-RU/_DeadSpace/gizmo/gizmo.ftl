@@ -100,6 +100,7 @@ gizmo-layout-error-tracethroughpart = На верхнем слое дорожк�
 gizmo-layout-error-tracecrossing = Дорожки пересекаются крест-накрест.
 gizmo-layout-error-copperbudget = На плате закончилась медь.
 gizmo-layout-error-toomanyparts = На плату не влезет столько деталей.
+gizmo-layout-error-invalidrotation = Недопустимый угол поворота детали.
 
 gizmo-stage-blank = чистая
 gizmo-stage-drawn = разведена
@@ -112,9 +113,12 @@ gizmo-tool-via = Переход
 gizmo-tool-erase = Ластик
 gizmo-tool-place = Деталь
 gizmo-tool-move = Двигать
+gizmo-tool-rotate = Поворот
 gizmo-tool-undo = Отменить
 gizmo-tool-clear = Очистить
-gizmo-tool-hint = ПКМ: удалить. Плюс и минус нельзя соединять.
+gizmo-tool-hint = { $rotate } — поворот детали или контура. ПКМ — удалить. Не соединяйте + и −.
+gizmo-board-zoom-hint = Колесо — масштаб. Перетаскивание средней кнопкой — сдвиг.
+gizmo-warn-rotated-wired-part = У детали { $part } сместились подключённые контакты. Дорожки остались на месте. Проверьте соединения.
 gizmo-layer-top = Слой: верх
 gizmo-layer-bottom = Слой: низ
 

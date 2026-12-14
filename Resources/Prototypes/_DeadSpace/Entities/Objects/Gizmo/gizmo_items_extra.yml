@@ -613,7 +613,7 @@
     foldsTo: GizmoDroneChassisManta
 
 - type: entity
-  parent: BaseSubdermalImplant
+  parent: BaseItem
   id: GizmoImplant
   name: имплант-гизмос
   description: Корпус гизмоса размером с зерно риса. Вставьте плату, затем имплантируйте.
@@ -626,6 +626,9 @@
     size: Tiny
   - type: SubdermalImplant
     implantAction: ActionActivateGizmoImplant
+  - type: Tag
+    tags:
+    - SubdermalImplant
   - type: GizmoCase
     kind: Implant
   - type: ItemSlots

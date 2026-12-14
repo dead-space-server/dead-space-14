@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.Input;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -19,6 +20,7 @@ public enum PcbTool : byte
     Erase,
     Place,
     Move,
+    Rotate,
 }
 
 public sealed class PcbBoardControl : Control
@@ -46,6 +48,7 @@ public sealed class PcbBoardControl : Control
     public int Copper = 90;
     public int MaxParts = 8;
     public bool Editable = true;
+    public bool ZoomEnabled { get; init; }
     public PcbTool Tool = PcbTool.Trace;
     public byte ActiveLayer;
     public string? PlacePart;
@@ -60,6 +63,7 @@ public sealed class PcbBoardControl : Control
 
     public GizmoBoardLayout Layout { get; private set; } = new();
     public GizmoNetlist? Net { get; private set; }
+    public string? RotatedWiredPart { get; private set; }
 
     public event Action? LayoutChanged;
 
@@ -70,6 +74,10 @@ public sealed class PcbBoardControl : Control
     private int _moving = -1;
     private Vector2i _moveOffset;
     private float _time;
+    private float _zoom = 1f;
+    private Vector2 _pan;
+    private Vector2? _panPointer;
+    private byte _placeQuarterTurns;
 
     public PcbBoardControl()
     {
@@ -87,6 +95,13 @@ public sealed class PcbBoardControl : Control
     public void SetLayout(GizmoBoardLayout layout, int width, int height, int copper, int maxParts, bool resetUndo = true)
     {
         Layout = layout.Clone();
+        RotatedWiredPart = null;
+        if (BoardWidth != width || BoardHeight != height)
+        {
+            _zoom = 1f;
+            _pan = Vector2.Zero;
+        }
+
         BoardWidth = Math.Max(2, width);
         BoardHeight = Math.Max(2, height);
         Copper = copper;
@@ -121,26 +136,41 @@ public sealed class PcbBoardControl : Control
         Changed();
     }
 
-    private void Snapshot()
+    private void Snapshot() => RememberLayout(Layout.Clone());
+
+    private void RememberLayout(GizmoBoardLayout layout)
     {
-        _undo.Add(Layout.Clone());
+        _undo.Add(layout);
         if (_undo.Count > 60)
             _undo.RemoveAt(0);
     }
 
-    private void Changed()
+    private void Changed(string? rotatedWiredPart = null)
     {
+        RotatedWiredPart = rotatedWiredPart;
         Rebuild();
         LayoutChanged?.Invoke();
     }
 
     #region Geometry
 
-    private float Cell => MathF.Min((PixelSize.X - 24f) / BoardWidth, (PixelSize.Y - 24f) / BoardHeight);
+    private float Cell => MathF.Min((PixelSize.X - 24f) / BoardWidth, (PixelSize.Y - 24f) / BoardHeight) * _zoom;
 
-    private Vector2 Origin => new((PixelSize.X - Cell * BoardWidth) / 2f, (PixelSize.Y - Cell * BoardHeight) / 2f);
+    private Vector2 BoardSize => new Vector2(BoardWidth, BoardHeight) * Cell;
+
+    private Vector2 CenteredOrigin => ((Vector2) PixelSize - BoardSize) / 2f;
+
+    private Vector2 Origin => CenteredOrigin + ClampPan(_pan);
+
+    private Vector2 ClampPan(Vector2 pan)
+    {
+        var limit = Vector2.Max((BoardSize - (Vector2) PixelSize + new Vector2(24f)) / 2f, Vector2.Zero);
+        return Vector2.Clamp(pan, -limit, limit);
+    }
 
     private Vector2 NodePos(int x, int y) => Origin + new Vector2((x + 0.5f) * Cell, (y + 0.5f) * Cell);
+
+    private Vector2 NodePos(Vector2i node) => NodePos(node.X, node.Y);
 
     private string? JointAt(Vector2 pixel)
     {
@@ -153,7 +183,7 @@ public sealed class PcbBoardControl : Control
 
             foreach (var pin in proto.Pins)
             {
-                var distance = (NodePos(part.X + pin.X, part.Y + pin.Y) - pixel).Length();
+                var distance = (NodePos(part.PinPosition(proto, pin)) - pixel).Length();
                 if (distance > best)
                     continue;
 
@@ -178,7 +208,8 @@ public sealed class PcbBoardControl : Control
     private UIBox2 PartBox(GizmoPlacedPart part, GizmoPartPrototype proto)
     {
         var a = NodePos(part.X, part.Y);
-        var b = NodePos(part.X + proto.Width - 1, part.Y + proto.Height - 1);
+        var size = part.Size(proto);
+        var b = NodePos(part.X + size.X - 1, part.Y + size.Y - 1);
         var pad = Cell * 0.42f;
         return new UIBox2(a.X - pad, a.Y - pad, b.X + pad, b.Y + pad);
     }
@@ -186,19 +217,6 @@ public sealed class PcbBoardControl : Control
     #endregion
 
     #region Editing
-
-    private bool IsPin(int x, int y)
-    {
-        foreach (var part in Layout.Parts)
-        {
-            if (!_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
-                continue;
-            if (proto.Pins.Any(p => part.X + p.X == x && part.Y + p.Y == y))
-                return true;
-        }
-
-        return false;
-    }
 
     private bool TryAddTrace(Vector2i a, Vector2i b)
     {
@@ -258,7 +276,8 @@ public sealed class PcbBoardControl : Control
             var part = Layout.Parts[i];
             if (!_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
                 continue;
-            if (node.X >= part.X && node.Y >= part.Y && node.X < part.X + proto.Width && node.Y < part.Y + proto.Height)
+            var size = part.Size(proto);
+            if (node.X >= part.X && node.Y >= part.Y && node.X < part.X + size.X && node.Y < part.Y + size.Y)
                 return i;
         }
 
@@ -285,21 +304,58 @@ public sealed class PcbBoardControl : Control
         if (Layout.Parts.Count(part => part.Part == proto.ID) >= Stock.GetValueOrDefault(proto.ID))
             return;
 
-        Snapshot();
-        Layout.Parts.Add(new GizmoPlacedPart(proto.ID, NextName(proto), node.X, node.Y));
-        if (GizmoNetlist.Validate(Layout, BoardWidth, BoardHeight, Copper, MaxParts, _proto) != GizmoLayoutError.None)
-        {
-            Layout = _undo[^1];
-            _undo.RemoveAt(_undo.Count - 1);
-            return;
-        }
+        var layout = Layout.Clone();
+        layout.Parts.Add(new GizmoPlacedPart(proto.ID, NextName(proto), node.X, node.Y, _placeQuarterTurns));
+        CommitIfValid(layout);
+    }
 
-        Changed();
+    private void RotatePart(int index)
+    {
+        if (index < 0 || Net is not { } net || net.Protos[index] is not { } proto)
+            return;
+
+        var original = Layout.Parts[index];
+        var rotated = Layout.Clone();
+        var part = rotated.Parts[index];
+        part.RotateClockwise(proto, new Vector2i(BoardWidth, BoardHeight));
+        var wiredPinMoved = proto.Pins.Any(pin =>
+        {
+            var oldPosition = original.PinPosition(proto, pin);
+            return oldPosition != part.PinPosition(proto, pin) &&
+                   (net.UsedNodes.Contains(net.Node(0, oldPosition.X, oldPosition.Y)) ||
+                    net.UsedNodes.Contains(net.Node(1, oldPosition.X, oldPosition.Y)));
+        });
+        CommitIfValid(rotated, wiredPinMoved ? part.Name : null);
+    }
+
+    private void CommitIfValid(GizmoBoardLayout layout, string? rotatedWiredPart = null)
+    {
+        if (GizmoNetlist.Validate(layout, BoardWidth, BoardHeight, Copper, MaxParts, _proto) != GizmoLayoutError.None)
+            return;
+
+        RememberLayout(Layout);
+        Layout = layout;
+        Changed(rotatedWiredPart);
     }
 
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
         base.KeyBindDown(args);
+        if (ZoomEnabled && args.Function == ContentKeyFunctions.MouseMiddle)
+        {
+            args.Handle();
+            if (!_drawing && !_erasing && _moving < 0 && _zoom > 1f)
+            {
+                _panPointer = args.RelativePixelPosition;
+                _hover = null;
+            }
+
+            return;
+        }
+
+        if (_panPointer != null)
+            return;
+
         if (Soldering && args.Function == EngineKeyFunctions.UIClick)
         {
             args.Handle();
@@ -310,6 +366,20 @@ public sealed class PcbBoardControl : Control
 
         if (!Editable || NodeAt(args.RelativePixelPosition) is not { } node)
             return;
+
+        if (args.Function == ContentKeyFunctions.RotateObjectClockwise)
+        {
+            args.Handle();
+            if (_drawing || _erasing || _moving >= 0)
+                return;
+
+            var part = PartAt(node);
+            if (part >= 0)
+                RotatePart(part);
+            else if (Tool == PcbTool.Place && PlacePart != null)
+                _placeQuarterTurns = (byte) ((_placeQuarterTurns + 1) % 4);
+            return;
+        }
 
         if (args.Function == EngineKeyFunctions.UIRightClick)
         {
@@ -363,6 +433,9 @@ public sealed class PcbBoardControl : Control
             case PcbTool.Place:
                 Place(node);
                 break;
+            case PcbTool.Rotate:
+                RotatePart(PartAt(node));
+                break;
             case PcbTool.Move:
                 _moving = PartAt(node);
                 if (_moving >= 0)
@@ -378,6 +451,13 @@ public sealed class PcbBoardControl : Control
     protected override void KeyBindUp(GUIBoundKeyEventArgs args)
     {
         base.KeyBindUp(args);
+        if (ZoomEnabled && args.Function == ContentKeyFunctions.MouseMiddle)
+        {
+            _panPointer = null;
+            _hover = NodeAt(args.RelativePixelPosition);
+            return;
+        }
+
         if (args.Function != EngineKeyFunctions.UIClick && args.Function != EngineKeyFunctions.UIRightClick)
             return;
 
@@ -390,6 +470,13 @@ public sealed class PcbBoardControl : Control
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
         base.MouseMove(args);
+        if (_panPointer is { } pointer)
+        {
+            _pan = ClampPan(ClampPan(_pan) + args.RelativePixelPosition - pointer);
+            _panPointer = args.RelativePixelPosition;
+            return;
+        }
+
         _hover = NodeAt(args.RelativePixelPosition);
         if (!Editable || _hover is not { } node)
             return;
@@ -424,9 +511,27 @@ public sealed class PcbBoardControl : Control
     {
         base.MouseExited();
         _hover = null;
+        _panPointer = null;
         _drawing = false;
         _erasing = false;
         _moving = -1;
+    }
+
+    protected override void MouseWheel(GUIMouseWheelEventArgs args)
+    {
+        base.MouseWheel(args);
+        if (!ZoomEnabled || args.Delta.Y == 0f || Cell <= 0f)
+            return;
+
+        args.Handle();
+        if (_drawing || _erasing || _moving >= 0 || _panPointer != null)
+            return;
+
+        var pixel = args.RelativePixelPosition;
+        var boardPoint = (pixel - Origin) / Cell;
+        _zoom = Math.Clamp(_zoom * MathF.Pow(1.25f, args.Delta.Y), 1f, 4f);
+        _pan = ClampPan(pixel - boardPoint * Cell - CenteredOrigin);
+        _hover = NodeAt(pixel);
     }
 
     #endregion
@@ -514,9 +619,12 @@ public sealed class PcbBoardControl : Control
             handle.DrawCircle(pos, cell * 0.3f, Color.White.WithAlpha(0.35f), false);
             if (Tool == PcbTool.Place && PlacePart != null && _proto.TryIndex<GizmoPartPrototype>(PlacePart, out var ghost))
             {
-                var box = PartBox(new GizmoPlacedPart(ghost.ID, "", hover.X, hover.Y), ghost);
+                var preview = new GizmoPlacedPart(ghost.ID, "", hover.X, hover.Y, _placeQuarterTurns);
+                var box = PartBox(preview, ghost);
                 handle.DrawRect(box, ghost.Color.WithAlpha(0.4f));
                 handle.DrawRect(box, Silk.WithAlpha(0.7f), false);
+                foreach (var pin in ghost.Pins)
+                    handle.DrawCircle(NodePos(preview.PinPosition(ghost, pin)), cell * 0.2f, PinColor(pin.Kind));
             }
         }
     }
@@ -594,7 +702,13 @@ public sealed class PcbBoardControl : Control
 
             if (Net != null)
             {
-                var led = new Vector2(box.Right - 5, box.Top + 5);
+                var led = part.QuarterTurns switch
+                {
+                    1 => box.BottomRight + new Vector2(-5, -5),
+                    2 => box.BottomLeft + new Vector2(5, -5),
+                    3 => box.TopLeft + new Vector2(5, 5),
+                    _ => box.TopRight + new Vector2(-5, 5),
+                };
                 handle.DrawCircle(led, 2.5f, Net.Powered[i] ? Color.FromHex("#55ff66") : Color.FromHex("#552222"));
             }
         }
@@ -610,13 +724,8 @@ public sealed class PcbBoardControl : Control
 
             foreach (var pin in proto.Pins)
             {
-                var pos = NodePos(part.X + pin.X, part.Y + pin.Y);
-                var ring = pin.Kind switch
-                {
-                    GizmoPinKind.Positive => PlusColor,
-                    GizmoPinKind.Negative => MinusColor,
-                    _ => SignalColor,
-                };
+                var pos = NodePos(part.PinPosition(proto, pin));
+                var ring = PinColor(pin.Kind);
 
                 var key = GizmoNetlist.JointKey(part, pin);
                 handle.DrawCircle(pos, cell * 0.26f, Gold);
@@ -648,6 +757,13 @@ public sealed class PcbBoardControl : Control
             }
         }
     }
+
+    private static Color PinColor(GizmoPinKind kind) => kind switch
+    {
+        GizmoPinKind.Positive => PlusColor,
+        GizmoPinKind.Negative => MinusColor,
+        _ => SignalColor,
+    };
 
     private void DrawShorts(DrawingHandleScreen handle)
     {

@@ -19,19 +19,50 @@ public sealed partial class GizmoPlacedPart
     [DataField]
     public int Y;
 
+    [DataField]
+    public byte QuarterTurns;
+
     public GizmoPlacedPart()
     {
     }
 
-    public GizmoPlacedPart(string part, string name, int x, int y)
+    public GizmoPlacedPart(string part, string name, int x, int y, byte quarterTurns = 0)
     {
         Part = part;
         Name = name;
         X = x;
         Y = y;
+        QuarterTurns = quarterTurns;
     }
 
-    public GizmoPlacedPart Clone() => new(Part, Name, X, Y);
+    public Vector2i Size(GizmoPartPrototype proto) => QuarterTurns is 1 or 3
+        ? new Vector2i(proto.Height, proto.Width)
+        : new Vector2i(proto.Width, proto.Height);
+
+    public void RotateClockwise(GizmoPartPrototype proto, Vector2i boardSize)
+    {
+        var oldSize = Size(proto);
+        QuarterTurns = (byte) ((QuarterTurns + 1) % 4);
+        var newSize = Size(proto);
+        X = Math.Clamp(X + SnapOffset((oldSize.X - newSize.X) / 2.0), 0, Math.Max(0, boardSize.X - newSize.X));
+        Y = Math.Clamp(Y + SnapOffset((oldSize.Y - newSize.Y) / 2.0), 0, Math.Max(0, boardSize.Y - newSize.Y));
+
+        int SnapOffset(double offset) => (int) (QuarterTurns is 1 or 3 ? Math.Ceiling(offset) : Math.Floor(offset));
+    }
+
+    public Vector2i PinPosition(GizmoPartPrototype proto, GizmoPinDef pin)
+    {
+        var offset = QuarterTurns switch
+        {
+            1 => new Vector2i(proto.Height - 1 - pin.Y, pin.X),
+            2 => new Vector2i(proto.Width - 1 - pin.X, proto.Height - 1 - pin.Y),
+            3 => new Vector2i(pin.Y, proto.Width - 1 - pin.X),
+            _ => new Vector2i(pin.X, pin.Y),
+        };
+        return new Vector2i(X, Y) + offset;
+    }
+
+    public GizmoPlacedPart Clone() => new(Part, Name, X, Y, QuarterTurns);
 }
 
 [DataDefinition, Serializable, NetSerializable]

@@ -4,7 +4,9 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.Input;
 using Robust.Client.Graphics;
+using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -41,6 +43,7 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
 public sealed class GizmoWorkbenchWindow : DefaultWindow
 {
     [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private readonly IInputManager _input = default!;
 
     public event Action<GizmoBoardLayout>? OnSave;
     public event Action? OnWipe;
@@ -50,6 +53,7 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
     private readonly PcbBoardControl _board;
     private readonly Label _status;
     private readonly Label _copper;
+    private readonly Label _zoomHint;
     private readonly BoxContainer _palette;
     private readonly BoxContainer _warnings;
     private readonly BoxContainer _tools;
@@ -102,7 +106,6 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         _tools.AddChild(_layerButton);
         _tools.AddChild(Btn("gizmo-tool-undo", () => _board!.Undo()));
         _tools.AddChild(Btn("gizmo-tool-clear", () => _board!.Clear()));
-        _tools.AddChild(new Label { Text = Loc.GetString("gizmo-tool-hint"), FontColorOverride = Color.Gray, Margin = new Thickness(8, 0, 0, 0) });
         root.AddChild(_tools);
 
         var middle = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, VerticalExpand = true };
@@ -118,7 +121,7 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
             HorizontalExpand = true,
             VerticalExpand = true,
         };
-        _board = new PcbBoardControl();
+        _board = new PcbBoardControl { ZoomEnabled = true };
         _board.LayoutChanged += () =>
         {
             _dirty = true;
@@ -128,9 +131,13 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         };
         _board.JointPicked += OnJointPicked;
         boardPanel.AddChild(_board);
-        middle.AddChild(boardPanel);
+        var boardColumn = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 4 };
+        boardColumn.AddChild(boardPanel);
+        _zoomHint = new Label { Text = Loc.GetString("gizmo-board-zoom-hint"), FontColorOverride = Color.Gray, Visible = false };
+        boardColumn.AddChild(_zoomHint);
+        middle.AddChild(boardColumn);
 
-        var side = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, MinWidth = 230 };
+        var side = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, SetWidth = 240 };
         _copper = new Label();
         side.AddChild(_copper);
         side.AddChild(Legend("#ff5a3c", "gizmo-legend-plus"));
@@ -162,6 +169,13 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         save.StyleClasses.Add("OpenRight");
         _drawButtons.AddChild(save);
         _drawButtons.AddChild(Btn("gizmo-workbench-wipe", () => OnWipe?.Invoke()));
+        var rotateKey = _input.GetKeyFunctionButtonString(ContentKeyFunctions.RotateObjectClockwise);
+        _drawButtons.AddChild(new Label
+        {
+            Text = Loc.GetString("gizmo-tool-hint", ("rotate", rotateKey)),
+            FontColorOverride = Color.Gray,
+            Margin = new Thickness(8, 0, 0, 0),
+        });
         root.AddChild(_drawButtons);
 
         Contents.AddChild(root);
@@ -218,6 +232,7 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         _board.Editable = editable;
         _board.Soldering = soldering;
         _board.Visible = state.HasBoard;
+        _zoomHint.Visible = state.HasBoard;
         _tools.Visible = editable;
         _drawButtons.Visible = editable;
         _solderPanel.Visible = soldering;
@@ -281,6 +296,8 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
 
         if (_dirty)
             Warn(Loc.GetString("gizmo-warn-unsaved"), "#ffd23c");
+        if (_board.RotatedWiredPart is { } rotated)
+            Warn(Loc.GetString("gizmo-warn-rotated-wired-part", ("part", rotated)), "#ffd23c");
         if (net.HasShort)
             Warn(Loc.GetString("gizmo-warn-short"), "#ff3cf0");
 
@@ -310,7 +327,9 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
 
     private void Warn(string text, string color)
     {
-        _warnings.AddChild(GizmoChrome.Card(Color.FromHex(color), new Label { Text = text }));
+        var label = new RichTextLabel { HorizontalExpand = true, MouseFilter = MouseFilterMode.Ignore };
+        label.SetMessage(text);
+        _warnings.AddChild(GizmoChrome.Card(Color.FromHex(color), label));
     }
 
     private int Remaining(string id)

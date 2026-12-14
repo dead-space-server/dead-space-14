@@ -34,7 +34,8 @@ public sealed class MachineMalfunctionSystem : EntitySystem
             return false;
 
         var comp = EnsureComp<MachineMalfunctionComponent>(uid);
-        if (TryComp<SharedApcPowerReceiverComponent>(uid, out var receiver))
+        SharedApcPowerReceiverComponent? receiver = null;
+        if (_power.ResolveApc(uid, ref receiver))
         {
             comp.WasPowerDisabled = receiver.PowerDisabled;
             _power.SetPowerDisabled(uid, true, receiver);
@@ -52,8 +53,7 @@ public sealed class MachineMalfunctionSystem : EntitySystem
 
         var was = comp.WasPowerDisabled;
         RemComp<MachineMalfunctionComponent>(uid);
-        if (TryComp<SharedApcPowerReceiverComponent>(uid, out var receiver))
-            _power.SetPowerDisabled(uid, was, receiver);
+        _power.SetPowerDisabled(uid, was);
     }
 
     private void OnOpenAttempt(Entity<MachineMalfunctionComponent> ent, ref ActivatableUIOpenAttemptEvent args)

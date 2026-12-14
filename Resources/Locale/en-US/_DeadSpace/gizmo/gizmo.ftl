@@ -92,6 +92,7 @@ gizmo-layout-error-tracethroughpart = Top layer traces can't pass under a part.
 gizmo-layout-error-tracecrossing = Traces cross each other.
 gizmo-layout-error-copperbudget = The board is out of copper.
 gizmo-layout-error-toomanyparts = Too many parts for this board.
+gizmo-layout-error-invalidrotation = Invalid part rotation.
 
 gizmo-stage-blank = blank
 gizmo-stage-drawn = routed
@@ -104,9 +105,12 @@ gizmo-tool-via = Via
 gizmo-tool-erase = Erase
 gizmo-tool-place = Part
 gizmo-tool-move = Move
+gizmo-tool-rotate = Rotate
 gizmo-tool-undo = Undo
 gizmo-tool-clear = Clear
-gizmo-tool-hint = RMB: delete. Never join plus and minus.
+gizmo-tool-hint = { $rotate }: rotate part or preview. RMB: delete. Keep + and − apart.
+gizmo-board-zoom-hint = Scroll to zoom. Middle-drag to pan.
+gizmo-warn-rotated-wired-part = Wired pins on { $part } moved. The traces stayed in place. Check the connections.
 gizmo-layer-top = Layer: top
 gizmo-layer-bottom = Layer: bottom
 
