@@ -4,9 +4,9 @@ using Content.Shared.Objectives.Components;
 
 namespace Content.Server.DeadSpace.Objectives;
 
-public sealed class ParadoxCloneKillAllConditionSystem : EntitySystem
+public sealed partial class ParadoxCloneKillAllConditionSystem : EntitySystem
 {
-    [Dependency] private readonly SharedMindSystem _mind = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
 
     public override void Initialize()
     {
@@ -31,10 +31,10 @@ public sealed class ParadoxCloneKillAllConditionSystem : EntitySystem
             var total = 0;
             var dead = 0;
 
-            if (rule.OriginalMind != null)
+            if (rule.OriginalMind is { } originalMind)
             {
                 total++;
-                if (_mind.IsCharacterDeadIc(rule.OriginalMind.Value))
+                if (TerminatingOrDeleted(originalMind) || !TryComp<MindComponent>(originalMind, out var original) || _mind.IsCharacterDeadIc(original))
                     dead++;
             }
 
@@ -44,12 +44,12 @@ public sealed class ParadoxCloneKillAllConditionSystem : EntitySystem
                     continue;
 
                 total++;
-                if (TerminatingOrDeleted(cloneMind) || _mind.IsCharacterDeadIc(cloneMind))
+                if (TerminatingOrDeleted(cloneMind) || !TryComp<MindComponent>(cloneMind, out var clone) || _mind.IsCharacterDeadIc(clone))
                     dead++;
             }
 
             if (total == 0) return 1f;
-            var ratio = (float) dead / total;
+            var ratio = (float)dead / total;
             return ratio > 1f ? 1f : ratio;
         }
         return 1f;
