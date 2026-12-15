@@ -135,7 +135,7 @@ public sealed partial class DragonRiftSystem : EntitySystem
 
     private void OnAnchorChange(EntityUid uid, DragonRiftComponent component, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored && component.State == DragonRiftState.Charging)
+        if (!args.Anchored && !args.Reanchoring && component.State == DragonRiftState.Charging) // DS14: a grid split only moves it
         {
             QueueDel(uid);
         }

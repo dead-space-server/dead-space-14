@@ -177,7 +177,7 @@ public abstract partial class SharedPuddleSystem : EntitySystem
 
     private void OnAnchorChanged(Entity<PuddleComponent> entity, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored)
+        if (!args.Anchored && !args.Reanchoring) // DS14: a grid split only moves it
             PredictedQueueDel(entity.Owner);
     }
 

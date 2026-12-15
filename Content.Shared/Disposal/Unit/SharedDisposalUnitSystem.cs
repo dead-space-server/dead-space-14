@@ -299,7 +299,7 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
             return;
 
         UpdateVisualState(uid, component);
-        if (!args.Anchored)
+        if (!args.Anchored && !args.Reanchoring) // DS14: a grid split only moves it
             TryEjectContents(uid, component);
     }
 
