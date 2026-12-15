@@ -1,0 +1,495 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System.Numerics;
+using Content.Client.DeadSpace.PdaArcade;
+using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.DeadSpace.Gizmo.Script;
+using Content.Shared.Input;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
+using Robust.Client.Input;
+using Robust.Client.UserInterface;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Input;
+using Robust.Shared.Maths;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Client.DeadSpace.Gizmo.UI;
+
+public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
+{
+    private const float Field = 160f;
+    private const float Box = 18f;
+
+    private static readonly Dictionary<string, GizmoPartRole> NoParts = new();
+    private static readonly Dictionary<string, bool> NoHarm = new();
+    private static readonly SoundSpecifier BeepSound = new SoundPathSpecifier("/Audio/Effects/Arcade/player_charge.ogg");
+
+    private readonly List<Actor> _actors = new();
+    private readonly List<LabelMark> _labels = new();
+    private readonly List<TimerMark> _timers = new();
+    private readonly HashSet<string> _held = new();
+    private readonly Random _random = new();
+
+    private IPrototypeManager? _prototypes;
+    private SpriteSystem? _sprites;
+    private SharedAudioSystem? _audio;
+    private HashSet<string> _pictures = new();
+    private GizmoInterpreter? _vm;
+    private string _fault = "";
+    private bool _over;
+    private bool _paused;
+    private string _running = "";
+    private bool _won;
+    private bool _beeped;
+    private int _score;
+    private float _clock;
+    private float _tick;
+
+    public GizmoGameBoard()
+    {
+        CanKeyboardFocus = true;
+        KeyboardFocusOnClick = true;
+        MouseFilter = MouseFilterMode.Stop;
+        RectClipContent = true;
+        VerticalExpand = true;
+        HorizontalExpand = true;
+        MinSize = new Vector2(220, 220);
+        OnKeyBindDown += OnKey;
+        OnKeyBindUp += args =>
+        {
+            if (!TryCommand(args.Function, out var command))
+                return;
+            args.Handle();
+            _held.Remove(command);
+        };
+    }
+
+    public string Play(string source)
+    {
+        _prototypes ??= IoCManager.Resolve<IPrototypeManager>();
+        _pictures = GizmoGamePictures.Collect(_prototypes);
+        _actors.Clear();
+        _labels.Clear();
+        _timers.Clear();
+        _held.Clear();
+        _score = 0;
+        _clock = 0;
+        _tick = 0;
+        _over = false;
+        _won = false;
+        _beeped = false;
+        _fault = "";
+        _vm = null;
+
+        if (source.Length > GizmoGameCartridgeComponent.MaxSource)
+        {
+            _fault = Loc.GetString("gizmo-game-too-long", ("max", GizmoGameCartridgeComponent.MaxSource));
+            return _fault;
+        }
+
+        var program = GizmoParser.Parse(source, NoParts, NoHarm, out var errors, true, _pictures);
+        if (errors.Count > 0)
+        {
+            _fault = errors[0].ToString();
+            return _fault;
+        }
+
+        _running = source;
+        _vm = new GizmoInterpreter(program, this);
+        var failed = _vm.Fire(GizmoEventKind.Start);
+        if (failed != null)
+            _fault = failed.ToString();
+        GrabKeyboardFocus();
+        return _fault;
+    }
+
+    public bool Paused => _paused;
+
+    public void Pause(bool paused)
+    {
+        _paused = paused;
+    }
+
+    public string Step(string source)
+    {
+        _paused = true;
+        if (_vm == null || source != _running || _over)
+        {
+            var fault = Play(source);
+            _paused = true;
+            return fault.Length == 0 ? "start" : fault;
+        }
+
+        _labels.Clear();
+        var failed = _vm.Fire(GizmoEventKind.Tick);
+        if (failed == null)
+            return "tick";
+        _fault = failed.ToString();
+        return _fault;
+    }
+
+    private void OnKey(GUIBoundKeyEventArgs args)
+    {
+        if (!TryCommand(args.Function, out var command))
+            return;
+
+        args.Handle();
+        if (_over || _vm == null)
+            return;
+
+        _held.Add(command);
+        var failed = _vm.Fire(GizmoEventKind.Press, command);
+        if (failed != null)
+            _fault = failed.ToString();
+    }
+
+    protected override void KeyboardFocusExited()
+    {
+        _held.Clear();
+        base.KeyboardFocusExited();
+    }
+
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_vm == null || _over || _paused || _fault.Length > 0)
+            return;
+
+        _clock += args.DeltaSeconds;
+        _beeped = false;
+        for (var i = _timers.Count - 1; i >= 0; i--)
+        {
+            var timer = _timers[i];
+            timer.Remaining -= args.DeltaSeconds;
+            if (timer.Remaining > 0)
+            {
+                _timers[i] = timer;
+                continue;
+            }
+
+            var name = timer.Name;
+            _timers.RemoveAt(i);
+            var failed = _vm.Fire(GizmoEventKind.Timer, name);
+            if (failed != null)
+            {
+                _fault = failed.ToString();
+                return;
+            }
+        }
+
+        _tick += args.DeltaSeconds;
+        if (_tick < 0.05f)
+            return;
+
+        _tick = 0;
+        ReadHeld();
+        _labels.Clear();
+        var tickFailed = _vm.Fire(GizmoEventKind.Tick);
+        if (tickFailed != null)
+            _fault = tickFailed.ToString();
+    }
+
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        handle.DrawRect(new UIBox2(0, 0, PixelSize.X, PixelSize.Y), Color.FromHex("#12141c"));
+        var side = Math.Min(PixelSize.X, PixelSize.Y);
+        if (side < 8)
+            return;
+
+        var originX = (PixelSize.X - side) / 2f;
+        var originY = (PixelSize.Y - side) / 2f;
+        var cell = side / Field;
+        _sprites ??= IoCManager.Resolve<IEntityManager>().System<SpriteSystem>();
+        _prototypes ??= IoCManager.Resolve<IPrototypeManager>();
+
+        foreach (var actor in _actors)
+        {
+            if (!actor.Visible || !_prototypes.TryIndex<GizmoGameSpritePrototype>(actor.Picture, out var picture))
+                continue;
+
+            var x = originX + actor.X * cell;
+            var y = originY + actor.Y * cell;
+            var span = Box * cell;
+            handle.DrawTextureRect(_sprites.Frame0(picture.Sprite), new UIBox2(x, y, x + span, y + span));
+        }
+
+        var font = PdaArcadeArt.Font(12);
+        foreach (var label in _labels)
+            handle.DrawString(font, new Vector2(originX + label.X * cell, originY + label.Y * cell), label.Text, Color.FromHex("#9cffb0"));
+
+        handle.DrawString(font, new Vector2(6, 4), _score.ToString(), Color.White);
+        if (_fault.Length > 0)
+            handle.DrawString(font, new Vector2(originX + 8, originY + side / 2f), _fault, Color.FromHex("#ff9a9a"));
+        else if (_over)
+        {
+            var banner = Loc.GetString(_won ? "gizmo-game-win" : "gizmo-game-lose");
+            handle.DrawRect(new UIBox2(originX, originY + side / 2f - 14, originX + side, originY + side / 2f + 10), Color.FromHex("#12141c"));
+            handle.DrawString(font, new Vector2(originX + 8, originY + side / 2f - 10), banner, Color.FromHex("#ffd23c"));
+        }
+    }
+
+    protected override void EnteredTree()
+    {
+        base.EnteredTree();
+        if (_vm != null)
+            GrabKeyboardFocus();
+    }
+
+    private void ReadHeld()
+    {
+        if (!HasKeyboardFocus())
+            return;
+        var input = IoCManager.Resolve<IInputManager>();
+        _held.Clear();
+        if (input.IsKeyDown(Keyboard.Key.Left) || input.IsKeyDown(Keyboard.Key.A))
+            _held.Add("left");
+        if (input.IsKeyDown(Keyboard.Key.Right) || input.IsKeyDown(Keyboard.Key.D))
+            _held.Add("right");
+        if (input.IsKeyDown(Keyboard.Key.Up) || input.IsKeyDown(Keyboard.Key.W))
+            _held.Add("up");
+        if (input.IsKeyDown(Keyboard.Key.Down) || input.IsKeyDown(Keyboard.Key.S))
+            _held.Add("down");
+        if (input.IsKeyDown(Keyboard.Key.Space) || input.IsKeyDown(Keyboard.Key.E))
+            _held.Add("act");
+    }
+
+    private static bool TryCommand(BoundKeyFunction function, out string command)
+    {
+        if (function == ContentKeyFunctions.ArcadeLeft || function == EngineKeyFunctions.MoveLeft || function == EngineKeyFunctions.TextCursorLeft)
+            command = "left";
+        else if (function == ContentKeyFunctions.ArcadeRight || function == EngineKeyFunctions.MoveRight || function == EngineKeyFunctions.TextCursorRight)
+            command = "right";
+        else if (function == ContentKeyFunctions.ArcadeUp || function == EngineKeyFunctions.MoveUp || function == EngineKeyFunctions.TextCursorUp)
+            command = "up";
+        else if (function == ContentKeyFunctions.ArcadeDown || function == EngineKeyFunctions.MoveDown || function == EngineKeyFunctions.TextCursorDown)
+            command = "down";
+        else if (function == ContentKeyFunctions.Arcade1 || function == EngineKeyFunctions.Use)
+            command = "act";
+        else
+        {
+            command = "";
+            return false;
+        }
+
+        return true;
+    }
+
+    private Actor? Find(string name)
+    {
+        foreach (var actor in _actors)
+        {
+            if (actor.Name == name)
+                return actor;
+        }
+
+        return null;
+    }
+
+    private static float Num(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+            return 0;
+        return (float) Math.Clamp(value, -40, 200);
+    }
+
+    public double Time => _clock;
+
+    public double Random(double min, double max)
+    {
+        if (max < min)
+            (min, max) = (max, min);
+        return min + _random.NextDouble() * (max - min);
+    }
+
+    public double ReadInput(string part) => 0;
+
+    public void Output(string part, GizmoValue value)
+    {
+    }
+
+    public void Say(string part, string text)
+    {
+    }
+
+    public void Show(string part, string text)
+    {
+    }
+
+    public void Beep(string part)
+    {
+        if (_beeped)
+            return;
+        _beeped = true;
+        _audio ??= IoCManager.Resolve<IEntityManager>().System<SharedAudioSystem>();
+        _audio.PlayGlobal(BeepSound, Filter.Local(), false, AudioParams.Default.WithVolume(-8f));
+    }
+
+    public void SetTimer(string name, double seconds)
+    {
+        if (name.Length == 0 || name.Length > 24)
+            return;
+        for (var i = 0; i < _timers.Count; i++)
+        {
+            if (_timers[i].Name != name)
+                continue;
+            _timers[i] = new TimerMark(name, (float) seconds);
+            return;
+        }
+
+        if (_timers.Count >= 8)
+            return;
+        _timers.Add(new TimerMark(name, (float) seconds));
+    }
+
+    public void Drive(string part, GizmoDriveMode mode)
+    {
+    }
+
+    public GizmoValue Read(string part, string field) => GizmoValue.Zero;
+
+    public void Send(string part, string text)
+    {
+    }
+
+    public void Tune(string part, double frequency)
+    {
+    }
+
+    public void Pulse(string part)
+    {
+    }
+
+    public void Play(string part, string sound)
+    {
+    }
+
+    public void Point(string part)
+    {
+    }
+
+    public void Pull(string part, bool start)
+    {
+    }
+
+    public void Door(string mode)
+    {
+    }
+
+    public void Dispense()
+    {
+    }
+
+    public void Pay(double amount)
+    {
+    }
+
+    public void Fire()
+    {
+    }
+
+    public void Target(string mode)
+    {
+    }
+
+    public void Throw(string part)
+    {
+    }
+
+    public void Sprite(string name, double x, double y, string picture)
+    {
+        if (name.Length == 0 || name.Length > 24 || picture.Length > 32 || !_pictures.Contains(picture))
+            return;
+        var actor = Find(name);
+        if (actor == null)
+        {
+            if (_actors.Count >= 16)
+                return;
+            actor = new Actor { Name = name };
+            _actors.Add(actor);
+        }
+
+        actor.X = Num(x);
+        actor.Y = Num(y);
+        actor.Picture = picture;
+        actor.Visible = true;
+    }
+
+    public void Move(string name, double dx, double dy)
+    {
+        var actor = Find(name);
+        if (actor == null)
+            return;
+        actor.X = Num(actor.X + dx);
+        actor.Y = Num(actor.Y + dy);
+    }
+
+    public void Place(string name, double x, double y)
+    {
+        var actor = Find(name);
+        if (actor == null)
+            return;
+        actor.X = Num(x);
+        actor.Y = Num(y);
+    }
+
+    public void Shown(string name, bool visible)
+    {
+        var actor = Find(name);
+        if (actor != null)
+            actor.Visible = visible;
+    }
+
+    public void Label(double x, double y, string text)
+    {
+        if (_labels.Count >= 6)
+            return;
+        if (text.Length > 48)
+            text = text[..48];
+        _labels.Add(new LabelMark(Num(x), Num(y), text));
+    }
+
+    public void ClearLabels() => _labels.Clear();
+
+    public void AddScore(int amount) => _score = Math.Clamp(_score + amount, 0, 99999);
+
+    public void Finish(bool won)
+    {
+        _over = true;
+        _won = won;
+    }
+
+    public bool Held(string key) => _held.Contains(key);
+
+    public bool Hit(string a, string b)
+    {
+        var left = Find(a);
+        var right = Find(b);
+        if (left == null || right == null || !left.Visible || !right.Visible)
+            return false;
+        return left.X < right.X + Box && left.X + Box > right.X && left.Y < right.Y + Box && left.Y + Box > right.Y;
+    }
+
+    public double X(string name) => Find(name)?.X ?? 0;
+
+    public double Y(string name) => Find(name)?.Y ?? 0;
+
+    public int Score => _score;
+
+    private sealed class Actor
+    {
+        public string Name = "";
+        public string Picture = "";
+        public float X;
+        public float Y;
+        public bool Visible = true;
+    }
+
+    private readonly record struct LabelMark(float X, float Y, string Text);
+
+    private record struct TimerMark(string Name, float Remaining);
+}

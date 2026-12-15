@@ -1,0 +1,111 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using Robust.Shared.Audio;
+using Robust.Shared.GameStates;
+using Robust.Shared.Serialization;
+
+namespace Content.Shared.DeadSpace.Gizmo.Components;
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class GizmoWorkbenchComponent : Component
+{
+    [DataField]
+    public string BoardSlot = "gizmo_board";
+
+    [DataField]
+    public string IronSlot = "gizmo_iron";
+
+    [DataField]
+    public string PartsContainer = "gizmo_parts";
+
+    [DataField]
+    public int MaxStoredParts = 24;
+
+    [DataField]
+    public SoundSpecifier SolderSound = new SoundPathSpecifier("/Audio/Effects/sizzle.ogg");
+}
+
+[Serializable, NetSerializable]
+public enum GizmoWorkbenchUiKey : byte
+{
+    Key,
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoWorkbenchBoundUserInterfaceState : BoundUserInterfaceState
+{
+    public readonly bool HasBoard;
+    public readonly int Width;
+    public readonly int Height;
+    public readonly int Copper;
+    public readonly int MaxParts;
+    public readonly GizmoBoardStage Stage;
+    public readonly GizmoBoardLayout Layout;
+    public readonly Dictionary<string, float> Joints;
+    public readonly Dictionary<string, int> Stored;
+    public readonly bool HasIron;
+    public readonly int Solder;
+
+    public GizmoWorkbenchBoundUserInterfaceState(bool hasBoard, int width, int height, int copper, int maxParts,
+        GizmoBoardStage stage, GizmoBoardLayout layout, Dictionary<string, float> joints,
+        Dictionary<string, int> stored, bool hasIron, int solder)
+    {
+        HasBoard = hasBoard;
+        Width = width;
+        Height = height;
+        Copper = copper;
+        MaxParts = maxParts;
+        Stage = stage;
+        Layout = layout;
+        Joints = joints;
+        Stored = stored;
+        HasIron = hasIron;
+        Solder = solder;
+    }
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoWorkbenchSaveLayoutMessage : BoundUserInterfaceMessage
+{
+    public readonly GizmoBoardLayout Layout;
+
+    public GizmoWorkbenchSaveLayoutMessage(GizmoBoardLayout layout)
+    {
+        Layout = layout;
+    }
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoWorkbenchSolderMessage : BoundUserInterfaceMessage
+{
+    public readonly Dictionary<string, float> Joints;
+
+    public GizmoWorkbenchSolderMessage(Dictionary<string, float> joints)
+    {
+        Joints = joints;
+    }
+}
+
+[Serializable, NetSerializable]
+public enum GizmoWorkbenchEject : byte
+{
+    Board,
+    Iron,
+    Parts,
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoWorkbenchEjectMessage : BoundUserInterfaceMessage
+{
+    public readonly GizmoWorkbenchEject What;
+
+    public GizmoWorkbenchEjectMessage(GizmoWorkbenchEject what)
+    {
+        What = what;
+    }
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoWorkbenchWipeMessage : BoundUserInterfaceMessage
+{
+}

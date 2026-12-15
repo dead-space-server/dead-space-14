@@ -1,0 +1,371 @@
+- type: entity
+  id: GizmoWorkbench
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: монтажный стол
+  description: Стол техника-инженера. Здесь разводят дорожки платы и паяют детали.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/workbench.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: GizmoWorkbench
+  - type: ActivatableUI
+    key: enum.GizmoWorkbenchUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.GizmoWorkbenchUiKey.Key:
+        type: GizmoWorkbenchBoundUserInterface
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_iron:
+        name: gizmo-slot-iron
+        whitelist:
+          components:
+          - GizmoSolderingIron
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_board: !type:ContainerSlot
+      gizmo_iron: !type:ContainerSlot
+      gizmo_parts: !type:Container
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_board
+    - gizmo_iron
+    - gizmo_parts
+  - type: Machine
+    board: GizmoWorkbenchMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: WiresPanel
+  - type: Malfunctionable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+
+- type: entity
+  id: GizmoEtchBath
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: травильная ванна
+  description: Ванна для травления плат. Залейте серную или фторсерную кислоту и опустите плату.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/etch_bath.rsi
+    snapCardinals: true
+    layers:
+    - state: icon
+    - state: unlit
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.35,-0.35,0.35,0.35"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: GizmoEtchBath
+  - type: ActivatableUI
+    key: enum.GizmoEtchBathUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.GizmoEtchBathUiKey.Key:
+        type: GizmoEtchBathBoundUserInterface
+  - type: SolutionContainerManager
+    solutions:
+      bath:
+        maxVol: 100
+  - type: RefillableSolution
+    solution: bath
+  - type: DrainableSolution
+    solution: bath
+  - type: ExaminableSolution
+    solution: bath
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_board: !type:ContainerSlot
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_board
+  - type: Machine
+    board: GizmoEtchBathMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 150
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: WiresPanel
+  - type: Malfunctionable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalGlassBreak
+      - !type:SpillBehavior
+        solution: bath
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+
+- type: entity
+  id: GizmoTerminal
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: терминал программирования
+  description: Терминал для прошивки гизмосов блоками. Говорят, под панелью есть что-то ещё.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/terminal.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - state: screen
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: GizmoTerminal
+  - type: ActivatableUI
+    key: enum.GizmoTerminalUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.GizmoTerminalUiKey.Key:
+        type: GizmoTerminalBoundUserInterface
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_game:
+        name: gizmo-slot-game
+        whitelist:
+          components:
+          - GizmoGameCartridge
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_game: !type:ContainerSlot
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_board
+    - gizmo_disk
+    - gizmo_game
+  - type: Machine
+    board: GizmoTerminalMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Malfunctionable
+  - type: GizmoInfectable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassSmash
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+
+- type: entity
+  id: GizmoPrinter
+  parent: BaseLatheLube
+  name: 3D-принтер
+  description: Печатает пластиковые корпуса, заготовки плат и детали для гизмосов.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/printer.rsi
+    snapCardinals: true
+    layers:
+    - state: icon
+      map: ["enum.LatheVisualLayers.IsRunning"]
+    - state: unshaded
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Machine
+    board: GizmoPrinterMachineCircuitboard
+  - type: MaterialStorage
+    whitelist:
+      tags:
+      - Sheet
+      - RawMaterial
+      - Ingot
+  - type: OreSiloClient
+  - type: Lathe
+    idleState: icon
+    runningState: printing
+    staticPacks:
+    - GizmoPrinterStatic
+  - type: EmagLatheRecipes
+    emagStaticPacks:
+    - GizmoPrinterHarmful
+  - type: GizmoPrinter
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: GizmoWorkbenchMachineCircuitboard
+  name: монтажный стол (машинная плата)
+  description: Печатная плата монтажного стола.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
+    state: machine
+  - type: MachineBoard
+    prototype: GizmoWorkbench
+    stackRequirements:
+      Manipulator: 2
+      Glass: 1
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: GizmoEtchBathMachineCircuitboard
+  name: травильная ванна (машинная плата)
+  description: Печатная плата травильной ванны.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
+    state: machine
+  - type: MachineBoard
+    prototype: GizmoEtchBath
+    stackRequirements:
+      Steel: 2
+      Glass: 2
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: GizmoTerminalMachineCircuitboard
+  name: терминал программирования (машинная плата)
+  description: Печатная плата терминала программирования гизмосов.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
+    state: machine
+  - type: MachineBoard
+    prototype: GizmoTerminal
+    stackRequirements:
+      Cable: 2
+      Glass: 1
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: GizmoPrinterMachineCircuitboard
+  name: 3D-принтер (машинная плата)
+  description: Печатная плата 3D-принтера.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
+    state: machine
+  - type: MachineBoard
+    prototype: GizmoPrinter
+    stackRequirements:
+      Manipulator: 2
+      Plastic: 2

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "battery"
+    },
+    {
+      "name": "processor"
+    },
+    {
+      "name": "button"
+    },
+    {
+      "name": "sensor"
+    },
+    {
+      "name": "microphone"
+    },
+    {
+      "name": "recorder"
+    },
+    {
+      "name": "light"
+    },
+    {
+      "name": "speaker"
+    },
+    {
+      "name": "display"
+    },
+    {
+      "name": "motor"
+    },
+    {
+      "name": "shocker"
+    },
+    {
+      "name": "heater"
+    },
+    {
+      "name": "flasher"
+    },
+    {
+      "name": "charge"
+    },
+    {
+      "name": "gps"
+    },
+    {
+      "name": "health"
+    },
+    {
+      "name": "atmos"
+    },
+    {
+      "name": "reagent"
+    },
+    {
+      "name": "material"
+    },
+    {
+      "name": "species"
+    },
+    {
+      "name": "idreader"
+    },
+    {
+      "name": "direction"
+    },
+    {
+      "name": "view"
+    },
+    {
+      "name": "radio"
+    },
+    {
+      "name": "wireless"
+    },
+    {
+      "name": "keyboard"
+    },
+    {
+      "name": "stationlink"
+    },
+    {
+      "name": "laser"
+    },
+    {
+      "name": "soundbank"
+    },
+    {
+      "name": "puller"
+    },
+    {
+      "name": "camera"
+    },
+    {
+      "name": "mmi"
+    },
+    {
+      "name": "usb"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}
