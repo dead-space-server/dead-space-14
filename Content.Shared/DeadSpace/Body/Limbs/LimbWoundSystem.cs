@@ -1909,7 +1909,24 @@ public sealed partial class LimbWoundSystem : EntitySystem
     private void OnSevered(Entity<LimbBodyComponent> ent, ref LimbSeveredEvent args)
     {
         SeverPart(ent, args.Zone);
+        if (args.Zone == LimbZone.Head)
+            KillFromDecapitation(ent);
         RefreshPosture(ent, ent.Comp);
+    }
+
+    private void KillFromDecapitation(Entity<LimbBodyComponent> ent)
+    {
+        if (!_net.IsServer)
+            return;
+
+        EnsureZones(ent.Comp);
+        var zones = CollectionsMarshal.AsSpan(ent.Comp.Zones);
+        var index = LimbWoundRules.Index(LimbZone.Head);
+        if ((uint) index < (uint) zones.Length)
+            zones[index].Health = 0f;
+
+        Dirty(ent);
+        KillByLimbs(ent.Owner, ent.Comp);
     }
 
     private static void ClearOrgan(LimbBodyComponent limbs, LimbOrgan organ)
@@ -2494,6 +2511,11 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private LimbLife LifeOf(EntityUid uid, LimbBodyComponent limbs)
     {
+        var zones = CollectionsMarshal.AsSpan(limbs.Zones);
+        var headIndex = LimbWoundRules.Index(LimbZone.Head);
+        if ((uint) headIndex < (uint) zones.Length && zones[headIndex].Severed)
+            return LimbLife.Dead;
+
         var headlessLing = HasComp<ChangelingIdentityComponent>(uid)
                            && (limbs.Zones[LimbWoundRules.Index(LimbZone.Head)].Severed || !HasPart(uid, LimbZone.Head));
         var head = headlessLing ? limbs.HeadPool : HeadHealth(limbs);

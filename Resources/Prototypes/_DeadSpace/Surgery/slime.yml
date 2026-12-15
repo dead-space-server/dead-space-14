@@ -359,6 +359,7 @@
     layer: Skin
     game: Glue
     hint: SlimeStir
+    optional: true
 
 - type: surgeryOperation
   id: AmputateHeadSlime
@@ -388,6 +389,7 @@
     layer: Skin
     game: Glue
     hint: SlimeStir
+    optional: true
 
 - type: surgeryOperation
   id: TailRemoveSlime

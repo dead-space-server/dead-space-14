@@ -494,6 +494,7 @@
   - verb: SealSap
     layer: Skin
     game: Hold
+    optional: true
 
 - type: surgeryOperation
   id: AmputateHeadPlant
@@ -522,6 +523,7 @@
   - verb: SealSap
     layer: Skin
     game: Hold
+    optional: true
 
 - type: surgeryOperation
   id: AttachLimbPlant
