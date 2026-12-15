@@ -36,10 +36,10 @@ public sealed partial class InjectorSystem
             return false;
         }
 
-        var held = _bloodPackHands.IsHolding(user, pack.Owner, out var hand);
+        _bloodPackHands.IsHolding(user, pack.Owner, out var hand);
         _bloodPackStacks.TryUse((pack.Owner, stack), 1);
 
-        if (contents.Volume > 0 && held)
+        if (contents.Volume > 0 && hand is not null)
             _bloodPackHands.TryForcePickup(user, openedPack, hand, animate: false);
 
         return true;
