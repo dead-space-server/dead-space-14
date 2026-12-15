@@ -11071,3 +11071,10 @@ Entries:
   changes:
   - type: Fix
     message: TTS борга службы безопасности и ash wolf.
+- id: 1075
+  author: sasha454087
+  time: '2026-12-15T16:02:13.304110+00:00'
+  pr: 2979
+  changes:
+  - type: Add
+    message: Локализация режимов стрельбы импульсного дробовика.
