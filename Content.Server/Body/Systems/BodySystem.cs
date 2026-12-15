@@ -6,8 +6,10 @@ using Content.Shared.Body.Events;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
+using Content.Shared.DeadSpace.Body.Limbs; // DS14
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Mobs; // DS14
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
@@ -80,6 +82,16 @@ public sealed partial class BodySystem : SharedBodySystem
         string slotId)
     {
         base.RemovePart(bodyEnt, partEnt, slotId);
+
+        // DS14-Start
+        if (partEnt.Comp.PartType == BodyPartType.Head
+            && !HasComp<LimbBodyComponent>(bodyEnt.Owner)
+            && !_gameTiming.ApplyingState
+            && !TerminatingOrDeleted(bodyEnt.Owner))
+        {
+            _mobState.ChangeMobState(bodyEnt.Owner, MobState.Dead);
+        }
+        // DS14-End
 
         if (!TryComp<HumanoidAppearanceComponent>(bodyEnt, out var humanoid))
             return;
