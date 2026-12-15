@@ -5,6 +5,10 @@
   prototype: MobGingerbread
   sprites: MobGingerbreadSprites
   markingLimits: MobHumanMarkingLimits
+  maleFirstNames: NamesGingerbreadFirst # DS14
+  femaleFirstNames: NamesGingerbreadFirst # DS14
+  maleLastNames: NamesGingerbreadLast # DS14
+  femaleLastNames: NamesGingerbreadLast # DS14
   dollPrototype: MobGingerbreadDummy
   skinColoration: HumanToned
   defaultSkinTone: "#9a7c5a"
