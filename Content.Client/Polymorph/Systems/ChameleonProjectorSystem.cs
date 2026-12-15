@@ -60,11 +60,9 @@ public sealed partial class ChameleonProjectorSystem : SharedChameleonProjectorS
                     _sprite.RemovePostShader(sprite, shaders[i].Id);
             }
         }
-        else if (ent.Comp.SourceProto is { } sourceProto &&
-                 _prototypes.TryIndex(sourceProto, out var prototype) &&
-                 prototype.TryComp<SpriteComponent>(out var prototypeSprite, EntityManager.ComponentFactory))
+        else
         {
-            CopyComp(ent.Comp.SourceEntity, ent, prototypeSprite);
+            CopyDisguisePrototypeSprite(ent);
         }
         // DS14-end
         CopyComp<GenericVisualizerComponent>(ent);
@@ -75,6 +73,20 @@ public sealed partial class ChameleonProjectorSystem : SharedChameleonProjectorS
         if (_appearanceQuery.TryComp(ent, out var appearance))
             _appearance.QueueUpdate(ent, appearance);
     }
+
+    // DS14-start
+    private void CopyDisguisePrototypeSprite(Entity<ChameleonDisguiseComponent> ent)
+    {
+        if (ent.Comp.SourceProto is not { } sourceProto ||
+            !_prototypes.TryIndex<EntityPrototype>(sourceProto, out var prototype))
+            return;
+
+        if (!prototype.TryComp<SpriteComponent>(out var sprite, EntityManager.ComponentFactory))
+            return;
+
+        CopyComp(ent.Comp.SourceEntity, ent, sprite);
+    }
+    // DS14-end
 
     private void OnStartup(Entity<ChameleonDisguisedComponent> ent, ref ComponentStartup args)
     {
