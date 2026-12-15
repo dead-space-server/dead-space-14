@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Server.Tesla.Components;
+using Content.Shared.Singularity.Components;
 using Content.Shared.Tag;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -52,6 +55,17 @@ public sealed partial class SaveGamemodeDoNotSaveSystem : EntitySystem
     /// </summary>
     private static readonly ProtoId<TagPrototype> DoNotSaveTagId = new(DoNotSaveTag);
 
+    /// <summary>
+    ///     Опасные сущности раунда, у которых НЕТ своего компонента, по которому их можно найти:
+    ///     мини-шар теслы — порождение большого шара (<c>TeslaEnergyBallComponent.SpawnProto</c>) и
+    ///     носит только общие компоненты. Держать его в списке прототипов честнее, чем ловить по
+    ///     <c>Electrified</c> или <c>TimedDespawn</c>, которые стоят на половине оружия и эффектов.
+    /// </summary>
+    private static readonly HashSet<string> HazardPrototypes = new(StringComparer.Ordinal)
+    {
+        "TeslaMiniEnergyBall",
+    };
+
     [Dependency] private DockingSystem _docking = default!;
     [Dependency] private TagSystem _tag = default!;
 
@@ -71,6 +85,11 @@ public sealed partial class SaveGamemodeDoNotSaveSystem : EntitySystem
 
         // Эвакошаттл: сетка из /Maps/Shuttles/emergency.yml, пристыкованная к станции в конце раунда.
         StampAll<EmergencyShuttleComponent>();
+
+        // Сингулярность и тесла: шарики, заведённые в раунде генератором, ускорителем или артефактом.
+        // В файле они означают «на станции уже гуляет то, что жрёт станцию», а заводить их заново в новом
+        // раунде некому — генератор молчит, пока его не включат.
+        StampHazards();
 
         // Разметка автора карты/спавнера: тег DoNotSave. Компонент DoNotSave в прототипе сюда не
         // ходит — его пост-процессор видит и без нас (RemoveEntitiesWithComponents).
@@ -121,6 +140,12 @@ public sealed partial class SaveGamemodeDoNotSaveSystem : EntitySystem
         // Тег DoNotSave приехал вместе с прототипом сущности: правило одинаково для нового и старого файла.
         CollectTagged(doomed);
 
+        // Сингулярности и теслы: в свежем файле их нет — метка сработала ещё на записи. В старом они
+        // приехали обычными сущностями карты, и признаки у них свои, рантаймные.
+        var beforeHazards = doomed.Count;
+        CollectHazards(doomed);
+        var hazards = doomed.Count - beforeHazards;
+
         if (doomed.Count == 0)
             return 0;
 
@@ -137,6 +162,12 @@ public sealed partial class SaveGamemodeDoNotSaveSystem : EntitySystem
         Log.Info($"SaveGamemode: с файлом карты пришли сущности, помеченные «не сохранять» ({doomed.Count}) — " +
                  $"удалены до регистрации станции (расстыковано до удаления: {undocked}). " +
                  $"Эвакуацию станции выдаст заново при регистрации");
+
+        if (hazards > 0)
+        {
+            Log.Info($"SaveGamemode: с файлом карты пришли сингулярности и теслы ({hazards}) — " +
+                     $"удалены до регистрации станции, генераторы на карте остались");
+        }
 
         return doomed.Count;
     }
@@ -200,6 +231,62 @@ public sealed partial class SaveGamemodeDoNotSaveSystem : EntitySystem
         {
             if (!TerminatingOrDeleted(uid))
                 doomed.Add(uid);
+        }
+    }
+
+    /// <summary>
+    ///     Навешивает метку на сингулярности и теслы (<see cref="EnumerateHazards"/>).
+    /// </summary>
+    private void StampHazards()
+    {
+        foreach (var uid in EnumerateHazards())
+        {
+            if (TerminatingOrDeleted(uid) || HasComp<DoNotSaveComponent>(uid))
+                continue;
+
+            EnsureComp<DoNotSaveComponent>(uid);
+            _stamped.Add(uid);
+        }
+    }
+
+    /// <summary>
+    ///     Собирает в <paramref name="doomed"/> то же самое, что метит <see cref="StampHazards"/>.
+    /// </summary>
+    private void CollectHazards(HashSet<EntityUid> doomed)
+    {
+        foreach (var uid in EnumerateHazards())
+        {
+            if (!TerminatingOrDeleted(uid))
+                doomed.Add(uid);
+        }
+    }
+
+    /// <summary>
+    ///     Один источник признака для записи и загрузки (ловушка 10): сингулярность и оба шара теслы.
+    /// </summary>
+    /// <remarks>
+    ///     Компонент — точный признак: <c>SingularityComponent</c> носит только сингулярность,
+    ///     <c>TeslaEnergyBallComponent</c> — только большой шар теслы. Генераторы (<c>SingularityGenerator</c>,
+    ///     в том числе теслы) и катушки — статичные структуры станции, они в сохранении нужны и под этот
+    ///     признак не попадают. Сожранное сингулярностью в её компоненте не хранится
+    ///     (<c>EventHorizonSystem</c> удаляет жертву через <c>QueueDel</c>), так что удалять шар безопасно.
+    /// </remarks>
+    private IEnumerable<EntityUid> EnumerateHazards()
+    {
+        var query = AllEntityQuery<SingularityComponent>();
+        while (query.MoveNext(out var uid, out _))
+            yield return uid;
+
+        var balls = AllEntityQuery<TeslaEnergyBallComponent>();
+        while (balls.MoveNext(out var uid, out _))
+            yield return uid;
+
+        // Мини-шар — тот же разряд, но порождение большого шара и без своего компонента.
+        var protos = AllEntityQuery<MetaDataComponent>();
+        while (protos.MoveNext(out var uid, out var meta))
+        {
+            if (meta.EntityPrototype is { } proto && HazardPrototypes.Contains(proto.ID))
+                yield return uid;
         }
     }
 
