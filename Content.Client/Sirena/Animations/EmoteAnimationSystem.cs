@@ -24,21 +24,30 @@ public sealed partial class EmoteAnimationSystem : SharedEmoteAnimationSystem
     private readonly Dictionary<EntityUid, EmoteFrameRestore> _frames = new(); //DS-14
     private readonly Dictionary<EntityUid, int> _played = new(); //DS-14
     private readonly Dictionary<EntityUid, EmoteSpriteRestore> _sprites = new(); //DS-14
+    private readonly HashSet<EntityUid> _started = new(); //DS-14
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<EmoteAnimationComponent, ComponentHandleState>(OnHandleState);
+        SubscribeLocalEvent<EmoteAnimationComponent, ComponentStartup>(OnStartup); //DS-14
         SubscribeLocalEvent<EmoteAnimationComponent, AnimationCompletedEvent>(OnAnimationCompleted); //DS-14
         SubscribeLocalEvent<EmoteAnimationComponent, ComponentShutdown>(OnShutdown); //DS-14
     }
+
+    //DS-14 start
+    private void OnStartup(EntityUid uid, EmoteAnimationComponent component, ComponentStartup args)
+    {
+        _started.Add(uid);
+    }
+    //DS-14 end
 
     private void OnHandleState(EntityUid uid, EmoteAnimationComponent component, ref ComponentHandleState args)
     {
         if (args.Current is not EmoteAnimationComponentState state)
             return;
 
-        var replay = !_played.TryGetValue(uid, out var seen) || seen != state.PlaySerial; // DS14
+        var replay = _started.Contains(uid) && (!_played.TryGetValue(uid, out var seen) || seen != state.PlaySerial); //DS-14
         _played[uid] = state.PlaySerial; //DS-14
         component.AnimationId = state.AnimationId;
 
@@ -76,6 +85,7 @@ public sealed partial class EmoteAnimationSystem : SharedEmoteAnimationSystem
 
     private void OnShutdown(EntityUid uid, EmoteAnimationComponent component, ComponentShutdown args)
     {
+        _started.Remove(uid); //DS-14
         _played.Remove(uid); //DS-14
         RestoreFrame(uid);
         RestoreSprite(uid); //DS-14
