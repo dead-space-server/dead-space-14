@@ -627,6 +627,9 @@ public abstract partial class SharedMindSystem : EntitySystem
             if (!TryGetMind(uid, out var mind, out var mindComp) || mind == exclude || !_mobState.IsAlive(uid, mobState))
                 continue;
 
+            if (mindComp.IsVisitingEntity || mindComp.OwnedEntity != uid)
+                continue;
+
             allHumans.Add((mind, mindComp));
         }
     }
