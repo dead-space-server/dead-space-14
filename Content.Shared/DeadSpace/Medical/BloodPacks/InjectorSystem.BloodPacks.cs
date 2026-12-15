@@ -30,16 +30,16 @@ public sealed partial class InjectorSystem
         var openedPack = PredictedSpawnNextToOrDrop(pack.Comp.OpenedPack, pack);
         if (!_solutionContainer.TryGetDrawableSolution(openedPack, out var drawable, out var contents)
             || contents.Volume <= 0
-            || !_bloodPackStacks.TryUse((pack.Owner, stack), 1))
+            || !TryDraw(injector, user, openedPack, drawable.Value))
         {
             PredictedQueueDel(openedPack);
             return false;
         }
 
-        if (!TryDraw(injector, user, openedPack, drawable.Value))
-            return false;
+        var held = _bloodPackHands.IsHolding(user, pack.Owner, out var hand);
+        _bloodPackStacks.TryUse((pack.Owner, stack), 1);
 
-        if (contents.Volume > 0 && _bloodPackHands.IsHolding(user, pack.Owner, out var hand))
+        if (contents.Volume > 0 && held)
             _bloodPackHands.TryForcePickup(user, openedPack, hand, animate: false);
 
         return true;
