@@ -11057,3 +11057,10 @@ Entries:
   changes:
   - type: Tweak
     message: 1 => 0.8 монохромность фильтра пнв у АПБТ и ЭС.
+- id: 1073
+  author: IvanKuvalda
+  time: '2026-12-15T15:49:34.709586+00:00'
+  pr: 2841
+  changes:
+  - type: Fix
+    message: Температура человека в анализаторе не скидывается при смерти
