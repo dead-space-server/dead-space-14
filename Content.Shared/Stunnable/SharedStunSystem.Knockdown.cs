@@ -114,6 +114,11 @@ public abstract partial class SharedStunSystem
 
     private void OnKnockInit(Entity<KnockedDownComponent> entity, ref ComponentInit args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         if (HasComp<StunImmuneComponent>(entity.Owner))
         {
             RemCompDeferred<KnockedDownComponent>(entity);
@@ -127,6 +132,11 @@ public abstract partial class SharedStunSystem
 
     private void OnKnockShutdown(Entity<KnockedDownComponent> entity, ref ComponentShutdown args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         // This is jank but if we don't do this it'll still use the knockedDownComponent modifiers for friction because it hasn't been deleted quite yet.
         entity.Comp.FrictionModifier = 1f;
         entity.Comp.SpeedModifier = 1f;
@@ -561,6 +571,11 @@ public abstract partial class SharedStunSystem
 
     private void OnWeightlessnessChanged(Entity<KnockedDownComponent> entity, ref WeightlessnessChangedEvent args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         // I probably don't need this check since weightless -> non-weightless you shouldn't be knocked down
         // But you never know.
         if (!args.Weightless)
