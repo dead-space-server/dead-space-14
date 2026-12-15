@@ -315,6 +315,8 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         foreach (var def in ent.Comp.Definitions)
         {
             ChooseAntags(ent, pool, def, midround: midround);
+            if (HasComp<EndedGameRuleComponent>(ent)) //DS-14
+                return; //DS-14
         }
 
         ent.Comp.PreSelectionsComplete = true;
@@ -335,6 +337,13 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         var existingAntagCount = ent.Comp.PreSelectedSessions.TryGetValue(def, out var existingAntags) ? existingAntags.Count : 0;
         var count = GetTargetAntagCount(ent, GetTotalPlayerCount(pool), def) - existingAntagCount;
         var playerPool = GetPlayerPool(ent, pool, def, count); // DS14
+        //DS-14 start
+        if (def.RequireFullSelection && playerPool.Count < count)
+        {
+            GameTicker.EndGameRule(ent);
+            return;
+        }
+        //DS-14 end
 
         // if there is both a spawner and players getting picked, let it fall back to a spawner.
         var noSpawner = def.SpawnerPrototype == null;
@@ -429,9 +438,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         _adminLogger.Add(LogType.AntagSelection, $"Start trying to make {session} become the antagonist: {ToPrettyString(ent)}");
 
         // DS14-start
-        if (checkPref &&
+        if (checkPref && !def.PickFromAllEligible &&
             !HasPrimaryAntagPreference(session, def) &&
             !HasFallbackAntagPreference(session, def))
+            return false;
+        if (session != null && def.PickFromAllEligible && !MeetsRandomRoleRequirements(session, def))
             return false;
         // DS14-end
 
@@ -955,10 +966,15 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
     }
     // DS14-end
 
+    //DS-14 start
+    private bool MeetsRandomRoleRequirements(ICommonSession session, AntagSelectionDefinition definition) =>
+        !_ban.IsRoleBanned(session, definition.PrefRoles) && _playTime.IsAllowed(session, definition.PrefRoles);
+    //DS-14 end
+
+    // DS14-start
     /// <summary>
     /// Gets an ordered player pool based on player preferences and the antagonist definition.
     /// </summary>
-    // DS14-start
     public AntagSelectionPlayerPool GetPlayerPool(
         Entity<AntagSelectionComponent> ent,
         IList<ICommonSession> sessions,
@@ -982,6 +998,15 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
             if (ent.Comp.PreSelectedSessions.TryGetValue(def, out var preSelected) && preSelected.Contains(session))
                 continue;
 
+            //DS-14 start
+            if (def.PickFromAllEligible)
+            {
+                if (MeetsRandomRoleRequirements(session, def))
+                    preferredList.Add(session);
+                continue;
+            }
+            //DS-14 end
+
             if (HasPrimaryAntagPreference(session, def) && useSponsorsPriority && _sponsorsManager != null && _sponsorsManager.TryCalcAntagPriority(session.UserId)) // DS14
             {
                 priorityList.Add(session);
@@ -997,6 +1022,9 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         }
 
         // DS14-start
+        if (def.PickFromAllEligible && preferredList.Count < selectionCount) //DS-14
+            preferredList.Clear(); //DS-14
+
         if (selectionCount > 0 &&
             (def.SponsorsPriorityRatio != null || def.NonSponsorSlotTotalAntagRatio > 0))
         {

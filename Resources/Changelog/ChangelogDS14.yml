@@ -11001,3 +11001,80 @@ Entries:
     message: Модуль автохирурга для медицинского киборга
   - type: Tweak
     message: Новый спрайт для медицинского киборга
+- id: 1066
+  author: BlueDogDoc
+  time: '2026-12-13T18:43:48.986438+00:00'
+  pr: 2949
+  changes:
+  - type: Add
+    message: Новый антагонист
+- id: 1067
+  author: Springfizzle1
+  time: '2026-12-14T08:30:23.524739+00:00'
+  pr: 2960
+  changes:
+  - type: Tweak
+    message: пожарный топор теперь вскрывает работающие шлюзы как челюсти жизни.
+- id: 1068
+  author: BlueDogDoc
+  time: '2026-12-14T08:34:14.892345+00:00'
+  pr: 2968
+  changes:
+  - type: Fix
+    message: Фонарик на Сили
+- id: 1069
+  author: Springfizzle1
+  time: '2026-12-14T14:13:35.389395+00:00'
+  pr: 2947
+  changes:
+  - type: Add
+    message: Большой венок друидов добавлен в безделушки в кастомизации должностей
+- id: 1070
+  author: BlueDogDoc
+  time: '2026-12-14T14:55:06.709122+00:00'
+  pr: 2973
+  changes:
+  - type: Add
+    message: Выбор место появления вампира
+  - type: Add
+    message: способы лечения от святого урона
+  - type: Tweak
+    message: В кодексе вампира можно приближать/отдалять деревья, на ЛКМ передвигаться
+      по окну
+  - type: Fix
+    message: Слуги считались соло-антагонистами
+- id: 1071
+  author: sasha454087
+  time: '2026-12-14T15:08:40.631413+00:00'
+  pr: 2966
+  changes:
+  - type: Tweak
+    message: звуки дропа и экипировки дробовиков, пожарного топора.
+- id: 1072
+  author: sasha454087
+  time: '2026-12-14T15:11:46.594579+00:00'
+  pr: 2963
+  changes:
+  - type: Tweak
+    message: 1 => 0.8 монохромность фильтра пнв у АПБТ и ЭС.
+- id: 1073
+  author: IvanKuvalda
+  time: '2026-12-15T15:49:34.709586+00:00'
+  pr: 2841
+  changes:
+  - type: Fix
+    message: Температура человека в анализаторе не скидывается при смерти
+- id: 1074
+  author: sasha454087
+  time: '2026-12-15T15:59:14.175399+00:00'
+  pr: 2981
+  changes:
+  - type: Fix
+    message: TTS борга службы безопасности и ash wolf.
+- id: 1075
+  author: sasha454087
+  time: '2026-12-15T16:02:13.304110+00:00'
+  pr: 2979
+  changes:
+  - type: Add
+    message: Локализация режимов стрельбы импульсного дробовика.

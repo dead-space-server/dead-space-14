@@ -1,3 +1,5 @@
+using Content.Client.DeadSpace.Vampire; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.Linq;
 using System.Numerics;
 using Content.Client.Actions;
@@ -994,6 +996,9 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         // - Draw a red/green ghost entity
         // - Add a yes/no checkmark where the HandItemOverlay usually is
 
+        if (EntityManager.HasComponent<VampireActionComponent>(uid)) //DS-14
+            _interactionOutline?.SetEnabled(false); //DS-14
+
         // Highlight valid entity targets
         if (!EntityManager.TryGetComponent<EntityTargetActionComponent>(uid, out var entity))
             return;
@@ -1008,6 +1013,13 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         _interactionOutline?.SetEnabled(false);
         _targetOutline?.Enable(range, target.CheckCanAccess, predicate, entity.Whitelist, entity.Blacklist, null);
+        //DS-14 start
+        if (_targetOutline != null && attachedEnt is { } caster && EntityManager.HasComponent<VampireActionComponent>(uid))
+        {
+            var aim = EntityManager.System<VampireAimSystem>();
+            _targetOutline.FocusTarget = cursor => aim.SelectTarget(caster, (uid, entity), cursor);
+        }
+        //DS-14 end
     }
 
     /// <summary>
