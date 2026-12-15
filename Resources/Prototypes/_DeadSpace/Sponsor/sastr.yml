@@ -1122,7 +1122,7 @@
     tags: [] # ignore "WhitelistChameleon" tag
 
 - type: entity
-  parent: BasePlushie
+  parent: [BaseItem, BaseStash]
   id: Vsastr
   name: рофлан лицо
   description: Смайл-фейс.
@@ -1165,6 +1165,30 @@
         Blunt: 0
   - type: UseDelay
     delay: 10
+    hidden: true
+  - type: PhysicalComposition
+    materialComposition:
+      Cloth: 100
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 10
+        reagents:
+        - ReagentId: Fiber
+          Quantity: 10
+  - type: Tag
+    tags:
+    - Payload
+    - ClothMade
+  #DS14-Start
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+  #DS14-End
+
 
 - type: customGhost
   id: sastr-ghost
