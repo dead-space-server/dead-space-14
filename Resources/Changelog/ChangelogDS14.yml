@@ -11064,3 +11064,10 @@ Entries:
   changes:
   - type: Fix
     message: Температура человека в анализаторе не скидывается при смерти
+- id: 1074
+  author: sasha454087
+  time: '2026-12-15T15:59:14.175399+00:00'
+  pr: 2981
+  changes:
+  - type: Fix
+    message: TTS борга службы безопасности и ash wolf.
