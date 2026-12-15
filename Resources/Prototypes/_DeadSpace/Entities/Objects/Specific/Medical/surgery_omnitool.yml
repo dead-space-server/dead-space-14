@@ -1,0 +1,140 @@
+- type: entity
+  parent: ClothingHandsBase
+  id: ClothingHandsSurgeryOmnitool
+  name: surgical omnitool gloves
+  description: Sterile surgical gloves with a set of retractable micro-tools. They replace every surgical instrument at once, and their outer shell can be recoloured to match the tool you need.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Medical/SurgeryOmnitool/omnitool.rsi
+    state: Omnihand-med_icon
+  - type: Clothing
+    sprite: _DeadSpace/Objects/Specific/Medical/SurgeryOmnitool/omnitool.rsi
+    equippedState: Omnihand-med_empty
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - SurgeryTool
+  - type: SurgeryTool
+    precision: 0.97
+    slip: 0.02
+    wobble: 6
+    sawHits: 1
+    verbs:
+    - Incise
+    - Retract
+    - Clamp
+    - SawBone
+    - Amputate
+    - Cauterize
+    - Extract
+    - Insert
+    - PullEmbedded
+    - Inspect
+    - Seat
+    - Drill
+    - Graft
+    - Bandage
+    - Stanch
+    - Inject
+    - Append
+    - Shock
+    - Chop
+    machineVerbs:
+    - Incise
+    - Retract
+    - Clamp
+    - SawBone
+    - Amputate
+    - Cauterize
+    - Extract
+    - Insert
+    - PullEmbedded
+    - Inspect
+    - Seat
+    - Drill
+    - Graft
+    - Bandage
+    - Stanch
+    - Inject
+    - Append
+    - Shock
+    - Chop
+    plantVerbs:
+    - Incise
+    - Retract
+    - Clamp
+    - SawBone
+    - Amputate
+    - Cauterize
+    - Extract
+    - Insert
+    - PullEmbedded
+    - Inspect
+    - Seat
+    - Drill
+    - Graft
+    - Bandage
+    - Stanch
+    - Inject
+    - Append
+    - Shock
+    - Chop
+    softVerbs:
+    - Incise
+    - Retract
+    - Clamp
+    - SawBone
+    - Amputate
+    - Cauterize
+    - Extract
+    - Insert
+    - PullEmbedded
+    - Inspect
+    - Seat
+    - Drill
+    - Graft
+    - Bandage
+    - Stanch
+    - Inject
+    - Append
+    - Shock
+    - Chop
+  - type: SurgeryOmnitool
+    modes:
+    - name: surgery-omnitool-mode-empty
+      equippedState: Omnihand-med_empty
+    - name: surgery-omnitool-mode-scalpel
+      equippedState: Omnihand-med_scalpel
+      verbs:
+      - Incise
+    - name: surgery-omnitool-mode-saw
+      equippedState: Omnihand-med_saw
+      verbs:
+      - SawBone
+      - Amputate
+      - Chop
+    - name: surgery-omnitool-mode-cautery
+      equippedState: Omnihand-med_cautery
+      verbs:
+      - Cauterize
+      - Shock
+    - name: surgery-omnitool-mode-hemostat
+      equippedState: Omnihand-med_hemostat
+      verbs:
+      - Clamp
+      - Stanch
+      - Bandage
+      - Inject
+    - name: surgery-omnitool-mode-retractor
+      equippedState: Omnihand-med_retractor
+      verbs:
+      - Retract
+      - Inspect
+      - PullEmbedded
+      - Extract
+      - Seat
+      - Insert
+      - Append
+      - Graft
+      - Drill
