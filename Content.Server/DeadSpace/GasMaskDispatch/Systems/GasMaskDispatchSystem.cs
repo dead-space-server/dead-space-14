@@ -85,7 +85,7 @@ public sealed partial class GasMaskDispatchSystem : EntitySystem
         _actions.StartUseDelay((action, actionComp));
 
         var female = TryComp<GrammarComponent>(wearer, out var grammar) && grammar.Gender == Gender.Female;
-        PlayDispatchAlert(wearer.Value, channel, female ? comp.Sound : comp.MaleSound);
+        PlayDispatchAlert(wearer.Value, channel, comp.Sound ?? (female ? comp.FemaleSound : comp.MaleSound));
     }
 
     /// <summary>

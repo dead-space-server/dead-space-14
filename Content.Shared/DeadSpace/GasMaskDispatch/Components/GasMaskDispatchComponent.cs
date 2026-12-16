@@ -25,15 +25,22 @@ public sealed partial class GasMaskDispatchComponent : Component
     public ProtoId<RadioChannelPrototype> Channel;
 
     /// <summary>
-    /// Звук, воспроизводимый после отправки сообщения всем слушателям канала и отправителю, если отправитель — «она».
+    /// Собственный звук противогаза, воспроизводимый после отправки сообщения всем слушателям канала и отправителю.
+    /// Если указан, играет только он, кем бы ни был отправитель; иначе — <see cref="FemaleSound"/> или <see cref="MaleSound"/>.
     /// </summary>
     [DataField, AutoNetworkedField]
-    public SoundSpecifier Sound = new SoundPathSpecifier(
+    public SoundSpecifier? Sound;
+
+    /// <summary>
+    /// Звук, если отправитель — «она».
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public SoundSpecifier FemaleSound = new SoundPathSpecifier(
         "/Audio/_DeadSpace/Announcements/dispatch_please_respond.ogg",
         AudioParams.Default.WithVolume(-8f));
 
     /// <summary>
-    /// То же самое, если отправитель — «он», «оно» или «они».
+    /// Звук, если отправитель — «он», «оно» или «они».
     /// </summary>
     [DataField, AutoNetworkedField]
     public SoundSpecifier MaleSound = new SoundPathSpecifier(
