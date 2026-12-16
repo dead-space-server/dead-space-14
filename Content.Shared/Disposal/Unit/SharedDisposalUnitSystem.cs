@@ -293,13 +293,24 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         }
     }
 
+    // DS14-start
+    /// <summary>
+    /// The entity is only moved to another grid by a grid split. Known to the server alone: players run the stock
+    /// engine, whose <see cref="AnchorStateChangedEvent"/> does not tell.
+    /// </summary>
+    protected virtual bool IsReanchoring(in AnchorStateChangedEvent args)
+    {
+        return false;
+    }
+    // DS14-end
+
     private void OnAnchorChanged(EntityUid uid, DisposalUnitComponent component, ref AnchorStateChangedEvent args)
     {
         if (Terminating(uid))
             return;
 
         UpdateVisualState(uid, component);
-        if (!args.Anchored && !args.Reanchoring) // DS14: a grid split only moves it
+        if (!args.Anchored && !IsReanchoring(in args)) // DS14: a grid split only moves it
             TryEjectContents(uid, component);
     }
 

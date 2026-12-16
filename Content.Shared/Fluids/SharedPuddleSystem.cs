@@ -175,9 +175,20 @@ public abstract partial class SharedPuddleSystem : EntitySystem
         }
     }
 
+    // DS14-start
+    /// <summary>
+    /// The entity is only moved to another grid by a grid split. Known to the server alone: players run the stock
+    /// engine, whose <see cref="AnchorStateChangedEvent"/> does not tell.
+    /// </summary>
+    protected virtual bool IsReanchoring(in AnchorStateChangedEvent args)
+    {
+        return false;
+    }
+    // DS14-end
+
     private void OnAnchorChanged(Entity<PuddleComponent> entity, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored && !args.Reanchoring) // DS14: a grid split only moves it
+        if (!args.Anchored && !IsReanchoring(in args)) // DS14: a grid split only moves it
             PredictedQueueDel(entity.Owner);
     }
 

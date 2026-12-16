@@ -13,7 +13,7 @@ public sealed class ActiveGeneratorRevvingSystem : EntitySystem
     /// </summary>
     private void OnAnchorStateChanged(EntityUid uid, ActiveGeneratorRevvingComponent component, AnchorStateChangedEvent args)
     {
-        if (!args.Anchored && !args.Reanchoring) // DS14: a grid split only moves it
+        if (!args.Anchored)
             StopAutoRevving(uid);
     }
 
