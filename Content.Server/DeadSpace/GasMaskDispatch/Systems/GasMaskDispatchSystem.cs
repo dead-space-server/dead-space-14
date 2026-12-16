@@ -11,6 +11,8 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Enums;
+using Robust.Shared.GameObjects.Components.Localization;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -81,7 +83,9 @@ public sealed partial class GasMaskDispatchSystem : EntitySystem
 
         _radio.SendRadioMessage(wearer.Value, message, channel, wearer.Value);
         _actions.StartUseDelay((action, actionComp));
-        PlayDispatchAlert(wearer.Value, channel, comp.Sound);
+
+        var female = TryComp<GrammarComponent>(wearer, out var grammar) && grammar.Gender == Gender.Female;
+        PlayDispatchAlert(wearer.Value, channel, female ? comp.Sound : comp.MaleSound);
     }
 
     /// <summary>

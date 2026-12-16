@@ -2,6 +2,7 @@
 
 using Content.Shared.Actions;
 using Content.Shared.Radio;
+using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -24,12 +25,26 @@ public sealed partial class GasMaskDispatchComponent : Component
     public ProtoId<RadioChannelPrototype> Channel;
 
     /// <summary>
-    /// Звук, воспроизводимый после отправки сообщения всем слушателям канала и отправителю.
+    /// Звук, воспроизводимый после отправки сообщения всем слушателям канала и отправителю, если отправитель — «она».
     /// </summary>
     [DataField, AutoNetworkedField]
     public SoundSpecifier Sound = new SoundPathSpecifier(
         "/Audio/_DeadSpace/Announcements/dispatch_please_respond.ogg",
         AudioParams.Default.WithVolume(-8f));
+
+    /// <summary>
+    /// То же самое, если отправитель — «он», «оно» или «они».
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public SoundSpecifier MaleSound = new SoundPathSpecifier(
+        "/Audio/_DeadSpace/Announcements/dispatch_please_respond_male.ogg",
+        AudioParams.Default.WithVolume(-8f));
+
+    /// <summary>
+    /// Звук речи того, на ком надет (и не приспущен) противогаз. Null — обычный звук речи.
+    /// </summary>
+    [DataField]
+    public ProtoId<SpeechSoundsPrototype>? SpeechSounds = "SuperSoldier";
 }
 
 /// <summary>
