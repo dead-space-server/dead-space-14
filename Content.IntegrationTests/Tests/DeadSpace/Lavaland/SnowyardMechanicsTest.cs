@@ -35,6 +35,11 @@ public sealed class SnowyardMechanicsTest : InteractionTest
             Assert.That(Legs(), Is.LessThan(before));
             Assert.That(SEntMan.GetComponent<DamageableComponent>(SPlayer).TotalDamage.Float(), Is.GreaterThan(0f));
             Assert.That(SEntMan.GetComponent<LavalandChestMimicComponent>(mimic).State, Is.EqualTo(LavalandChestMimicState.Open));
+
+            // Awake, it does not come to life once more.
+            var bitten = Legs();
+            SEntMan.EventBus.RaiseLocalEvent(mimic, new InteractHandEvent(SPlayer, mimic));
+            Assert.That(Legs(), Is.EqualTo(bitten));
         });
     }
 

@@ -2,12 +2,14 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Gatherable.Components;
 using Content.Server.NameIdentifier;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Lavaland.Components;
+using Content.Shared.Destructible;
 using Content.Shared.EntityTable;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
@@ -53,6 +55,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedDestructibleSystem _destructible = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -138,14 +141,12 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     /// <summary>Someone tries to open it: a bite in the leg, and away it runs.</summary>
     private bool TryOpen(Entity<LavalandChestMimicComponent> ent, EntityUid user)
     {
-        var now = _timing.CurTime;
-        if (!_mobState.IsAlive(ent) || !HasComp<MobStateComponent>(user) || HasComp<GhostComponent>(user) ||
-            now < ent.Comp.NextBite)
+        if (ent.Comp.State != LavalandChestMimicState.Sleep || !_mobState.IsAlive(ent) ||
+            !HasComp<MobStateComponent>(user) || HasComp<GhostComponent>(user))
         {
             return false;
         }
 
-        ent.Comp.NextBite = now + ent.Comp.BiteCooldown;
         Bite(ent, user);
         Reveal(ent, user);
         return true;
@@ -347,8 +348,17 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     {
         var mimic = ent.Comp;
         var fallback = Vector2.Zero;
+        var gnawed = false;
         foreach (var turn in Turns)
         {
+            // No way out ahead: through the rock, rather than back past the chaser.
+            if (!gnawed && Math.Abs(turn) > MaxLeapTurn)
+            {
+                gnawed = true;
+                if (TryGnaw(ent, grid, position, away, now))
+                    return;
+            }
+
             var direction = Angle.FromDegrees(turn).RotateVec(away);
             var near = GroundAt(grid, position + direction * 0.9f);
             var far = GroundAt(grid, position + direction * 1.8f);
@@ -373,6 +383,50 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         }
 
         mimic.Heading = fallback;
+    }
+
+    /// <summary>
+    /// Digs a tunnel straight away from the chaser: gnaws the rock of the next tile, then walks on along the middle of
+    /// the tiles, so as not to catch on the corners. False if there is no rock in that way, or it cannot be mined.
+    /// </summary>
+    private bool TryGnaw(Entity<LavalandChestMimicComponent> ent, Entity<MapGridComponent> grid, Vector2 position, Vector2 away, TimeSpan now)
+    {
+        var mimic = ent.Comp;
+        var tile = _map.WorldToTile(grid, grid, position);
+        var step = Angle.FromWorldVec(away).GetCardinalDir().ToIntVec();
+        var goal = tile;
+        var rock = RockAt(grid, tile + step);
+        if (rock == null)
+        {
+            if (GroundAt(grid, _map.GridTileToWorldPos(grid, grid, tile + step)) != Ground.Free || RockAt(grid, tile + step * 2) == null)
+                return false;
+
+            goal = tile + step;
+        }
+        else if (now >= mimic.NextGnaw)
+        {
+            mimic.NextGnaw = now + mimic.GnawTime;
+            _audio.PlayPvs(mimic.BiteSound, ent);
+            Spawn(mimic.SnowEffect, _map.GridTileToLocal(grid, grid, tile + step));
+            _destructible.DestroyEntity(rock.Value);
+        }
+
+        var offset = _map.GridTileToWorldPos(grid, grid, goal) - position;
+        mimic.Heading = offset.Length() > 0.1f ? offset.Normalized() : Vector2.Zero;
+        return true;
+    }
+
+    /// <summary>The rock on the tile, if a pickaxe would take it.</summary>
+    private EntityUid? RockAt(Entity<MapGridComponent> grid, Vector2i tile)
+    {
+        var anchored = _map.GetAnchoredEntitiesEnumerator(grid, grid, tile);
+        while (anchored.MoveNext(out var uid))
+        {
+            if (TryComp<GatherableComponent>(uid, out var gatherable) && gatherable.ToolWhitelist?.Tags is { Count: > 0 })
+                return uid;
+        }
+
+        return null;
     }
 
     /// <summary>The farthest free tile past the lava that can be reached without hitting a wall.</summary>

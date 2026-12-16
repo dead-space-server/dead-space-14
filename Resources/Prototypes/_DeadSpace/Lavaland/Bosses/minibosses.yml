@@ -350,6 +350,7 @@
   name: щупальце
   components:
   - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
     state: goliath_tentacle_spawn
   - type: SpawnOnDespawn
     prototype: EffectLavalandBroodmotherTentacle
@@ -365,13 +366,13 @@
     bodyType: Static
     canCollide: false
   - type: Sprite
-    sprite: Mobs/Aliens/Asteroid/goliath.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
     layers:
     - state: goliath_tentacle_wiggle
   - type: TimedDespawn
     lifetime: 0.4
   - type: SpawnOnDespawn
-    prototype: EffectGoliathTentacleRetract
+    prototype: EffectLavalandGoliathTentacleRetract
 
 - type: entity
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]

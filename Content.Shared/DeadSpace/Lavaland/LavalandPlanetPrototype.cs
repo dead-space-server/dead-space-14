@@ -395,6 +395,17 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     [DataField]
     public float SnowStormMinTemperature = 200f;
 
+    /// <summary>
+    /// How much the frost chills those out in the open, storm or not, in kelvin per second (before cold protection).
+    /// 0 - it is warm out there.
+    /// </summary>
+    [DataField]
+    public float OpenSkyCooling;
+
+    /// <summary>The frost chills no further than this, in kelvin.</summary>
+    [DataField]
+    public float OpenSkyMinTemperature = 215f;
+
     /// <summary>How deep from the map border the snow cover creeps in, in tiles.</summary>
     [DataField]
     public float SnowCoverDepth = 90f;

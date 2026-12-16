@@ -1,4 +1,4 @@
-lavaland-boss-intro-ash-drake = Lord of ash and flame
+lavaland-boss-intro-ash-drake = Lord of plasma and flame
 lavaland-boss-intro-bubblegum = King of blood
 lavaland-boss-intro-colossus = Voice of ancient wrath
 lavaland-boss-intro-hierophant = Warden of the necropolis geometry

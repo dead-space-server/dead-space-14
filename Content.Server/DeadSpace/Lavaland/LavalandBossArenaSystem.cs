@@ -108,6 +108,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     private readonly List<(Vector2i Index, Tile Tile)> _reservedTiles = new();
     private readonly List<(Vector2i Index, Tile Tile)> _terrainTiles = new();
     private readonly HashSet<Vector2i> _decorationTiles = new();
+    private readonly HashSet<Vector2i> _decalTiles = new();
     private readonly HashSet<Entity<MobStateComponent>> _sealMobs = new();
     private int _nextArenaId = 1;
 
@@ -1121,6 +1122,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             return;
 
         _decorationTiles.Clear();
+        _decalTiles.Clear();
 
         foreach (var decoration in decorations)
         {
@@ -1153,6 +1155,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         }
 
         _decorationTiles.Clear();
+        _decalTiles.Clear();
     }
 
     private int SpawnDecorationCluster(
@@ -1188,6 +1191,9 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             if (decoration.Decals.Count > 0)
             {
                 // Decals lie on the floor: they do not take the tile from other decorations.
+                if (!_decalTiles.Add(tile))
+                    continue;
+
                 var decal = decoration.Decals[random.Next(decoration.Decals.Count)];
                 _decals.TryAddDecal(decal.Id, new EntityCoordinates(gridUid, tile), out _, decoration.DecalColor,
                     Angle.FromDegrees(random.Next(4) * 90), cleanable: true);

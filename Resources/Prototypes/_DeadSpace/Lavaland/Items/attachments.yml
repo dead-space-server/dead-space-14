@@ -624,7 +624,7 @@
   parent: BaseCrusherTrophy
   id: CrusherTrophyTailSpike
   name: шип хвоста дракона
-  description: Шип с хвоста пепельного дракона. Годится как трофей для кинетического крашера.
+  description: Шип с хвоста плазменного дракона. Годится как трофей для кинетического крашера.
   components:
   - type: Sprite
     state: tail_spike

@@ -44,6 +44,21 @@
     maxDistance: 21
     edgePadding: 1
     minSeparation: 3
+  # White grass in patches over the snow; lies last, so it keeps off the plasma, the trees and the rocks.
+  - decals:
+    - grasssnow
+    - grasssnow02
+    - grasssnow03
+    - grasssnow05
+    - grasssnow07
+    - grasssnow08
+    - grasssnow09
+    - grasssnow10
+    count: 520
+    clusterSize: 26
+    clusterRadius: 1
+    edgePadding: 1
+    avoidEntrances: false
   size: 47
   spawnAttempts: 200
   minDistance: 190
@@ -59,7 +74,7 @@
   emptyResetMinHeal: 450
   intro:
     style: Blast
-    titleColor: "#e0182d"
+    titleColor: "#4f9dff"
     impactSound: /Audio/Effects/explosion_small1.ogg
     landSound: /Audio/Effects/explosion1.ogg
     subtitle: lavaland-boss-intro-colossus
@@ -86,9 +101,9 @@
     noRot: true
   - type: PointLight
     radius: 29
-    energy: 1.45
+    energy: 0.8
     softness: 1
-    color: "#c84b2d"
+    color: "#6f93d8"
     castShadows: false
   - type: Tag
     tags:

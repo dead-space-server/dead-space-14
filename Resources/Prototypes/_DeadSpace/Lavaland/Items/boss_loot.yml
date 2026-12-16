@@ -296,7 +296,7 @@
     markDetonationEffects:
     - !type:AttachmentSpawnAtTarget
       chance: 0.1
-      prototype: EffectGoliathTentacleSpawn
+      prototype: EffectLavalandGoliathTentacleSpawn
   - type: Tag
     tags:
     - CrusherTrophy

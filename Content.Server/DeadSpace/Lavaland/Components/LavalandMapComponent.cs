@@ -37,6 +37,10 @@ public sealed partial class LavalandMapComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoPausedField]
     public TimeSpan NextWeatherDamageTime = TimeSpan.Zero;
+
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
+    [AutoPausedField]
+    public TimeSpan NextFrostTime = TimeSpan.Zero;
 }
 
 public enum LavalandWeatherStage : byte

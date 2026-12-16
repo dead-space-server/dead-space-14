@@ -472,7 +472,7 @@
 - type: entity
   parent: ClothingOuterBaseToggleable
   id: ClothingOuterSuitAshDrake
-  name: доспех пепельного дрейка
+  name: доспех плазменного дракона
   description: Тяжёлая броня из пепельной чешуи. Её сила может на время возвысить владельца до силы хранитиля некрополя - или сорвать с него плоть...
   suffix: Lavaland
   components:
@@ -524,7 +524,7 @@
 - type: entity
   parent: ClothingHeadBase
   id: ClothingHeadHatHoodAshDrake
-  name: капюшон пепельного дрейка
+  name: капюшон плазменного дракона
   description: Капюшон из огнеупорной драконьей шкуры.
   categories: [ HideSpawnMenu ]
   components:
@@ -544,7 +544,7 @@
 - type: entity
   parent: BaseAction
   id: ActionDrakeArmorTransform
-  name: проклятие пепельного дрейка
+  name: проклятие плазменного дракона
   description: С вероятностью 50% превращает владельца в дрейка на 30 секунд. Иначе навсегда сдирает с него кожу.
   categories: [ HideSpawnMenu ]
   components:

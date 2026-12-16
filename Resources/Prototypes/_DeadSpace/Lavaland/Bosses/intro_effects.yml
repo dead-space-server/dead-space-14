@@ -26,7 +26,7 @@
   - type: PointLight
     radius: 2
     energy: 1.5
-    color: "#ff7a2e"
+    color: "#b45aff"
 
 - type: entity
   parent: LavalandIntroEffectBase

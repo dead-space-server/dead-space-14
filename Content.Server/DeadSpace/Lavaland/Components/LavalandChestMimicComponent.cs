@@ -35,9 +35,6 @@ public sealed partial class LavalandChestMimicComponent : Component
     public DamageSpecifier BiteDamage = new();
 
     [DataField]
-    public TimeSpan BiteCooldown = TimeSpan.FromSeconds(3);
-
-    [DataField]
     public SoundSpecifier BiteSound = new SoundPathSpecifier("/Audio/Effects/bite.ogg");
 
     /// <summary>How long it stands baring its teeth before it runs.</summary>
@@ -83,6 +80,10 @@ public sealed partial class LavalandChestMimicComponent : Component
     [DataField]
     public float JumpSpeed = 11f;
 
+    /// <summary>How long it takes to gnaw through one tile of rock in its way.</summary>
+    [DataField]
+    public TimeSpan GnawTime = TimeSpan.FromSeconds(0.2);
+
     [DataField]
     public EntProtoId SnowEffect = "LavalandSnowPuff";
 
@@ -121,7 +122,7 @@ public sealed partial class LavalandChestMimicComponent : Component
     public Vector2 Leap;
 
     public TimeSpan StateUntil;
-    public TimeSpan NextBite;
+    public TimeSpan NextGnaw;
     public TimeSpan NextJump;
     public TimeSpan NextSnow;
     public TimeSpan NextThink;

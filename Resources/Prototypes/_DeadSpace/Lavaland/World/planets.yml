@@ -2,7 +2,7 @@
   id: Lavaland
   biome: LavalandSurface
   mapName: Snowyard
-  lightColor: "#B4C8DC"
+  lightColor: "#5E7596"
   mapHalfSize: 350
   boundaryEnabled: true
   boundaryWallWidth: 2
@@ -89,7 +89,7 @@
     startPhase: 0
     phases:
     - duration: 900
-      lightColor: "#B4C8DC"
+      lightColor: "#5E7596"
       message: lavaland-day-cycle-day
       messageColor: "#cfe8ff"
     - duration: 900
@@ -330,7 +330,7 @@
     - 14
     - 23
   ashStormEnabled: true
-  ashStormWarningWeather: SnowfallLight
+  ashStormWarningWeather: SnowfallMedium
   ashStormWeather: SnowfallHeavy
   ashStormWarningDuration: 45
   ashStormDurationMin: 100
@@ -338,9 +338,22 @@
   ashStormCooldownMin: 600
   ashStormCooldownMax: 750
   ashStormDamageInterval: 1
+  snowStormWarningWeather: SnowfallMedium
+  snowStormDamage:
+    types:
+      Radiation: 5
+  # Out in the open without warm clothes the frost takes a man in under half a minute.
+  openSkyCooling: 4
+  openSkyMinTemperature: 215
   ashStormDamage:
     types:
       Heat: 20
+  strongStorm:
+    warningWeather: SnowfallMedium
+    weather: SnowfallHeavy
+    damage:
+      types:
+        Radiation: 8
   ftlBeaconName: Lavaland Landing Zone
   ftlBeaconOffset: 0,-180
   ftlFallbackMinOffset: 8

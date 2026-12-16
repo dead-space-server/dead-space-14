@@ -61,6 +61,21 @@
     maxDistance: 22
     edgePadding: 3
     minSeparation: 3
+  # White grass in patches over the snow; lies last, so it keeps off the plasma, the trees and the rocks.
+  - decals:
+    - grasssnow
+    - grasssnow02
+    - grasssnow03
+    - grasssnow05
+    - grasssnow07
+    - grasssnow08
+    - grasssnow09
+    - grasssnow10
+    count: 560
+    clusterSize: 26
+    clusterRadius: 1
+    edgePadding: 1
+    avoidEntrances: false
   size: 49
   spawnAttempts: 200
   minDistance: 190
@@ -76,7 +91,7 @@
   emptyResetMinHeal: 450
   intro:
     style: BloodRitual
-    titleColor: "#e0182d"
+    titleColor: "#8f5cff"
     arenaZoom: 1.05
     landSound: /Audio/_DeadSpace/Lavaland/Bubblegum/meteorimpact.ogg
     subtitle: lavaland-boss-intro-bubblegum
@@ -103,9 +118,9 @@
     noRot: true
   - type: PointLight
     radius: 30
-    energy: 1.55
+    energy: 0.8
     softness: 1
-    color: "#d94040"
+    color: "#9a78d8"
     castShadows: false
   - type: Tag
     tags:

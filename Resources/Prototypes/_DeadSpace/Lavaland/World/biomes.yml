@@ -2,38 +2,6 @@
   id: LavalandSurface
   layers:
   # Decals: of these layers the lowest one that fits a tile wins.
-  # White grass, hardly seen against the snow.
-  - !type:BiomeDecalLayer
-    divisions: 1
-    threshold: -0.35
-    noise:
-      seed: 54
-      noiseType: Cellular
-      frequency: 0.2
-      fractalType: FBm
-      octaves: 5
-      lacunarity: 2
-      cellularDistanceFunction: Euclidean
-      cellularReturnType: Distance2
-    allowedTiles:
-    - FloorSnow
-    - FloorSnowDug
-    decals:
-    - grasssnow
-    - grasssnow01
-    - grasssnow02
-    - grasssnow03
-    - grasssnow04
-    - grasssnow05
-    - grasssnow06
-    - grasssnow07
-    - grasssnow08
-    - grasssnow09
-    - grasssnow10
-    - grasssnow11
-    - grasssnow12
-    - grasssnow13
-
   # Lone tufts here and there.
   - !type:BiomeDecalLayer
     divisions: 1

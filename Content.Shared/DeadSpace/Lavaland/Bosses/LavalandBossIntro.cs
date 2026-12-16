@@ -76,7 +76,7 @@ public sealed partial class LavalandBossIntroConfig
     public float TitleDuration = 2.6f;
 
     [DataField]
-    public Color TitleColor = Color.FromHex("#ff7a2e");
+    public Color TitleColor = Color.FromHex("#6f8dff");
 
     /// <summary>At the end the camera goes back to the players in this long.</summary>
     [DataField]
