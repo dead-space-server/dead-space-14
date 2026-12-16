@@ -1,5 +1,5 @@
-ent-ResearchDisk = диск исследовательских очков (1000)
-    .desc = Диск для сервера РНД, содержащий 1000 очков.
+ent-ResearchDisk = диск исследовательских очков
+    .desc = Диск для сервера РНД.
 ent-ResearchDisk5000 = диск исследовательских очков (5000)
     .desc = Диск для сервера РНД, содержащий 5000 очков.
 ent-ResearchDisk10000 = диск исследовательских очков (10000)
@@ -14,7 +14,5 @@ ent-TechnologyDiskRare = { ent-TechnologyDisk }
     .desc = { ent-TechnologyDisk.desc }
 
 #DS14-start
-ent-ResearchDiskCustom = диск исследовательских очков
-    .desc = Диск для сервера РНД.
 research-disk-examine = На этикетке написано, что содержит [color=White]{ $amount }[/color] очков
 #DS14-end
