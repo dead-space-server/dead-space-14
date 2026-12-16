@@ -5,6 +5,8 @@ using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Events;
 using Content.Shared.Medical.SuitSensor;
 using Content.Shared.Pinpointer;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Content.Shared.PowerCell;
 using Content.Shared.Verbs;
@@ -31,6 +33,7 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
         SubscribeLocalEvent<TrackerMonitoringComponent, ComponentRemove>(OnRemove);
         SubscribeLocalEvent<TrackerMonitoringComponent, DeviceNetworkPacketEvent>(OnPacketReceived);
         SubscribeLocalEvent<TrackerMonitoringComponent, BoundUIOpenedEvent>(OnUIOpened);
+        SubscribeLocalEvent<TrackerMonitoringComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<TrackerMonitoringComponent, GetVerbsEvent<InteractionVerb>>(AddInteractionVerbsVerbs);
     }
 
@@ -39,13 +42,14 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
         if (args.Using == null || args.Hands == null || !args.CanAccess || !args.CanInteract)
             return;
 
-        if (!TryComp<TrackerComponent>(args.Using, out var trackerComponent))
+        if (!HasComp<TrackerComponent>(args.Using))
             return;
 
-        if (!TryComp<DeviceNetworkComponent>(ent, out var comp))
+        if (!HasComp<DeviceNetworkComponent>(ent))
             return;
 
         var user = args.User;
+        var item = args.Using;
         args.Verbs.Add(new InteractionVerb
         {
             Text = Loc.GetString("trackermonitor-verb-link"),
@@ -54,10 +58,29 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
             CloseMenu = true,
             Act = () =>
             {
-                _popup.PopupEntity(Loc.GetString("tracker-linked"), ent, user);
-                trackerComponent.ConnectedServer = comp.Address;
-            },
+                LinkTracker(ent, item.Value, user);
+            }
         });
+    }
+
+    public void OnInteractUsing(Entity<TrackerMonitoringComponent> ent, ref InteractUsingEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        LinkTracker(ent, args.Used, args.User);
+        args.Handled = true;
+    }
+    private void LinkTracker(EntityUid ent, EntityUid item, EntityUid user)
+    {
+        if (!TryComp<TrackerComponent>(item, out var trackerComponent))
+            return;
+
+        if (!TryComp<DeviceNetworkComponent>(ent, out var comp))
+            return;
+
+        _popup.PopupEntity(Loc.GetString("tracker-linked"), ent, user);
+        trackerComponent.ConnectedServer = comp.Address;
     }
 
     private void OnRemove(EntityUid uid, TrackerMonitoringComponent component, ComponentRemove args)
@@ -93,7 +116,7 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
 
         trackerStatus.Timestamp = _gameTiming.CurTime;
         component.ConnectedTrackers[args.SenderAddress] = trackerStatus;
-
+        trackerStatus.NeedPing = true;
         UpdateUserInterface(uid, component);
     }
 

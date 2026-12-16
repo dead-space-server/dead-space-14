@@ -12,6 +12,7 @@ public sealed class TrackerStatus
         Name = name;
     }
 
+    public bool NeedPing = false;
     public NetEntity TrackerUid;
     public TimeSpan Timestamp;
     public string Name;

@@ -42,8 +42,6 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/Specific/Security/tracker.rsi
     state: icon
-  - type: ActivatableUI
-    key: enum.TrackerNameSetupUIKey.Key
   - type: UserInterface
     interfaces:
       enum.TrackerNameSetupUIKey.Key:

@@ -29,7 +29,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
     private Texture? _blipTexture;
 
 
-
+    public int s = 0;
     public TrackerMonitoringWindow()
     {
         RobustXamlLoader.Load(this);
@@ -69,13 +69,12 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
 
         if (trackers.Count == 0)
         {
-            // No server label
-            NoServerLabel.Text = Loc.GetString("tracker-monitor-ui-no-trackers-label");
-            NoServerLabel.Visible = true;
+            NoTrackerLabel.Text = Loc.GetString("tracker-monitor-ui-no-trackers-label");
+            NoTrackerLabel.Visible = true;
         }
         else
         {
-            NoServerLabel.Visible = false;
+            NoTrackerLabel.Visible = false;
 
             var orderedTrackers = trackers.OrderBy(n => n.Name);
             PopulateTrackerList(orderedTrackers);
@@ -84,11 +83,13 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
         // Show monitor on nav map
         if (monitorCoords != null && _blipTexture != null)
         {
-            NavMap.TrackedEntities[_entManager.GetNetEntity(monitor)] = new NavMapBlip(monitorCoords.Value, _blipTexture, Color.Cyan, true, false);
+            NavMap.TrackedEntities[_entManager.GetNetEntity(monitor)] = new NavMapBlip(monitorCoords.Value, _blipTexture, Color.Cyan, false, false);
         }
+
+        NavMap.PulsingBlips = NavMap.PulsingBlips.Where(pulse => NavMap.TrackedEntities.ContainsKey(pulse.Key)).ToDictionary();
     }
 
-    private void PopulateTrackerList(IEnumerable<TrackerStatus> trackers) // DS14
+    private void PopulateTrackerList(IEnumerable<TrackerStatus> trackers)
     {
         foreach (var tracker in trackers)
         {
@@ -101,7 +102,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
             {
                 TrackerUid = tracker.TrackerUid,
                 Coordinates = coordinates,
-                Disabled = coordinates == null, // DS14
+                Disabled = coordinates == null,
                 HorizontalExpand = true,
             };
 
@@ -139,12 +140,22 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
             // Add user coordinates to the navmap
             if (coordinates != null && NavMap.Visible && _blipTexture != null)
             {
-                NavMap.TrackedEntities.TryAdd(tracker.TrackerUid,
-                    new NavMapBlip
+                var blip = new NavMapBlip
                     (CoordinatesToLocal(coordinates.Value),
                     _blipTexture,
-                    (tracker.TrackerUid == _trackedEntity) ? Color.Red : Color.DarkRed,
-                    tracker.TrackerUid == _trackedEntity));
+                    Color.Red,
+                    false);
+
+                NavMap.TrackedEntities.TryAdd(tracker.TrackerUid, blip);
+
+                if (!NavMap.PulsingBlips.ContainsKey(tracker.TrackerUid))
+                {
+                    NavMap.PulsingBlips.TryAdd(tracker.TrackerUid, new Pulse(blip));
+                }
+                else
+                {
+                    NavMap.PulsingBlips[tracker.TrackerUid].Blip = blip;
+                }
 
                 NavMap.Focus = _trackedEntity;
 
@@ -209,8 +220,8 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
                 data = new NavMapBlip
                     (CoordinatesToLocal(data.Coordinates),
                     data.Texture,
-                    (castTracker.TrackerUid == currTrackedEntity) ? Color.Red : Color.DarkRed,
-                    castTracker.TrackerUid == currTrackedEntity);
+                    Color.Red,
+                    false);
 
                 NavMap.TrackedEntities[castTracker.TrackerUid] = data;
             }

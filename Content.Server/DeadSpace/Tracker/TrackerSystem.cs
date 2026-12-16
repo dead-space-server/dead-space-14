@@ -9,6 +9,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Tracker;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Examine;
 using Content.Shared.Popups;
 using Content.Shared.Whitelist;
@@ -29,6 +30,8 @@ public sealed partial class TrackerSystem : EntitySystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private UserInterfaceSystem _uiSystem = default!;
+
+    [Dependency] private InventorySystem _inventorySystem = default!;
 
     private const byte TrackerNameLimit = 10;
 
@@ -62,7 +65,13 @@ public sealed partial class TrackerSystem : EntitySystem
         if (!CheckTarget(target, comp.Whitelist, comp.Blacklist))
             return;
 
-        var trackerComp = EnsureComp<TrackerAttachedComponent>(target);
+        if (!_inventorySystem.TryGetSlotEntity(target, comp.TargetSlotId, out var clothes) || clothes == null)
+        {
+            _popup.PopupEntity(Loc.GetString("tracker-attach-failed-clothes"), target, user);
+            return;
+        }
+
+        var trackerComp = EnsureComp<TrackerAttachedComponent>(clothes.Value);
         var trackerContainer = trackerComp.TrackerContainer;
 
         if (trackerContainer.Count != 0)
@@ -100,6 +109,7 @@ public sealed partial class TrackerSystem : EntitySystem
         }
 
         ent.Comp.Name = args.Name;
+        ent.Comp.NameSet = true;
         UpdateSetupInterface(ent, ent.Comp);
     }
 
@@ -117,6 +127,12 @@ public sealed partial class TrackerSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return;
 
+        if (component.NameSet)
+        {
+            _uiSystem.CloseUi(uid, TrackerNameSetupUIKey.Key);
+            return;
+        }
+
         if (!_uiSystem.IsUiOpen(uid, TrackerNameSetupUIKey.Key))
             return;
 
@@ -132,6 +148,9 @@ public sealed partial class TrackerSystem : EntitySystem
         {
             return;
         }
+
+        if (component.NameSet)
+            return;
 
         args.Verbs.Add(new Verb
         {

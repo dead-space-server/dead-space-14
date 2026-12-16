@@ -5,9 +5,10 @@ ent-Tracker = Жучок
 tracker-verb-rename = Поменять имя жучку
 trackermonitor-verb-link = привязать жучок
 tracker-linked = Жучок привязан к планшету
+tracker-attach-failed-clothes = На цели нет нужной одежды!
 tracker-attached = Жучок установлен.
 tracker-have-attached = Жучок уже установлен на цели.
-tracker-attached-examine = [color=red]Вы замечаете на себе жучок![/color]
+tracker-attached-examine = [color=red]Вы замечаете жучок![/color]
 tracker-examine-connected = Жучок привязан к планшету.
 tracker-examine-not-connected = [color=yellow]Жучок не привязан к планшету![/color]
 

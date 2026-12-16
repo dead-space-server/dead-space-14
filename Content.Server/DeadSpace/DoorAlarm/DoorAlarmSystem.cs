@@ -8,6 +8,7 @@ using Content.Shared.Destructible;
 using Content.Shared.Interaction;
 using Content.Shared.Doors;
 using Content.Shared.Database;
+using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Verbs;
 using Content.Shared.Popups;
@@ -76,17 +77,42 @@ public sealed partial class DoorAlarmSystem : EntitySystem
         ent.Comp.NextNotification = curTime + ent.Comp.Settings.NotificationInterval;
 
         var locationInfo = FormattedMessage.RemoveMarkupOrThrow(_navMap.GetNearestBeaconString(ent.Owner));
-        string? user = null;
-        if (args.User != null && this.IsPowered(ent, EntityManager))
-        {
-            user = _idExaminableSystem.GetInfo(args.User.Value);
-        }
+
+        string? user = GetNameAndJob(ent, args.User);
 
         var message = user == null ?
         Loc.GetString("dooralarm-notification-triggered-without-user", ("door", ent.Owner), ("position", locationInfo)) :
         Loc.GetString("dooralarm-notification-triggered", ("door", ent.Owner), ("position", locationInfo), ("user", user));
 
-        _radio.SendRadioMessage(ent.Owner, message, ent.Comp.Settings.RadioChannel, ent.Owner);
+        _radio.SendRadioMessage(ent.Comp.DoorAlarmContainer.ContainedEntities.First(), message, ent.Comp.Settings.RadioChannel, ent.Owner);
+    }
+
+    private string? GetNameAndJob(EntityUid ent, EntityUid? userUid)
+    {
+        string? user = null;
+
+        if (userUid == null)
+            return null;
+
+        if (this.IsPowered(ent, EntityManager))
+        {
+            user = _idExaminableSystem.GetInfo(userUid.Value);
+
+            //Если в дверь была брошена Id карта берем по компоненту
+            if (user == null && TryComp<IdCardComponent>(userUid, out var id))
+            {
+                var jobSuffix = string.IsNullOrWhiteSpace(id.LocalizedJobTitle) ? string.Empty : $" ({id.LocalizedJobTitle})";
+
+                user = string.IsNullOrWhiteSpace(id.FullName)
+                    ? Loc.GetString(id.NameLocId,
+                        ("jobSuffix", jobSuffix))
+                    : Loc.GetString(id.FullNameLocId,
+                        ("fullName", id.FullName),
+                        ("jobSuffix", jobSuffix));
+            }
+        }
+
+        return user;
     }
 
     private void OnDoorAlarmAttachedInit(Entity<DoorAlarmAttachedComponent> ent, ref ComponentInit args)
