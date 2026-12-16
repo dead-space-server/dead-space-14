@@ -28,13 +28,14 @@ public sealed class SnowyardMechanicsTest : InteractionTest
         {
             var mimic = STarget!.Value;
             var limbs = SEntMan.GetComponent<LimbBodyComponent>(SPlayer);
-            float Legs() => limbs.Zones[LimbWoundRules.Index(LimbZone.LegLeft)].Health +
-                            limbs.Zones[LimbWoundRules.Index(LimbZone.LegRight)].Health;
+            var wounds = SEntMan.System<LimbWoundSystem>();
+            float Legs() => wounds.LedgerFor(limbs.Zones[LimbWoundRules.Index(LimbZone.LegLeft)], "Piercing") +
+                            wounds.LedgerFor(limbs.Zones[LimbWoundRules.Index(LimbZone.LegRight)], "Piercing");
             var before = Legs();
 
             SEntMan.EventBus.RaiseLocalEvent(mimic, new InteractHandEvent(SPlayer, mimic));
 
-            Assert.That(Legs(), Is.LessThan(before));
+            Assert.That(Legs(), Is.GreaterThan(before));
             Assert.That(SEntMan.GetComponent<DamageableComponent>(SPlayer).TotalDamage.Float(), Is.GreaterThan(0f));
             Assert.That(SEntMan.GetComponent<LavalandChestMimicComponent>(mimic).State, Is.EqualTo(LavalandChestMimicState.Open));
 
