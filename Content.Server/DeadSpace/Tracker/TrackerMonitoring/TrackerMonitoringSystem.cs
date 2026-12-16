@@ -65,7 +65,7 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
 
     public void OnInteractUsing(Entity<TrackerMonitoringComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !HasComp<TrackerComponent>(args.Used))
             return;
 
         LinkTracker(ent, args.Used, args.User);
