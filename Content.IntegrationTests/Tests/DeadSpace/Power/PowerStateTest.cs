@@ -4,6 +4,7 @@ using Content.Client.Power.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.Power;
 
@@ -57,9 +58,9 @@ public sealed class PowerStateTest
 
         await client.WaitAssertion(() =>
         {
-            var freezer = client.EntMan.SpawnEntity("GasThermoMachineFreezer", MapCoordinates.Nullspace);
-            Assert.That(client.EntMan.GetComponent<ApcPowerReceiverComponent>(freezer).PowerDisabled, Is.True);
-            client.EntMan.DeleteEntity(freezer);
+            var freezer = client.ProtoMan.Index<EntityPrototype>("GasThermoMachineFreezer");
+            Assert.That(freezer.TryGetComponent<ApcPowerReceiverComponent>(out var power, client.EntMan.ComponentFactory), Is.True);
+            Assert.That(power!.PowerDisabled, Is.True);
         });
 
         await pair.CleanReturnAsync();
