@@ -1,0 +1,239 @@
+# Snow dogs of Snowyard: neutral, live in packs, can be fed until they trust you and serve you.
+- type: htnCompound
+  id: LavalandLeporidCompound
+  branches:
+  - tasks:
+    - !type:HTNCompoundTask
+      task: MeleeCombatCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: FollowCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound
+
+- type: entity
+  abstract: true
+  parent: [ BaseMobAsteroid, MobBloodstream, BaseMobLavalandFauna ]
+  id: BaseMobLavalandLeporid
+  components:
+  - type: NpcFactionMember
+    factions:
+    - LavalandLeporid
+  - type: NPCRetaliation
+    attackMemoryLength: 25
+  - type: FactionException
+  - type: LavalandLeporid
+    tamedFactions: [ PetsNT ]
+    foodTags:
+      Meat: 20
+    foodStacks:
+      Bones: 10
+  - type: InteractionPopup
+    successChance: 0.7
+    interactSuccessString: petting-success-dog
+    interactFailureString: petting-failure-generic
+    interactSuccessSpawn: EffectHearts
+    interactSuccessSound:
+      path: /Audio/Animals/small_dog_bark_happy.ogg
+  - type: Tag
+    tags:
+    - CannotSuicide
+    - FootstepSound
+
+- type: entity
+  parent: BaseMobLavalandLeporid
+  id: MobLavalandLeporid
+  name: leporid
+  description: A huge white-furred hound with long ears. It watches you calmly, and the air around it is noticeably warmer.
+  suffix: Lavaland
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/Leporid.rsi
+    offset: 0,0.6
+    layers:
+    - state: stay
+      map: [ "enum.DamageStateVisualLayers.Base", "movement" ]
+    - state: stay-eyes
+      map: [ "enum.DamageStateVisualLayers.BaseUnshaded", "movement-eyes" ]
+      shader: unshaded
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: run
+      movement-eyes:
+        state: run-eyes
+    noMovementLayers:
+      movement:
+        state: stay
+      movement-eyes:
+        state: stay-eyes
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: stay
+        BaseUnshaded: stay-eyes
+      Dead:
+        Base: dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      150: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.6
+  - type: MeleeWeapon
+    angle: 0
+    attackRate: 1
+    animation: WeaponArcBite
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    damage:
+      types:
+        Slash: 14
+  - type: HTN
+    rootTask:
+      task: LavalandLeporidCompound
+    blackboard:
+      FollowRange: !type:Single
+        4
+      FollowCloseRange: !type:Single
+        2
+  - type: Butcherable
+    spawned:
+    - id: LavalandLeporidMeat
+      amount: 3
+    - id: MaterialBones1
+      amount: 2
+    - id: ClothingNeckLavalandLeporidCloak
+      amount: 1
+      prob: 0.35
+
+- type: entity
+  parent: BaseMobLavalandLeporid
+  id: MobLavalandLeporidPup
+  name: leporid pup
+  description: A ball of white fluff on four paws. Its parents are surely somewhere near.
+  suffix: Lavaland
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    layers:
+    - state: pup
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: pup
+      Dead:
+        Base: dead
+  - type: LavalandLeporid
+    pup: true
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      40: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.6
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    damage:
+      types:
+        Slash: 3
+  # Too small to fight on its own: it only keeps to the pack.
+  - type: HTN
+    rootTask:
+      task: LavalandTamedFollowCompound
+    blackboard:
+      FollowRange: !type:Single
+        3
+      FollowCloseRange: !type:Single
+        1.5
+  - type: Butcherable
+    spawned:
+    - id: LavalandLeporidPupMeat
+      amount: 1
+
+- type: entity
+  parent: MarkerBase
+  id: LavalandLeporidPack
+  name: стая лепоридов
+  suffix: Lavaland, спавнер
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    layers:
+    - state: pup
+  - type: LavalandLeporidPack
+    adult: MobLavalandLeporid
+    pup: MobLavalandLeporidPup
+
+# Does not rot, unlike other raw meat: it keeps its own chill.
+- type: entity
+  parent: FoodMeatBase
+  id: LavalandLeporidMeat
+  name: leporid meat
+  description: A cut of pale meat, warm to the touch. It never seems to spoil, and lizardfolk praise it for keeping the cold away.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/leporid_meat.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Lavaland/Objects/leporid_meat.rsi
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 25
+        reagents:
+        - ReagentId: UncookedAnimalProteins
+          Quantity: 6
+        - ReagentId: Fat
+          Quantity: 6
+        - ReagentId: Leporazine
+          Quantity: 3
+  - type: Tag
+    tags:
+    - Raw
+    - Meat
+
+- type: entity
+  parent: LavalandLeporidMeat
+  id: LavalandLeporidPupMeat
+  name: leporid pup meat
+  description: A small cut of pale meat, warm to the touch. It never seems to spoil.
+  components:
+  - type: Sprite
+    state: pup
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 15
+        reagents:
+        - ReagentId: UncookedAnimalProteins
+          Quantity: 4
+        - ReagentId: Fat
+          Quantity: 4
+        - ReagentId: Leporazine
+          Quantity: 1
+
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingNeckLavalandLeporidCloak
+  name: leporid hide cloak
+  description: A heavy white hide thrown over the shoulders. It still holds the warmth of its former owner.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
+  - type: TemperatureProtection
+    heatingCoefficient: 1
+    coolingCoefficient: 0.3
+  - type: StaticPrice
+    price: 500

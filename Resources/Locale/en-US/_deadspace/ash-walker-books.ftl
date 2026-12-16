@@ -56,7 +56,7 @@ ash-walker-guide-book-content =
     Bubblegum's claws make a quick blade for deep wounds and butchering. Each trophy makes one item, so choose what the tribe needs most.
 
     { "[" }bold]Runes and offerings[/bold]
-    Use a bone dagger or blood claw to carve a rune into clear, solid ground on your home Lavaland. Carving takes four seconds. The same blade can erase the sign.
+    Use a bone dagger or blood claw to carve a rune into clear, solid ground on your home Snowyard. Carving takes four seconds. The same blade can erase the sign.
     Leave offerings within one and a half meters of the rune. Drag a carcass to the sign or touch the rune to begin. Stay still and avoid being struck. An interrupted rite leaves its offerings intact.
 
     { "[" }bold]Hunt[/bold]

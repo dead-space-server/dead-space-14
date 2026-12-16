@@ -217,7 +217,7 @@
   parent: BaseItem
   id: LavalandMiningVoucher
   name: ваучер стартового набора шахтёра
-  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в лаваленде.
+  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в Сноуярде.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Mining/mining_voucher.rsi

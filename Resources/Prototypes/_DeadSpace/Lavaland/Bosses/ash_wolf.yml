@@ -377,8 +377,8 @@
 - type: entity
   parent: BaseAction
   id: ActionAshWolfLavalandMap
-  name: карта Лаваленда
-  description: Открыть встроенную карту разведки Лаваленда.
+  name: карта Сноуярда
+  description: Открыть встроенную карту разведки Сноуярда.
   categories: [ HideSpawnMenu ]
   components:
   - type: Action

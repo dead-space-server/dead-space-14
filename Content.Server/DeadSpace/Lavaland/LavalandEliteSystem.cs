@@ -44,6 +44,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
 
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private LavalandTamingSystem _taming = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private FlammableSystem _flammable = default!;
     [Dependency] private HTNSystem _htn = default!;
@@ -275,7 +276,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
         foreach (var reward in ent.Comp.Rewards)
         {
             if (_random.Prob(Math.Clamp(reward.Chance, 0f, 1f)))
-                Spawn(reward.Prototype, coordinates);
+                _mimics.SpawnReward(reward.Prototype, coordinates);
         }
 
         if (TryComp<LavalandBroodmotherComponent>(ent, out var brood))

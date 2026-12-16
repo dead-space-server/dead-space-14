@@ -1,22 +1,22 @@
 - type: lavalandPlanet
   id: Lavaland
   biome: LavalandSurface
-  mapName: Lavaland
-  lightColor: "#A34931"
+  mapName: Snowyard
+  lightColor: "#B4C8DC"
   mapHalfSize: 350
   boundaryEnabled: true
   boundaryWallWidth: 2
   boundaryLavaWidth: 3
-  boundaryTile: FloorBasalt
+  boundaryTile: FloorSnow
   boundaryWallEntity: WallRockBasaltLavalandBoundary
-  boundaryLavaEntity: FloorLavaEntity
+  boundaryLavaEntity: FloorLiquidPlasmaEntity
   landingPadRadius: 24
-  landingPadTile: FloorBasalt
+  landingPadTile: FloorSnow
   terminalReservationEnabled: true
   terminalReservationSize: 70
-  terminalTile: FloorBasalt
+  terminalTile: FloorSnow
   terminalGridPath: /Maps/_DeadSpace/Lavaland/LavaLandBase.yml
-  terminalGridName: Lavaland Mining Outpost
+  terminalGridName: Snowyard Mining Outpost
   jaunterDestinationOffset: -10,-0.15
   minStructureDistance: 140
   maxStructureDistance: 310
@@ -89,13 +89,13 @@
     startPhase: 0
     phases:
     - duration: 900
-      lightColor: "#A34931"
+      lightColor: "#B4C8DC"
       message: lavaland-day-cycle-day
-      messageColor: "#ffb347"
+      messageColor: "#cfe8ff"
     - duration: 900
       lightColor: "#16213D"
       message: lavaland-day-cycle-night
-      messageColor: "#c46a3a"
+      messageColor: "#7d9bc9"
       deepNight:
         chance: 0.15
         duration: 300
@@ -330,8 +330,8 @@
     - 14
     - 23
   ashStormEnabled: true
-  ashStormWarningWeather: AshfallLight
-  ashStormWeather: AshfallHeavy
+  ashStormWarningWeather: SnowfallLight
+  ashStormWeather: SnowfallHeavy
   ashStormWarningDuration: 45
   ashStormDurationMin: 100
   ashStormDurationMax: 150
@@ -367,7 +367,7 @@
     spawnAttempts: 160
   - path: /Maps/Lavaland/LavaScrap.yml
     count: 1
-    name: Лавовые обломки
+    name: Заснеженные обломки
     minDistance: 120
     maxDistance: 300
     minSeparation: 80

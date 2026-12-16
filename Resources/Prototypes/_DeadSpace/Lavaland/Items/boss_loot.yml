@@ -24,7 +24,7 @@
   parent: ClothingOuterBaseToggleable
   id: ClothingOuterLavalandHeckSuit
   name: костюм H.E.C.K.
-  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Лаваленда. Последнему владельцу его не хватило.
+  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Сноуярда. Последнему владельцу его не хватило.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_suit.rsi
@@ -78,7 +78,7 @@
   id: ClothingHeadLavalandHeckHelmet
   categories: [ HideSpawnMenu ]
   name: шлем H.E.C.K.
-  description: Шлем, созданный выдерживать любые опасности Лаваленда.
+  description: Шлем, созданный выдерживать любые опасности Сноуярда.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_helmet.rsi

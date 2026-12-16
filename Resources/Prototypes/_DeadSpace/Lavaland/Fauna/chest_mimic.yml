@@ -1,0 +1,75 @@
+# Half of the necropolis chests left by tendrils and bosses are these.
+- type: entity
+  parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
+  id: MobLavalandChestMimic
+  name: сундук некрополя
+  description: Сундук не дышит.
+  suffix: Lavaland, мимик
+  components:
+  - type: Sprite
+    noRot: true
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/ChestMimic.rsi
+    layers:
+    - state: sleep
+      map: [ "enum.LavalandChestMimicLayers.Base" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.LavalandChestMimicVisuals.State:
+        enum.LavalandChestMimicLayers.Base:
+          Sleep: { state: sleep }
+          Open: { state: open }
+          Run: { state: run }
+          Crouch: { state: sleep }
+          Dead: { state: dead }
+  # Passes for a chest: no health on examine, and no health bar.
+  - type: LavalandRockDisguise
+  - type: Damageable
+    damageContainer: Biological
+    healthBarThreshold: 1000000
+  - type: LavalandChestMimic
+    loot: LavalandNecropolisChestLootTable
+    biteDamage:
+      types:
+        Piercing: 30
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      95: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 4
+  # No one's enemy, and the fauna takes it for a chest.
+  - type: NpcFactionMember
+    factions:
+    - LavalandRockMimic
+  - type: Tag
+    tags:
+    - CannotSuicide
+
+- type: entity
+  parent: MobLavalandChestMimic
+  id: MobLavalandChestMimicHardsuit
+  suffix: Lavaland, мимик, Скафандры
+  components:
+  - type: LavalandChestMimic
+    loot: LavalandNecropolisChestHardsuitLootTable
+
+# Snow thrown up by a mimic that is about to leap.
+- type: entity
+  id: LavalandSnowPuff
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.6
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    sprite: Effects/chempuff.rsi
+    layers:
+    - state: chempuff
+      color: "#EEF6FFCC"
+  - type: Tag
+    tags:
+    - HideContextMenu

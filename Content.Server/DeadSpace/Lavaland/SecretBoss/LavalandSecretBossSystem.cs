@@ -417,7 +417,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
                 reserved, biome, grid);
         }
 
-        if (!_tileDefinition.TryGetDefinition("FloorBasalt", out var basalt))
+        if (!_tileDefinition.TryGetDefinition("FloorSnow", out var basalt))
             return false;
 
         var tiles = new List<(Vector2i, Tile)>();

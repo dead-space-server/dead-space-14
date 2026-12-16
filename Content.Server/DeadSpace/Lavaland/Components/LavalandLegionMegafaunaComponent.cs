@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.Surgery;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -405,6 +406,25 @@ public sealed partial class LavalandRegenerativeCoreComponent : Component
     [DataField]
     public DamageSpecifier? Heal;
 
+    /// <summary>What it mends inside the body: fractures, bleeding, torn flesh, shards and organs.</summary>
+    [DataField]
+    public List<LimbRestore> HealLimbs = new()
+    {
+        LimbRestore.Bleed,
+        LimbRestore.Fracture,
+        LimbRestore.Shard,
+        LimbRestore.Flesh,
+        LimbRestore.Organs,
+    };
+
     [DataField]
     public SoundSpecifier? HealSound = new SoundPathSpecifier("/Audio/Effects/Fluids/splat.ogg");
+}
+
+/// <summary>A special legion core: used in hand, it grows into the user's body as an implant.</summary>
+[RegisterComponent]
+public sealed partial class LavalandImplantableCoreComponent : Component
+{
+    [DataField(required: true)]
+    public EntProtoId Implant;
 }

@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: 5cde669965ace5b8eaa96942a0aa247441c1729a
   time: 05/08/2026 22:39:18
-  entityCount: 2689
+  entityCount: 2623
 maps: []
 grids:
 - 1
@@ -14,7 +14,7 @@ orphans:
 nullspace: []
 tilemap:
   0: Space
-  2: FloorBasalt
+  2: FloorSnow
   4: FloorDarkHorizontalSlatsBordered
   20: FloorDarkMini
   19: FloorDarkPlastic
@@ -2577,292 +2577,6 @@ entities:
     - type: Transform
       rot: -1.5707963267948966 rad
       pos: -4.5,16.5
-      parent: 1
-- proto: BasaltRandom
-  entities:
-  - uid: 959
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: -11.5,9.5
-      parent: 1
-  - uid: 2397
-    components:
-    - type: Transform
-      pos: 20.5,-9.5
-      parent: 1
-  - uid: 2475
-    components:
-    - type: Transform
-      pos: 24.5,-8.5
-      parent: 1
-  - uid: 2476
-    components:
-    - type: Transform
-      pos: 14.5,28.5
-      parent: 1
-  - uid: 2477
-    components:
-    - type: Transform
-      pos: 16.5,-12.5
-      parent: 1
-  - uid: 2478
-    components:
-    - type: Transform
-      pos: 18.5,-10.5
-      parent: 1
-  - uid: 2479
-    components:
-    - type: Transform
-      pos: 26.5,-1.5
-      parent: 1
-  - uid: 2480
-    components:
-    - type: Transform
-      pos: 26.5,-0.5
-      parent: 1
-  - uid: 2481
-    components:
-    - type: Transform
-      pos: 26.5,0.5
-      parent: 1
-  - uid: 2482
-    components:
-    - type: Transform
-      pos: 27.5,1.5
-      parent: 1
-  - uid: 2483
-    components:
-    - type: Transform
-      pos: 27.5,11.5
-      parent: 1
-  - uid: 2484
-    components:
-    - type: Transform
-      pos: 32.5,13.5
-      parent: 1
-  - uid: 2485
-    components:
-    - type: Transform
-      pos: 34.5,14.5
-      parent: 1
-  - uid: 2486
-    components:
-    - type: Transform
-      pos: 33.5,17.5
-      parent: 1
-  - uid: 2487
-    components:
-    - type: Transform
-      pos: 35.5,19.5
-      parent: 1
-  - uid: 2488
-    components:
-    - type: Transform
-      pos: 32.5,18.5
-      parent: 1
-  - uid: 2489
-    components:
-    - type: Transform
-      pos: 34.5,20.5
-      parent: 1
-  - uid: 2490
-    components:
-    - type: Transform
-      pos: 34.5,24.5
-      parent: 1
-  - uid: 2491
-    components:
-    - type: Transform
-      pos: 32.5,24.5
-      parent: 1
-  - uid: 2492
-    components:
-    - type: Transform
-      pos: 32.5,26.5
-      parent: 1
-  - uid: 2493
-    components:
-    - type: Transform
-      pos: 32.5,27.5
-      parent: 1
-  - uid: 2494
-    components:
-    - type: Transform
-      pos: 32.5,28.5
-      parent: 1
-  - uid: 2495
-    components:
-    - type: Transform
-      pos: 29.5,31.5
-      parent: 1
-  - uid: 2496
-    components:
-    - type: Transform
-      pos: 27.5,30.5
-      parent: 1
-  - uid: 2497
-    components:
-    - type: Transform
-      pos: 24.5,31.5
-      parent: 1
-  - uid: 2498
-    components:
-    - type: Transform
-      pos: 22.5,30.5
-      parent: 1
-  - uid: 2499
-    components:
-    - type: Transform
-      pos: -21.5,16.5
-      parent: 1
-  - uid: 2500
-    components:
-    - type: Transform
-      pos: 6.5,26.5
-      parent: 1
-  - uid: 2501
-    components:
-    - type: Transform
-      pos: -3.5,25.5
-      parent: 1
-  - uid: 2502
-    components:
-    - type: Transform
-      pos: -7.5,29.5
-      parent: 1
-  - uid: 2503
-    components:
-    - type: Transform
-      pos: -11.5,30.5
-      parent: 1
-  - uid: 2504
-    components:
-    - type: Transform
-      pos: -15.5,29.5
-      parent: 1
-  - uid: 2505
-    components:
-    - type: Transform
-      pos: -13.5,30.5
-      parent: 1
-  - uid: 2506
-    components:
-    - type: Transform
-      pos: -21.5,25.5
-      parent: 1
-  - uid: 2507
-    components:
-    - type: Transform
-      pos: -17.5,28.5
-      parent: 1
-  - uid: 2508
-    components:
-    - type: Transform
-      pos: -22.5,20.5
-      parent: 1
-  - uid: 2510
-    components:
-    - type: Transform
-      pos: -13.5,18.5
-      parent: 1
-  - uid: 2511
-    components:
-    - type: Transform
-      pos: -16.5,17.5
-      parent: 1
-  - uid: 2512
-    components:
-    - type: Transform
-      pos: -13.5,22.5
-      parent: 1
-  - uid: 2513
-    components:
-    - type: Transform
-      pos: -11.5,23.5
-      parent: 1
-  - uid: 2514
-    components:
-    - type: Transform
-      pos: -13.5,25.5
-      parent: 1
-  - uid: 2515
-    components:
-    - type: Transform
-      pos: -13.5,24.5
-      parent: 1
-  - uid: 2516
-    components:
-    - type: Transform
-      pos: -11.5,25.5
-      parent: 1
-  - uid: 2517
-    components:
-    - type: Transform
-      pos: -18.5,22.5
-      parent: 1
-  - uid: 2518
-    components:
-    - type: Transform
-      pos: -10.5,24.5
-      parent: 1
-  - uid: 2519
-    components:
-    - type: Transform
-      pos: -18.5,18.5
-      parent: 1
-  - uid: 2520
-    components:
-    - type: Transform
-      pos: -11.5,17.5
-      parent: 1
-  - uid: 2530
-    components:
-    - type: Transform
-      pos: -16.5,5.5
-      parent: 1
-  - uid: 2531
-    components:
-    - type: Transform
-      pos: -15.5,-9.5
-      parent: 1
-  - uid: 2532
-    components:
-    - type: Transform
-      pos: -18.5,-3.5
-      parent: 1
-  - uid: 2533
-    components:
-    - type: Transform
-      pos: -17.5,-4.5
-      parent: 1
-  - uid: 2535
-    components:
-    - type: Transform
-      pos: -19.5,9.5
-      parent: 1
-  - uid: 2536
-    components:
-    - type: Transform
-      pos: -19.5,14.5
-      parent: 1
-  - uid: 2668
-    components:
-    - type: Transform
-      pos: 23.5,-8.5
-      parent: 1
-  - uid: 2669
-    components:
-    - type: Transform
-      pos: 26.5,-5.5
-      parent: 1
-- proto: BasaltThree
-  entities:
-  - uid: 954
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: -9.5,9.5
       parent: 1
 - proto: Bed
   entities:
@@ -7007,58 +6721,6 @@ entities:
     - type: Transform
       pos: -1.5,4.5
       parent: 1
-- proto: DecalSpawnerBasaltRock
-  entities:
-  - uid: 2509
-    components:
-    - type: Transform
-      pos: -5.5,26.5
-      parent: 1
-  - uid: 2521
-    components:
-    - type: Transform
-      pos: -11.5,20.5
-      parent: 1
-  - uid: 2522
-    components:
-    - type: Transform
-      pos: -12.5,23.5
-      parent: 1
-  - uid: 2523
-    components:
-    - type: Transform
-      pos: -16.5,17.5
-      parent: 1
-  - uid: 2524
-    components:
-    - type: Transform
-      pos: -17.5,1.5
-      parent: 1
-  - uid: 2525
-    components:
-    - type: Transform
-      pos: 24.5,18.5
-      parent: 1
-  - uid: 2526
-    components:
-    - type: Transform
-      pos: 34.5,19.5
-      parent: 1
-  - uid: 2527
-    components:
-    - type: Transform
-      pos: 31.5,25.5
-      parent: 1
-  - uid: 2528
-    components:
-    - type: Transform
-      pos: 27.5,19.5
-      parent: 1
-  - uid: 2529
-    components:
-    - type: Transform
-      pos: -18.5,5.5
-      parent: 1
 - proto: DecalSpawnerDirtNear
   entities:
   - uid: 2632
@@ -7976,7 +7638,7 @@ entities:
     - type: Transform
       pos: -10.5,17.5
       parent: 1
-- proto: FloorChasmEntity
+- proto: FloorSnowChasm
   entities:
   - uid: 885
     components:
@@ -8008,7 +7670,7 @@ entities:
       parent: 1
     - type: Fixtures
       fixtures: {}
-- proto: FloorLavaEntity
+- proto: FloorLiquidPlasmaEntity
   entities:
   - uid: 2359
     components:
@@ -15834,7 +15496,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: 21.5,-1.5
       parent: 1
-- proto: WallRockBasalt
+- proto: WallRockSnow
   entities:
   - uid: 195
     components:
@@ -17626,7 +17288,7 @@ entities:
     - type: Transform
       pos: 30.5,28.5
       parent: 1
-- proto: WallRockBasaltCoal
+- proto: WallRockSnowCoal
   entities:
   - uid: 424
     components:
@@ -17703,14 +17365,14 @@ entities:
     - type: Transform
       pos: -4.5,-16.5
       parent: 1
-- proto: WallRockBasaltDiamond
+- proto: WallRockSnowDiamond
   entities:
   - uid: 2197
     components:
     - type: Transform
       pos: 22.5,14.5
       parent: 1
-- proto: WallRockBasaltGold
+- proto: WallRockSnowGold
   entities:
   - uid: 469
     components:
@@ -17752,7 +17414,7 @@ entities:
     - type: Transform
       pos: -5.5,24.5
       parent: 1
-- proto: WallRockBasaltPlasma
+- proto: WallRockSnowPlasma
   entities:
   - uid: 539
     components:
@@ -17819,7 +17481,7 @@ entities:
     - type: Transform
       pos: 14.5,17.5
       parent: 1
-- proto: WallRockBasaltQuartz
+- proto: WallRockSnowQuartz
   entities:
   - uid: 594
     components:
@@ -17846,7 +17508,7 @@ entities:
     - type: Transform
       pos: -7.5,28.5
       parent: 1
-- proto: WallRockBasaltSalt
+- proto: WallRockSnowSalt
   entities:
   - uid: 965
     components:
@@ -17908,7 +17570,7 @@ entities:
     - type: Transform
       pos: -16.5,6.5
       parent: 1
-- proto: WallRockBasaltSilver
+- proto: WallRockSnowSilver
   entities:
   - uid: 960
     components:
@@ -17930,7 +17592,7 @@ entities:
     - type: Transform
       pos: -18.5,12.5
       parent: 1
-- proto: WallRockBasaltTin
+- proto: WallRockSnowTin
   entities:
   - uid: 602
     components:
@@ -17962,7 +17624,7 @@ entities:
     - type: Transform
       pos: 19.5,15.5
       parent: 1
-- proto: WallRockBasaltUranium
+- proto: WallRockSnowUranium
   entities:
   - uid: 665
     components:

@@ -70,7 +70,7 @@ public sealed partial class LavalandSecretBossConfig
 
     /// <summary>What a pit that is no longer the way down becomes: an ordinary chasm, no light, no name of its own.</summary>
     [DataField]
-    public EntProtoId OrdinaryPitPrototype = "FloorChasmEntity";
+    public EntProtoId OrdinaryPitPrototype = "FloorSnowChasm";
 
     /// <summary>The pit is placed this far from the lavaland outpost.</summary>
     [DataField]

@@ -110,7 +110,7 @@ public sealed partial class LimbRestorerSystem : EntitySystem
             return false;
         }
 
-        Restore(target, ent.Comp);
+        Restore(target, ent.Comp.Heal, ent.Comp.Health, ent.Comp.Regrow);
         if (ent.Comp.Cost != null)
             _damage.TryChangeDamage(target, ent.Comp.Cost, true, false);
 
@@ -253,7 +253,7 @@ public sealed partial class LimbRestorerSystem : EntitySystem
             return;
 
         args.Handled = true;
-        Restore(target, ent.Comp);
+        Restore(target, ent.Comp.Heal, ent.Comp.Health, ent.Comp.Regrow);
         if (ent.Comp.Cost != null)
             _damage.TryChangeDamage(target, ent.Comp.Cost, true, false);
 
@@ -267,19 +267,19 @@ public sealed partial class LimbRestorerSystem : EntitySystem
             QueueDel(ent);
     }
 
-    private void Restore(EntityUid patient, LimbRestorerComponent restorer)
+    /// <summary>Mends what <paramref name="heal"/> lists in every limb and organ of the patient.</summary>
+    public void Restore(EntityUid patient, List<LimbRestore> heal, float health = 0.6f, float regrow = 0.3f)
     {
         if (!TryComp<LimbBodyComponent>(patient, out var limbs))
             return;
 
-        var heal = restorer.Heal;
         if (heal.Contains(LimbRestore.Limbs))
         {
             foreach (var zone in RegrowOrder)
             {
                 var index = LimbWoundRules.Index(zone);
                 if ((uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Severed)
-                    _limbs.TryRegrowZone(patient, zone, restorer.Regrow);
+                    _limbs.TryRegrowZone(patient, zone, regrow);
             }
         }
 
@@ -321,7 +321,7 @@ public sealed partial class LimbRestorerSystem : EntitySystem
             if (heal.Contains(LimbRestore.Shard))
                 edit.ClearEmbedded = true;
 
-            var floor = LimbWoundRules.HealthFor(zone, limbs) * restorer.Health;
+            var floor = LimbWoundRules.HealthFor(zone, limbs) * health;
             if (heal.Contains(LimbRestore.Health) && state.Health < floor)
             {
                 edit.SetHealth = true;

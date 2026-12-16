@@ -32,7 +32,7 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     public bool Gravity = true;
 
     [DataField]
-    public string MapName = "Lavaland";
+    public string MapName = "Snowyard";
 
     [DataField]
     public int MapHalfSize = 350;
@@ -47,19 +47,19 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     public int BoundaryLavaWidth = 3;
 
     [DataField]
-    public string BoundaryTile = "FloorBasalt";
+    public string BoundaryTile = "FloorSnow";
 
     [DataField]
     public string BoundaryWallEntity = "WallRockBasaltLavalandBoundary";
 
     [DataField]
-    public string BoundaryLavaEntity = "FloorLavaEntity";
+    public string BoundaryLavaEntity = "FloorLiquidPlasmaEntity";
 
     [DataField]
     public int LandingPadRadius = 24;
 
     [DataField]
-    public string LandingPadTile = "FloorBasalt";
+    public string LandingPadTile = "FloorSnow";
 
     [DataField]
     public bool TerminalReservationEnabled = true;
@@ -68,7 +68,7 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     public int TerminalReservationSize = 70;
 
     [DataField]
-    public string TerminalTile = "FloorBasalt";
+    public string TerminalTile = "FloorSnow";
 
     [DataField]
     public ResPath? TerminalGridPath;
@@ -80,7 +80,7 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     public Vector2 JaunterDestinationOffset = Vector2.Zero;
 
     [DataField]
-    public string? TerminalGridName = "Lavaland Mining Outpost";
+    public string? TerminalGridName = "Snowyard Mining Outpost";
 
     [DataField]
     public int MinStructureDistance = 80;
@@ -309,7 +309,7 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     public EntityWhitelist? FtlDockWhitelist;
 
     [DataField]
-    public string FtlBeaconName = "Lavaland Landing Zone";
+    public string FtlBeaconName = "Snowyard Landing Zone";
 
     [DataField]
     public Vector2 FtlBeaconOffset = new(0f, -180f);
@@ -360,7 +360,7 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
 
     /// <summary>Chance for a storm to be a blizzard. 0 disables blizzards.</summary>
     [DataField]
-    public float SnowStormChance = 0.3f;
+    public float SnowStormChance = 1f;
 
     [DataField]
     public ProtoId<WeatherPrototype>? SnowStormWarningWeather = "SnowfallLight";

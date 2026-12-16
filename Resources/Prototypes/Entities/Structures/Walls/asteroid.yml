@@ -1521,6 +1521,23 @@
   - type: OreVein
     oreChance: 1.0
     currentOre: BlockSnow
+  # Mined like the basalt: these are the ore walls of the Snowyard.
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Basalt
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 15
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+          params:
+            volume: -6
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
 # DS14-end
 
 - type: entity

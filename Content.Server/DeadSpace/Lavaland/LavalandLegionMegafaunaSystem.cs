@@ -43,6 +43,7 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private LavalandNecropolisGateSystem _gates = default!;
     [Dependency] private LavalandBossArenaSystem _arenas = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private LavalandFaunaRaidSystem _raids = default!;
     [Dependency] private Content.Shared.Jittering.SharedJitteringSystem _jitter = default!;
     [Dependency] private LavalandLegionHandsSystem _hands = default!;
@@ -789,7 +790,7 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
             ent.Comp.PieceReward is { } reward &&
             _random.Prob(Math.Clamp(ent.Comp.PieceRewardChance, 0f, 1f)))
         {
-            Spawn(reward, coordinates);
+            _mimics.SpawnReward(reward, coordinates);
         }
 
         QueueDel(ent);

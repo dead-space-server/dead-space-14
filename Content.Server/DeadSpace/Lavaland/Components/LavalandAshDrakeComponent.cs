@@ -185,7 +185,7 @@ public sealed partial class LavalandAshDrakeComponent : Component
     public int ArenaLavaDepth = 7;
 
     [DataField]
-    public string CornerLavaPrototype = "FloorLavaEntity";
+    public string CornerLavaPrototype = "FloorLiquidPlasmaEntity";
     [ViewVariables]
     public TimeSpan NextAttack;
 

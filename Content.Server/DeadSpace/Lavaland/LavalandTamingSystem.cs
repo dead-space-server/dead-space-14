@@ -9,6 +9,7 @@ using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Shared.Abilities.Goliath;
 using Content.Shared.Actions;
+using Content.Shared.Chat;
 using Content.Shared.CombatMode;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Lavaland.Components;
@@ -77,6 +78,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<LavalandTamerComponent, LavalandTamedOrderActionEvent>(OnOrder);
+        SubscribeLocalEvent<LavalandTamerComponent, EntitySpokeEvent>(OnTamerSpoke);
         SubscribeLocalEvent<LavalandTamerComponent, AfterPointedAtEvent>(OnPointedAt);
         SubscribeLocalEvent<LavalandTamerComponent, ComponentShutdown>(OnTamerShutdown);
         SubscribeLocalEvent<LavalandTamedComponent, GunShotEvent>(OnTamedShot);
@@ -247,16 +249,55 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             return;
 
         args.Handled = true;
-        ent.Comp.Order = args.Order;
+        SetOrder(ent, args.Order);
+    }
+
+    /// <summary>Longer speech is talk, not an order, even with an order's words in it.</summary>
+    private const int MaxOrderWords = 4;
+
+    /// <summary>The orders can be said aloud too.</summary>
+    private void OnTamerSpoke(Entity<LavalandTamerComponent> ent, ref EntitySpokeEvent args)
+    {
+        if (args.IsRadioSpeech)
+            return;
+
+        // What was said before an accent mangled it.
+        var words = SplitWords(string.IsNullOrEmpty(args.OriginalMessage) ? args.Message : args.OriginalMessage);
+        if (words.Length is 0 or > MaxOrderWords)
+            return;
+
+        var said = $" {string.Join(' ', words)} ";
+        foreach (var order in Enum.GetValues<LavalandTamedOrder>())
+        {
+            foreach (var phrase in Loc.GetString($"lavaland-tamed-phrases-{order.ToString().ToLowerInvariant()}").Split(','))
+            {
+                if (!said.Contains($" {phrase.Trim()} "))
+                    continue;
+
+                SetOrder(ent, order);
+                return;
+            }
+        }
+    }
+
+    private static string[] SplitWords(string message)
+    {
+        var letters = message.ToLowerInvariant().Select(c => char.IsLetter(c) ? c : ' ').ToArray();
+        return new string(letters).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private void SetOrder(Entity<LavalandTamerComponent> ent, LavalandTamedOrder order)
+    {
+        ent.Comp.Order = order;
         UpdateToggles(ent.Comp);
 
         Prune(ent, ent.Comp);
         foreach (var mob in ent.Comp.Tamed)
         {
-            ApplyOrder(mob, ent, args.Order);
+            ApplyOrder(mob, ent, order);
         }
 
-        _popup.PopupEntity(Loc.GetString($"lavaland-tamed-order-{args.Order.ToString().ToLowerInvariant()}"), ent, ent);
+        _popup.PopupEntity(Loc.GetString($"lavaland-tamed-order-{order.ToString().ToLowerInvariant()}"), ent, ent);
     }
 
     private void ApplyOrder(EntityUid mob, EntityUid tamer, LavalandTamedOrder order)
@@ -381,6 +422,10 @@ public sealed partial class LavalandTamingSystem : EntitySystem
     /// <summary>An EMP scrambles the nanomachines: the creature is wild again.</summary>
     private void OnTamedEmp(Entity<LavalandTamedComponent> ent, ref EmpPulseEvent args)
     {
+        // A leporid serves out of trust: there is nothing in it for an EMP to scramble.
+        if (HasComp<LavalandLeporidComponent>(ent))
+            return;
+
         args.Affected = true;
         if (ent.Comp.Tamer is { } tamer && !TerminatingOrDeleted(tamer))
             _popup.PopupEntity(Loc.GetString("lavaland-tamed-emp", ("target", ent.Owner)), ent, tamer, PopupType.MediumCaution);

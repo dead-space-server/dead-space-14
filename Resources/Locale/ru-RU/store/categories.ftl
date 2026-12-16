@@ -31,7 +31,7 @@ store-caregory-spellbook-events = Заклинания событий
 # Nukie Delivery
 store-category-nukie-delivery = Предложения
 
-# Lavaland
+# Snowyard
 store-category-lavaland-mining-equipment = Экипировка
 store-category-lavaland-mining-tools = Инструменты
 store-category-lavaland-mining-utility = Снаряжение

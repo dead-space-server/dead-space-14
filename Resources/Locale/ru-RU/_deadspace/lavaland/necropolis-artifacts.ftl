@@ -42,7 +42,7 @@ lavaland-ship-bottle-empty = Бутылка пуста — лодка снару
 lavaland-ship-bottle-release = Вы выпускаете лодку из бутылки.
 lavaland-ship-bottle-return = Лодка возвращается в бутылку.
 lavaland-potion-nothing = Вы не чувствуете ничего, кроме ужасного послевкусия.
-lavaland-flight-potion-drink = Под вашими ногами клубится и густеет маленькое белое облачко. Теперь вам не страшны пропасти и лава.
+lavaland-flight-potion-drink = Под вашими ногами клубится и густеет маленькое белое облачко. Теперь вам не страшны пропасти и жидкая плазма.
 
 lavaland-asclepius-unworthy = Змея на жезле на мгновение оживает, но, кажется, не считает вас достойным клятвы.
 lavaland-asclepius-already = Вы не выдержите ответственности за второй жезл!
@@ -74,7 +74,7 @@ lavaland-tamed-order-follow = Прирученные существа следу
 lavaland-tamed-order-stay = Прирученные существа замерли на месте.
 lavaland-tamed-order-attack = Прирученные существа вступают в бой! Укажите цель - они нападут на неё.
 lavaland-tamed-emp = { CAPITALIZE(THE($target)) } дёргается - наномашины сбоят, оно снова дикое!
-lavaland-warp-cube-not-lavaland = Куб работает только на Лаваленде или в пещерах, и только если второй куб там же.
+lavaland-warp-cube-not-lavaland = Куб работает только на Сноуярде или в пещерах, и только если второй куб там же.
 lavaland-mad-miner-risen-name = шахтёр-некроморф
 lavaland-mad-miner-risen = { CAPITALIZE(THE($miner)) } резко встаёт - из рук вырастают клешни!
 lavaland-lazarus-too-strong = Наномашины бессильны - эта тварь слишком могущественна.
@@ -87,3 +87,7 @@ lavaland-memento-released = Мементо мори отпускает вас и
 lavaland-talisman-recharging = [color=gray]Талисман восстанавливается: ещё { $seconds } с.[/color]
 lavaland-talisman-ready = [color=#b48cff]Талисман готов.[/color]
 lavaland-warp-cube-start = Куб начинает мерцать...
+# Короткие фразы вслух, отдающие приказ прирученным существам (через запятую, строчными буквами).
+lavaland-tamed-phrases-follow = за мной, ко мне, рядом
+lavaland-tamed-phrases-stay = стоять, стой, ждать
+lavaland-tamed-phrases-attack = фас, взять, атакуй

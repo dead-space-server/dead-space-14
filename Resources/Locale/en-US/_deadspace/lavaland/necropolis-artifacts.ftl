@@ -74,7 +74,7 @@ lavaland-tamed-order-follow = Your tamed creatures follow you.
 lavaland-tamed-order-stay = Your tamed creatures stay put.
 lavaland-tamed-order-attack = Your tamed creatures join the fight! Point at a target and they will go for it.
 lavaland-tamed-emp = { CAPITALIZE(THE($target)) } twitches - the nanomachines fail, it is wild again!
-lavaland-warp-cube-not-lavaland = The cube only works on Lavaland or in the caves, with its twin in the same place.
+lavaland-warp-cube-not-lavaland = The cube only works on Snowyard or in the caves, with its twin in the same place.
 lavaland-mad-miner-risen-name = necromorph miner
 lavaland-mad-miner-risen = { CAPITALIZE(THE($miner)) } jerks back up - claws burst from its hands!
 lavaland-lazarus-too-strong = The nanomachines are powerless - this creature is far too mighty.
@@ -86,3 +86,7 @@ lavaland-memento-released = The memento mori lets go of you and slips off.
 lavaland-talisman-recharging = [color=gray]The talisman is recharging: { $seconds } s left.[/color]
 lavaland-talisman-ready = [color=#b48cff]The talisman is ready.[/color]
 lavaland-warp-cube-start = The cube starts to flicker...
+# Short phrases said aloud that order the tamed creatures (comma separated, lowercase).
+lavaland-tamed-phrases-follow = follow me, come here, heel
+lavaland-tamed-phrases-stay = stay, wait, stand still
+lavaland-tamed-phrases-attack = attack, sic, get them

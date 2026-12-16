@@ -45,3 +45,9 @@
   id: LavalandRockMimic
   friendly:
   - SimpleHostile
+
+# Wild leporids: they and the rest of the fauna leave each other be.
+- type: npcFaction
+  id: LavalandLeporid
+  friendly:
+  - SimpleHostile

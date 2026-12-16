@@ -1173,7 +1173,8 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
             var anchored = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, center + new Vector2i(x, y));
             while (anchored.MoveNext(out var entity))
             {
-                if (entity is { } obstacle && MetaData(obstacle).EntityPrototype?.ID.StartsWith("WallRockBasalt") == true)
+                if (entity is { } obstacle && MetaData(obstacle).EntityPrototype?.ID is { } id &&
+                    (id.StartsWith("WallRockBasalt") || id.StartsWith("WallRockSnow")))
                     QueueDel(obstacle);
             }
         }

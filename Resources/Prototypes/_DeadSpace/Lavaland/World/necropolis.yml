@@ -226,6 +226,8 @@
     containers:
       entity_storage: !type:NestedSelector
         tableId: LavalandNecropolisChestLootTable
+  - type: LavalandMimicableChest
+    mimic: MobLavalandChestMimic
   - type: StaticPrice
     price: 2500
 
@@ -240,6 +242,8 @@
     containers:
       entity_storage: !type:NestedSelector
         tableId: LavalandNecropolisChestHardsuitLootTable
+  - type: LavalandMimicableChest
+    mimic: MobLavalandChestMimicHardsuit
 
 - type: entityTable
   id: LavalandNecropolisChestLootTable

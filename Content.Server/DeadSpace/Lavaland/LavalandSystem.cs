@@ -235,7 +235,7 @@ public sealed partial class LavalandSystem : EntitySystem
     {
         var warpUid = Spawn("GhostWarpPoint", new EntityCoordinates(mapUid, planet.JaunterDestinationOffset));
         var warp = EnsureComp<WarpPointComponent>(warpUid);
-        warp.Location = "Лаваленд";
+        warp.Location = "Сноуярд";
         Dirty(warpUid, warp);
     }
 
@@ -1055,6 +1055,7 @@ public sealed partial class LavalandSystem : EntitySystem
         var prototypeId = MetaData(uid).EntityPrototype?.ID;
         return prototypeId is not null &&
                (prototypeId.StartsWith("WallRockBasalt", StringComparison.Ordinal) ||
+                prototypeId.StartsWith("WallRockSnow", StringComparison.Ordinal) ||
                 prototypeId is "FloorLavaEntity" or "FloorChasmEntity");
     }
 

@@ -32,14 +32,14 @@
 - type: tile
   id: FloorLegionArena
   name: lavaland-legion-floor-name
-  parent: FloorBasalt
+  parent: FloorSnow
   weather: false
 
 - type: entity
   parent: WallRockBasaltLavalandBoundary
   id: WallLegionArena
-  name: базальт
-  description: Неразрушимая базальтовая стена, отделяющая логово от остального Лаваленда.
+  name: заснеженная порода
+  description: Неразрушимая заснеженная стена, отделяющая логово от остального Сноуярда.
   suffix: Lavaland, Indestructible
 
 - type: entity
@@ -441,18 +441,18 @@
           Punch: { sprite: _DeadSpace/Lavaland/Mobs/LegionFists.rsi, state: punch-right }
           Throw: { sprite: _DeadSpace/Lavaland/Mobs/LegionArms.rsi, state: arm-right }
 
-# A basalt rock falling from the sky or held in a hand.
+# A rock falling from the sky or held in a hand.
 - type: entity
   id: LavalandLegionFallingRock
-  name: базальтовая глыба
+  name: заснеженная глыба
   categories: [ HideSpawnMenu ]
   components:
   - type: Transform
     noRot: true
-  # Looks like a chunk of basalt rock (WallRockBasalt).
+  # Looks like a chunk of snowy rock (WallRockSnowyard).
   - type: Sprite
     sprite: Structures/Walls/rock.rsi
-    state: rock_wall
+    state: rock_snow
     drawdepth: Mobs
     noRot: true
   - type: TimedDespawn

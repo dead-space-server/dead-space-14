@@ -13,10 +13,10 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     public EntProtoId BossPrototype = default;
 
     [DataField]
-    public string ArenaName = "Lavaland Boss Arena";
+    public string ArenaName = "Snowyard Boss Arena";
 
     [DataField]
-    public string FloorTile = "FloorBasalt";
+    public string FloorTile = "FloorSnow";
 
     [DataField]
     public EntProtoId? FloorVisualPrototype;
@@ -147,9 +147,9 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public Dictionary<string, string> NaturalFloors = new()
     {
-        { "FloorBasalt", "FloorBasaltArena" },
-        { "FloorLavalandAsh", "FloorBasaltArena" },
-        { "FloorLavalandPaleGrass", "FloorBasaltArena" },
+        { "FloorSnow", "FloorSnowArena" },
+        { "FloorSnowDug", "FloorSnowDugArena" },
+        { "FloorLavalandPaleGrass", "FloorSnowArena" },
     };
 
     /// <summary>Wall used to close the entrances. Falls back to <see cref="WallPrototype"/>.</summary>
@@ -195,7 +195,7 @@ public sealed partial class LavalandBossArenaCaveConfig
     /// Inner rock: ordinary rock you can mine, with ore veins.
     /// </summary>
     [DataField]
-    public EntProtoId Rock = "WallRockBasalt";
+    public EntProtoId Rock = "WallRockSnowyard";
 
     /// <summary>Outer layers of the rock that cannot be mined: no digging out of a sealed arena.</summary>
     [DataField]
@@ -233,7 +233,7 @@ public sealed partial class LavalandBossArenaCaveConfig
 
     /// <summary>Floor of the passages dug into the lavaland.</summary>
     [DataField]
-    public string ExitFloor = "FloorBasalt";
+    public string ExitFloor = "FloorSnow";
 
     /// <summary>Chance for each corridor to be caved in somewhere along its way: a plug of rock to mine through.</summary>
     [DataField]

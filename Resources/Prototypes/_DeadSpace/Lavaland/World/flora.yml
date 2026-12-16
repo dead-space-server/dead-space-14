@@ -2,7 +2,7 @@
   id: FloraTreeLavalandAsh
   parent: BaseTree
   name: пепельное дерево
-  description: Дерево, пережившее множество пепельных бурь.
+  description: Дерево, пережившее множество бурь.
   components:
   - type: Sprite
     sprite: _Goob/Lavaland/Objects/Decoration/Flora/Trees/ashtree.rsi

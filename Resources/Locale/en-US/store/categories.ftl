@@ -30,7 +30,7 @@ store-caregory-spellbook-events = Event Spells
 # Nukie Delivery
 store-category-nukie-delivery = Offers
 
-# Lavaland
+# Snowyard
 store-category-lavaland-mining-equipment = Equipment
 store-category-lavaland-mining-tools = Tools
 store-category-lavaland-mining-utility = Utility

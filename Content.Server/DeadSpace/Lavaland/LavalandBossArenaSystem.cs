@@ -84,6 +84,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     [Dependency] private Robust.Shared.EntitySerialization.Systems.MapLoaderSystem _mapLoader = default!;
     [Dependency] private Content.Server.Decals.DecalSystem _decals = default!;
     [Dependency] private BiomeSystem _biome = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -1745,7 +1746,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             foreach (var reward in rewards)
             {
                 if (_prototype.HasIndex<EntityPrototype>(reward.Id))
-                    Spawn(reward.Id, fallbackXform.Coordinates);
+                    _mimics.SpawnReward(reward, fallbackXform.Coordinates);
             }
 
             return;
@@ -1764,7 +1765,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             var offset = RewardOffsets[Math.Min(i, RewardOffsets.Length - 1)];
             var tile = FindRewardTile(gridUid, grid, center + offset, center);
 
-            Spawn(reward.Id, _map.GridTileToLocal(gridUid, grid, tile));
+            _mimics.SpawnReward(reward, _map.GridTileToLocal(gridUid, grid, tile));
         }
     }
 
@@ -2278,6 +2279,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var prototypeId = MetaData(uid).EntityPrototype?.ID;
         return prototypeId is not null &&
                (prototypeId.StartsWith("WallRockBasalt", StringComparison.Ordinal) ||
+                prototypeId.StartsWith("WallRockSnow", StringComparison.Ordinal) ||
                 prototypeId is "FloorLavaEntity" or "FloorChasmEntity");
     }
 

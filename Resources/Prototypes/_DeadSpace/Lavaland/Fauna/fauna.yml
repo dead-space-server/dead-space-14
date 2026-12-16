@@ -225,7 +225,10 @@
     # Now and then a legion leaves its soul behind.
     - id: LavalandLegionSoul
       amount: 1
-      prob: 0.3
+      prob: 0.6
+    - id: LavalandLegionCoreSpecial
+      amount: 1
+      prob: 0.1
     - id: LavalandLegionSkull
       prob: 0.35
     - id: MaterialBones1
