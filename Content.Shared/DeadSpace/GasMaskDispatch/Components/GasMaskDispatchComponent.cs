@@ -37,8 +37,7 @@ public sealed partial class GasMaskDispatchComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public SoundSpecifier MaleSound = new SoundPathSpecifier(
-        "/Audio/_DeadSpace/Announcements/dispatch_please_respond_male.ogg",
-        AudioParams.Default.WithVolume(-8f));
+        "/Audio/_DeadSpace/Announcements/dispatch_please_respond_male.ogg");
 
     /// <summary>
     /// Звук речи того, на ком надет (и не приспущен) противогаз. Null — обычный звук речи.
