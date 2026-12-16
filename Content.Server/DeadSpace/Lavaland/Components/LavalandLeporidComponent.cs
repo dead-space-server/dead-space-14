@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Alert;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
@@ -27,13 +28,29 @@ public sealed partial class LavalandLeporidComponent : Component
     [DataField]
     public Dictionary<ProtoId<StackPrototype>, float> FoodStacks = new();
 
-    /// <summary>It serves whoever it trusts this much.</summary>
+    /// <summary>It serves whoever it trusts this much. Trust goes as far below zero too: those it attacks on sight, for good.</summary>
     [DataField]
     public float MaxTrust = 100f;
+
+    /// <summary>Trusting this much, it lets itself be pulled.</summary>
+    [DataField]
+    public float PullTrust = 50f;
+
+    /// <summary>Trusting this much, it warms those near it.</summary>
+    [DataField]
+    public float WarmTrust = 70f;
 
     /// <summary>Trust lost per point of damage.</summary>
     [DataField]
     public float TrustPerDamage = 2f;
+
+    /// <summary>Trust gained per point healed: far less than lost for the blow, so that beating and healing it gains nothing.</summary>
+    [DataField]
+    public float TrustPerHeal = 0.25f;
+
+    /// <summary>How near it lets its enemies.</summary>
+    [DataField]
+    public float HostileRange = 8f;
 
     [DataField]
     public TimeSpan FeedCooldown = TimeSpan.FromSeconds(4);
@@ -46,7 +63,10 @@ public sealed partial class LavalandLeporidComponent : Component
     [DataField(required: true)]
     public List<ProtoId<NpcFactionPrototype>> TamedFactions = new();
 
-    /// <summary>How near its master must be for it to warm them.</summary>
+    [DataField]
+    public ProtoId<AlertPrototype> WarmAlert = "LavalandLeporidWarmth";
+
+    /// <summary>How near one must be for it to warm them.</summary>
     [DataField]
     public float WarmRange = 3.5f;
 
@@ -76,7 +96,7 @@ public sealed partial class LavalandLeporidComponent : Component
     public TimeSpan NextUpdate;
 }
 
-/// <summary>Lets a leporid pack out around itself soon after it appears, and is gone.</summary>
+/// <summary>Clears the rocks around itself soon after it appears, lets a leporid pack out there, and is gone.</summary>
 [RegisterComponent]
 public sealed partial class LavalandLeporidPackComponent : Component
 {
@@ -99,7 +119,7 @@ public sealed partial class LavalandLeporidPackComponent : Component
     public int MaxPups = 2;
 
     [DataField]
-    public int Radius = 2;
+    public int Radius = 4;
 
     /// <summary>The biome places it before the rocks around it: the pack waits for them.</summary>
     [DataField]

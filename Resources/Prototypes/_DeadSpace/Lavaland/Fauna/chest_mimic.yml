@@ -1,4 +1,4 @@
-# Half of the necropolis chests left by tendrils and bosses are these.
+# A few of the necropolis chests left by tendrils and bosses are these.
 - type: entity
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
   id: MobLavalandChestMimic
@@ -33,6 +33,13 @@
     biteDamage:
       types:
         Piercing: 30
+  # Grunts and squeals from the moment it is found out until it dies.
+  - type: AmbientSound
+    enabled: false
+    range: 10
+    volume: -2
+    sound:
+      path: /Audio/_DeadSpace/Lavaland/chest_mimic_grunt.ogg
   - type: MobThresholds
     thresholds:
       0: Alive
@@ -55,6 +62,11 @@
   components:
   - type: LavalandChestMimic
     loot: LavalandNecropolisChestHardsuitLootTable
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: LavalandChestMimicBiteStatusEffect
+  name: укушен мимиком
 
 # Snow thrown up by a mimic that is about to leap.
 - type: entity

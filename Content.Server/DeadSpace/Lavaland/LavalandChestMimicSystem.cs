@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Gatherable.Components;
 using Content.Server.NameIdentifier;
+using Content.Shared.Audio;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
@@ -51,8 +52,10 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     [Dependency] private LimbWoundSystem _limbs = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private MovementModStatusSystem _movementMod = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
     [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private SharedAmbientSoundSystem _ambient = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDestructibleSystem _destructible = default!;
@@ -157,6 +160,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         _limbs.SetLedgerZone(target, PickLeg(target));
         _damageable.TryChangeDamage(target, ent.Comp.BiteDamage, origin: ent);
         _limbs.SetLedgerZone(target, null);
+        _movementMod.TryUpdateMovementSpeedModDuration(target, ent.Comp.BiteSlowEffect, ent.Comp.BiteSlowTime, ent.Comp.BiteSlowMultiplier);
         _audio.PlayPvs(ent.Comp.BiteSound, ent);
         _popup.PopupEntity(Loc.GetString("lavaland-chest-mimic-bite"), target, target, PopupType.LargeCaution);
     }
@@ -203,6 +207,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         ent.Comp.StateUntil = now + ent.Comp.OpenTime;
         ent.Comp.Speed = ent.Comp.BaseSpeed;
         SetState(ent, LavalandChestMimicState.Open);
+        _ambient.SetAmbience(ent, true);
 
         EnsureComp<LavalandChasmImmuneComponent>(ent);
         if (TryComp<PullableComponent>(ent, out var pullable))
@@ -221,6 +226,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
             return;
 
         SetState(ent, LavalandChestMimicState.Dead);
+        _ambient.SetAmbience(ent, false);
         RemComp<ActiveNPCComponent>(ent);
 
         var coordinates = Transform(ent).Coordinates;

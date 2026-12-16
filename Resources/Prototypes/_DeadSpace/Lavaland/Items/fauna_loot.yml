@@ -114,7 +114,11 @@
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/legion_soul.rsi
-    state: legion_soul_crackle
+    layers:
+    - state: legion_soul
+    # Only the cracks of light over the core, not the core itself.
+    - state: legion_soul_crackle
+      shader: unshaded
   - type: Item
     size: Small
   - type: LavalandImplantableCore

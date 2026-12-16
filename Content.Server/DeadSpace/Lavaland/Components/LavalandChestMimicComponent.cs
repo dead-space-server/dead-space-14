@@ -17,7 +17,7 @@ public sealed partial class LavalandMimicableChestComponent : Component
     public EntProtoId Mimic;
 
     [DataField]
-    public float Chance = 0.5f;
+    public float Chance = 0.05f;
 }
 
 /// <summary>
@@ -36,6 +36,16 @@ public sealed partial class LavalandChestMimicComponent : Component
 
     [DataField]
     public SoundSpecifier BiteSound = new SoundPathSpecifier("/Audio/Effects/bite.ogg");
+
+    /// <summary>The bitten leg gives way for a while.</summary>
+    [DataField]
+    public EntProtoId BiteSlowEffect = "LavalandChestMimicBiteStatusEffect";
+
+    [DataField]
+    public TimeSpan BiteSlowTime = TimeSpan.FromSeconds(2);
+
+    [DataField]
+    public float BiteSlowMultiplier = 0.5f;
 
     /// <summary>How long it stands baring its teeth before it runs.</summary>
     [DataField]
@@ -68,7 +78,7 @@ public sealed partial class LavalandChestMimicComponent : Component
     public float CaughtUpRange = 3f;
 
     [DataField]
-    public TimeSpan JumpWindup = TimeSpan.FromSeconds(3);
+    public TimeSpan JumpWindup = TimeSpan.FromSeconds(1);
 
     [DataField]
     public TimeSpan JumpCooldown = TimeSpan.FromSeconds(8);

@@ -3,7 +3,9 @@
 using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Implants.Components;
@@ -61,6 +63,34 @@ public sealed class SnowyardMechanicsTest : InteractionTest
             }
 
             Assert.That(SEntMan.GetComponent<LavalandTamedComponent>(mob).Tamer, Is.EqualTo(SPlayer));
+        });
+    }
+
+    [Test]
+    public async Task BeatenLeporidIsNotWonBackByHealing()
+    {
+        await SpawnTarget("MobLavalandLeporid");
+        await Server.WaitAssertion(() =>
+        {
+            var mob = STarget!.Value;
+            var trust = SEntMan.GetComponent<LavalandLeporidComponent>(mob).Trust;
+            var damageable = SEntMan.System<DamageableSystem>();
+            var blow = new DamageSpecifier { DamageDict = { ["Blunt"] = 10 } };
+
+            // Healed after a blow, it trusts less than before the blow.
+            trust[SPlayer] = 50f;
+            damageable.TryChangeDamage(mob, blow, true, origin: SPlayer);
+            var beaten = trust[SPlayer];
+            Assert.That(beaten, Is.LessThan(50f));
+            damageable.TryChangeDamage(mob, -blow, true, origin: SPlayer);
+            Assert.That(trust[SPlayer], Is.GreaterThan(beaten).And.LessThan(50f));
+
+            // An enemy stays one.
+            trust[SPlayer] = -10f;
+            damageable.TryChangeDamage(mob, blow, true, origin: SPlayer);
+            beaten = trust[SPlayer];
+            damageable.TryChangeDamage(mob, -blow, true, origin: SPlayer);
+            Assert.That(trust[SPlayer], Is.EqualTo(beaten));
         });
     }
 

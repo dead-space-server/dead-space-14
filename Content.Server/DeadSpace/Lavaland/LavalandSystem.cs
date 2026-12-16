@@ -261,7 +261,7 @@ public sealed partial class LavalandSystem : EntitySystem
             return;
 
         var exclusionUid = Spawn(null, new EntityCoordinates(mapUid, position));
-        _metadata.SetEntityName(exclusionUid, "Lavaland FTL exclusion");
+        _metadata.SetEntityName(exclusionUid, "Snowyard FTL exclusion");
 
         var exclusion = EnsureComp<LavalandFtlExclusionComponent>(exclusionUid);
         exclusion.Range = range;

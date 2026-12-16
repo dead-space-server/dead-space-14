@@ -9,9 +9,16 @@ ent-LavalandLeporidPupMeat = мясо детёныша лепорида
 ent-ClothingNeckLavalandLeporidCloak = накидка из шкуры лепорида
     .desc = Тяжёлая белая шкура, наброшенная на плечи. Она всё ещё хранит тепло прежнего хозяина.
 
-lavaland-leporid-examine-trust = Доверие к вам: [color=lightblue]{ $filled }[/color][color=gray]{ $empty }[/color] { $trust }%
+lavaland-leporid-status-hostile = [color=#ff5c5c]Он проявляет враждебность к вам.[/color]
+lavaland-leporid-status-wary = [color=gray]Он насторожен к вам.[/color]
+lavaland-leporid-status-curious = [color=#ffe08a]Он проявляет интерес к вам.[/color]
+lavaland-leporid-status-friendly = [color=#9be37a]Он благосклонен к вам.[/color]
+lavaland-leporid-status-trusting = [color=lightblue]Он доверяет вам.[/color]
+lavaland-leporid-shy = { CAPITALIZE(THE($target)) } не даёт себя погладить.
+alerts-lavaland-leporid-warmth-name = Тепло лепорида
+alerts-lavaland-leporid-warmth-desc = Лепорид рядом и согревает вас.
 lavaland-leporid-examine-loyal = Он уже предан кому-то другому.
-lavaland-leporid-fed = { CAPITALIZE(THE($target)) } с аппетитом ест. Доверие: { $trust }%.
+lavaland-leporid-fed = { CAPITALIZE(THE($target)) } с аппетитом ест. { $status }
 lavaland-leporid-tamed = { CAPITALIZE(THE($target)) } трётся о вашу ногу. Теперь вы для него - вожак!
 lavaland-leporid-left = { CAPITALIZE(THE($target)) } больше вам не верит и уходит.
 lavaland-leporid-loyal = { CAPITALIZE(THE($target)) } берёт еду только у своего хозяина.

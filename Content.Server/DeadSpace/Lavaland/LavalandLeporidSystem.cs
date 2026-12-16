@@ -1,12 +1,16 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Gatherable.Components;
 using Content.Server.NPC;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Server.Parallax;
 using Content.Server.Temperature.Systems;
+using Content.Shared.Alert;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
@@ -17,6 +21,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Pulling.Events;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
 using Content.Shared.Temperature.Components;
@@ -27,12 +32,15 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
 /// <inheritdoc cref="LavalandLeporidComponent"/>
 public sealed partial class LavalandLeporidSystem : EntitySystem
 {
+    [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private BiomeSystem _biome = default!;
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -56,12 +64,12 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
     /// <summary>Pack mates farther than this do not come to help.</summary>
     private const float HelpRange = 20f;
 
-    private const int TrustBarLength = 20;
-
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<LavalandLeporidComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<LavalandLeporidComponent, InteractHandEvent>(OnInteractHand, before: [typeof(InteractionPopupSystem)]);
+        SubscribeLocalEvent<LavalandLeporidComponent, BeingPulledAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<LavalandLeporidComponent, DamageChangedEvent>(OnDamageChanged, after: [typeof(NPCRetaliationSystem)]);
     }
@@ -93,12 +101,17 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             if (TryComp<LavalandTamedComponent>(uid, out var tamed))
             {
                 leporid.Leader = null;
-                WarmMaster(leporid, xform, tamed);
+                // Tamed by something other than food, it trusts its master all the same.
+                if (tamed.Tamer is { } master && leporid.Trust.GetValueOrDefault(master) <= 0f)
+                    leporid.Trust[master] = leporid.MaxTrust;
             }
             else
             {
                 FollowLeader((uid, leporid));
+                AttackEnemies((uid, leporid), xform);
             }
+
+            WarmFriends(leporid, xform, now);
         }
     }
 
@@ -106,13 +119,22 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
 
     private void SpawnPack(Entity<LavalandLeporidPackComponent> ent, TransformComponent xform)
     {
+        ClearRocks(xform, ent.Comp.Radius);
         var spots = FreeSpots(xform, ent.Comp.Radius);
+        var taken = new List<Vector2>();
         var pack = new List<EntityUid>();
         var adults = _random.Next(ent.Comp.MinAdults, ent.Comp.MaxAdults + 1);
         var pups = _random.Next(ent.Comp.MinPups, ent.Comp.MaxPups + 1);
         for (var i = 0; i < adults + pups; i++)
         {
-            var mob = Spawn(i < adults ? ent.Comp.Adult : ent.Comp.Pup, spots.Count > 0 ? _random.PickAndTake(spots) : xform.Coordinates);
+            // Each as far from the others as the place allows: an adult is several tiles long. No room left - fewer of them.
+            if (spots.Count == 0)
+                break;
+
+            var spot = taken.Count == 0 ? _random.Pick(spots) : spots.MaxBy(s => taken.Min(t => Vector2.DistanceSquared(s.Position, t)));
+            spots.Remove(spot);
+            taken.Add(spot.Position);
+            var mob = Spawn(i < adults ? ent.Comp.Adult : ent.Comp.Pup, spot);
             pack.Add(mob);
             if (TryComp<LavalandLeporidComponent>(mob, out var leporid))
                 leporid.Pack = pack;
@@ -121,23 +143,58 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         QueueDel(ent);
     }
 
+    /// <summary>The pack lives in a clearing: no rocks there, nor will the biome put any later.</summary>
+    private void ClearRocks(TransformComponent xform, int radius)
+    {
+        if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return;
+
+        var rocks = new List<EntityUid>();
+        var reserved = new List<(Vector2i, Tile)>();
+        foreach (var tile in TilesAround(_map.LocalToTile(gridUid, grid, xform.Coordinates), radius))
+        {
+            reserved.Clear();
+            _biome.ReserveTiles(gridUid, new Box2(tile.X + 0.1f, tile.Y + 0.1f, tile.X + 0.9f, tile.Y + 0.9f), reserved, mapGrid: grid);
+
+            var anchored = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, tile);
+            while (anchored.MoveNext(out var uid))
+            {
+                // What a pickaxe would take.
+                if (TryComp<GatherableComponent>(uid, out var gatherable) && gatherable.ToolWhitelist?.Tags is { Count: > 0 })
+                    rocks.Add(uid.Value);
+            }
+        }
+
+        foreach (var rock in rocks)
+        {
+            Del(rock);
+        }
+    }
+
+    private static IEnumerable<Vector2i> TilesAround(Vector2i center, int radius)
+    {
+        for (var x = -radius; x <= radius; x++)
+        {
+            for (var y = -radius; y <= radius; y++)
+            {
+                if (x * x + y * y <= radius * (radius + 1))
+                    yield return center + new Vector2i(x, y);
+            }
+        }
+    }
+
     private List<EntityCoordinates> FreeSpots(TransformComponent xform, int radius)
     {
         var spots = new List<EntityCoordinates>();
         if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
             return spots;
 
-        var center = _map.LocalToTile(gridUid, grid, xform.Coordinates);
-        for (var x = -radius; x <= radius; x++)
+        foreach (var tile in TilesAround(_map.LocalToTile(gridUid, grid, xform.Coordinates), radius))
         {
-            for (var y = -radius; y <= radius; y++)
+            if (_map.TryGetTileRef(gridUid, grid, tile, out var tileRef) && !tileRef.Tile.IsEmpty &&
+                !_turf.IsTileBlocked(tileRef, CollisionGroup.MobMask) && !IsHazard(gridUid, grid, tile))
             {
-                var tile = center + new Vector2i(x, y);
-                if (_map.TryGetTileRef(gridUid, grid, tile, out var tileRef) && !tileRef.Tile.IsEmpty &&
-                    !_turf.IsTileBlocked(tileRef, CollisionGroup.MobMask) && !IsHazard(gridUid, grid, tile))
-                {
-                    spots.Add(_map.GridTileToLocal(gridUid, grid, tile));
-                }
+                spots.Add(_map.GridTileToLocal(gridUid, grid, tile));
             }
         }
 
@@ -209,9 +266,17 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
 
     private void OnDamageChanged(Entity<LavalandLeporidComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || args.DamageDelta is not { } delta || args.Origin is not { } origin ||
+        if (args.DamageDelta is not { } delta || args.Origin is not { } origin ||
             origin == ent.Owner || !HasComp<MobStateComponent>(origin))
         {
+            return;
+        }
+
+        if (!args.DamageIncreased)
+        {
+            // Those it hates cannot win it back.
+            if (ent.Comp.Trust.GetValueOrDefault(origin) >= 0f)
+                ChangeTrust(ent, origin, -(float) delta.GetTotal() * ent.Comp.TrustPerHeal);
             return;
         }
 
@@ -265,7 +330,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             return;
         }
 
-        if (ent.Comp.GrudgeUntil.TryGetValue(user, out var until) && now < until)
+        if (ent.Comp.Trust.GetValueOrDefault(user) < 0f || ent.Comp.GrudgeUntil.TryGetValue(user, out var until) && now < until)
         {
             Refuse("lavaland-leporid-grudge");
             return;
@@ -293,7 +358,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         var trust = ChangeTrust(ent, user, gain);
         if (mine || trust < ent.Comp.MaxTrust)
         {
-            _popup.PopupEntity(Loc.GetString("lavaland-leporid-fed", ("target", ent.Owner), ("trust", Percent(ent.Comp, trust))), ent, user);
+            _popup.PopupEntity(Loc.GetString("lavaland-leporid-fed", ("target", ent.Owner), ("status", FormattedMessage.RemoveMarkupPermissive(Status(ent.Comp, trust)))), ent, user);
             return;
         }
 
@@ -325,18 +390,51 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
 
     private static float ChangeTrust(LavalandLeporidComponent leporid, EntityUid user, float change)
     {
-        var trust = Math.Clamp(leporid.Trust.GetValueOrDefault(user) + change, 0f, leporid.MaxTrust);
-        if (trust > 0f)
-            leporid.Trust[user] = trust;
-        else
-            leporid.Trust.Remove(user);
-
+        var trust = Math.Clamp(leporid.Trust.GetValueOrDefault(user) + change, -leporid.MaxTrust, leporid.MaxTrust);
+        leporid.Trust[user] = trust;
         return trust;
     }
 
-    private static int Percent(LavalandLeporidComponent leporid, float trust)
+    /// <summary>It lets no one it does not know stroke it.</summary>
+    private void OnInteractHand(Entity<LavalandLeporidComponent> ent, ref InteractHandEvent args)
     {
-        return (int) MathF.Round(trust / leporid.MaxTrust * 100f);
+        if (args.Handled || _mobState.IsDead(ent) || ent.Comp.Trust.GetValueOrDefault(args.User) > 0f)
+            return;
+
+        args.Handled = true;
+        _popup.PopupEntity(Loc.GetString("lavaland-leporid-shy", ("target", ent.Owner)), ent, args.User);
+    }
+
+    private void OnPullAttempt(Entity<LavalandLeporidComponent> ent, ref BeingPulledAttemptEvent args)
+    {
+        if (!_mobState.IsDead(ent) && ent.Comp.Trust.GetValueOrDefault(args.Puller) < ent.Comp.PullTrust)
+            args.Cancel();
+    }
+
+    /// <summary>Those who have lost its trust for good, it goes for as soon as they come near.</summary>
+    private void AttackEnemies(Entity<LavalandLeporidComponent> ent, TransformComponent xform)
+    {
+        if (ent.Comp.Pup || !TryComp<NPCRetaliationComponent>(ent, out var retaliation))
+            return;
+
+        foreach (var (user, trust) in ent.Comp.Trust)
+        {
+            if (trust < 0f && !TerminatingOrDeleted(user) && _mobState.IsAlive(user) &&
+                _transform.InRange(xform.Coordinates, Transform(user).Coordinates, ent.Comp.HostileRange))
+            {
+                _retaliation.TryRetaliate((ent, retaliation), user);
+            }
+        }
+    }
+
+    private string Status(LavalandLeporidComponent leporid, float trust)
+    {
+        var status = trust < 0f ? "hostile"
+            : trust == 0f ? "wary"
+            : trust < leporid.PullTrust ? "curious"
+            : trust < leporid.WarmTrust ? "friendly"
+            : "trusting";
+        return Loc.GetString($"lavaland-leporid-status-{status}");
     }
 
     private void OnExamined(Entity<LavalandLeporidComponent> ent, ref ExaminedEvent args)
@@ -350,28 +448,31 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             return;
         }
 
-        var percent = Percent(ent.Comp, ent.Comp.Trust.GetValueOrDefault(args.Examiner));
-        var filled = percent * TrustBarLength / 100;
-        args.PushMarkup(Loc.GetString("lavaland-leporid-examine-trust",
-            ("filled", new string('|', filled)),
-            ("empty", new string('|', TrustBarLength - filled)),
-            ("trust", percent)));
+        args.PushMarkup(Status(ent.Comp, ent.Comp.Trust.GetValueOrDefault(args.Examiner)));
     }
 
     #endregion
 
-    /// <summary>Near its master on the planet, it keeps them warm.</summary>
-    private void WarmMaster(LavalandLeporidComponent leporid, TransformComponent xform, LavalandTamedComponent tamed)
+    /// <summary>On the planet it keeps those it trusts warm while they are near, and they can see it does.</summary>
+    private void WarmFriends(LavalandLeporidComponent leporid, TransformComponent xform, TimeSpan now)
     {
-        if (tamed.Tamer is not { } master || TerminatingOrDeleted(master) || !HasComp<LavalandMapComponent>(xform.MapUid) ||
-            !TryComp<TemperatureComponent>(master, out var temperature) ||
-            temperature.CurrentTemperature >= leporid.WarmTemperature ||
-            !_transform.InRange(xform.Coordinates, Transform(master).Coordinates, leporid.WarmRange))
-        {
+        if (!HasComp<LavalandMapComponent>(xform.MapUid))
             return;
-        }
 
-        var degrees = Math.Min(leporid.WarmRate * (float) UpdateInterval.TotalSeconds, leporid.WarmTemperature - temperature.CurrentTemperature);
-        _temperature.ChangeHeat(master, degrees * _temperature.GetHeatCapacity(master, temperature), true, temperature);
+        foreach (var (friend, trust) in leporid.Trust)
+        {
+            if (trust < leporid.WarmTrust || TerminatingOrDeleted(friend) || !TryComp<TemperatureComponent>(friend, out var temperature) ||
+                !_transform.InRange(xform.Coordinates, Transform(friend).Coordinates, leporid.WarmRange))
+            {
+                continue;
+            }
+
+            _alerts.ShowAlert(friend, leporid.WarmAlert, cooldown: (now, now + UpdateInterval * 2), autoRemove: true, showCooldown: false);
+            if (temperature.CurrentTemperature >= leporid.WarmTemperature)
+                continue;
+
+            var degrees = Math.Min(leporid.WarmRate * (float) UpdateInterval.TotalSeconds, leporid.WarmTemperature - temperature.CurrentTemperature);
+            _temperature.ChangeHeat(friend, degrees * _temperature.GetHeatCapacity(friend, temperature), true, temperature);
+        }
     }
 }

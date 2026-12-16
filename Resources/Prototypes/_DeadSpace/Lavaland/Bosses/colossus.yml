@@ -119,6 +119,8 @@
   - type: Sprite
     noRot: false
     sprite: _DeadSpace/Lavaland/Effects/Colossus.rsi
+    # The sprite is white: lost on the snow.
+    color: "#8a3dff"
     layers:
     - state: death_bolt
       shader: unshaded
@@ -132,7 +134,7 @@
   - type: PointLight
     radius: 2.2
     energy: 1.7
-    color: "#eefcff"
+    color: "#8a3dff"
   - type: TimedDespawn
     lifetime: 8
   - type: LavalandColossusProjectile

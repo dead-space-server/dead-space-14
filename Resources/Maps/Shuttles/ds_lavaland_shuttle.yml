@@ -24,7 +24,7 @@ entities:
   - uid: 1
     components:
     - type: MetaData
-      name: Шаттл экспедиций лаваленда
+      name: Шаттл экспедиций Сноуярда
     - type: Transform
       pos: -0.3125,-0.71875
       parent: invalid

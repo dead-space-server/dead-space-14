@@ -546,21 +546,20 @@
 - type: entity
   parent: LavalandBubblegumRightPaw
   id: LavalandBubblegumDeadlyHand
-  name: багровая лапа баблгама
-  description: Эта лапа краснее остальных. Не стойте на ней.
+  name: ледяная лапа баблгама
+  description: Эта лапа светится стужей. Не стойте на ней.
   components:
   - type: Sprite
     noRot: true
     drawdepth: BelowMobs
     sprite: _DeadSpace/Lavaland/Effects/BubblegumHands.rsi
-    color: "#ff1a1a"
     layers:
     - state: rightpawgrab
       shader: unshaded
   - type: PointLight
-    color: "#ff1a1a"
-    radius: 1.5
-    energy: 2
+    color: "#3fb4ff"
+    radius: 2
+    energy: 3
   - type: TimedDespawn
     lifetime: 3.5
   - type: LavalandBubblegumDeadlyHand

@@ -354,7 +354,7 @@
     damage:
       types:
         Radiation: 8
-  ftlBeaconName: Lavaland Landing Zone
+  ftlBeaconName: Snowyard Landing Zone
   ftlBeaconOffset: 0,-180
   ftlFallbackMinOffset: 8
   ftlFallbackMaxOffset: 96

@@ -12,6 +12,14 @@
     - !type:HTNCompoundTask
       task: IdleCompound
 
+- type: alert
+  id: LavalandLeporidWarmth
+  icons:
+  - sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    state: pup
+  name: alerts-lavaland-leporid-warmth-name
+  description: alerts-lavaland-leporid-warmth-desc
+
 - type: entity
   abstract: true
   parent: [ BaseMobAsteroid, MobBloodstream, BaseMobLavalandFauna ]
