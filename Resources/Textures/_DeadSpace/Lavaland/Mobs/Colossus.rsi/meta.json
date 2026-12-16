@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Taken from https://github.com/tgstation/tgstation; colossus_angry: eva_attack from Goob-Station (Resources/Textures/_Lavaland/Mobs/Bosses/96x96.rsi, tgstation 64x64megafauna.dmi, CC-BY-3.0); snow version made for Dead Space 14 (Snowyard)",
+  "copyright": "Taken from https://github.com/tgstation/tgstation; colossus_angry: eva_attack from Goob-Station (Resources/Textures/_Lavaland/Mobs/Bosses/96x96.rsi, tgstation 64x64megafauna.dmi, CC-BY-3.0); snow version made by amaliz (discord) for Dead Space 14 (Snowyard)",
   "size": {
     "x": 96,
     "y": 96
