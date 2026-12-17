@@ -11078,3 +11078,39 @@ Entries:
   changes:
   - type: Add
     message: Локализация режимов стрельбы импульсного дробовика.
+- id: 1076
+  author: IvanKuvalda
+  time: '2026-12-17T07:29:15.752236+00:00'
+  pr: 2876
+  changes:
+  - type: Add
+    message: агосту добавлен контроль питания и карта станции
+- id: 1077
+  author: IvanKuvalda
+  time: '2026-12-17T07:38:35.788418+00:00'
+  pr: 2916
+  changes:
+  - type: Add
+    message: неопознанный труп теперь имеет слоты инвентаря как обычный человек
+- id: 1078
+  author: IvanKuvalda
+  time: '2026-12-17T07:41:28.047440+00:00'
+  pr: 2907
+  changes:
+  - type: Fix
+    message: Вы можете летать с мёртвой ногой на джетпаке
+- id: 1079
+  author: IvanKuvalda
+  time: '2026-12-17T07:43:52.389878+00:00'
+  pr: 2967
+  changes:
+  - type: Fix
+    message: Исправлен баг, в котором труп не считается крс если игрок на нём ушел
+      в госты.
+- id: 1080
+  author: IvanKuvalda
+  time: '2026-12-17T07:45:24.563979+00:00'
+  pr: 2948
+  changes:
+  - type: Fix
+    message: Вульпы при разбрызгивании питья не слетают с постелей
