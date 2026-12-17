@@ -1,0 +1,12 @@
+#DS14-start
+- type: entity
+  parent: ClothingEyesBase
+  id: ClothingEyesBlindfoldThin
+  name: blindfold
+  description: The bind leading the seeing.
+  components:
+  - type: Sprite
+    sprite: Clothing/Eyes/Misc/blindfold.rsi
+  - type: Clothing
+    sprite: Clothing/Eyes/Misc/blindfold.rsi
+#DS14-start
