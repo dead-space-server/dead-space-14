@@ -20,6 +20,8 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Research;
 [TestFixture]
 public sealed class ResearchReworkTest
 {
+    private static readonly EntProtoId ReactiveArmor = "ClothingOuterReactiveArmor";
+
     /// <summary>Генератор бросает исключение, если решения нет, поэтому хватает самой генерации.</summary>
     [Test]
     public async Task EveryTechnologyHasMatrix()
@@ -151,7 +153,7 @@ public sealed class ResearchReworkTest
         {
             var loc = server.ResolveDependency<ILocalizationManager>();
             var factory = server.ResolveDependency<IComponentFactory>();
-            Assert.That(server.ProtoMan.Index<EntityPrototype>("ClothingOuterReactiveArmor")
+            Assert.That(server.ProtoMan.Index(ReactiveArmor)
                 .TryGetComponent<ReactiveArmorComponent>(out var armor, factory));
             var cores = armor!.Reactions.SelectMany(r => r.Cores).ToHashSet();
             Assert.Multiple(() =>
