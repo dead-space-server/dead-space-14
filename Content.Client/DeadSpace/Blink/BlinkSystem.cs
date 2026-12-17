@@ -1,10 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.DeadSpace.Blink;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
-using Content.Shared.Weapons.Melee.Components;
-using Content.Shared.Weapons.Ranged.Components;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
@@ -18,7 +15,6 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _player = default!;
-    [Dependency] private SharedHandsSystem _activeHands = default!;
 
     private BlinkRangeOverlay _overlay = default!;
     private BlinkBloodTrailOverlay _bloodTrail = default!;
@@ -69,13 +65,6 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
             args.Session?.AttachedEntity is not { } user ||
             !TryFindItem(user, out var item, out _))
             return false;
-
-        // The chain hand has hooked someone: the same keys reel them in.
-        if (_activeHands.GetActiveItem(user) is { } held && HasComp<AltFireMeleeComponent>(held) &&
-            TryComp<GrapplingGunComponent>(held, out var hook) && hook.PullTargetToShooter && hook.Projectile != null)
-        {
-            return false;
-        }
 
         RaiseNetworkEvent(new BlinkRequestEvent(GetNetEntity(item), GetNetCoordinates(args.Coordinates)));
         return true;

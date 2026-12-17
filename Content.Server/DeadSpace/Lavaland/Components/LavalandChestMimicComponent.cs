@@ -17,7 +17,7 @@ public sealed partial class LavalandMimicableChestComponent : Component
     public EntProtoId Mimic;
 
     [DataField]
-    public float Chance = 0.25f;
+    public float Chance = 0.05f;
 }
 
 /// <summary>

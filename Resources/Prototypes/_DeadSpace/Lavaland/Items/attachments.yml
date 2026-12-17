@@ -159,7 +159,7 @@
     - type: GunRequiresWield
     - type: Gun
       projectileSpeed: 12
-      soundGunshot: /Audio/Weapons/plasma_cutter.ogg
+      soundGunshot: /Audio/_DeadSpace/Lavaland/rude_buster_swing.ogg
       fireRate: 10
       useKey: false
     - type: RechargeBasicEntityAmmo

@@ -107,6 +107,14 @@ public sealed class SnowyardMechanicsTest : InteractionTest
             Assert.That(SEntMan.HasComponent<LavalandTamedComponent>(mob), Is.False);
             SEntMan.EventBus.RaiseLocalEvent(mob, new InteractHandEvent(SPlayer, mob));
             Assert.That(SEntMan.GetComponent<LavalandTamedComponent>(mob).Tamer, Is.EqualTo(SPlayer));
+
+            // It forgives its master a blow, but leaves once it trusts them too little.
+            var blow = new DamageSpecifier { DamageDict = { ["Blunt"] = 15 } };
+            var damageable = SEntMan.System<DamageableSystem>();
+            damageable.TryChangeDamage(mob, blow, true, origin: SPlayer);
+            Assert.That(SEntMan.HasComponent<LavalandTamedComponent>(mob), Is.True);
+            damageable.TryChangeDamage(mob, blow, true, origin: SPlayer);
+            Assert.That(SEntMan.HasComponent<LavalandTamedComponent>(mob), Is.False);
         });
     }
 

@@ -42,6 +42,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private Content.Shared.Stunnable.SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
 
@@ -1095,6 +1096,9 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
             var direction = new Vector2(chargeDirection.X, chargeDirection.Y);
             if (direction.LengthSquared() < 0.01f)
                 direction = _random.NextVector2();
+
+            if (damageOverride == null)
+                _stun.TryKnockdown(uid, bubblegum.ChargeKnockdown, drop: false);
 
             _throwing.TryThrow(uid, direction.Normalized() * 2.5f, bubblegum.ChargeThrowSpeed, attacker, playSound: false, doSpin: false);
         }

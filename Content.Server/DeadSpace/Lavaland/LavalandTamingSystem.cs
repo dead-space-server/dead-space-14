@@ -112,6 +112,13 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         _faction.ClearFactions(mob, false);
         _faction.AddFactions(mob, tamed.Factions.ToHashSet());
 
+        // Old scores are forgotten: whoever it fought before is no enemy of its new master.
+        if (TryComp<FactionExceptionComponent>(mob, out var exception))
+        {
+            foreach (var enemy in _faction.GetHostiles((mob, exception)).ToList())
+                _faction.DeAggroEntity((mob, exception), enemy);
+        }
+
         // A chromite caves argocyte stops hunting through the chasms on its own: it only obeys now.
         RemComp<LavalandPitJumperAlertComponent>(mob);
         RemComp<LavalandPitJumpingComponent>(mob);
@@ -157,6 +164,8 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         {
             if (htn.Plan != null)
                 _htn.ShutdownPlan(htn);
+            // It walks after its master no more.
+            htn.Blackboard.Remove<EntityCoordinates>(NPCBlackboard.FollowTarget);
             if (ent.Comp.OriginalRoot is { } root)
                 htn.RootTask = new HTNCompoundTask { Task = root };
             _htn.SetHTNEnabled((ent, htn), true);

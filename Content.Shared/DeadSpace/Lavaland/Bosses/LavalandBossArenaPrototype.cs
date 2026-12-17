@@ -33,6 +33,14 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public int Size = 35;
 
+    /// <summary>A strip along the walls this wide, in tiles, that the boss may throw people out of. 0 - none.</summary>
+    [DataField]
+    public int EdgeWidth;
+
+    /// <summary>Floor of that strip.</summary>
+    [DataField]
+    public string? EdgeTile;
+
     [DataField]
     public float FightStartDistance;
 

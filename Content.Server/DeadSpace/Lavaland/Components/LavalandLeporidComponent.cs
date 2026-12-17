@@ -35,7 +35,7 @@ public sealed partial class LavalandLeporidComponent : Component
     [DataField]
     public float MaxTrust = 100f;
 
-    /// <summary>Trusting this much, it lets itself be pulled.</summary>
+    /// <summary>Trusting this much, it lets itself be pulled. Its master, trusted less than this, is its master no more.</summary>
     [DataField]
     public float PullTrust = 50f;
 

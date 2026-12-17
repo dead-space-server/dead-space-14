@@ -31,6 +31,15 @@
   - type: NPCRetaliation
     attackMemoryLength: 25
   - type: FactionException
+  # Organs of lavaland fauna do nothing: injections work through this.
+  - type: Metabolizer
+    solutionOnBody: false
+    metabolizerTypes: [ Animal ]
+    groups:
+    - id: Medicine
+    - id: Poison
+    - id: Narcotic
+    - id: Alcohol
   - type: LavalandLeporid
     tamedFactions: [ PetsNT ]
     foodTags:

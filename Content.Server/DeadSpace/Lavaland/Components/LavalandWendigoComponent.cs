@@ -31,11 +31,12 @@ public sealed partial class LavalandWendigoComponent : Component
     [DataField]
     public float EnragedSpeedMultiplier = 1.5f;
 
+    /// <summary>How far to each side of the middle of its tile a step reaches: less than a blade does.</summary>
     [DataField]
-    public int StompRange = 1;
+    public float StompRange = 1.2f;
 
     [DataField]
-    public int SlamRange = 5;
+    public int SlamRange = 4;
 
     /// <summary>The slam spreads by a tile this often.</summary>
     [DataField]
@@ -56,6 +57,19 @@ public sealed partial class LavalandWendigoComponent : Component
     /// <summary>Those thrown lie on the ground this long.</summary>
     [DataField]
     public TimeSpan Knockdown = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>The blizzard along the walls bites and throws back towards the middle, this often.</summary>
+    [DataField]
+    public TimeSpan EdgeInterval = TimeSpan.FromSeconds(0.5);
+
+    [DataField]
+    public DamageSpecifier EdgeDamage = new()
+    {
+        DamageDict = new() { { "Cold", 5 } },
+    };
+
+    [DataField]
+    public float EdgeThrowDistance = 6f;
 
     /// <summary>It comes out of nowhere this far from its prey.</summary>
     [DataField]
@@ -115,6 +129,9 @@ public sealed partial class LavalandWendigoComponent : Component
     /// <summary>It stands still until then.</summary>
     [ViewVariables]
     public TimeSpan RootedUntil;
+
+    [ViewVariables]
+    public TimeSpan NextEdge;
 
     [ViewVariables]
     public TimeSpan? ScreamAt;

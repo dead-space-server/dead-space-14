@@ -91,6 +91,10 @@ public sealed partial class LavalandBubblegumComponent : Component
     [DataField]
     public float ChargeThrowSpeed = 7f;
 
+    /// <summary>Those it rams itself lie on the ground this long; its copies only push.</summary>
+    [DataField]
+    public TimeSpan ChargeKnockdown = TimeSpan.FromSeconds(1.5);
+
     [DataField]
     public float BloodGrabChance = 0.25f;
 

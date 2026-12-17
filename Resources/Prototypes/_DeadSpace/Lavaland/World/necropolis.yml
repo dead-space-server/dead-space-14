@@ -74,13 +74,15 @@
   - type: Sprite
     noRot: true
     drawdepth: Mobs
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilGolit.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/Broodmother.rsi
     layers:
-    - state: tendril
+    - state: dead
     scale: 1.2, 1.2
   - type: Icon
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilGolit.rsi
-    state: tendril
+    sprite: _DeadSpace/Lavaland/Mobs/Broodmother.rsi
+    state: dead
+  - type: PointLight
+    color: "#4a7dff"
   - type: LavalandNecropolisTendril
     spawnPrototypes:
     - MobLavalandGoliath
@@ -93,12 +95,16 @@
   - type: Sprite
     noRot: true
     drawdepth: Mobs
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilLegion.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/LegionSmall.rsi
     layers:
-    - state: tendril
+    - state: legion
+    - state: legion_unshaded
     scale: 1.6, 1.6
   - type: Icon
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilLegion.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/LegionSmall.rsi
+    state: legion
+  - type: PointLight
+    color: "#4a7dff"
   - type: LavalandNecropolisTendril
     spawnPrototypes:
     - MobLavalandLegion

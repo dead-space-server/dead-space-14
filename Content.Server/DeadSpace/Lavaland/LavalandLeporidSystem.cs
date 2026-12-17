@@ -117,7 +117,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             {
                 leporid.Leader = null;
                 // Tamed by something other than food, it trusts its master all the same.
-                if (tamed.Tamer is { } master && leporid.Trust.GetValueOrDefault(master) <= 0f)
+                if (tamed.Tamer is { } master && leporid.Trust.GetValueOrDefault(master) < leporid.PullTrust)
                     leporid.Trust[master] = leporid.MaxTrust;
             }
             else
@@ -303,7 +303,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
 
             // It does not fight its master, but enough blows and it serves them no more.
             _faction.DeAggroEntity(ent.Owner, origin);
-            if (ChangeTrust(ent, origin, -lost) > 0f || _mobState.IsDead(ent))
+            if (ChangeTrust(ent, origin, -lost) >= ent.Comp.PullTrust || _mobState.IsDead(ent))
                 return;
 
             _popup.PopupEntity(Loc.GetString("lavaland-leporid-left", ("target", ent.Owner)), ent, origin, PopupType.MediumCaution);

@@ -349,6 +349,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
                 random,
                 cancellation);
             DigCaveExits(mapUid, terrainGrid, biome, center, cave, caveLayout, random);
+            PaintArenaEdge(grid, width, arenaPrototype);
         }
         else
         {
@@ -391,6 +392,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         arena.Origin = origin;
         arena.Width = width;
         arena.Height = height;
+        arena.EdgeWidth = arenaPrototype.EdgeWidth;
         arena.FightStartDistance = arenaPrototype.FightStartDistance > 0f
             ? arenaPrototype.FightStartDistance
             : GetDefaultFightStartDistance(width, height);
@@ -534,6 +536,28 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         return naturalFloor != null && naturalFloor.TryGetValue(center + local, out var tile)
             ? tile
             : CreateTile(floorTile);
+    }
+
+    private void PaintArenaEdge(Entity<MapGridComponent> grid, int width, LavalandBossArenaPrototype arenaPrototype)
+    {
+        if (arenaPrototype.EdgeWidth <= 0 || arenaPrototype.EdgeTile is not { } tileId ||
+            !_tileDefinition.TryGetDefinition(tileId, out var definition))
+        {
+            return;
+        }
+
+        var half = width / 2;
+        var tiles = new List<(Vector2i Index, Tile Tile)>();
+        for (var x = -half; x <= half; x++)
+        {
+            for (var y = -half; y <= half; y++)
+            {
+                if (Math.Max(Math.Abs(x), Math.Abs(y)) > half - arenaPrototype.EdgeWidth)
+                    tiles.Add((new Vector2i(x, y), CreateTile(definition)));
+            }
+        }
+
+        _map.SetTiles(grid, grid, tiles);
     }
 
     private async Task FillArenaFloor(

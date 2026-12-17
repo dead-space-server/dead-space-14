@@ -112,6 +112,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             UpdateSpeed(ent, arena, now);
             UpdateSteps(ent, (arena.Grid, grid), xform);
             UpdateSlam(ent, (arena.Grid, grid), now);
+            UpdateEdge(ent, arena, (arena.Grid, grid), now);
 
             if (wendigo.ScreamAt is { } screamAt && now >= screamAt)
             {
@@ -310,20 +311,20 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             }
         }
 
-        Shock(ent, grid, slam.Center, slam.Ring, slam.Hit);
+        Shock(ent, grid, slam.Center, slam.Ring + 0.5f, slam.Hit);
         slam.Ring++;
         slam.NextRing = now + ent.Comp.SlamStep;
         if (slam.Ring > ent.Comp.SlamRange)
             ent.Comp.Slam = null;
     }
 
-    /// <summary>Hurts and throws away everyone on the ground within <paramref name="range"/> tiles.</summary>
+    /// <summary>Hurts and throws away everyone on the ground within the square reaching <paramref name="range"/> to each side.</summary>
     /// <param name="hit">Those already thrown by this slam.</param>
     private void Shock(
         Entity<LavalandWendigoComponent> ent,
         Entity<MapGridComponent> grid,
         Vector2i center,
-        int range,
+        float range,
         HashSet<EntityUid>? hit)
     {
         var coordinates = _map.GridTileToLocal(grid, grid, center);
@@ -331,7 +332,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
 
         _mobs.Clear();
         // The corners of the square are farther than its sides.
-        _lookup.GetEntitiesInRange(coordinates, (range + 1) * 1.5f, _mobs);
+        _lookup.GetEntitiesInRange(coordinates, range * 1.5f, _mobs);
         foreach (var mob in _mobs)
         {
             if (mob.Owner == ent.Owner ||
@@ -343,8 +344,8 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 continue;
             }
 
-            var offset = _map.LocalToTile(grid, grid, mobXform.Coordinates) - center;
-            if (Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > range || hit != null && !hit.Add(mob))
+            var offset = _transform.WithEntityId(mobXform.Coordinates, grid).Position - coordinates.Position;
+            if (MathF.Max(MathF.Abs(offset.X), MathF.Abs(offset.Y)) > range || hit != null && !hit.Add(mob))
                 continue;
 
             var away = _transform.GetWorldPosition(mobXform) - origin;
@@ -357,6 +358,45 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             _camera.KickCamera(mob, away);
             _popup.PopupEntity(Loc.GetString("lavaland-wendigo-thrown"), mob, mob, PopupType.LargeCaution);
         }
+    }
+
+    /// <summary>Nobody stays by the walls: the blizzard there throws them back towards the middle. The shockwaves fly through.</summary>
+    private void UpdateEdge(
+        Entity<LavalandWendigoComponent> ent,
+        LavalandBossArenaComponent arena,
+        Entity<MapGridComponent> grid,
+        TimeSpan now)
+    {
+        if (arena.EdgeWidth <= 0 || now < ent.Comp.NextEdge)
+            return;
+
+        ent.Comp.NextEdge = now + ent.Comp.EdgeInterval;
+        foreach (var participant in arena.Participants)
+        {
+            if (!_players.TryGetSessionById(participant, out var session) ||
+                session.AttachedEntity is not { Valid: true } mob ||
+                !_arenas.IsCountedParticipant(mob, arena) ||
+                HasComp<ThrownItemComponent>(mob))
+            {
+                continue;
+            }
+
+            var xform = Transform(mob);
+            if (!IsAtEdge(arena, _map.LocalToTile(grid, grid, xform.Coordinates)))
+                continue;
+
+            Spawn(ent.Comp.StompEffect, xform.Coordinates);
+            var back = _transform.ToMapCoordinates(_map.GridTileToLocal(grid, grid, arena.Origin)).Position - _transform.GetWorldPosition(xform);
+            _damageable.TryChangeDamage(mob, ent.Comp.EdgeDamage, origin: ent);
+            _throwing.TryThrow(mob, Vector2.Normalize(back) * ent.Comp.EdgeThrowDistance, ent.Comp.ThrowSpeed, ent, recoil: false, playSound: false);
+            _popup.PopupEntity(Loc.GetString("lavaland-wendigo-edge"), mob, mob, PopupType.MediumCaution);
+        }
+    }
+
+    private static bool IsAtEdge(LavalandBossArenaComponent arena, Vector2i tile)
+    {
+        var offset = tile - arena.Origin;
+        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > arena.Width / 2 - arena.EdgeWidth;
     }
 
     #endregion
@@ -379,6 +419,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 var tile = center + new Vector2i(x, y);
                 if (Math.Max(Math.Abs(x), Math.Abs(y)) == radius &&
                     LavalandColossusSystem.IsInsideArena(arena, tile) &&
+                    !IsAtEdge(arena, tile) &&
                     _map.TryGetTileRef(grid, grid, tile, out var tileRef) &&
                     !tileRef.Tile.IsEmpty &&
                     !_turf.IsTileBlocked(grid, tile, CollisionGroup.MobMask, grid))

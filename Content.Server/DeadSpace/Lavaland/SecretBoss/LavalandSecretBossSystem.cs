@@ -1710,7 +1710,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
             case LavalandBlessing.NoBreathing:
                 EnsureComp<RespiratorImmunityComponent>(mob);
-                EnsureComp<LavalandWeatherImmuneComponent>(mob);
+                _statusEffects.TrySetStatusEffectDuration(mob, PressureImmunityStatusEffectSystem.PressureImmunityEffect);
                 break;
 
             case LavalandBlessing.Regeneration:

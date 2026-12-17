@@ -132,6 +132,8 @@ public sealed class AshWalkerArenaTest : InteractionTest
             await Server.WaitAssertion(() =>
             {
                 Assert.That(SEntMan.EntityExists(boss), Is.True);
+                // There are no walls here: thrown off the floor, the player would leave it without prey.
+                Transform.SetCoordinates(SPlayer, new EntityCoordinates(MapData.Grid, 0.5f, -9.5f));
                 shockwaves += SEntMan.EntityQuery<LavalandWendigoShockwaveComponent>().Count();
                 if (i == 20)
                 {

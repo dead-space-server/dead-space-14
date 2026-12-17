@@ -37,13 +37,13 @@
       WallRockSnowArtifactFragment: 2
   decorations:
   # No plasma and no chasms: the wendigo throws people around.
-  # Trees along the walls, like on the land around.
+  # Trees around, like on the land; none in the strip along the walls, where they would hold those thrown out of it.
   - prototype: FloraTreeSnow
     count: 5
     spawnAttempts: 120
-    minDistance: 11
-    maxDistance: 15
-    edgePadding: 1
+    minDistance: 14
+    maxDistance: 18
+    edgePadding: 5
     minSeparation: 3
   # White grass in patches over the snow; lies last, so it keeps off the trees and the rocks.
   - decals:
@@ -55,13 +55,15 @@
     - grasssnow08
     - grasssnow09
     - grasssnow10
-    count: 290
+    count: 370
     clusterSize: 26
     clusterRadius: 1
-    edgePadding: 1
+    edgePadding: 5
     avoidEntrances: false
-  # Small enough for its shockwaves to reach the walls.
-  size: 35
+  # Wide enough for the shockwaves to fly out and curve back. People are kept off the walls by the blizzard there.
+  size: 47
+  edgeWidth: 5
+  edgeTile: FloorIceArena
   spawnAttempts: 200
   minDistance: 190
   maxDistance: 335
@@ -330,6 +332,7 @@
     drawdepth: Effects
     sprite: Effects/chemsmoke.rsi
     state: chemsmoke_white
+    scale: 0.8, 0.8
     color: "#e6f0ffa0"
   - type: Tag
     tags:

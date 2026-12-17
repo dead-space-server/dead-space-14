@@ -144,7 +144,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: Легион
-    maxHealth: 4050
+    maxHealth: 3550
     music: /Audio/_DeadSpace/Lavaland/Bosses/legion_fight.ogg
     deathSound: /Audio/Effects/demon_dies.ogg
     deathRewards:
@@ -155,8 +155,8 @@
   - type: LavalandLegionMegafauna
     size: 3
     dormant: true
-    bodyHealth: 825
-    splitHealthPool: 3225
+    bodyHealth: 700
+    splitHealthPool: 2850
     splitInto:
     - MobLavalandLegionMegafaunaLeft
     - MobLavalandLegionMegafaunaEye
@@ -188,8 +188,8 @@
         - MobLayer
   - type: LavalandLegionMegafauna
     size: 2
-    bodyHealth: 400
-    splitHealthPool: 675
+    bodyHealth: 350
+    splitHealthPool: 600
     reassemblePrototype: MobLavalandLegionMegafauna
     splitInto:
     - MobLavalandLegionMegafaunaSmall
@@ -259,7 +259,7 @@
         - MobLayer
   - type: LavalandLegionMegafauna
     size: 1
-    bodyHealth: 225
+    bodyHealth: 200
     reassemblePrototype: MobLavalandLegionMegafauna
     chargeDamage:
       types:
