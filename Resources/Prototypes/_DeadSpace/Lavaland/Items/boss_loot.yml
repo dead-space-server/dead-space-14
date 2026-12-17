@@ -416,7 +416,6 @@
     entity: MobLavalandPolarBear
     forced: false
     inventory: None
-    transferName: true
     transferDamage: true
     revertOnCrit: true
     revertOnDeath: true
@@ -425,10 +424,22 @@
 - type: entity
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
   id: MobLavalandPolarBear
-  name: белый медведь
-  description: Огромный зверь, который не привык отступать. Взгляд у него слишком осмысленный.
+  name: полярный медведь
+  description: Полярный медведь, крупнее и опаснее обычного. Точно ли его стоит гладить?
   suffix: Lavaland, Player
   components:
+  - type: LavalandBeastForm
+  # Unlike the fauna it burns in lava.
+  - type: LavalandFauna
+    lavaImmune: false
+  - type: Flammable
+    maximumFireStacks: 10
+    firestacksOnIgnite: 2
+    fireSpread: true
+    canResistFire: true
+    damage:
+      types:
+        Heat: 1.5
   - type: Sprite
     drawdepth: Mobs
     sprite: _DeadSpace/Mobs/Animals/bear_polar.rsi

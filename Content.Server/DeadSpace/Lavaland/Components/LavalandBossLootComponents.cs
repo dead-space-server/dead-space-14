@@ -121,6 +121,13 @@ public sealed partial class LavalandShapeshiftBloodComponent : Component
     public SoundSpecifier Sound = new SoundPathSpecifier("/Audio/Items/drink.ogg");
 }
 
+/// <summary>
+/// The beast someone turned into. It is in no faction, so the fauna leaves it be: except those it hits
+/// and those that were already after its owner.
+/// </summary>
+[RegisterComponent]
+public sealed partial class LavalandBeastFormComponent : Component;
+
 /// <summary>The colossus' vocal cords: eat them to gain the voice of god.</summary>
 [RegisterComponent]
 public sealed partial class LavalandVoiceOfGodItemComponent : Component

@@ -46,6 +46,10 @@
   friendly:
   - SimpleHostile
 
+# Polar bears: the lavaland fauna leaves them be.
+- type: npcFaction
+  id: PolarBear
+
 # Wild leporids: they and the rest of the fauna leave each other be.
 - type: npcFaction
   id: LavalandLeporid

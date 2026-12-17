@@ -3,6 +3,8 @@
   abstract: true
   components:
   - type: LavalandFauna
+  - type: NpcFactionMember
+    addFriendlyFactions: [ PolarBear ]
   # Explosions kill fauna but don't blow the bodies apart, like the bosses.
   - type: DestructionResistance
   - type: LavalandWeatherImmune
