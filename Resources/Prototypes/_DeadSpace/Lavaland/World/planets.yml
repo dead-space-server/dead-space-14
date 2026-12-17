@@ -361,6 +361,7 @@
       types:
         Radiation: 8
   ftlBeaconName: Snowyard Landing Zone
+  ambientMusic: SnowyardAmbientMusic
   # Just south of the outpost: shuttles without a dock of their own land around it, not out in the wastes.
   ftlBeaconOffset: 0,-60
   ftlFallbackMinOffset: 8

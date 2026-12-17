@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Server.Parallax;
 using Content.Server.Procedural;
 using Content.Server.Shuttles.Components;
@@ -193,6 +194,8 @@ public sealed partial class LavalandSystem : EntitySystem
         var marker = AddComp<LavalandMapComponent>(mapUid);
         marker.Station = station;
         marker.Planet = planetId;
+        if (planet.AmbientMusic is { } ambientMusic)
+            AddComp<LavalandAmbientMusicComponent>(mapUid).Collection = ambientMusic;
         marker.Seed = seed;
 
         _map.InitializeMap(mapId);

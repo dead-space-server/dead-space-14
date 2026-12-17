@@ -7,6 +7,7 @@ using Content.Shared.Parallax.Biomes.Markers;
 using Content.Shared.Procedural;
 using Content.Shared.Weather;
 using Content.Shared.Whitelist;
+using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -310,6 +311,10 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
 
     [DataField]
     public string FtlBeaconName = "Snowyard Landing Zone";
+
+    /// <summary>Tracks one of which now and then plays to those on the planet, see <see cref="Components.LavalandAmbientMusicComponent"/>.</summary>
+    [DataField]
+    public ProtoId<SoundCollectionPrototype>? AmbientMusic;
 
     [DataField]
     public Vector2 FtlBeaconOffset = new(0f, -180f);
