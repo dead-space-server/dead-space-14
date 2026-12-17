@@ -69,6 +69,9 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         }
 
         var result = SelectResult();
+        var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
+        var hold = 0f; //DS-14
+        var stopInside = TryStopHitscan(ent, mapCords, ref args, ref result, ref distanceTried, out hold); //DS-14
         // DS14-end
 
         // DS14-start: aggregate the visual trace and render it after reflection handling.
@@ -112,9 +115,6 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         }
         // DS14-end
 
-        var distanceTried = result?.Distance ?? ent.Comp.MaxDistance;
-        var hold = 0f; //DS-14
-        var stopInside = TryStopHitscan(ent, mapCords, ref args, ref result, ref distanceTried, out hold); //DS-14
         if (GenerateTraceStep(args.FromCoordinates, distanceTried, args.ShotDirection.ToAngle(), result?.HitEntity) is { } trace)
         {
             trace.HoldSeconds = hold;

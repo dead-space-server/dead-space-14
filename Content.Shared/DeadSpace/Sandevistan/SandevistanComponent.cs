@@ -255,7 +255,7 @@ public sealed partial class SandevistanMeleeAttackRateComponent : Component
     public float Modifier = 1f;
 }
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true), AutoGenerateComponentPause]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true, raiseAfterAutoHandleState: true), AutoGenerateComponentPause]
 public sealed partial class ActiveSandevistanComponent : Component
 {
     [DataField]
@@ -345,7 +345,7 @@ public sealed partial class ActiveSandevistanComponent : Component
     [DataField, AutoNetworkedField]
     public bool AfterimageTrail = true;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float EnsnareRemovalDurationMultiplier = 0.25f;
 
     [DataField]

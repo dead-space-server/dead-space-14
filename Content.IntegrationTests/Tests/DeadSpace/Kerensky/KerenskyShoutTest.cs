@@ -87,4 +87,42 @@ public sealed class KerenskyShoutTest
             Assert.That(server.System<SpeakListenerSystem>().GetEvents(host).Count(), Is.EqualTo(1)));
         await pair.CleanReturnAsync();
     }
+
+    [Test]
+    public async Task CriticalOnOtherMapDoesNotTriggerPhrase()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var ent = server.EntMan;
+        EntityUid host = default;
+        EntityUid victim = default;
+        EntityUid otherMapVictim = default;
+
+        await server.WaitPost(() =>
+        {
+            host = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.5f, 0.5f), map.MapId));
+            victim = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(1.5f, 0.5f), map.MapId));
+            server.System<SharedMapSystem>().CreateMap(out var otherMapId);
+            otherMapVictim = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(1.5f, 0.5f), otherMapId));
+
+            var reaction = ent.EnsureComponent<NearbyCriticalShoutComponent>(host);
+            reaction.OnlyWhileActive = false;
+            reaction.Messages = ["kerensky-nearby-critical-1"];
+            ent.EnsureComponent<TestListenerComponent>(host);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitPost(() => server.System<MobStateSystem>().ChangeMobState(otherMapVictim, MobState.Critical));
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+            Assert.That(server.System<SpeakListenerSystem>().GetEvents(host), Is.Empty));
+
+        await server.WaitPost(() => server.System<MobStateSystem>().ChangeMobState(victim, MobState.Critical));
+
+        await server.WaitAssertion(() =>
+            Assert.That(server.System<SpeakListenerSystem>().GetEvents(host).Count(), Is.EqualTo(1)));
+        await pair.CleanReturnAsync();
+    }
 }

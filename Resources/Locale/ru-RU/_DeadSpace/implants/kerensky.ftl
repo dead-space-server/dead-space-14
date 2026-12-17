@@ -1,6 +1,6 @@
 kerensky-implant-activated = Нейроускоритель «Керенский» синхронизируется с вашими рефлексами. Мир вспыхивает оранжевыми контурами.
-kerensky-dodge-mode-chance = Режим работы: 35% шанс без затрат стамины.
-kerensky-dodge-mode-stamina = Режим работы: 100% шанс за 6 стамины.
+kerensky-dodge-mode-chance = Режим работы: штатный.
+kerensky-dodge-mode-stamina = Режим работы: максимальный.
 kerensky-dodge-no-stamina = Недостаточно стамины для гарантированного уклонения.
 
 kerensky-nearby-critical-1 = АХАХАХА, КАК СОННЫЕ МУХИ!

@@ -47,7 +47,7 @@ public sealed class KerenskyHitscanTest
                 FromCoordinates = ent.GetComponent<TransformComponent>(scan).Coordinates,
                 ShotDirection = Vector2.UnitX,
                 Gun = scan,
-                Target = secondTarget,
+                Target = dodger,
             };
             ent.EventBus.RaiseLocalEvent(scan, ref ev);
         });

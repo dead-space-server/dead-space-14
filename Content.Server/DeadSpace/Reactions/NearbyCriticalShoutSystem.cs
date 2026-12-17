@@ -29,11 +29,14 @@ public sealed partial class NearbyCriticalShoutSystem : EntitySystem
             return;
 
         var curTime = _timing.CurTime;
-        var targetPosition = Transform(args.Target).WorldPosition;
+        var targetTransform = Transform(args.Target);
+        var targetPosition = targetTransform.WorldPosition;
         var query = EntityQueryEnumerator<NearbyCriticalShoutComponent>();
         while (query.MoveNext(out var host, out var reaction))
         {
+            var hostTransform = Transform(host);
             if (host == args.Target ||
+                hostTransform.MapID != targetTransform.MapID ||
                 reaction.Messages.Count == 0 ||
                 reaction.OnlyWhileActive && !_sandevistan.IsActive(host) ||
                 curTime < reaction.NextShout)
@@ -41,7 +44,7 @@ public sealed partial class NearbyCriticalShoutSystem : EntitySystem
                 continue;
             }
 
-            var distance = (Transform(host).WorldPosition - targetPosition).Length();
+            var distance = (hostTransform.WorldPosition - targetPosition).Length();
             if (distance > reaction.Range)
                 continue;
 

@@ -4,10 +4,14 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Dodge;
 using Content.Shared.Jittering;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Events;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Hitscan.Events;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -19,6 +23,7 @@ public sealed partial class DodgeSystem : EntitySystem
     [Dependency] private SharedStaminaSystem _stamina = default!;
     [Dependency] private SharedJitteringSystem _jittering = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
 
@@ -45,13 +50,25 @@ public sealed partial class DodgeSystem : EntitySystem
 
     private void OnHitscanDodge(Entity<DodgeComponent> ent, ref HitscanDodgeAttemptEvent args)
     {
-        if (!args.Cancelled && TryDodge(ent, args.Data.Shooter ?? args.Data.Gun))
+        if (args.Cancelled || args.Data.Target != ent.Owner && args.Data.ExecutionTarget != ent.Owner)
+            return;
+
+        if (TryDodge(ent, args.Data.Shooter ?? args.Data.Gun))
             args.Cancelled = true;
     }
 
     public bool TryDodge(Entity<DodgeComponent> ent, EntityUid? shooter)
     {
-        if (shooter == ent.Owner)
+        if (shooter == ent.Owner ||
+            ent.Comp.LifeStage > ComponentLifeStage.Running ||
+            TryComp<MobStateComponent>(ent.Owner, out var mobState) && !_mobState.IsAlive(ent.Owner, mobState))
+        {
+            return false;
+        }
+
+        var moveEvent = new UpdateCanMoveEvent(ent.Owner);
+        RaiseLocalEvent(ent.Owner, moveEvent);
+        if (moveEvent.Cancelled)
             return false;
 
         if (_dodge.IsActive(ent.Owner) && ent.Comp.StaminaDodgeMode)
@@ -105,6 +122,6 @@ public sealed partial class DodgeSystem : EntitySystem
             visual.JitterAmplitude,
             visual.JitterFrequency,
             true);
-        RaiseNetworkEvent(new DodgeEvent(GetNetEntity(uid)));
+        RaiseNetworkEvent(new DodgeEvent(GetNetEntity(uid)), Filter.Pvs(uid, entityManager: EntityManager));
     }
 }

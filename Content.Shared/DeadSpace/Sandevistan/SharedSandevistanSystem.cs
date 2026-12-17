@@ -17,6 +17,7 @@ public sealed partial class SharedSandevistanSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<ActiveSandevistanComponent, ComponentStartup>(OnActiveStartup);
+        SubscribeLocalEvent<ActiveSandevistanComponent, AfterAutoHandleStateEvent>(OnAfterAutoHandleState);
         SubscribeLocalEvent<ActiveSandevistanComponent, ComponentShutdown>(OnActiveShutdown);
         SubscribeLocalEvent<ActiveSandevistanComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovementSpeed);
         SubscribeLocalEvent<ActiveSandevistanComponent, GetMeleeAttackRateEvent>(OnGetMeleeAttackRate);
@@ -30,6 +31,11 @@ public sealed partial class SharedSandevistanSystem : EntitySystem
     }
 
     private void OnActiveStartup(Entity<ActiveSandevistanComponent> ent, ref ComponentStartup args)
+    {
+        _movement.RefreshMovementSpeedModifiers(ent.Owner);
+    }
+
+    private void OnAfterAutoHandleState(Entity<ActiveSandevistanComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         _movement.RefreshMovementSpeedModifiers(ent.Owner);
     }
