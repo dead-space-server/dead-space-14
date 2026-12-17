@@ -242,8 +242,7 @@
     radius: 10
     energy: 4
 
-# The mad miner's: protects like the maxim suit (its sprite is a placeholder too) and blinks. A blow holds the blink
-# back for 3 seconds.
+# The mad miner's: protects like the maxim suit and blinks. A blow holds the blink back for 3 seconds.
 - type: entity
   parent: ClothingOuterHardsuitMaxim
   id: ClothingOuterHardsuitMadMiner
@@ -251,9 +250,27 @@
   description: Скафандр, снятый с безумного шахтёра. Его приводы всё ещё помнят рывки прежнего владельца и бросают нового вперёд, стоит тому лишь захотеть. Если по вам попали, приводам нужно несколько секунд, чтобы прийти в себя.
   suffix: Lavaland
   components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Clothing/mad_miner_suit.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Lavaland/Clothing/mad_miner_suit.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHelmetHardsuitMadMiner
   - type: BlinkItem
     cooldown: 20
     damageLockout: 3
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitMaxim
+  id: ClothingHeadHelmetHardsuitMadMiner
+  name: шлем безумного шахтёра
+  description: Шлем от скафандра безумного шахтёра. Изнутри всё ещё пахнет кровью.
+  suffix: Lavaland
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
 
 - type: entity
   parent: ClothingOuterHardsuitBase
