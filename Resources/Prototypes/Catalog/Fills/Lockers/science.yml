@@ -20,6 +20,7 @@
       amount: 2 # DS14
     - id: AnomalyScanner
     - id: NodeScanner
+    - id: ResearchExperimentScanner # DS14
     - id: NetworkConfigurator
       prob: 0.5
     - id: PlushieLizardJobResearchassistant

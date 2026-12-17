@@ -1,5 +1,52 @@
+# DS14-start: основа без хранилища данных, от неё же наследуется сервер Тайпана, который работает на очках
 - type: entity
+  parent: BaseResearchAndDevelopmentServer
   id: ResearchAndDevelopmentServer
+  components:
+  - type: ResearchDataStorage
+    passiveData:
+      FieldEnergy: 1
+      FieldMatter: 1
+      FieldSpace: 1
+      FieldInformation: 1
+      FieldTime: 1
+  - type: ItemSlots
+    slots:
+      data_disk_1:
+        name: research-server-disk-slot
+        startingItem: ResearchDataDiskEmpty
+        whitelist:
+          components:
+          - ResearchDataDisk
+      data_disk_2:
+        name: research-server-disk-slot
+        startingItem: ResearchDataDiskEmpty
+        whitelist:
+          components:
+          - ResearchDataDisk
+      data_disk_3:
+        name: research-server-disk-slot
+        whitelist:
+          components:
+          - ResearchDataDisk
+      data_disk_4:
+        name: research-server-disk-slot
+        whitelist:
+          components:
+          - ResearchDataDisk
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      data_disk_1: !type:ContainerSlot
+      data_disk_2: !type:ContainerSlot
+      data_disk_3: !type:ContainerSlot
+      data_disk_4: !type:ContainerSlot
+
+- type: entity
+  abstract: true
+  id: BaseResearchAndDevelopmentServer
+# DS14-end
   parent: [ BaseMachinePowered, ConstructibleMachine ]
   name: R&D server
   description: Contains the collective knowledge of the station's scientists. Destroying it would send them back to the stone age. You don't want that do you?

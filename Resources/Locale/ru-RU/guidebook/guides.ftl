@@ -78,6 +78,7 @@ guide-entry-cloning = Клонирование
 guide-entry-cryogenics = Криогеника
 guide-entry-science = Научный отдел
 guide-entry-technologies = Технологии
+guide-entry-research-matrices = Матрицы и данные
 guide-entry-anomalous-research = Исследование аномалий
 guide-entry-scanners-and-vessels = Сканеры и сосуды
 guide-entry-ape = М.А.К.А.К.

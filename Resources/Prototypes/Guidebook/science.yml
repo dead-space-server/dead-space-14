@@ -4,6 +4,7 @@
   text: "/ServerInfo/Guidebook/Science/Science.xml"
   children:
   - Technologies
+  - ResearchMatrices # DS14
   - AnomalousResearch
   - Xenoarchaeology
   - Robotics
@@ -13,6 +14,13 @@
   name: guide-entry-technologies
   text: "/ServerInfo/Guidebook/Science/Technologies.xml"
   filterEnabled: True
+
+# DS14-start
+- type: guideEntry
+  id: ResearchMatrices
+  name: guide-entry-research-matrices
+  text: "/ServerInfo/Guidebook/Science/ResearchMatrices.xml"
+# DS14-end
 
 - type: guideEntry
   id: AnomalousResearch

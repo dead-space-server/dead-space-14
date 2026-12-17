@@ -1,5 +1,7 @@
 ﻿using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using Content.Shared.DeadSpace.Research.Prototypes; // DS14
+using Content.Shared.DeadSpace.Research; // DS14
 
 namespace Content.Shared.Research.Prototypes;
 
@@ -51,6 +53,29 @@ public sealed partial class TechnologyPrototype : IPrototype
     /// </summary>
     [DataField]
     public int Cost = 10000;
+
+    // DS14-start
+    /// <summary>
+    /// Шаблон матрицы, которую нужно решить для изучения. Само поле генерируется заново каждый раунд.
+    /// </summary>
+    [DataField]
+    public MatrixPattern Matrix = new();
+
+    /// <summary>
+    /// Эксперименты, которые нужно завершить, прежде чем технология станет доступна.
+    /// </summary>
+    [DataField]
+    public List<ProtoId<ResearchExperimentPrototype>> Experiments = new();
+
+    /// <summary>
+    /// После изучения снятая с матрицы область может вернуться на диск.
+    /// </summary>
+    [DataField]
+    public bool GrantsMosaicRefund;
+
+    [DataField]
+    public LocId? Description;
+    // DS14-end
 
     /// <summary>
     /// A list of <see cref="TechnologyPrototype"/>s that need to be unlocked in order to unlock this technology.

@@ -1,0 +1,497 @@
+# Частицы, которых не хватает до полного спектра в двадцать типов. Остальные четыре лежат в projectiles.yml.
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleAlpha
+  name: alpha particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#cc3939"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ff6666"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Alpha
+
+- type: entity
+  parent: AnomalousParticleAlpha
+  id: AnomalousParticleAlphaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Alpha
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleBeta
+  name: beta particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#cc7039"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ff9f66"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Beta
+
+- type: entity
+  parent: AnomalousParticleBeta
+  id: AnomalousParticleBetaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Beta
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleGamma
+  name: gamma particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#cca739"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ffd866"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Gamma
+
+- type: entity
+  parent: AnomalousParticleGamma
+  id: AnomalousParticleGammaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Gamma
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleEta
+  name: eta particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#b9cc39"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ebff66"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Eta
+
+- type: entity
+  parent: AnomalousParticleEta
+  id: AnomalousParticleEtaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Eta
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleTheta
+  name: theta particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#82cc39"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#b2ff66"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Theta
+
+- type: entity
+  parent: AnomalousParticleTheta
+  id: AnomalousParticleThetaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Theta
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleIota
+  name: iota particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#4bcc39"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#79ff66"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Iota
+
+- type: entity
+  parent: AnomalousParticleIota
+  id: AnomalousParticleIotaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Iota
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleKappa
+  name: kappa particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#39cc5d"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#66ff8c"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Kappa
+
+- type: entity
+  parent: AnomalousParticleKappa
+  id: AnomalousParticleKappaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Kappa
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleLambda
+  name: lambda particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#39cc94"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#66ffc5"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Lambda
+
+- type: entity
+  parent: AnomalousParticleLambda
+  id: AnomalousParticleLambdaStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Lambda
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleMu
+  name: mu particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#39cccc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#66ffff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Mu
+
+- type: entity
+  parent: AnomalousParticleMu
+  id: AnomalousParticleMuStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Mu
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleNu
+  name: nu particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#3994cc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#66c5ff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Nu
+
+- type: entity
+  parent: AnomalousParticleNu
+  id: AnomalousParticleNuStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Nu
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleXi
+  name: xi particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#395dcc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#668cff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Xi
+
+- type: entity
+  parent: AnomalousParticleXi
+  id: AnomalousParticleXiStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Xi
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleOmicron
+  name: omicron particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#4b39cc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#7966ff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Omicron
+
+- type: entity
+  parent: AnomalousParticleOmicron
+  id: AnomalousParticleOmicronStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Omicron
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticlePi
+  name: pi particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#8239cc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#b266ff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Pi
+
+- type: entity
+  parent: AnomalousParticlePi
+  id: AnomalousParticlePiStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Pi
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleRho
+  name: rho particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#b939cc"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#eb66ff"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Rho
+
+- type: entity
+  parent: AnomalousParticleRho
+  id: AnomalousParticleRhoStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Rho
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleTau
+  name: tau particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#cc39a7"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ff66d8"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Tau
+
+- type: entity
+  parent: AnomalousParticleTau
+  id: AnomalousParticleTauStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Tau
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2
+
+- type: entity
+  parent: AnomalousParticleDelta
+  id: AnomalousParticleUpsilon
+  name: upsilon particles
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#cc3970"
+    radius: 2.0
+    energy: 7.0
+  - type: Sprite
+    layers:
+    - state: spell
+      color: "#ff669f"
+      shader: unshaded
+  - type: AnomalousParticle
+    particleType: Upsilon
+
+- type: entity
+  parent: AnomalousParticleUpsilon
+  id: AnomalousParticleUpsilonStrong
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: AnomalousParticle
+    particleType: Upsilon
+    severityPerSeverityHit: 0.05
+    stabilityPerDestabilizingHit: 0.08
+    healthPerWeakeningeHit: -0.1
+    stabilityPerWeakeningeHit: -0.2

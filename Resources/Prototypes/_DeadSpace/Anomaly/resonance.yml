@@ -1,0 +1,118 @@
+# То, что учёные получают от резонирующих аномалий и ядер
+
+- type: entity
+  parent: BaseItem
+  id: PyroclasticShard
+  name: пирокластический сгусток
+  description: Обломок пирокластической аномалии, набитый энергией. Годится как топливо для любого переносного генератора, а переработчик руды вытопит из него плазму. Держать только в перчатках, иначе может взорваться.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Research/pyroclastic_shard.rsi
+    state: icon
+  - type: Item
+    size: Small
+  - type: PyroclasticShard
+  - type: PointLight
+    radius: 1.5
+    energy: 2
+    color: "#E25822"
+    castShadows: false
+  - type: Tag
+    tags:
+    - Ore
+  - type: Material
+  - type: PhysicalComposition
+    materialComposition:
+      RawPlasma: 500
+  - type: Extractable
+    grindableSolutionName: plasma
+  - type: SolutionContainerManager
+    solutions:
+      plasma:
+        reagents:
+        - ReagentId: Plasma
+          Quantity: 20
+        canReact: false
+  - type: Explosive
+    explosionType: FireBomb
+    totalIntensity: 15
+    intensitySlope: 3
+    maxIntensity: 4
+    canCreateVacuum: false
+  - type: StaticPrice
+    price: 100
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: AnomalyHeavyGravityStatusEffect
+  name: heavy gravity
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: AnomalyColdStatusEffect
+  name: anomalous cold
+
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOuterReactiveArmor
+  name: реактивная броня
+  description: Экспериментальный каркас с датчиками удара. Сам по себе не защищает, но с ядром аномалии иногда отменяет попадание и отвечает нападающему свойством этого ядра.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Clothing/OuterClothing/reactive_armor.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Clothing/OuterClothing/reactive_armor.rsi
+  - type: Item
+    size: Large
+  - type: ItemSlots
+    slots:
+      core_slot:
+        name: anomaly-gorilla-core-slot-name
+        insertSound: /Audio/Weapons/Guns/MagIn/batrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        whitelist:
+          components:
+          - AnomalyCore
+  - type: ContainerContainer
+    containers:
+      core_slot: !type:ContainerSlot
+  - type: StaticPrice
+    price: 1000
+  - type: ReactiveArmor
+    reactions:
+    - cores: [ AnomalyCorePyroclastic, AnomalyCorePyroclasticInert ]
+      effect: Ignite
+    - cores: [ AnomalyCoreIce, AnomalyCoreIceInert ]
+      effect: Freeze
+      damage:
+        types:
+          Cold: 10
+    - cores: [ AnomalyCoreElectricity, AnomalyCoreElectricityInert ]
+      effect: Shock
+    - cores: [ AnomalyCoreGravity, AnomalyCoreGravityInert ]
+      effect: Repulse
+    - cores: [ AnomalyCoreBluespace, AnomalyCoreBluespaceInert ]
+      effect: Teleport
+    - cores: [ AnomalyCoreFlesh, AnomalyCoreFleshInert ]
+      effect: Heal
+      damage:
+        groups:
+          Brute: -15
+    - cores: [ AnomalyCoreFlora, AnomalyCoreFloraInert ]
+      effect: Heal
+      damage:
+        groups:
+          Burn: -15
+    - cores: [ AnomalyCoreTech, AnomalyCoreTechInert ]
+      effect: Emp
+    - cores: [ AnomalyCoreLiquid, AnomalyCoreLiquidInert ]
+      effect: Slip
+    - cores: [ AnomalyCoreRock, AnomalyCoreRockInert ]
+      effect: Spawn
+      spawn: WallForce
+    - cores: [ AnomalyCoreShadow, AnomalyCoreShadowInert ]
+      effect: Spawn
+      spawn: ShadowKudzuWeak
+    - cores: [ AnomalyCoreSanta, AnomalyCoreSantaInert ]
+      effect: Spawn
+      spawn: PresentRandomCoal

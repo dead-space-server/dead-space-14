@@ -536,10 +536,31 @@
     channels:
     - Science
   - type: TechnologyDatabase
+  # DS14-start
+  - type: ResearchPrinter
+  - type: ResearchMosaicConsole
+  - type: ItemSlots
+    slots:
+      printout_slot:
+        name: research-printout-slot
+        whitelist:
+          components:
+          - ResearchPrintout
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      printout_slot: !type:ContainerSlot
+  # DS14-end
   - type: ActivatableUI
-    key: enum.ResearchConsoleUiKey.Key
+    key: enum.ResearchPrinterUiKey.Key # DS14
   - type: UserInterface
     interfaces:
+      # DS14-start
+      enum.ResearchPrinterUiKey.Key:
+        type: ResearchPrinterBoundUserInterface
+      enum.ResearchMosaicUiKey.Key:
+        type: ResearchMosaicBoundUserInterface
+      # DS14-end
       enum.ResearchConsoleUiKey.Key:
         type: ResearchConsoleBoundUserInterface
       enum.ResearchClientUiKey.Key:

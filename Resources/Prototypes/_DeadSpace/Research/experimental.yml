@@ -2,6 +2,8 @@
 
 - type: technology
   id: MediumCore
+  technologyPrerequisites:
+  - BasicRobotics
   name: research-technology-rig-mid-core
   icon:
     sprite: _DeadSpace/RIGs/Parts/core.rsi
@@ -11,9 +13,15 @@
   cost: 10000
   recipeUnlocks:
     - MediumCoreForModifiedBackpack
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldTech
 
 - type: technology
   id: LawBoardConfiguratorTech
+  technologyPrerequisites:
+  - BasicRobotics
   name: research-technology-law-board-configuration
   icon:
     sprite: _DeadSpace/Structures/Machines/Computers.rsi
@@ -24,11 +32,17 @@
   recipeUnlocks:
   - LawBoardConfiguratorComputerCircuitboard
   - EmptyLawCircuitBoard
-  
+  matrix: # DS14
+    fields:
+    - FieldInformation
+    - FieldCausality
+
 # Tier 2
 
 - type: technology
   id: RIGResearch
+  technologyPrerequisites:
+  - MediumCore
   name: research-technology-rig-research
   icon:
     sprite: _DeadSpace/RIGs/Research/backpack.rsi
@@ -45,9 +59,33 @@
     - RadiationResistanceModuleResearch
     - SpeedModifierModuleItemResearch
     - ExplosionResistanceModuleResearch
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldNuclear
+
+- type: technology
+  id: MosaicDataRecovery
+  technologyPrerequisites:
+  - AlternativeResearch
+  name: research-technology-mosaic-data-recovery
+  icon:
+    sprite: Objects/Specific/Research/researchdisk.rsi
+    state: icon
+  discipline: Experimental
+  tier: 1
+  cost: 5000
+  grantsMosaicRefund: true
+  description: research-technology-mosaic-data-recovery-desc
+  matrix: # DS14
+    fields:
+    - FieldNuclear
+    - FieldCybernetics
 
 - type: technology
   id: AdvancedCore
+  technologyPrerequisites:
+  - MediumCore
   name: research-technology-rig-adv-core
   icon:
     sprite: _DeadSpace/RIGs/Parts/core.rsi
@@ -57,9 +95,18 @@
   cost: 10000
   recipeUnlocks:
     - AdvancedCoreForModifiedBackpack
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldNuclear
+  experiments: # DS14
+  - ExperimentPowerStudy
 
 - type: technology
   id: ClothingShoesBootsMagSuperTech
+  technologyPrerequisites:
+  - AdvancedCore
+  - MagnetsTech
   name: research-technology-supermagboots
   icon:
     sprite: _DeadSpace/Clothing/Shoes/Boots/super_mag_boots.rsi
@@ -69,9 +116,15 @@
   cost: 20000
   recipeUnlocks:
     - ClothingShoesBootsMagSuper
+  matrix: # DS14
+    fields:
+    - FieldGravity
+    - FieldElectromagnetism
 
 - type: technology
   id: DualWieldingTechnology
+  technologyPrerequisites:
+  - BasicRobotics
   name: research-technology-dual-wielding-technology
   icon:
     sprite: Clothing/Back/Specific/harmpack.rsi
@@ -81,12 +134,18 @@
   cost: 10000
   recipeUnlocks:
     - ClothingBackpackHarmpack
-
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldBiology
 
 # Tier 3
 
 - type: technology
   id: ClothingHandsGlovesPowergloveActiveTech
+  technologyPrerequisites:
+  - DeterrenceTechnologies
+  - AnomalyCoreHarnessing
   name: research-technology-glovespowergloveactive
   icon:
     sprite: Clothing/Hands/Gloves/powerglove.rsi
@@ -96,9 +155,17 @@
   cost: 15000
   recipeUnlocks:
     - ClothingHandsGlovesPowergloveActive
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldCosmology
+  experiments: # DS14
+  - ExperimentAnomalyCoreStudy
 
 - type: technology
   id: HandTeleporterResearchTech
+  technologyPrerequisites:
+  - BluespaceTimeManipulation
   name: research-technology-handteleporter
   icon:
     sprite: _DeadSpace/Objects/Fun/hand_teleporter.rsi
@@ -108,3 +175,9 @@
   cost: 20000
   recipeUnlocks:
     - HandTeleporterResearch
+  matrix: # DS14
+    fields:
+    - FieldBluespace
+    - FieldRelativity
+  experiments: # DS14
+  - ExperimentHeavyGravity

@@ -22,6 +22,15 @@ public sealed partial class DiskConsoleMenu : FancyWindow
     public void Update(DiskConsoleBoundUserInterfaceState state)
     {
         PrintButton.Disabled = !state.CanPrint;
+        // DS14-start
+        if (state.UsesData)
+        {
+            TotalLabel.Text = Loc.GetString("tech-disk-ui-total-label-data", ("amount", state.ServerPoints));
+            CostLabel.Text = Loc.GetString("tech-disk-ui-cost-label-data", ("amount", state.PointCost));
+            return;
+        }
+        // DS14-end
+
         TotalLabel.Text = Loc.GetString("tech-disk-ui-total-label", ("amount", state.ServerPoints));
         CostLabel.Text = Loc.GetString("tech-disk-ui-cost-label", ("amount", state.PointCost));
     }
