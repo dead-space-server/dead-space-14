@@ -432,16 +432,16 @@
   components:
   - type: Sprite
     drawdepth: Mobs
-    sprite: _DeadSpace/Lavaland/Mobs/polar_bear.rsi
+    sprite: _DeadSpace/Mobs/Animals/bear_polar.rsi
     layers:
-    - state: polarbear
+    - state: bear
       map: [ "enum.DamageStateVisualLayers.Base" ]
   - type: DamageStateVisuals
     states:
       Alive:
-        Base: polarbear
+        Base: bear
       Dead:
-        Base: polarbear_dead
+        Base: bear_dead
   - type: MobThresholds
     thresholds:
       0: Alive
