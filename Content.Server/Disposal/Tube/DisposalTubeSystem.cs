@@ -315,6 +315,10 @@ namespace Content.Server.Disposal.Tube
 
         private void OnAnchorChange(EntityUid uid, DisposalTubeComponent component, ref AnchorStateChangedEvent args)
         {
+            // DS14: a grid split only moves the tube, its contents must stay inside.
+            if (args.Reanchoring)
+                return;
+
             UpdateAnchored(uid, component, args.Anchored);
         }
 
