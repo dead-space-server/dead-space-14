@@ -39,7 +39,7 @@
   - type: PointLight
     radius: 2
     energy: 2
-    color: "#9b2e2e"
+    color: "#4a7dff"
   - type: Fixtures
     fixtures:
       fix1:
