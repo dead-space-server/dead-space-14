@@ -332,7 +332,7 @@
         Heat: 0.7 # DS14-value
         Blunt: 0.7
         Slash: 0.7 # DS14-value
-        Piercing: 0.6 # DS14-value
+        Piercing: 0.7 # DS14-value
         Radiation: 0.75 # DS14-value
         Caustic: 0.5 # DS14-value
   - type: StaminaResistance

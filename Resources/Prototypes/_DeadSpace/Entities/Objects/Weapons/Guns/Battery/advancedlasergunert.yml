@@ -103,7 +103,7 @@
     color: "#0047AB"
 
 - type: entity
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband, BaseGunButtStrike] # DS14
   id: WeaponPulseCarbineMK2
   description: Новейший импульсный карабин новой модели, скорострельнее и имеет больший запас батареи, но точность понижена.
   name: импульсный карабин MK2
@@ -173,7 +173,7 @@
 
 - type: entity
   name: мультилазерный эмулятор
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseCentcommContraband, BaseGunButtStrike] # DS14
   id: WeaponXrayEmulator
   description: Пушка что заставляет мутировать прямо на твоих глазах недругов. Стреляет залпом радиации и термического повреждение.
   suffix: Винтовка
