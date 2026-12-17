@@ -78,6 +78,7 @@
     - /Audio/_DeadSpace/Lavaland/Bosses/mad_miner_fight.ogg
     extraRewards:
     - LavalandCleavingSaw
+    risenRewards:
     - ClothingOuterHardsuitMadMiner
     noticeRange: 7
     speechRadius: 12

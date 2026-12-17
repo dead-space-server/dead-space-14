@@ -688,13 +688,13 @@ public sealed partial class LavalandBossArenaSystem
         const float sweep = 1.5f;
         const float hit = 2.6f;
         const float tumble = 0.7f;
-        const float burst = 7f;
+        const float burst = 4.4f;
 
         var c = plan.Config;
         var ev = plan.Event;
         var landing = Landing(plan);
-        ev.Duration = 11.5f;
-        ev.TitleDelay = 7.9f;
+        ev.Duration = 8.9f;
+        ev.TitleDelay = 5.3f;
         ev.TitleDuration = 2.4f;
 
         // The wall of snow meets them all at once: everyone gathers around the first of them.
@@ -782,7 +782,7 @@ public sealed partial class LavalandBossArenaSystem
     {
         const float speed = 11f;
         const float step = 0.15f;
-        const float bendFor = 1.5f;
+        const float bendFor = 0.6f;
         var bendAt = hit + 0.3f;
         var path = new List<Vector2>();
         for (var t = start; t < burst + step / 2f; t += step)
@@ -794,8 +794,8 @@ public sealed partial class LavalandBossArenaSystem
             var bend = Math.Clamp((t - bendAt) / bendFor, 0f, 1f);
             bend = bend * bend * (3f - 2f * bend);
             // Faster and faster around, drawn together just before the burst.
-            var angle = phase + 2f * (t - bendAt) + 0.5f * (t - bendAt) * (t - bendAt);
-            var radius = MathHelper.Lerp(0.8f, 3.2f, Math.Clamp((burst - t) / 0.7f, 0f, 1f)) * (0.65f + 0.35f * lag);
+            var angle = phase + 3f * (t - bendAt) + 1.5f * (t - bendAt) * (t - bendAt);
+            var radius = MathHelper.Lerp(0.8f, 3.2f, Math.Clamp((burst - t) / 0.5f, 0f, 1f)) * (0.65f + 0.35f * lag);
             path.Add(Vector2.Lerp(straight, new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius, bend));
         }
 

@@ -1005,6 +1005,10 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         // The necromorph dead for good: the fight is over.
         if (args.NewMobState == MobState.Dead && ent.Comp.Risen)
         {
+            foreach (var reward in ent.Comp.RisenRewards)
+                SpawnReward(ent.Owner, reward, 1f);
+            // Once: brought back by some trick and killed again, it has nothing left.
+            ent.Comp.RisenRewards.Clear();
             EndFight(ent.Owner, ent.Comp);
             return;
         }

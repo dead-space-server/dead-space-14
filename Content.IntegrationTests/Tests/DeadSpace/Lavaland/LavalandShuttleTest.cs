@@ -79,6 +79,7 @@ public sealed class LavalandShuttleTest
 
             entMan.EventBus.RaiseLocalEvent(console, new ShuttleConsoleFTLBeaconMessage
             {
+                UiKey = ShuttleConsoleUiKey.Key,
                 Beacon = entMan.GetNetEntity(beacon),
                 Angle = Angle.Zero,
                 Actor = console,
@@ -104,7 +105,9 @@ public sealed class LavalandShuttleTest
         {
             entMan.EventBus.RaiseLocalEvent(console, new ShuttleConsoleFTLPositionMessage
             {
-                Coordinates = new MapCoordinates(new Vector2(500, 500), target),
+                UiKey = ShuttleConsoleUiKey.Key,
+                // In FTL range of wherever the shuttle is, so only the route can refuse it.
+                Coordinates = new MapCoordinates(server.Transform(shuttle).Coordinates.Position, target),
                 Angle = Angle.Zero,
                 Actor = console,
             });

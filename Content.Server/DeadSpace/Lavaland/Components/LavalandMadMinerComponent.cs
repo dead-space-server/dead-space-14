@@ -89,6 +89,8 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField] public float ExplosivePkaChance = 0.85f;
     /// <summary>Rewards that always drop on death.</summary>
     [DataField] public List<EntProtoId> ExtraRewards = new();
+    /// <summary>Rewards that always drop once it is killed as a necromorph.</summary>
+    [DataField] public List<EntProtoId> RisenRewards = new();
     [DataField] public float SpeechRadius = 12f;
     [DataField] public Color SpeechColor = Color.FromHex("#ff3030");
     [DataField] public TimeSpan SpeechCooldownMin = TimeSpan.FromSeconds(6);
