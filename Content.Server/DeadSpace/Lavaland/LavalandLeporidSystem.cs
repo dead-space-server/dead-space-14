@@ -84,7 +84,8 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         SubscribeLocalEvent<LavalandLeporidComponent, BeingPulledAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<LavalandLeporidComponent, DamageChangedEvent>(OnDamageChanged, after: [typeof(NPCRetaliationSystem)]);
-        SubscribeLocalEvent<HTNComponent, DamageChangedEvent>(OnCreatureHurt);
+        // The same order as above: a system must subscribe to an event with one ordering only.
+        SubscribeLocalEvent<HTNComponent, DamageChangedEvent>(OnCreatureHurt, after: [typeof(NPCRetaliationSystem)]);
     }
 
     public override void Update(float frameTime)
