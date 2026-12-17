@@ -816,6 +816,40 @@
       fireCost: 100
     - proto: AnomalousParticleSigmaStrong
       fireCost: 100
+    # DS14-start
+    - proto: AnomalousParticleAlphaStrong
+      fireCost: 100
+    - proto: AnomalousParticleBetaStrong
+      fireCost: 100
+    - proto: AnomalousParticleGammaStrong
+      fireCost: 100
+    - proto: AnomalousParticleEtaStrong
+      fireCost: 100
+    - proto: AnomalousParticleThetaStrong
+      fireCost: 100
+    - proto: AnomalousParticleIotaStrong
+      fireCost: 100
+    - proto: AnomalousParticleKappaStrong
+      fireCost: 100
+    - proto: AnomalousParticleLambdaStrong
+      fireCost: 100
+    - proto: AnomalousParticleMuStrong
+      fireCost: 100
+    - proto: AnomalousParticleNuStrong
+      fireCost: 100
+    - proto: AnomalousParticleXiStrong
+      fireCost: 100
+    - proto: AnomalousParticleOmicronStrong
+      fireCost: 100
+    - proto: AnomalousParticlePiStrong
+      fireCost: 100
+    - proto: AnomalousParticleRhoStrong
+      fireCost: 100
+    - proto: AnomalousParticleTauStrong
+      fireCost: 100
+    - proto: AnomalousParticleUpsilonStrong
+      fireCost: 100
+    # DS14-end
   - type: Construction
     graph: UpgradeWeaponPistolCHIMP
     node: start
@@ -839,6 +873,40 @@
       fireCost: 100
     - proto: AnomalousParticleSigmaStrong
       fireCost: 100
+    # DS14-start
+    - proto: AnomalousParticleAlphaStrong
+      fireCost: 100
+    - proto: AnomalousParticleBetaStrong
+      fireCost: 100
+    - proto: AnomalousParticleGammaStrong
+      fireCost: 100
+    - proto: AnomalousParticleEtaStrong
+      fireCost: 100
+    - proto: AnomalousParticleThetaStrong
+      fireCost: 100
+    - proto: AnomalousParticleIotaStrong
+      fireCost: 100
+    - proto: AnomalousParticleKappaStrong
+      fireCost: 100
+    - proto: AnomalousParticleLambdaStrong
+      fireCost: 100
+    - proto: AnomalousParticleMuStrong
+      fireCost: 100
+    - proto: AnomalousParticleNuStrong
+      fireCost: 100
+    - proto: AnomalousParticleXiStrong
+      fireCost: 100
+    - proto: AnomalousParticleOmicronStrong
+      fireCost: 100
+    - proto: AnomalousParticlePiStrong
+      fireCost: 100
+    - proto: AnomalousParticleRhoStrong
+      fireCost: 100
+    - proto: AnomalousParticleTauStrong
+      fireCost: 100
+    - proto: AnomalousParticleUpsilonStrong
+      fireCost: 100
+    # DS14-end
 
 - type: entity
   name: eye of a behonker

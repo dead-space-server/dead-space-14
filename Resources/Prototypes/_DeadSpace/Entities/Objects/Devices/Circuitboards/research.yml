@@ -1,0 +1,24 @@
+- type: entity
+  parent: BaseComputerCircuitboard
+  id: ResearchMosaicComputerCircuitboard
+  name: консоль теоретических расчётов (консольная плата)
+  description: Печатная плата консоли теоретических расчётов.
+  components:
+  - type: Sprite
+    state: cpu_science
+  - type: ComputerBoard
+    prototype: ComputerResearchMosaic
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: ReverseEngineeringMachineCircuitboard
+  name: стенд обратной разработки (машинная плата)
+  description: Печатная плата стенда обратной разработки.
+  components:
+  - type: Sprite
+    state: science
+  - type: MachineBoard
+    prototype: MachineReverseEngineering
+    stackRequirements:
+      Manipulator: 2
+      Glass: 5

@@ -38,7 +38,7 @@ public sealed class SatiationTest : InteractionTest // DS14 - current branch use
     {DeadKey}: 0
     {MaxxedKey}: 100
     {MiddleKey}: {MiddleValue}
-  startingValueMinimum: {StartingMin}
+  startingValueMinimum: {StartingMin + 1} # DS14: it decays by 1 per second, and some time passes before the check
   startingValueMaximum: {StartingMax}
   changeModifiers:
     25: 0.5

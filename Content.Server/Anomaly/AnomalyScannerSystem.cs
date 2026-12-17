@@ -92,10 +92,17 @@ public sealed partial class AnomalyScannerSystem : SharedAnomalyScannerSystem
 
     private void OnScannerAnomalyHealthChanged(ref AnomalyHealthChangedEvent args)
     {
+        // DS14-start
+        UpdateScannersOf(args.Anomaly);
+    }
+
+    public void UpdateScannersOf(EntityUid anomaly)
+    {
+        // DS14-end
         var query = EntityQueryEnumerator<AnomalyScannerComponent>();
         while (query.MoveNext(out var uid, out var component))
         {
-            if (component.ScannedAnomaly != args.Anomaly)
+            if (component.ScannedAnomaly != anomaly) // DS14
                 continue;
 
             UpdateScannerUi(uid, component);

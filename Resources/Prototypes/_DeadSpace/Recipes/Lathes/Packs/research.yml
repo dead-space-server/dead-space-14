@@ -1,0 +1,24 @@
+- type: latheRecipePack
+  id: ResearchBoardsStatic
+  recipes:
+  - ResearchMosaicComputerCircuitboard
+  - ReverseEngineeringMachineCircuitboard
+
+- type: latheRecipePack
+  id: ResearchToolsStatic
+  recipes:
+  - ResearchDataDiskEmpty
+  - ResearchExperimentScanner
+
+# Открываются только изучением трофеев на стенде обратной разработки
+- type: latheRecipePack
+  id: ReverseEngineeredEquipment
+  recipes:
+  - ClothingShoesBootsMagSyndie
+  - DefibrillatorSyndicate
+  - DrinkShakerSyndie
+
+- type: latheRecipePack
+  id: ReverseEngineeredBoards
+  recipes:
+  - SyndicateMicrowaveMachineCircuitboard
