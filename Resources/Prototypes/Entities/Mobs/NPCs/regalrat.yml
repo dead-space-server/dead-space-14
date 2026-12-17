@@ -64,7 +64,7 @@
         Slash: 12
         Piercing: 8
   - type: Body
-    prototype: Rat
+    prototype: RatKing # ds14
     requiredLegs: 0 # TODO: Make more than 1 leg, set to 0 to avoid sprint speed being reset by the body system
   - type: Satiation
     satiations:
@@ -105,6 +105,12 @@
   - type: MobsterAccent
   - type: Speech
     speechVerb: SmallMob
+#ds14-start
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages:
+    - GeneralLanguage
+#ds14-end
   - type: Butcherable
     spawned:
     - id: ClothingHeadHatFancyCrown #how did that get there?

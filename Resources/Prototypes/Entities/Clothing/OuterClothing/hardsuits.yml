@@ -650,12 +650,14 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.9
-        Slash: 0.8
-        Piercing: 0.9
-        Heat: 0.9
+#ds14-start
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        Heat: 0.7
         Radiation: 0.5
-        Caustic: 0.8
+        Caustic: 0.7
+#ds14-end
   - type: ClothingSpeedModifier
     walkModifier: 0.9
     sprintModifier: 0.9

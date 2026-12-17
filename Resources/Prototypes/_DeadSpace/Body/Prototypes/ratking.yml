@@ -1,0 +1,21 @@
+- type: body
+  id: RatKing
+  name: "крысиный король"
+  root: torso
+  slots:
+    torso:
+      part: TorsoRat
+      connections:
+      - legs
+      organs:
+        lungs: OrganRatLungs
+        stomach: OrganRatKingStomach
+        liver: OrganRatKingLiver
+        heart: OrganRatKingHeart
+        kidneys: OrganRatKingKidneys
+    legs:
+      part: LegsAnimal
+      connections:
+      - feet
+    feet:
+      part: FeetAnimal
