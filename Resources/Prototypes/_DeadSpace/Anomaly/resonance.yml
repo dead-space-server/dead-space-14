@@ -113,6 +113,11 @@
     - cores: [ AnomalyCoreShadow, AnomalyCoreShadowInert ]
       effect: Spawn
       spawn: ShadowKudzuWeak
+    - cores: [ AnomalyCoreNecro, AnomalyCoreNecroInert ]
+      effect: Freeze
+      damage:
+        types:
+          Poison: 10
     - cores: [ AnomalyCoreSanta, AnomalyCoreSantaInert ]
       effect: Spawn
       spawn: PresentRandomCoal

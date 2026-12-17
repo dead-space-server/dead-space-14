@@ -16,6 +16,7 @@ anomaly-resonance-flora = ускоряет рост растений
 anomaly-resonance-liquid = выводит токсины из существ рядом
 anomaly-resonance-shadow = останавливает распад ядер аномалий
 anomaly-resonance-tech = собирает детали из ничего
+anomaly-resonance-necro = сращивает повреждённые клетки существ рядом
 anomaly-resonance-santa = раздаёт подарки
 
 pyroclastic-shard-unstable = Сгусток обжигает пальцы и вот-вот рванёт!

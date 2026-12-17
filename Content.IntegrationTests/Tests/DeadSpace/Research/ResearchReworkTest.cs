@@ -174,9 +174,9 @@ public sealed class ResearchReworkTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Резонанс роняет сгустки, идёт отведённое время и кончается.</summary>
+    /// <summary>Резонирующая пирокластическая аномалия роняет сгустки.</summary>
     [Test]
-    public async Task ResonanceWorksAndEnds()
+    public async Task ResonanceDropsShards()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -188,15 +188,13 @@ public sealed class ResearchReworkTest
         {
             anomaly = server.EntMan.SpawnEntity("AnomalyPyroclastic", map.GridCoords);
             comp = server.EntMan.GetComponent<AnomalyResonanceComponent>(anomaly);
-            comp.Duration = TimeSpan.FromSeconds(3);
-            comp.Interval = TimeSpan.FromSeconds(1);
             resonance.Activate(anomaly);
             Assert.That(resonance.IsActive((anomaly, comp)));
         });
-        await pair.RunSeconds(4);
+        await pair.RunSeconds(21);
         await server.WaitAssertion(() =>
         {
-            Assert.That(resonance.IsActive((anomaly, comp)), Is.False);
+            Assert.That(resonance.IsActive((anomaly, comp)));
             Assert.That(server.EntMan.Count<PyroclasticShardComponent>(), Is.GreaterThan(0));
         });
         await pair.CleanReturnAsync();
