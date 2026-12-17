@@ -4,6 +4,8 @@
   id: MobKingGorilla
   description: Мудрый и могущественный правитель, обладающий силой и хитростью. Он ведет свою армию и защищает свои земли, проявляя лидерские качества и стратегический ум. Его присутствие внушает уважение и страх среди врагов.
   components:
+  - type: Body
+    prototype: AnimalFull # DS14
   - type: Sprite
     drawdepth: Mobs
     layers:

@@ -5,6 +5,8 @@
   description: Редкий радужный слайм, обладающий спокойным характером и ядром с лекарственным эффектом.
   suffix: Добрый
   components:
+  - type: Body
+    prototype: AnimalFull # DS14
   - type: Sprite
     layers:
     - map: [ "enum.DamageStateVisualLayers.Base" ]

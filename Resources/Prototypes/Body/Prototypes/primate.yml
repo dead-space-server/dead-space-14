@@ -1,4 +1,4 @@
-﻿- type: body
+- type: body
   id: Primate
   name: "примат" # DS14
   root: torso
@@ -34,7 +34,11 @@
       - hands
       - legs
       organs:
+        lungs: OrganAnimalLungs
         stomach: OrganAnimalStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys
     hands:
       part: HandsAnimal
     legs:
