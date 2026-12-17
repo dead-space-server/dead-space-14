@@ -14,3 +14,5 @@ borg-slot-inflatable-door-empty = Надувная дверь
 borg-slot-inflatable-wall-empty = Надувная стена
 borg-slot-fulton-empty = Фултоны
 borg-slot-xenoborg-crystal-empty = Кристаллы ксеноборгов
+borg-slot-injector-dropper-empty = Шприцы
+borg-slot-injector-empty = Инъекторы

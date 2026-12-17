@@ -802,8 +802,6 @@
       shader: unshaded
   - type: TimedDespawn
     lifetime: 0.98
-  - type: SpawnOnDespawn
-    prototype: FoodMegaSandwich
   - type: EmitSoundOnSpawn
     positional: true
     sound:

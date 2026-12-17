@@ -14,6 +14,10 @@ namespace Content.Shared.Ghost.Roles
         public string Rules { get; set; }
 
         public string Category { get; set; } // DS14
+        //DS-14 start
+        public NetEntity? SpawnGroup { get; set; }
+        public int? SpawnLocation { get; set; }
+        //DS-14 end
 
         /// <summary>
         /// A list of all antag and job prototype IDs of the ghost role and its mind role(s).

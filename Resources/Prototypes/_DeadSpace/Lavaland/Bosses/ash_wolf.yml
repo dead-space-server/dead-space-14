@@ -367,6 +367,7 @@
     soundSwing:
       path: /Audio/Weapons/punchmiss.ogg
   - type: TTS
+    voice: null #DS14
     voices:
       silero: Soundwave
   - type: FootstepModifier
