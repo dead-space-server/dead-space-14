@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "drawen by amaliz(discord)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "vazon",
+      "directions": 4
+    },
+    {
+      "name": "vazon_flower",
+      "directions": 4
+    }
+  ]
+}

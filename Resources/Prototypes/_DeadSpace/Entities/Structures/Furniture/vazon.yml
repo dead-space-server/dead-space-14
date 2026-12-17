@@ -1,0 +1,36 @@
+- type: entity
+  id: VazonBase
+  parent: PottedPlantBase
+  name: planter
+  description: A large planter with a plant in it. It brings cosiness.
+  abstract: true
+  components:
+  - type: Transform
+    noRot: false
+  - type: Sprite
+    sprite: _DeadSpace/Structures/Furniture/vazon.rsi
+    noRot: false
+    offset: "0,0"
+    drawdepth: SmallObjects
+  - type: Item
+    sprite: _DeadSpace/Structures/Furniture/vazon.rsi
+
+- type: entity
+  id: Vazon
+  parent: VazonBase
+  name: planter
+  components:
+  - type: Sprite
+    state: vazon
+  - type: Item
+    state: vazon
+
+- type: entity
+  id: VazonFlower
+  parent: VazonBase
+  name: flower planter
+  components:
+  - type: Sprite
+    state: vazon_flower
+  - type: Item
+    state: vazon_flower
