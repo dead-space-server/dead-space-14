@@ -25,6 +25,9 @@ public enum LavalandBossIntroStyle : byte
 
     /// <summary>Legion: something hammers the opening gate, the doors fly apart, it spins in the middle.</summary>
     GateBreak,
+
+    /// <summary>Wendigo: a wall of snow sweeps the players off their feet, coils into a ring in the middle and bursts.</summary>
+    Avalanche,
 }
 
 /// <summary>
@@ -264,6 +267,9 @@ public struct LavalandIntroFx(
 
     /// <summary>Another state for its first sprite layer (the colossus enraged).</summary>
     public string? State;
+
+    /// <summary>Moves along these points (offsets, evenly in time) instead of From - To.</summary>
+    public List<Vector2>? Path;
 }
 
 /// <summary>
@@ -310,4 +316,8 @@ public sealed partial class LavalandSpriteMotionComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float? EndRotation;
+
+    /// <summary>Set by the client for the things of an intro, see <see cref="LavalandIntroFx.Path"/>.</summary>
+    [ViewVariables]
+    public List<Vector2>? Path;
 }

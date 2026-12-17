@@ -3,6 +3,8 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Polymorph.Components;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Station.Systems;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Administration.Logs;
@@ -56,6 +58,7 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private PolymorphSystem _polymorph = default!;
     [Dependency] private RejuvenateSystem _rejuvenate = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -83,6 +86,7 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, InteractHandEvent>(OnCrystalTouch);
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, ExaminedEvent>(OnCrystalExamined);
         SubscribeLocalEvent<LavalandVoiceOfGodItemComponent, UseInHandEvent>(OnVoiceItemUse);
+        SubscribeLocalEvent<LavalandShapeshiftBloodComponent, UseInHandEvent>(OnShapeshiftBlood);
         SubscribeLocalEvent<LavalandVoiceOfGodComponent, EntitySpokeEvent>(OnVoiceSpoke);
         SubscribeLocalEvent<LavalandCursedWhispersComponent, GotEquippedEvent>(OnCursedEquipped);
         SubscribeLocalEvent<LavalandCursedWhispersComponent, GotUnequippedEvent>(OnCursedUnequipped);
@@ -315,6 +319,27 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     #endregion
 
     #region Voice of god
+
+    private void OnShapeshiftBlood(Entity<LavalandShapeshiftBloodComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled || !HasComp<HumanoidAppearanceComponent>(args.User))
+            return;
+        args.Handled = true;
+
+        var polymorphable = EnsureComp<PolymorphableComponent>(args.User);
+        var known = polymorphable.PolymorphActions;
+        if (known != null && known.ContainsKey(ent.Comp.Polymorph))
+        {
+            _popup.PopupEntity(Loc.GetString("lavaland-wendigo-blood-known"), args.User, args.User);
+            return;
+        }
+
+        _polymorph.CreatePolymorphAction(ent.Comp.Polymorph, (args.User, polymorphable));
+        _audio.PlayPvs(ent.Comp.Sound, args.User);
+        _popup.PopupEntity(Loc.GetString("lavaland-wendigo-blood-drunk"), args.User, args.User, PopupType.Large);
+        _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User):user} gained a beast form from {ToPrettyString(ent):item}");
+        QueueDel(ent);
+    }
 
     private void OnVoiceItemUse(Entity<LavalandVoiceOfGodItemComponent> ent, ref UseInHandEvent args)
     {

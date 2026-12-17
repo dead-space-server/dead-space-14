@@ -44,6 +44,13 @@ public sealed partial class LavalandSpriteMotionSystem : EntitySystem
         }
     }
 
+    private static Vector2 AlongPath(List<Vector2> path, float along)
+    {
+        var at = along * (path.Count - 1);
+        var index = Math.Min((int) at, path.Count - 2);
+        return Vector2.Lerp(path[index], path[index + 1], at - index);
+    }
+
     private static Angle EndRotation(LavalandSpriteMotionComponent motion, Angle original)
     {
         return motion.EndRotation is { } degrees ? original + Angle.FromDegrees(degrees) : original;
@@ -77,6 +84,7 @@ public sealed partial class LavalandSpriteMotionSystem : EntitySystem
         motion.FadeOut = fx.FadeOut;
         motion.FadeIn = fx.FadeIn;
         motion.Accelerate = fx.Accelerate;
+        motion.Path = fx.Path;
     }
 
     public override void FrameUpdate(float frameTime)
@@ -106,7 +114,7 @@ public sealed partial class LavalandSpriteMotionSystem : EntitySystem
                 : Math.Clamp((float) (now - motion.Start).TotalSeconds / motion.Duration, 0f, 1f);
             var along = motion.Accelerate ? progress * progress : progress;
 
-            var offset = Vector2.Lerp(motion.From, motion.To, along) +
+            var offset = (motion.Path is { Count: > 1 } path ? AlongPath(path, along) : Vector2.Lerp(motion.From, motion.To, along)) +
                          new Vector2(0f, motion.Arc * 4f * progress * (1f - progress));
             _sprite.SetOffset((uid, sprite), original.Offset + offset);
 

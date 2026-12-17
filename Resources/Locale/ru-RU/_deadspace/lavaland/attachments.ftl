@@ -47,3 +47,4 @@ attachment-light-no-power = Батарея фонарика разряжена.
 
 lavaland-machete-recharging = Мачете ещё не готово выстрелить: { $seconds } с.
 lavaland-machete-overcharge = { CAPITALIZE(THE($weapon)) } перегружается и взрывается в руке!
+attachment-desc-trophy-wendigo = удары в двух руках наносят вдвое больше урона.

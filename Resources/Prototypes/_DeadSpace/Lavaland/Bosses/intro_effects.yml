@@ -151,3 +151,29 @@
   components:
   - type: Sprite
     state: right
+
+# The wall of snow of the wendigo; the cloud sprite is 3 tiles wide.
+- type: entity
+  parent: LavalandIntroEffectBase
+  categories: [ HideSpawnMenu ]
+  id: LavalandIntroSnowCloud
+  components:
+  - type: Sprite
+    drawdepth: Overdoors
+    sprite: Effects/chemsmoke.rsi
+    layers:
+    - state: chemsmoke_white
+      shader: unshaded
+    scale: 0.9, 0.9
+    color: "#dfeaffe6"
+  - type: TimedDespawn
+    lifetime: 8
+
+- type: entity
+  parent: LavalandIntroSnowCloud
+  categories: [ HideSpawnMenu ]
+  id: LavalandIntroSnowPuff
+  components:
+  - type: Sprite
+    scale: 0.25, 0.25
+    color: "#ffffff"

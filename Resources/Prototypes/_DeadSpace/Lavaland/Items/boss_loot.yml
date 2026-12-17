@@ -380,3 +380,93 @@
   - type: Tag
     tags:
     - CrusherTrophy
+
+- type: entity
+  parent: BaseItem
+  id: LavalandWendigoBlood
+  name: бутыль с кровью вендиго
+  description: Бутыль с вязкой красной жидкостью. Вы ведь не собираетесь это пить?
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: blood
+  - type: Item
+    size: Tiny
+  - type: LavalandShapeshiftBlood
+    polymorph: LavalandPolarBear
+  - type: StaticPrice
+    price: 4000
+
+- type: entity
+  parent: BaseItem
+  id: LavalandWendigoSkull
+  name: череп вендиго
+  description: Окровавленный череп, сорванный с кровожадной твари. Пустые глазницы будто следят за каждым вашим движением.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: skull
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 4000
+
+- type: polymorph
+  id: LavalandPolarBear
+  configuration:
+    entity: MobLavalandPolarBear
+    forced: false
+    inventory: None
+    transferName: true
+    transferDamage: true
+    revertOnCrit: true
+    revertOnDeath: true
+    cooldown: 10
+
+- type: entity
+  parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
+  id: MobLavalandPolarBear
+  name: белый медведь
+  description: Огромный зверь, который не привык отступать. Взгляд у него слишком осмысленный.
+  suffix: Lavaland, Player
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/polar_bear.rsi
+    layers:
+    - state: polarbear
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: polarbear
+      Dead:
+        Base: polarbear_dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Dead
+  - type: MeleeWeapon
+    angle: 0
+    attackRate: 1
+    animation: WeaponArcClaw
+    soundHit:
+      path: /Audio/Weapons/Xeno/alien_claw_flesh3.ogg
+    damage:
+      types:
+        Slash: 25
+        Structural: 40
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 4.5
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.4
+        density: 200
+        mask:
+        - MobMask
+        layer:
+        - MobLayer

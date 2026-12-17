@@ -15,6 +15,7 @@ using Content.Shared.Destructible;
 using Content.Shared.EntityTable;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Maps;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -33,6 +34,7 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -47,6 +49,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private EntityTableSystem _tables = default!;
+    [Dependency] private FixtureSystem _fixtures = default!;
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -76,6 +79,8 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
 
     /// <summary>It leaps only more or less away from the chaser.</summary>
     private const float MaxLeapTurn = 60f;
+
+    private const string ChestFixture = "chest";
 
     private enum Ground : byte
     {
@@ -111,22 +116,23 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     private void OnMapInit(Entity<LavalandChestMimicComponent> ent, ref MapInitEvent args)
     {
         SetState(ent, LavalandChestMimicState.Sleep);
-        SetLayer(ent, (int) CollisionGroup.MachineLayer);
         // A chest falls into a chasm, and has no number after its name: so does, and has not, the mimic.
         RemComp<LavalandChasmImmuneComponent>(ent);
         if (Prototype(ent) is { } prototype)
             _metaData.SetEntityName(ent, prototype.Name);
     }
 
-    /// <summary>It bars the way like a chest while it passes for one, and is a creature like any other afterwards.</summary>
-    private void SetLayer(EntityUid uid, int layer)
+    /// <summary>
+    /// Until now it was a chest to the physics too: a body that bars the way, as two creatures never do for each other.
+    /// </summary>
+    private void BecomeCreature(EntityUid uid)
     {
-        if (!TryComp<FixturesComponent>(uid, out var fixtures))
-            return;
-
-        foreach (var (id, fixture) in fixtures.Fixtures)
+        // First: whether it can move is checked anew when the body type changes, not when this is removed.
+        RemComp<BlockMovementComponent>(uid);
+        if (TryComp<PhysicsComponent>(uid, out var body) && body.BodyType == BodyType.Dynamic)
         {
-            _physics.SetCollisionLayer(uid, id, fixture, layer, fixtures);
+            _fixtures.DestroyFixture(uid, ChestFixture, body: body);
+            _physics.SetBodyType(uid, BodyType.KinematicController, body: body);
         }
     }
 
@@ -224,7 +230,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         ent.Comp.StateUntil = now + ent.Comp.OpenTime;
         ent.Comp.Speed = ent.Comp.BaseSpeed;
         SetState(ent, LavalandChestMimicState.Open);
-        SetLayer(ent, (int) CollisionGroup.MobLayer);
+        BecomeCreature(ent);
         _ambient.SetAmbience(ent, true);
 
         EnsureComp<LavalandChasmImmuneComponent>(ent);
@@ -244,6 +250,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
             return;
 
         SetState(ent, LavalandChestMimicState.Dead);
+        BecomeCreature(ent);
         _ambient.SetAmbience(ent, false);
         RemComp<ActiveNPCComponent>(ent);
 

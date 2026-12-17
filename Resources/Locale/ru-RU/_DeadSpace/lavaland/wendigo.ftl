@@ -1,0 +1,4 @@
+lavaland-wendigo-scream = Вендиго издаёт леденящий вопль!
+lavaland-wendigo-thrown = Ударная волна отбрасывает вас!
+lavaland-wendigo-blood-drunk = Сила переполняет вас! Теперь вы можете по своей воле менять облик.
+lavaland-wendigo-blood-known = В вас уже течёт эта сила.

@@ -13,8 +13,12 @@ using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Movement.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.Lavaland;
 
@@ -47,6 +51,39 @@ public sealed class SnowyardMechanicsTest : InteractionTest
             SEntMan.EventBus.RaiseLocalEvent(mimic, new InteractHandEvent(SPlayer, mimic));
             Assert.That(Legs(), Is.EqualTo(bitten));
         });
+    }
+
+    [Test]
+    public async Task SleepingChestMimicBarsTheWay()
+    {
+        await AddGravity();
+        await Server.WaitPost(() =>
+        {
+            var tile = new Tile(TileMan["Plating"].TileId);
+            for (var x = -2; x <= 12; x++)
+            for (var y = -2; y <= 2; y++)
+                MapSystem.SetTile(MapData.Grid, MapData.Grid.Comp, new Vector2i(x, y), tile);
+        });
+        await SpawnTarget("MobLavalandChestMimic");
+        await RunTicks(5);
+        var mimic = STarget!.Value;
+        float Ahead() => Transform.GetWorldPosition(mimic).X - Transform.GetWorldPosition(SPlayer).X;
+        Assert.That(Ahead(), Is.GreaterThan(0.5f));
+
+        // It may be pushed along, but not walked through.
+        await Move(DirectionFlag.East, 1f);
+        Assert.That(Ahead(), Is.GreaterThan(0.5f));
+
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EventBus.RaiseLocalEvent(mimic, new InteractHandEvent(SPlayer, mimic));
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(mimic).BodyType, Is.EqualTo(BodyType.KinematicController));
+            Assert.That(SEntMan.GetComponent<InputMoverComponent>(mimic).CanMove, Is.True);
+        });
+
+        var before = Ahead();
+        await RunSeconds(2.5f);
+        Assert.That(Ahead(), Is.GreaterThan(before + 1f), "It did not run away.");
     }
 
     [Test]

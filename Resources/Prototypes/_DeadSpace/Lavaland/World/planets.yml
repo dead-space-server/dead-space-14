@@ -51,6 +51,7 @@
     LavalandAshDrakeArena: 1
     LavalandBubblegumArena: 1
     LavalandColossusArena: 1
+    LavalandWendigoArena: 1
     LavalandLegionArena: 1
   markerLayers:
   - LavalandOreIron

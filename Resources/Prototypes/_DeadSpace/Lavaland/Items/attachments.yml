@@ -738,6 +738,24 @@
 
 - type: entity
   parent: BaseCrusherTrophy
+  id: CrusherTrophyWendigoHorn
+  name: рог вендиго
+  description: Кривой рог, вырванный из черепа вендиго. Годится как трофей для кинетического крашера.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: horn
+  - type: Attachment
+    uniqueGroup: WendigoHorn
+    description: attachment-desc-trophy-wendigo
+    # As much as the crusher itself deals in both hands.
+    wieldedBonusDamage:
+      types:
+        Blunt: 20
+        Slash: 11
+
+- type: entity
+  parent: BaseCrusherTrophy
   id: CrusherTrophyVortexTalisman
   name: талисман вихря
   description: Светящаяся безделушка, бывшая когда-то маяком Иерофанта. Годится как трофей для кинетического крашера.

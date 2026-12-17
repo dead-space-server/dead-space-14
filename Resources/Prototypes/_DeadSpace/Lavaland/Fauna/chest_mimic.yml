@@ -23,6 +23,30 @@
           Run: { state: run }
           Crouch: { state: sleep }
           Dead: { state: dead }
+  # While it sleeps it is a crate to the physics: one cannot walk through it. A creature once it is found out.
+  - type: Physics
+    bodyType: Dynamic
+  - type: BlockMovement
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 50
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+      chest:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.29"
+        density: 10
+        mask:
+        - CrateMask
+        layer:
+        - MachineLayer
   # Passes for a chest: no health on examine, and no health bar.
   - type: LavalandRockDisguise
   - type: Damageable

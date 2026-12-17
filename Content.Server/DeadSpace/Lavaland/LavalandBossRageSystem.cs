@@ -385,6 +385,8 @@ public sealed partial class LavalandBossRageSystem : EntitySystem
             bubblegum.NextAttack = Compress(rage, nameof(LavalandBubblegumComponent), bubblegum.NextAttack, now);
         if (TryComp<LavalandColossusComponent>(uid, out var colossus))
             colossus.NextAttack = Compress(rage, nameof(LavalandColossusComponent), colossus.NextAttack, now);
+        if (TryComp<LavalandWendigoComponent>(uid, out var wendigo))
+            wendigo.NextAttack = Compress(rage, nameof(LavalandWendigoComponent), wendigo.NextAttack, now);
         if (TryComp<LavalandEliteComponent>(uid, out var elite))
             elite.NextAttack = Compress(rage, nameof(LavalandEliteComponent), elite.NextAttack, now);
         if (TryComp<LavalandLegionMegafaunaComponent>(uid, out var legion))

@@ -5,6 +5,7 @@ using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Maps;
+using Content.Shared.Polymorph;
 using Content.Shared.Roles;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
@@ -107,6 +108,17 @@ public sealed partial class LavalandAnomalousCrystalComponent : Component
     public TimeSpan NextUse;
     public TimeSpan? FireAt;
     public EntityUid? Activator;
+}
+
+/// <summary>Wendigo blood: drink it to gain the power to turn into a beast and back at will.</summary>
+[RegisterComponent]
+public sealed partial class LavalandShapeshiftBloodComponent : Component
+{
+    [DataField(required: true)]
+    public ProtoId<PolymorphPrototype> Polymorph;
+
+    [DataField]
+    public SoundSpecifier Sound = new SoundPathSpecifier("/Audio/Items/drink.ogg");
 }
 
 /// <summary>The colossus' vocal cords: eat them to gain the voice of god.</summary>
