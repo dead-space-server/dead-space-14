@@ -54,15 +54,10 @@
     whitelist:
       tags:
       - Cigarette
-      - Cigar
-      - Burnt
       - Smokable
       - CigFilter
       - RollingPaper
-      - Paper
-      - Lighter
-      - Medipen
-      - Bottle
+      - Burnt
 # DS14-end
   - type: StorageFill
     contents:
@@ -148,13 +143,10 @@
     whitelist:
       tags:
       - Cigarette
-      - Cigar
-      - Burnt
       - Smokable
       - CigFilter
       - RollingPaper
-      - Paper
-      - Lighter
+      - Burnt
 # DS14-end
   - type: ItemCounter
     count:
