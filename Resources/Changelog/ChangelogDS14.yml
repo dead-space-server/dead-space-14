@@ -11078,3 +11078,10 @@ Entries:
   changes:
   - type: Add
     message: Локализация режимов стрельбы импульсного дробовика.
+- id: 1076
+  author: IvanKuvalda
+  time: '2026-12-17T07:29:15.752236+00:00'
+  pr: 2876
+  changes:
+  - type: Add
+    message: агосту добавлен контроль питания и карта станции
