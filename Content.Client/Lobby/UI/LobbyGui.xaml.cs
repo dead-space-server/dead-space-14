@@ -1,3 +1,4 @@
+using Content.Client.DeadSpace.UserInterface; // DS14
 using Content.Client.DeadSpace.UserInterface.Hologram.Options; // DS14
 using Content.Client.Info;
 using Content.Client.UserInterface.Systems.EscapeMenu;
@@ -29,6 +30,7 @@ namespace Content.Client.Lobby.UI
             LeaveButton.OnPressed += _ => _consoleHost.ExecuteCommand("disconnect");
             OptionsButton.OnPressed += _ => UserInterfaceManager.GetUIController<OptionsUIController>().ToggleWindow();
 
+            ExternalLinkMark.Add(Wiki, Boosty, Discord, Telegram, Site); // DS14
             Wiki.OnPressed += _ => _uriOpener.OpenUri(new Uri("https://wiki.deadspace14.net"));
             Boosty.OnPressed += _ => _uriOpener.OpenUri(new Uri("https://boosty.to/deadstation14"));
             Discord.OnPressed += _ => _uriOpener.OpenUri(new Uri("https://discord.gg/ds14"));

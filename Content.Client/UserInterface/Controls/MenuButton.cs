@@ -44,7 +44,7 @@ public sealed partial class MenuButton : ContainerButton
         set
         {
             _function = value;
-            _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+            UpdateKeyLabel(); // DS14
         }
     }
 
@@ -66,6 +66,7 @@ public sealed partial class MenuButton : ContainerButton
         _buttonLabel = new Label
         {
             Text = "",
+            Visible = false, // DS14
             HorizontalAlignment = HAlignment.Center,
             ModulateSelfOverride = ColorNormal,
             StyleClasses = {StyleClassLabelTopButton}
@@ -98,15 +99,23 @@ public sealed partial class MenuButton : ContainerButton
     }
 
 
+    // DS14-start: a button without a key has no caption line, so its icon stays in the middle
     private void OnKeyBindingChanged(IKeyBinding obj)
     {
-        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        UpdateKeyLabel();
     }
 
     private void OnKeyBindingChanged()
     {
-        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        UpdateKeyLabel();
     }
+
+    private void UpdateKeyLabel()
+    {
+        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        _buttonLabel.Visible = !string.IsNullOrEmpty(_buttonLabel.Text);
+    }
+    // DS14-end
 
     protected override void StylePropertiesChanged()
     {

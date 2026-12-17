@@ -18,8 +18,8 @@ public static class HologramChatLayout
     private static readonly Thickness StockTranscriptMargin = new(8, 8, 8, 4);
     private static readonly Thickness StockComposerMargin = new(2);
 
-    private static readonly Thickness TranscriptMargin = new(16, 8, 14, 2);
-    private static readonly Thickness ComposerMargin = new(14, 4, 14, 14);
+    private static readonly Thickness TranscriptMargin = new(14, 8, 14, 2);
+    private static readonly Thickness ComposerMargin = new(14, 12, 14, 14);
 
     public static void Apply(bool framed, HologramChatHeader header, Control transcript, ChatInputBox composer)
     {

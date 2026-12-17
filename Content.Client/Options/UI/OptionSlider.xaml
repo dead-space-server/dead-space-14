@@ -1,8 +1,8 @@
 <Control xmlns="https://spacestation14.io">
     <!-- DS14-start -->
-    <BoxContainer Orientation="Horizontal" Margin="0 0 0 4">
+    <BoxContainer Orientation="Horizontal">
     <!-- DS14-end -->
-        <Label Name="NameLabel" MinWidth="400" />
+        <Label Name="NameLabel" SetWidth="420" ClipText="True" /> <!-- DS14: every row starts its control at the same place -->
         <!-- DS14-start -->
         <Slider Name="Slider" Access="Public" HorizontalExpand="True" StyleClasses="DeadSpaceHoloSlider" />
         <Label Name="ValueLabel" Access="Public" Margin="8 0 4 0" MinWidth="48" Align="Right" StyleClasses="DeadSpaceHoloSliderValue" />

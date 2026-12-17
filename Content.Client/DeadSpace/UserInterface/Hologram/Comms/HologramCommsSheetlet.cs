@@ -45,12 +45,12 @@ public sealed class HologramCommsSheetlet : Sheetlet<NanotrasenStylesheet>
                 DeadSpaceStylePalette.BorderControl,
                 verticalMargin: 4)));
 
-        var divider = DeadSpaceStylePalette.BorderDark;
+        // No line under a resting row: next to the frame and the lit row it read as a second border.
         AddButtonRules(rules, () => E<ContextMenuElement>().Class(ContextMenuElement.StyleClassContextMenuButton),
-            Row(Color.Transparent, divider, hovered: false),
+            Row(Color.Transparent, Color.Transparent, hovered: false),
             Row(DeadSpaceStylePalette.Cyan.WithAlpha(0.16f), DeadSpaceStylePalette.BorderHeader, hovered: true),
             Row(DeadSpaceStylePalette.Cyan.WithAlpha(0.28f), DeadSpaceStylePalette.PressedOutline, hovered: true),
-            Row(Color.Transparent, divider, hovered: false));
+            Row(Color.Transparent, Color.Transparent, hovered: false));
 
         AddButtonRules(rules,
             () => E<ContextMenuElement>().Class(ConfirmationMenuElement.StyleClassConfirmationContextMenuButton),
@@ -68,7 +68,7 @@ public sealed class HologramCommsSheetlet : Sheetlet<NanotrasenStylesheet>
     }
 
     /// <summary>
-    /// A context menu row: a divider under a resting row, a bar on the left of a lit one. The content margins don't
+    /// A context menu row: a line under a resting row, a bar on the left of a lit one. The content margins don't
     /// change between the two, so the text never shifts on hover.
     /// </summary>
     private static StyleBox Row(Color background, Color border, bool hovered)

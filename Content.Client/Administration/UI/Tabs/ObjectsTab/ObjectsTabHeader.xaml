@@ -5,20 +5,21 @@
                   HorizontalExpand="True"
                   SeparationOverride="4">
         <Label Name="ObjectNameLabel"
-               SizeFlagsStretchRatio="5"
+               Margin="4 0 0 0"
+               SizeFlagsStretchRatio="4"
                HorizontalExpand="True"
                ClipText="True"
                Text="{Loc object-tab-object-name}"
                MouseFilter="Pass"/>
         <cc:VSeparator/>
         <Label Name="EntityIDLabel"
-               SizeFlagsStretchRatio="5"
+               SizeFlagsStretchRatio="4"
                HorizontalExpand="True"
                ClipText="True"
                Text="{Loc object-tab-entity-id}"
                MouseFilter="Pass"/>
         <Label Name="EntityTeleportLabel"
-               SizeFlagsStretchRatio="3"
+               SizeFlagsStretchRatio="4"
                HorizontalExpand="True"/>
         <Label Name="EntityDeleteLabel"
                SizeFlagsStretchRatio="3"

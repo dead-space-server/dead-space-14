@@ -52,7 +52,7 @@ public sealed class HologramChatSheetlet : Sheetlet<NanotrasenStylesheet>
             DeadSpaceStylePalette.SurfaceInset,
             DeadSpaceStylePalette.BorderInset,
             horizontalMargin: 4,
-            verticalMargin: 2);
+            verticalMargin: 4);
 
         return
         [

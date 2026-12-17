@@ -29,7 +29,6 @@ public sealed class PdaHologramSheetlet : Sheetlet<NanotrasenStylesheet>
         var divider = DeadSpaceStyleBoxes.Flat(DeadSpaceStylePalette.BorderDark);
 
         var copyRow = new StyleBoxEmpty();
-        var copyRowHover = DeadSpaceStyleBoxes.Flat(DeadSpaceStylePalette.CyanSelection.WithAlpha(0.18f));
 
         var tile = DeadSpaceStyleBoxes.Holo(
             DeadSpaceStylePalette.Control,
@@ -93,10 +92,10 @@ public sealed class PdaHologramSheetlet : Sheetlet<NanotrasenStylesheet>
 
             E<PanelContainer>().Class(PdaHologramStyleClass.Divider).Panel(divider),
 
-            // Rows that copy their value; more specific than the global bare ContainerButton surface.
+            // Rows that copy their value look like plain text in every state, not like buttons.
             E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoNormal().Box(copyRow).Modulate(Color.White),
-            E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoHovered().Box(copyRowHover).Modulate(Color.White),
-            E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoPressed().Box(copyRowHover).Modulate(Color.White),
+            E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoHovered().Box(copyRow).Modulate(Color.White),
+            E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoPressed().Box(copyRow).Modulate(Color.White),
             E<ContainerButton>().Class(PdaHologramStyleClass.CopyRow).PseudoDisabled().Box(copyRow).Modulate(Color.White),
 
             E<PdaHologramProgramTile>().Class(PdaHologramStyleClass.Tile).PseudoNormal().Box(tile).Modulate(Color.White),

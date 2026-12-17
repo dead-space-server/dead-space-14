@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Client.Stylesheets;
 using Content.Client.Stylesheets.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Actions.Windows;
 using Content.Client.UserInterface.Systems.Chat.Controls;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Robust.Client.Graphics;
@@ -224,6 +225,9 @@ public sealed class DeadSpaceControlSheetlet : Sheetlet<NanotrasenStylesheet>
                     .Prop("font-color", DeadSpaceStylePalette.Text)
                     .Prop(LineEdit.StylePropertyCursorColor, DeadSpaceStylePalette.Amber)
                     .Prop(LineEdit.StylePropertySelectionColor, DeadSpaceStylePalette.CyanSelection),
+                E<LineEdit>()
+                    .Class(ActionsWindow.StyleClassActionSearchBox)
+                    .Prop(LineEdit.StylePropertyStyleBox, input),
                 E<LineEdit>()
                     .Class(DeadSpaceStyleClass.InputFocused)
                     .Prop(LineEdit.StylePropertyStyleBox, inputFocused),

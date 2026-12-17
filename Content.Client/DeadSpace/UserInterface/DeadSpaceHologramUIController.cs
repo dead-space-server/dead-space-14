@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Client.DeadSpace.Stylesheets;
 using Content.Client.Strip;
+using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.Shared.CCVar;
 using Content.Shared.DeadSpace.CCCCVars;
@@ -97,11 +98,12 @@ public sealed partial class DeadSpaceHologramUIController : UIController
 
     /// <summary>
     /// Bags, boxes and other containers, and someone else's inventory, are opened and closed all the time mid-action:
-    /// they appear and vanish at once, with no projection effects at all.
+    /// they appear and vanish at once, with no projection effects at all. Neither do radial menus have them: the
+    /// effects fill the window's rectangle, and a radial menu is a circle inside it.
     /// </summary>
     private static bool IsInstant(BaseWindow window)
     {
-        return window is StorageWindow or StrippingMenu;
+        return window is StorageWindow or StrippingMenu or RadialMenu;
     }
 
     private void OnWindowRemoved(Control control)

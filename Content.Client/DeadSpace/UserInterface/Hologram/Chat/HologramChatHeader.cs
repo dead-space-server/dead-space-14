@@ -50,8 +50,6 @@ public sealed class HologramChatHeader : PanelContainer
             StyleClasses = { StyleClassChannels },
             ClipText = true,
             HorizontalExpand = true,
-            // Pass: the full list shows as a tooltip, and clicks still reach the chat's resize edge.
-            MouseFilter = MouseFilterMode.Pass,
             VerticalAlignment = VAlignment.Center,
             Margin = new Thickness(10, 1, 6, 0),
         };
@@ -123,8 +121,6 @@ public sealed class HologramChatHeader : PanelContainer
             text.Append(ChannelSelectorButton.ChannelSelectorName(channel));
         }
 
-        var channels = text.ToString().ToUpperInvariant();
-        _channels.Text = channels;
-        _channels.ToolTip = channels;
+        _channels.Text = text.ToString().ToUpperInvariant();
     }
 }

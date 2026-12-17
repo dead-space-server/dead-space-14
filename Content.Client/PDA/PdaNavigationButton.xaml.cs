@@ -212,6 +212,10 @@ public sealed partial class PdaNavigationButton : ContainerButton
             return;
 
         var foreground = _isActive ? ActiveFgColor : InactiveFgColor;
+        // Only the stock tab has an underline to make room for.
+        var underline = DeadSpaceStylePalette.Hologram ? 0 : 2;
+        Icon.Margin = new Thickness(0, 0, 0, underline);
+        Label.Margin = new Thickness(8, 0, 8, underline);
         Icon.Modulate = foreground;
         Label.FontColorOverride = foreground;
     }

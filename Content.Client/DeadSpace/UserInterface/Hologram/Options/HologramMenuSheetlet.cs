@@ -192,7 +192,8 @@ public sealed class HologramMenuSheetlet : Sheetlet<NanotrasenStylesheet>
             BandWidth = 3,
             BandHeight = 14,
         };
-        grabber.SetContentMarginOverride(StyleBox.Margin.Horizontal, 4);
+        // As wide as the drawn band: at zero the grabber touches the left edge and no fill shows before it.
+        grabber.SetContentMarginOverride(StyleBox.Margin.Horizontal, 1.5f);
         grabber.SetContentMarginOverride(StyleBox.Margin.Vertical, 8);
 
         rules.AddRange(

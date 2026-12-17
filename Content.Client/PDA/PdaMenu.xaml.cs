@@ -227,7 +227,7 @@ namespace Content.Client.PDA
                 ToggleSilentModeButton.AddStyleClass(DeadSpaceStyleClass.ControlPositive);
 
             HologramHome.UpdateState(state, PdaEntity);
-            SetHologramTitle(HologramHome.WindowTitle, state.Address?.ToUpper());
+            SetHologramTitle(HologramHome.WindowTitle, null); // the address is in the footer
             // DS14-End
         }
 
