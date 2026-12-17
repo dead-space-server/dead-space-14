@@ -10,4 +10,10 @@ public sealed partial class EmpBatteryShieldComponent : Component
 {
     [DataField]
     public TimeSpan DisableDuration = TimeSpan.FromSeconds(40);
+
+    [DataField]
+    public TimeSpan PopupCooldown = TimeSpan.FromSeconds(1);
+
+    [ViewVariables]
+    public TimeSpan NextPopup;
 }
