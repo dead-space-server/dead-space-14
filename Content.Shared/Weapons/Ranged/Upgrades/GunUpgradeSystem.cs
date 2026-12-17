@@ -5,14 +5,12 @@ using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
-using Content.Shared.Tag;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Weapons.Ranged.Upgrades.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Spawners;
 using Content.Shared.DeadSpace.Weapons.Ranged.Upgrades;
 
@@ -33,6 +31,8 @@ public sealed partial class GunUpgradeSystem : EntitySystem
         SubscribeLocalEvent<UpgradeableGunComponent, ComponentInit>(OnInit);
         SubscribeLocalEvent<UpgradeableGunComponent, AfterInteractUsingEvent>(OnAfterInteractUsing);
         SubscribeLocalEvent<UpgradeableGunComponent, ExaminedEvent>(OnExamine);
+
+        SubscribeLocalEvent<GunUpgradeComponent, ExaminedEvent>(OnUpgradeExamined); // DS14
 
         SubscribeLocalEvent<UpgradeableGunComponent, GunRefreshModifiersEvent>(RelayEvent);
         SubscribeLocalEvent<UpgradeableGunComponent, GunShotEvent>(RelayEvent);
@@ -64,8 +64,22 @@ public sealed partial class GunUpgradeSystem : EntitySystem
             {
                 args.PushMarkup(Loc.GetString(upgrade.Comp.ExamineText));
             }
+
+            args.PushMarkup(Loc.GetString("upgradeable-gun-examine-capacity", ("used", GetUsedCapacity(ent)), ("capacity", ent.Comp.Capacity))); // DS14
         }
     }
+
+    // DS14-start
+    private int GetUsedCapacity(Entity<UpgradeableGunComponent> ent)
+    {
+        return GetCurrentUpgrades(ent).Sum(upgrade => upgrade.Comp.Cost);
+    }
+
+    private void OnUpgradeExamined(Entity<GunUpgradeComponent> ent, ref ExaminedEvent args)
+    {
+        args.PushMarkup(Loc.GetString("gun-upgrade-examine-cost", ("cost", ent.Comp.Cost)));
+    }
+    // DS14-end
 
     private void OnInit(Entity<UpgradeableGunComponent> ent, ref ComponentInit args)
     {
@@ -77,12 +91,6 @@ public sealed partial class GunUpgradeSystem : EntitySystem
         if (args.Handled || !args.CanReach || !TryComp<GunUpgradeComponent>(args.Used, out var upgradeComponent))
             return;
 
-        if (GetCurrentUpgrades(ent).Count >= ent.Comp.MaxUpgradeCount)
-        {
-            _popup.PopupPredicted(Loc.GetString("upgradeable-gun-popup-upgrade-limit"), ent, args.User);
-            return;
-        }
-
         if (_entityWhitelist.IsWhitelistFail(ent.Comp.Whitelist, args.Used))
             return;
 
@@ -91,11 +99,21 @@ public sealed partial class GunUpgradeSystem : EntitySystem
             return;
         // DS14-end
 
-        if (GetCurrentUpgradeTags(ent).ToHashSet().IsSupersetOf(upgradeComponent.Tags))
+        // DS14: the same upgrades stack as long as they fit, all but the explosive one: a second charge adds nothing to the blast.
+        if (HasComp<GunUpgradeOverheatComponent>(args.Used) && GetCurrentUpgrades(ent).Any(upgrade => HasComp<GunUpgradeOverheatComponent>(upgrade)))
         {
             _popup.PopupPredicted(Loc.GetString("upgradeable-gun-popup-already-present"), ent, args.User);
             return;
         }
+
+        // DS14-start
+        var free = ent.Comp.Capacity - GetUsedCapacity(ent);
+        if (upgradeComponent.Cost > free)
+        {
+            _popup.PopupClient(Loc.GetString("upgradeable-gun-popup-no-capacity", ("cost", upgradeComponent.Cost), ("free", free)), ent, args.User);
+            return;
+        }
+        // DS14-end
 
         _audio.PlayPredicted(ent.Comp.InsertSound, ent, args.User);
         _popup.PopupClient(Loc.GetString("gun-upgrade-popup-insert", ("upgrade", args.Used),("gun", ent.Owner)), args.User);
@@ -112,14 +130,15 @@ public sealed partial class GunUpgradeSystem : EntitySystem
         // DS14-start: on such a gun the upgrade only quickens the recharge (see GetFireRateUpgradeBoost).
         if (HasComp<FireRateUpgradeRechargeOnlyComponent>(args.Gun))
             return;
-        // DS14-end
 
-        args.FireRate *= ent.Comp.Coefficient;
+        // Bonuses add up: multiplied, a gun full of the same upgrade would fire dozens of times faster.
+        args.FireRate += args.Gun.Comp.FireRate * (ent.Comp.Coefficient - 1f);
+        // DS14-end
     }
 
     // DS14-start
     /// <summary>
-    /// The fire rate upgrades of a gun that only quicken its recharge, multiplied together; 1 for any other gun.
+    /// The fire rate upgrades of a gun that only quicken its recharge, added up; 1 for any other gun.
     /// </summary>
     public float GetFireRateUpgradeBoost(EntityUid gun)
     {
@@ -135,7 +154,7 @@ public sealed partial class GunUpgradeSystem : EntitySystem
             if (_entityWhitelist.CheckBoth(upgrade.Owner, blacklist: upgradeable.Blacklist) &&
                 TryComp<GunUpgradeFireRateComponent>(upgrade, out var fireRate))
             {
-                boost *= fireRate.Coefficient;
+                boost += fireRate.Coefficient - 1f;
             }
         }
 
@@ -159,21 +178,15 @@ public sealed partial class GunUpgradeSystem : EntitySystem
         if (count == 0)
             return;
 
+        var lifetime = 1f;
         foreach (var upgrade in GetCurrentUpgrades((uid, component)))
         {
             if (!_entityWhitelist.CheckBoth(upgrade.Owner, blacklist: component.Blacklist))
                 continue;
 
             // The range upgrade: the projectiles live longer.
-            if (TryComp<GunUpgradeSpeedComponent>(upgrade, out var speed) &&
-                MathF.Abs(speed.LifetimeCoefficient - 1f) > 0.001f)
-            {
-                foreach (var projectile in args.FiredProjectiles)
-                {
-                    if (TryComp<TimedDespawnComponent>(projectile, out var despawn))
-                        despawn.Lifetime *= speed.LifetimeCoefficient;
-                }
-            }
+            if (TryComp<GunUpgradeSpeedComponent>(upgrade, out var speed))
+                lifetime += speed.LifetimeCoefficient - 1f;
 
             if (!TryComp<GunUpgradeDamageComponent>(upgrade, out var damage))
                 continue;
@@ -184,6 +197,12 @@ public sealed partial class GunUpgradeSystem : EntitySystem
                 if (TryComp<ProjectileComponent>(projectile, out var proj))
                     proj.Damage += share;
             }
+        }
+
+        foreach (var projectile in args.FiredProjectiles)
+        {
+            if (TryComp<TimedDespawnComponent>(projectile, out var despawn))
+                despawn.Lifetime *= lifetime;
         }
     }
     // DS14-end
@@ -204,19 +223,5 @@ public sealed partial class GunUpgradeSystem : EntitySystem
         }
 
         return upgrades;
-    }
-
-    /// <summary>
-    /// Gets the tags of the upgrades currently applied.
-    /// </summary>
-    public IEnumerable<ProtoId<TagPrototype>> GetCurrentUpgradeTags(Entity<UpgradeableGunComponent> ent)
-    {
-        foreach (var upgrade in GetCurrentUpgrades(ent))
-        {
-            foreach (var tag in upgrade.Comp.Tags)
-            {
-                yield return tag;
-            }
-        }
     }
 }

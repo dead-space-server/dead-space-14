@@ -57,12 +57,16 @@ lavaland-asclepius-oath-4 = If I do not violate this oath, may I enjoy life, res
 lavaland-memento-draining = You feel your life being drained by the pendant...
 lavaland-memento-linked = Your life is now linked to the pendant. While you wear it you won't die, but removing it would kill you.
 lavaland-memento-mori = Life rapidly slips away from { THE($user) }!
+lavaland-memento-clings = The memento mori digs into the flesh and won't let go!
+lavaland-memento-leaving = Life drains out of { THE($user) } along with the pendant!
 
 lavaland-berserker-charge = Berserk charge: { $charge }%.
 lavaland-berserker-not-charged = The armour has not gathered enough rage yet.
 lavaland-berserker-charged = The berserker armour is fully charged!
 lavaland-berserker-on = { CAPITALIZE(THE($user)) } flies into a berserker rage!
 lavaland-berserker-off = { CAPITALIZE(THE($user)) }'s rage fades.
+alerts-lavaland-berserker-name = Berserker rage
+alerts-lavaland-berserker-desc = The armour's charge. When full, you can go berserk.
 lavaland-marker-beacon-message-title = Beacon message
 lavaland-marker-beacon-message-prompt = You leave on the marker:
 lavaland-marker-beacon-message-set = You scratch a message onto the beacon.

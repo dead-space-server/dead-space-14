@@ -6,8 +6,8 @@ attachment-slot-crusher-blade = Лезвие
 attachment-slot-crusher-handle = Рукоять
 attachment-slot-crusher-trophy = Трофей
 
-attachment-desc-crusher-marker = заменяет выстрел крашера на кинетический маркер (перезарядка 1 с).
-attachment-desc-crusher-rude-buster = стреляет мощным снарядом rude buster (10 ударного, 10 термического, перезарядка 8 с).
+attachment-desc-crusher-marker = заменяет выстрел крашера на кинетический маркер (перезарядка 1 с); детонация метки: +12 ударного урона.
+attachment-desc-crusher-rude-buster = стреляет мощным снарядом rude buster (20 ударного, 20 термического, перезарядка 6 с).
 attachment-desc-crusher-lava = +5 термического урона, поджигает цель и нагревает её на 20 °C за удар.
 attachment-desc-crusher-ice = +4 урона холодом, охлаждает цель на 20 °C за удар.
 attachment-desc-crusher-sharpness = +7 режущего урона.
@@ -22,7 +22,7 @@ attachment-desc-trophy-tail-spike = детонация метки наносит
 attachment-desc-trophy-demon-claws = +2 урона в двух руках, удары лечат на 1; детонация метки: +8 урона и лечение на 4.
 attachment-desc-trophy-blaster-tubes = выстрел маркером можно делать между ударами.
 attachment-desc-trophy-vortex = детонация метки посылает к цели преследователя Иерофанта.
-attachment-desc-trophy-broodmother = детонация метки с шансом 10% призывает под целью щупальце голиафа.
+attachment-desc-trophy-broodmother = детонация метки бьёт всех вокруг цели на 15 ударного урона и с шансом 30% призывает под ней щупальце голиафа.
 attachment-desc-trophy-legionnaire = детонация метки с шансом 20% призывает верный череп легиона на 20 с.
 attachment-desc-trophy-pandora = детонация метки с шансом 20% бьёт магией Пандоры крестом тайлов вокруг цели.
 
@@ -30,6 +30,11 @@ attachment-slot-bayonet = Штык
 attachment-slot-light = Фонарик
 attachment-light-on = Включить фонарик
 attachment-light-off = Выключить фонарик
+
+lavaland-crusher-mode-mark = Стрелять меткой
+lavaland-crusher-mode-swing = Бить по дуге
+lavaland-crusher-mode-mark-set = Режим: выстрел меткой
+lavaland-crusher-mode-swing-set = Режим: удар по дуге
 
 attachment-menu-verb = Обвесы
 attachment-menu-title = Обвесы

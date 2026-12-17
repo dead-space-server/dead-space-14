@@ -151,6 +151,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
     public override void Shutdown()
     {
         base.Shutdown();
+        _overlays.RemoveOverlay<LavalandMayhemOverlay>();
         ClearVisuals();
         RemoveOverlays();
     }
@@ -223,6 +224,9 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         var sweep = _sweepAccum >= 0.5f;
         if (sweep)
             _sweepAccum = 0f;
+
+        if (UpdateMayhem(frameTime))
+            return;
 
         if (!TryGetSubject(out var subject, out var schizo))
         {

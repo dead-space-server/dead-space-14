@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.Body.Part;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -548,7 +549,7 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
     private bool IsValidTarget(EntityUid player, MapId map)
     {
         return !TerminatingOrDeleted(player) &&
-               !HasComp<GhostComponent>(player) &&
+               !HasComp<GhostComponent>(player) && !HasComp<BodyPartComponent>(player) &&
                HasComp<MobStateComponent>(player) &&
                _mobState.IsAlive(player) &&
                Transform(player).MapID == map &&

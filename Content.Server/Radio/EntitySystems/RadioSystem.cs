@@ -25,6 +25,7 @@ using Content.Shared.Corvax.TTS;
 using System.Text.RegularExpressions;
 using Content.Shared.DeadSpace.Languages.Components;
 using Content.Server.DeadSpace.Languages;
+using Content.Server.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Languages.Prototypes;
 
 namespace Content.Server.Radio.EntitySystems;
@@ -44,6 +45,7 @@ public sealed partial class RadioSystem : EntitySystem
     [Dependency] private LanguageSystem _language = default!; // DS14-Languages
     [Dependency] private IAdminManager _admin = default!; // DS14
     [Dependency] private GameTicker _gameTicker = default!; // DS14
+    [Dependency] private LavalandTelecomRelaySystem _relay = default!; // DS14
 
     // set used to prevent radio feedback loops.
     private readonly HashSet<string> _messages = new();
@@ -182,10 +184,6 @@ public sealed partial class RadioSystem : EntitySystem
         else
             speech = _chat.GetSpeechVerb(messageSource, message);
 
-        var content = escapeMarkup
-            ? FormattedMessage.EscapeText(message)
-            : message;
-
         // DS14-start
 
         var headsetColor = channel.Color;
@@ -219,7 +217,9 @@ public sealed partial class RadioSystem : EntitySystem
             ? ChatMarkup.Gradient($"{job}{name}", headsetColor, colorEnd)
             : $"{job}{name}";
 
-        content = Highlight(content);
+        if (_relay.IsOnLavaland(messageSource))
+            headsetName = $"[color=white]\\[S\\][/color] {headsetName}";
+
         ProtoId<LanguagePrototype>? languageId = null;
 
         if (TryComp<LanguageComponent>(messageSource, out var language))
@@ -228,70 +228,77 @@ public sealed partial class RadioSystem : EntitySystem
         string langName = _language.GetLangName(languageId);
         var showLanguage = _language.ShowInChat(language?.SelectedLanguage); //DS-14
 
-        var wrappedMessage = Loc.GetString(speech.Bold
-                ? showLanguage ? "chat-radio-message-wrap-bold-lang" : "chat-radio-message-wrap-bold" //DS-14
-                : showLanguage ? "chat-radio-message-wrap-lang" : "chat-radio-message-wrap", //DS-14
-            ("channel-color", channel.Color),
-            ("fontType", speech.FontId),
-            ("fontSize", speech.FontSize),
-            ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
-            ("language", Loc.GetString(langName)),
-            ("channel", $"\\[{channel.LocalizedName}\\]"),
-            ("name", name),
-            ("message", content),
-            ("headset-color", headsetColor),
-            ("headset-name", headsetName),
-            ("job", job));
-
-        // DS14-end
-
-        // most radios are relayed to chat, so lets parse the chat message beforehand
-        var chat = new ChatMessage(
-            ChatChannel.Radio,
-            message,
-            wrappedMessage,
-            NetEntity.Invalid,
-            null);
-        var chatMsg = new MsgChatMessage { Message = chat };
-
-        // DS14-Languages-start
-        var lexiconMessage = message;
-        var chatMsgLexicon = chatMsg;
-
-        if (language != null)
+        // DS14: the words may reach different listeners differently garbled.
+        (RadioReceiveEvent Event, string Lexicon, ChatMessage Chat) BuildMessage(string text)
         {
-            lexiconMessage = _language.TransformWord(message, language.SelectedLanguage);
+            var content = Highlight(escapeMarkup ? FormattedMessage.EscapeText(text) : text);
 
-            var lexiconContent = escapeMarkup
-            ? FormattedMessage.EscapeText(lexiconMessage)
-            : lexiconMessage;
+            var wrappedMessage = Loc.GetString(speech.Bold
+                    ? showLanguage ? "chat-radio-message-wrap-bold-lang" : "chat-radio-message-wrap-bold" //DS-14
+                    : showLanguage ? "chat-radio-message-wrap-lang" : "chat-radio-message-wrap", //DS-14
+                ("channel-color", channel.Color),
+                ("fontType", speech.FontId),
+                ("fontSize", speech.FontSize),
+                ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
+                ("language", Loc.GetString(langName)),
+                ("channel", $"\\[{channel.LocalizedName}\\]"),
+                ("name", name),
+                ("message", content),
+                ("headset-color", headsetColor),
+                ("headset-name", headsetName),
+                ("job", job));
 
-            lexiconContent = Highlight(lexiconContent);
-
-            var wrappedLexiconMessage = Loc.GetString(speech.Bold ? "chat-radio-message-wrap-bold" : "chat-radio-message-wrap",
-            ("channel-color", channel.Color),
-            ("fontType", speech.FontId),
-            ("fontSize", speech.FontSize),
-            ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
-            ("channel", $"\\[{channel.LocalizedName}\\]"),
-            ("name", name),
-            ("message", lexiconContent),
-            ("headset-color", headsetColor),
-            ("headset-name", headsetName),
-            ("job", job));
-
-            var chatLexicon = new ChatMessage(
+            // most radios are relayed to chat, so lets parse the chat message beforehand
+            var chat = new ChatMessage(
                 ChatChannel.Radio,
-                lexiconMessage,
-                wrappedLexiconMessage,
+                text,
+                wrappedMessage,
                 NetEntity.Invalid,
                 null);
+            var chatMsg = new MsgChatMessage { Message = chat };
 
-            chatMsgLexicon = new MsgChatMessage { Message = chatLexicon };
+            // DS14-Languages-start
+            var lexiconMessage = text;
+            var chatMsgLexicon = chatMsg;
+
+            if (language != null)
+            {
+                lexiconMessage = _language.TransformWord(text, language.SelectedLanguage);
+
+                var lexiconContent = escapeMarkup
+                ? FormattedMessage.EscapeText(lexiconMessage)
+                : lexiconMessage;
+
+                lexiconContent = Highlight(lexiconContent);
+
+                var wrappedLexiconMessage = Loc.GetString(speech.Bold ? "chat-radio-message-wrap-bold" : "chat-radio-message-wrap",
+                ("channel-color", channel.Color),
+                ("fontType", speech.FontId),
+                ("fontSize", speech.FontSize),
+                ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
+                ("channel", $"\\[{channel.LocalizedName}\\]"),
+                ("name", name),
+                ("message", lexiconContent),
+                ("headset-color", headsetColor),
+                ("headset-name", headsetName),
+                ("job", job));
+
+                var chatLexicon = new ChatMessage(
+                    ChatChannel.Radio,
+                    lexiconMessage,
+                    wrappedLexiconMessage,
+                    NetEntity.Invalid,
+                    null);
+
+                chatMsgLexicon = new MsgChatMessage { Message = chatLexicon };
+            }
+
+            return (new RadioReceiveEvent(text, messageSource, channel, radioSource, chatMsg, chatMsgLexicon, [], languageId), lexiconMessage, chat);
+            // DS14-Languages-end
         }
+        // DS14-end
 
-        var ev = new RadioReceiveEvent(message, messageSource, channel, radioSource, chatMsg, chatMsgLexicon, [], languageId); // DS14
-        // DS14-Languages-end
+        var clean = BuildMessage(message);
 
         var sendAttemptEv = new RadioSendAttemptEvent(channel, radioSource);
         RaiseLocalEvent(ref sendAttemptEv);
@@ -301,6 +308,14 @@ public sealed partial class RadioSystem : EntitySystem
         var sourceMapId = Transform(radioSource).MapID;
         var hasActiveServer = HasActiveServer(sourceMapId, channel.ID);
         var sourceServerExempt = _exemptQuery.HasComp(radioSource);
+
+        // DS14-start: the lavaland outpost's relay joins its radio with the station's, with interference far from it
+        var sourceXform = Transform(radioSource);
+        var link = channel.LongRange || sourceServerExempt ? null : _relay.GetLink(sourceMapId, channel.ID);
+        var stationLinked = link is { } found && HasActiveServer(found.Station, channel.ID);
+        var sourceNoise = link is { } sourceLink ? _relay.GetNoiseLevel(sourceLink, sourceXform) : 0;
+        var garbled = new Dictionary<int, (RadioReceiveEvent Event, string Lexicon, ChatMessage Chat)>();
+        // DS14-end
 
         var radioQuery = EntityQueryEnumerator<ActiveRadioComponent, TransformComponent>();
         while (canSend && radioQuery.MoveNext(out var receiver, out var radio, out var transform))
@@ -312,8 +327,12 @@ public sealed partial class RadioSystem : EntitySystem
                     continue;
             }
 
-            if (!channel.LongRange && transform.MapID != sourceMapId && !radio.GlobalReceive)
+            // DS14-start
+            var relayed = stationLinked && link is { } mapLink && transform.MapID != sourceMapId &&
+                          (transform.MapID == mapLink.Station || transform.MapUid == mapLink.Lavaland);
+            if (!channel.LongRange && transform.MapID != sourceMapId && !radio.GlobalReceive && !relayed)
                 continue;
+            // DS14-end
 
             // don't need telecom server for long range channels or handheld radios and intercoms
             var needServer = !channel.LongRange && !sourceServerExempt;
@@ -328,19 +347,42 @@ public sealed partial class RadioSystem : EntitySystem
                 continue;
 
             // send the message
+            // DS14-start
+            var ev = clean.Event;
+            if (link is { } noisy && escapeMarkup && !radio.GlobalReceive)
+            {
+                var noise = Math.Max(sourceNoise, _relay.GetNoiseLevel(noisy, transform));
+                if (noise > 0)
+                {
+                    if (!garbled.TryGetValue(noise, out var built))
+                    {
+                        built = BuildMessage(_chat.ObfuscateMessageReadability(message, LavalandTelecomRelaySystem.GetClarity(noisy, noise)));
+                        garbled.Add(noise, built);
+                    }
+
+                    ev = built.Event;
+                }
+            }
+            // DS14-end
             RaiseLocalEvent(receiver, ref ev);
         }
 
         var selectedLanguage = language != null ? language.SelectedLanguage : string.Empty; // DS14-Languages
 
-        RaiseLocalEvent(new RadioSpokeEvent(messageSource, message, lexiconMessage, selectedLanguage, ev.Receivers.ToArray())); // DS14
+        // DS14-start
+        RaiseLocalEvent(new RadioSpokeEvent(messageSource, message, clean.Lexicon, selectedLanguage, clean.Event.Receivers.ToArray()));
+        foreach (var (heard, lexicon, _) in garbled.Values)
+        {
+            RaiseLocalEvent(new RadioSpokeEvent(messageSource, heard.Message, lexicon, selectedLanguage, heard.Receivers.ToArray()));
+        }
+        // DS14-end
 
         if (name != Name(messageSource))
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} as {name} on {channel.LocalizedName}: {message}");
         else
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName}: {message}");
 
-        _replay.RecordServerMessage(chat);
+        _replay.RecordServerMessage(clean.Chat);
         _messages.Remove(message);
     }
 

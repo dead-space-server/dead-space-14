@@ -343,7 +343,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
         }
         else
         {
-            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, 0, now);
+            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, healthFraction <= 0.75f ? 1 : 0, now);
         }
 
         MarkPressure(bubblegum, now, warped ? "movement-warp-charge" : "movement-charge", target);
@@ -2221,7 +2221,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
 
     private static TimeSpan GetScaledCooldown(TimeSpan baseCooldown, float rage)
     {
-        return TimeSpan.FromSeconds(Math.Max(2.0, baseCooldown.TotalSeconds - rage * 0.045));
+        return TimeSpan.FromSeconds(Math.Max(1.4, baseCooldown.TotalSeconds - rage * 0.045));
     }
 
     private static TimeSpan GetBloodReactionWindow(LavalandBubblegumComponent bubblegum)

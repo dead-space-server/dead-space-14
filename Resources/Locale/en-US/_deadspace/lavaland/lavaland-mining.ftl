@@ -32,7 +32,7 @@ lavaland-mining-voucher-radial-tooltip = {$name}
 lavaland-mining-voucher-radial-item = {$amount}x {$item}
 lavaland-mining-voucher-reward-survival = survival capsule and explorer webbing
 lavaland-mining-voucher-reward-resonator = resonator and advanced scanner
-lavaland-mining-voucher-reward-crusher = crusher kit
+lavaland-mining-voucher-reward-crusher = kinetic machete kit
 lavaland-mining-voucher-reward-extraction = extraction and rescue kit
 lavaland-mining-voucher-reward-drill = mining drill and advanced scanner
 

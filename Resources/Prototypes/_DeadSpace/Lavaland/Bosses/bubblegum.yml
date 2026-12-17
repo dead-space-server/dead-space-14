@@ -61,21 +61,6 @@
     maxDistance: 22
     edgePadding: 3
     minSeparation: 3
-  # White grass in patches over the snow; lies last, so it keeps off the plasma, the trees and the rocks.
-  - decals:
-    - grasssnow
-    - grasssnow02
-    - grasssnow03
-    - grasssnow05
-    - grasssnow07
-    - grasssnow08
-    - grasssnow09
-    - grasssnow10
-    count: 560
-    clusterSize: 26
-    clusterRadius: 1
-    edgePadding: 1
-    avoidEntrances: false
   size: 49
   spawnAttempts: 200
   minDistance: 190
@@ -475,8 +460,8 @@
         Slash: 40
         Structural: 40
   - type: MovementSpeedModifier
-    baseWalkSpeed: 2.3
-    baseSprintSpeed: 3
+    baseWalkSpeed: 2.7
+    baseSprintSpeed: 3.5
   - type: Fixtures
     fixtures:
       fix1:

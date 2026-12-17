@@ -36,6 +36,7 @@ namespace Content.Client.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem : SharedGunSystem
 {
+    [Dependency] private Content.Shared.DeadSpace.Lavaland.LavalandCrusherModeSystem _crusherMode = default!; // DS14
     [Dependency] private AnimationPlayerSystem _animPlayer = default!;
     [Dependency] private AdjustableAudioSystem _adjustableAudio = default!;
     [Dependency] private IEyeManager _eyeManager = default!;
@@ -471,6 +472,11 @@ public sealed partial class GunSystem : SharedGunSystem
         {
             return;
         }
+
+        // DS14-start
+        if (_crusherMode.IsSwinging(gun))
+            return;
+        // DS14-end
 
         var useKey = gun.Comp.UseKey ? EngineKeyFunctions.Use : EngineKeyFunctions.UseSecondary;
 

@@ -8,10 +8,10 @@ namespace Content.Server.DeadSpace.Lavaland.Components;
 public sealed partial class LavalandAshDrakeComponent : Component
 {
     [DataField]
-    public TimeSpan RangedCooldown = TimeSpan.FromSeconds(3.2);
+    public TimeSpan RangedCooldown = TimeSpan.FromSeconds(2.4);
 
     [DataField]
-    public TimeSpan ForcePressureAfter = TimeSpan.FromSeconds(6);
+    public TimeSpan ForcePressureAfter = TimeSpan.FromSeconds(4);
 
     [DataField]
     public TimeSpan TargetSwitchCooldown = TimeSpan.FromSeconds(5);
@@ -26,7 +26,7 @@ public sealed partial class LavalandAshDrakeComponent : Component
     public TimeSpan FireRainDelay = TimeSpan.FromSeconds(0.9);
 
     [DataField]
-    public TimeSpan SwoopWindup = TimeSpan.FromSeconds(0.6);
+    public TimeSpan SwoopWindup = TimeSpan.FromSeconds(0.45);
 
     [DataField]
     public TimeSpan SwoopStepDelay = TimeSpan.FromSeconds(0.085);
@@ -38,16 +38,16 @@ public sealed partial class LavalandAshDrakeComponent : Component
     public TimeSpan ChainedSwoopDelay = TimeSpan.FromSeconds(0.28);
 
     [DataField]
-    public int FireWallRange = 10;
+    public int FireWallRange = 14;
 
     [DataField]
     public int FireRainRadius = 9;
 
     [DataField]
-    public float FireRainTileChance = 0.14f;
+    public float FireRainTileChance = 0.22f;
 
     [DataField]
-    public int FireRainMaxTiles = 24;
+    public int FireRainMaxTiles = 36;
 
     [DataField]
     public int SwoopSteps = 36;
@@ -159,7 +159,7 @@ public sealed partial class LavalandAshDrakeComponent : Component
     public float WhelpPhaseHealthFraction = 0.5f;
 
     [DataField]
-    public float LavaPhaseHealthFraction = 0.35f;
+    public float LavaPhaseHealthFraction = 0.5f;
 
     [DataField]
     public string WhelpPrototype = "MobLavalandAshWhelp";
@@ -298,7 +298,7 @@ public sealed partial class LavalandAshDrakeComponent : Component
 
     /// <summary>Below this health the lava chases the players: it marks their tile and floods it a moment later.</summary>
     [DataField]
-    public float ChaseLavaHealthFraction = 0.1f;
+    public float ChaseLavaHealthFraction = 0.3f;
 
     [DataField]
     public TimeSpan ChaseLavaInterval = TimeSpan.FromSeconds(0.5);

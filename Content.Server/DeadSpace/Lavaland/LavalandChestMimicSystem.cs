@@ -5,6 +5,7 @@ using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Gatherable.Components;
 using Content.Server.NameIdentifier;
 using Content.Shared.Audio;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
@@ -31,6 +32,8 @@ using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -60,6 +63,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDestructibleSystem _destructible = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
@@ -107,10 +111,23 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
     private void OnMapInit(Entity<LavalandChestMimicComponent> ent, ref MapInitEvent args)
     {
         SetState(ent, LavalandChestMimicState.Sleep);
+        SetLayer(ent, (int) CollisionGroup.MachineLayer);
         // A chest falls into a chasm, and has no number after its name: so does, and has not, the mimic.
         RemComp<LavalandChasmImmuneComponent>(ent);
         if (Prototype(ent) is { } prototype)
             _metaData.SetEntityName(ent, prototype.Name);
+    }
+
+    /// <summary>It bars the way like a chest while it passes for one, and is a creature like any other afterwards.</summary>
+    private void SetLayer(EntityUid uid, int layer)
+    {
+        if (!TryComp<FixturesComponent>(uid, out var fixtures))
+            return;
+
+        foreach (var (id, fixture) in fixtures.Fixtures)
+        {
+            _physics.SetCollisionLayer(uid, id, fixture, layer, fixtures);
+        }
     }
 
     #region Disguise
@@ -207,6 +224,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         ent.Comp.StateUntil = now + ent.Comp.OpenTime;
         ent.Comp.Speed = ent.Comp.BaseSpeed;
         SetState(ent, LavalandChestMimicState.Open);
+        SetLayer(ent, (int) CollisionGroup.MobLayer);
         _ambient.SetAmbience(ent, true);
 
         EnsureComp<LavalandChasmImmuneComponent>(ent);
@@ -481,7 +499,7 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         var best = float.MaxValue;
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) ||
+            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 !_mobState.IsAlive(player) || Transform(player).MapID != map)
             {
                 continue;

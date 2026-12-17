@@ -1567,7 +1567,15 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
             return;
 
         StopHud(comp);
-        var length = _celestial.PlayDeathCutscene(FightersFilter(comp));
+        // Those killed in the dream see it too, though they are already awake by the pit.
+        var viewers = FightersFilter(comp);
+        foreach (var copy in comp.WokenFromDream)
+        {
+            if (comp.DreamOriginals.TryGetValue(copy, out var original) && _players.TryGetSessionByEntity(original, out var session))
+                viewers.AddPlayer(session);
+        }
+
+        var length = _celestial.PlayDeathCutscene(viewers);
         // While its death plays, the whole lavaland shimmers pink and white, as the chromite caves' pit does.
         _dayNight.Pulse(ent.Owner, CelestialPulsePink, CelestialPulseWhite,
             TimeSpan.FromSeconds(Math.Max(length.TotalSeconds, config.RewardSleep.TotalSeconds)));
@@ -1576,22 +1584,13 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         comp.Boss = null;
 
         var sleepFor = TimeSpan.FromSeconds(Math.Max(length.TotalSeconds, config.RewardSleep.TotalSeconds));
-        // Those killed in the dream are already awake by the pit: they do not see the cutscene, so they are not put
-        // to sleep for it either (they would only stand frozen).
-        var alreadyAwake = new HashSet<EntityUid>();
-        foreach (var copy in comp.WokenFromDream)
-        {
-            if (comp.DreamOriginals.TryGetValue(copy, out var original))
-                alreadyAwake.Add(original);
-        }
-
         EndDream(comp);
         foreach (var fighter in comp.Participants)
         {
             if (TerminatingOrDeleted(fighter))
                 continue;
 
-            if (_mobState.IsAlive(fighter) && !alreadyAwake.Contains(fighter))
+            if (_mobState.IsAlive(fighter))
                 Sleep(fighter, sleepFor + TimeSpan.FromSeconds(5));
             MoveNearPit(comp, fighter);
             // Nothing harms them by the pit until the cutscene is over and they are up again.

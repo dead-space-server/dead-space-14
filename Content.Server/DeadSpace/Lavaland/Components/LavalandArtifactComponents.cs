@@ -1,6 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Alert;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.Tag;
@@ -250,7 +253,11 @@ public sealed partial class LavalandImmortalityTalismanComponent : Component
     public TimeSpan Duration = TimeSpan.FromSeconds(10);
 
     [DataField]
-    public TimeSpan Cooldown = TimeSpan.FromSeconds(60);
+    public TimeSpan Cooldown = TimeSpan.FromSeconds(240);
+
+    /// <summary>Whose power heals the user as they vanish.</summary>
+    [DataField]
+    public EntProtoId HealingCore = "LavalandLegionSoul";
 
     [DataField]
     public EntProtoId HolePrototype = "LavalandRealityHole";
@@ -350,8 +357,19 @@ public sealed partial class LavalandMementoMoriComponent : Component
     [DataField]
     public EntProtoId AshPrototype = "Ash";
 
+    /// <summary>It does not come off at once: nobody dies of a slip of the hand or a quick search.</summary>
+    [DataField]
+    public TimeSpan RemoveTime = TimeSpan.FromSeconds(6);
+
+    [DataField]
+    public TimeSpan ScreamInterval = TimeSpan.FromSeconds(2);
+
     [ViewVariables]
     public EntityUid? LinkedUser;
+
+    /// <summary>It is being torn off right now.</summary>
+    public DoAfterId? Removal;
+    public TimeSpan NextScream;
 }
 
 /// <summary>Wearer linked to a memento mori; keeps the thresholds it had before.</summary>
@@ -374,7 +392,7 @@ public sealed partial class LavalandBerserkerSuitComponent : Component
     public float MaxCharge = 100f;
 
     [DataField]
-    public float DamageToCharge = 0.75f;
+    public float DamageToCharge = 1.5f;
 
     [DataField]
     public float DrainPerSecond = 5f;
@@ -391,6 +409,13 @@ public sealed partial class LavalandBerserkerSuitComponent : Component
 
     [DataField]
     public SoundSpecifier? ActivateSound;
+
+    /// <summary>What berserk pours into the wearer's blood as it begins.</summary>
+    [DataField]
+    public Solution? Injection;
+
+    [DataField]
+    public ProtoId<AlertPrototype> ChargeAlert = "LavalandBerserkerCharge";
 
     [ViewVariables]
     public float Charge;

@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: 5cde669965ace5b8eaa96942a0aa247441c1729a
   time: 05/08/2026 22:39:18
-  entityCount: 2623
+  entityCount: 2624
 maps: []
 grids:
 - 1
@@ -10769,6 +10769,13 @@ entities:
     components:
     - type: Transform
       pos: 24.220772,5.653507
+      parent: 1
+- proto: LavalandTelecomRelayFilled
+  entities:
+  - uid: 2690
+    components:
+    - type: Transform
+      pos: 2.5,-10.5
       parent: 1
 - proto: LeftArmBorg
   entities:

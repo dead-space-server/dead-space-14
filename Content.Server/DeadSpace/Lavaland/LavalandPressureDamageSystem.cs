@@ -4,16 +4,14 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeadSpace.Attachments;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.Lavaland.SecretBoss;
-using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Attachments;
 using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Shared.Examine;
-using Content.Shared.Mobs;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Projectiles;
+using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Systems;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
@@ -23,8 +21,7 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
 {
     [Dependency] private AtmosphereSystem _atmos = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPrototypeManager _prototype = default!;
-    [Dependency] private MobThresholdSystem _threshold = default!;
+    [Dependency] private SharedMeleeWeaponSystem _melee = default!;
 
     public override void Initialize()
     {
@@ -87,45 +84,35 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
         {
             if (TryComp<ProjectileComponent>(ammo, out var projectile))
                 projectile.Damage *= ent.Comp.OutOfRangeModifier;
+            if (TryComp<StaminaDamageOnCollideComponent>(ammo, out var stamina))
+                stamina.Damage *= ent.Comp.OutOfRangeModifier;
         }
     }
 
-    /// <summary>A boss loses a share of its health to the mark; and like any hit, the mark is weaker off lavaland.</summary>
+    /// <summary>The mark, like any hit, is weaker off lavaland; on a boss it also adds the weapon's blow, weakened the same way.</summary>
     private void OnMarkDetonated(Entity<LavalandPressureDamageComponent> ent, ref DamageMarkerDetonatedEvent args)
     {
-        if (TryGetBossHealth(args.Target, out var health))
-        {
-            var share = new DamageSpecifier(_prototype.Index(ent.Comp.BossMarkDamageType),
-                health * ent.Comp.BossMarkHealthFraction);
-            args.BonusDamage += share;
-        }
-
         if (ent.Comp.ApplyToMelee && IsWeakened(ent))
             args.BonusDamage *= ent.Comp.OutOfRangeModifier;
+
+        var modifier = BossMarkModifier(ent.Comp, args.Target);
+        if (modifier > 0f)
+            args.BonusDamage += _melee.GetDamage(ent, args.User) * modifier;
     }
 
-    /// <summary>The full health of a lavaland boss (the Ash Wolf keeps its own: its thresholds are never reached).</summary>
-    private bool TryGetBossHealth(EntityUid target, out float health)
+    private float BossMarkModifier(LavalandPressureDamageComponent comp, EntityUid target)
     {
-        health = 0f;
-        if (TryComp<LavalandAshWolfComponent>(target, out var wolf))
+        if (HasComp<LavalandMadMinerComponent>(target) || HasComp<LavalandEliteComponent>(target) ||
+            HasComp<LavalandLegionMegafaunaComponent>(target))
         {
-            if (wolf.Tamed)
-                return false;
-
-            health = wolf.MaxHealth;
-            return true;
+            return comp.MinibossMarkModifier;
         }
 
-        // The Celestial is no arena boss, but the mark takes its share off it all the same.
-        if ((!HasComp<LavalandBossComponent>(target) && !HasComp<LavalandSecretBossMobComponent>(target)) ||
-            !_threshold.TryGetThresholdForState(target, MobState.Dead, out var dead))
-        {
-            return false;
-        }
-
-        health = dead.Value.Float();
-        return true;
+        // The Celestial is no arena boss, but the mark hurts it all the same.
+        return HasComp<LavalandBossComponent>(target) || HasComp<LavalandSecretBossMobComponent>(target) ||
+               TryComp<LavalandAshWolfComponent>(target, out var wolf) && !wolf.Tamed
+            ? comp.BossMarkModifier
+            : 0f;
     }
 
     private void OnExamined(Entity<LavalandPressureDamageComponent> ent, ref ExaminedEvent args)

@@ -114,8 +114,9 @@
         Blunt: 25
         Structural: 45
   - type: MovementSpeedModifier
-    baseWalkSpeed: 3.8
-    baseSprintSpeed: 4.8
+    # Slower than a running player (4.5).
+    baseWalkSpeed: 2.8
+    baseSprintSpeed: 4.1
   - type: StunImmune
   - type: NoSlip
   - type: RequireProjectileTarget
@@ -589,24 +590,6 @@
     - state: hierophant_telegraph
       shader: unshaded
 
-# The safe middle of the box attack: green, unlike the purple danger marks around it.
-- type: entity
-  parent: LavalandPandoraTelegraph
-  id: LavalandPandoraSafeTelegraph
-  name: безопасная зона
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    noRot: true
-    drawdepth: BelowMobs
-    sprite: _DeadSpace/Lavaland/Effects/HierophantTelegraph.rsi
-    scale: 0.3333, 0.3333
-    layers:
-    - state: pandora_safe
-      shader: unshaded
-  - type: TimedDespawn
-    lifetime: 0.85
-
 - type: entity
   parent: BaseMobLavalandElite
   id: MobLavalandPandora
@@ -649,6 +632,8 @@
     - prototype: WeaponGrapplingGun # the only way out of the chromite caves
     - prototype: LavalandNecropolisChest
     - prototype: LavalandEliteTrophyPandora
+  - type: LavalandMeleeWindup
+    delay: 1
   - type: LavalandPandora
     telegraphVisual: LavalandPandoraTelegraph
     shotLength: 8

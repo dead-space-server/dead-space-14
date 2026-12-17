@@ -238,7 +238,7 @@
       - id: MineralScanner
     - name: lavaland-mining-voucher-reward-crusher
       entries:
-      - id: WeaponCrusher
+      - id: LavalandWeaponKineticMachete
       - id: ClothingBeltSalvageWebbing
       - id: FireExtinguisherMini
     - name: lavaland-mining-voucher-reward-extraction
@@ -828,6 +828,7 @@
       color: "#ff2700"
   - type: GunUpgrade
     tags: [ GunUpgradeExplosiveLavaland ]
+    cost: 100
     examineText: gun-upgrade-examine-text-explosive-lavaland
   - type: ExplosivePkaUpgrade
     radius: 2.5

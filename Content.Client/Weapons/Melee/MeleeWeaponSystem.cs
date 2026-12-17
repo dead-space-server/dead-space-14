@@ -21,6 +21,7 @@ namespace Content.Client.Weapons.Melee;
 
 public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 {
+    [Dependency] private Content.Shared.DeadSpace.Lavaland.LavalandCrusherModeSystem _crusherMode = default!; // DS14
     [Dependency] private IEyeManager _eyeManager = default!;
     [Dependency] private IInputManager _inputManager = default!;
     [Dependency] private IPlayerManager _player = default!;
@@ -159,7 +160,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         // with the right button) only shoots its mark there, it does not swing as well.
         if (altDown == BoundKeyState.Down &&
             (HasComp<Content.Shared.DeadSpace.Lavaland.LavalandChargedMarkerComponent>(weaponUid) ||
-             gun is { UseKey: false }))
+             gun is { UseKey: false } && !_crusherMode.IsSwinging(weaponUid)))
         {
             return;
         }

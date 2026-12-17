@@ -32,6 +32,9 @@ public sealed partial class LavalandMayhemBottleComponent : Component
 
     [DataField]
     public SoundSpecifier? Sound;
+
+    [DataField]
+    public EntProtoId Objective = "LavalandMayhemObjective";
 }
 
 /// <summary>A creature in a mayhem frenzy.</summary>
@@ -41,8 +44,16 @@ public sealed partial class LavalandMayhemAffectedComponent : Component
     [ViewVariables]
     public EntityUid? Weapon;
 
+    /// <summary>The mind given the order to rip and tear.</summary>
+    [ViewVariables]
+    public EntityUid? Mind;
+
     public TimeSpan EndsAt;
 }
+
+/// <summary>Rip and tear: an order of the frenzy itself, done as long as it lasts.</summary>
+[RegisterComponent]
+public sealed partial class LavalandMayhemObjectiveComponent : Component;
 
 public enum LavalandCrystalEffect : byte
 {

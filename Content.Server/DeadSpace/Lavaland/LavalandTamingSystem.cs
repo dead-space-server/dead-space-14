@@ -344,14 +344,31 @@ public sealed partial class LavalandTamingSystem : EntitySystem
                 continue;
 
             _faction.AggroEntity(mob, target);
-            tamed.Target = target;
-
-            // It goes for it by itself (see UpdateAttacks): its AI waits meanwhile, but it must stay awake to move.
-            if (TryComp<HTNComponent>(mob, out var htn))
-                _htn.SetHTNEnabled((mob, htn), false);
-            if (!HasComp<ActiveNPCComponent>(mob))
-                _npc.WakeNPC(mob);
+            SendAt((mob, tamed), target);
         }
+    }
+
+    /// <summary>It goes for the target by itself (see UpdateAttacks): its AI waits meanwhile, but it must stay awake to move.</summary>
+    private void SendAt(Entity<LavalandTamedComponent> ent, EntityUid target)
+    {
+        ent.Comp.Target = target;
+        if (TryComp<HTNComponent>(ent, out var htn))
+            _htn.SetHTNEnabled((ent, htn), false);
+        if (!HasComp<ActiveNPCComponent>(ent))
+            _npc.WakeNPC(ent);
+    }
+
+    /// <summary>While following, it helps its tamer against this one, then goes on following.</summary>
+    public void Defend(Entity<LavalandTamedComponent> ent, EntityUid target)
+    {
+        if (ent.Comp.Target != null || ent.Comp.Tamer is not { } tamer || !TryComp<LavalandTamerComponent>(tamer, out var tamerComp) ||
+            tamerComp.Order == LavalandTamedOrder.Stay || TryComp<LavalandTamedComponent>(target, out var other) && other.Tamer == tamer)
+        {
+            return;
+        }
+
+        _faction.AggroEntity(ent.Owner, target);
+        SendAt(ent, target);
     }
 
     /// <summary>Everyone with a pointed-at target runs at it and attacks; done with it, back to the standing order.</summary>
@@ -368,7 +385,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
                 ? tamerComp.Order
                 : LavalandTamedOrder.Follow;
 
-            if (_mobState.IsDead(uid) || order != LavalandTamedOrder.Attack ||
+            if (_mobState.IsDead(uid) || order == LavalandTamedOrder.Stay ||
                 TerminatingOrDeleted(target) || !_mobState.IsAlive(target) || Transform(target).MapID != xform.MapID)
             {
                 tamed.Target = null;

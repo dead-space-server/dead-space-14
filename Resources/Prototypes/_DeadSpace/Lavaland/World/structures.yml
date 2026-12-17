@@ -159,6 +159,8 @@
     categories:
     - LavalandMiningEquipment
     - LavalandMiningTools
+    - LavalandMiningKineticModules
+    - LavalandMiningCrusherModules
     - LavalandMiningUtility
     - LavalandMiningMedical
     - LavalandMiningDetails
@@ -215,6 +217,8 @@
     categories:
     - LavalandMiningEquipment
     - LavalandMiningTools
+    - LavalandMiningKineticModules
+    - LavalandMiningCrusherModules
     - LavalandMiningUtilityTaipan
     - CargoTechMagTaipan
     - LavalandMiningMedical

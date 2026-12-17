@@ -41,6 +41,7 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
     {
         SubscribeLocalEvent<GrapplingProjectileComponent, ProjectileEmbedEvent>(OnGrappleCollide);
         SubscribeLocalEvent<GrapplingProjectileComponent, JointRemovedEvent>(OnGrappleJointRemoved);
+        SubscribeLocalEvent<GrapplingProjectileComponent, ComponentShutdown>(OnGrappleShutdown); // DS14
         SubscribeLocalEvent<CanWeightlessMoveEvent>(OnWeightlessMove);
         SubscribeAllEvent<RequestGrapplingReelMessage>(OnGrapplingReel);
 
@@ -58,6 +59,21 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
         if (_netManager.IsServer)
             QueueDel(uid);
     }
+
+    // DS14-start: a hook that missed, flew its time or went with what it stuck in comes back to the gun by itself.
+    private void OnGrappleShutdown(Entity<GrapplingProjectileComponent> ent, ref ComponentShutdown args)
+    {
+        if (_netManager.IsClient)
+            return;
+
+        var query = EntityQueryEnumerator<GrapplingGunComponent>();
+        while (query.MoveNext(out var uid, out var gun))
+        {
+            if (gun.Projectile == ent.Owner && !TerminatingOrDeleted(uid))
+                Ungrapple((uid, gun), true);
+        }
+    }
+    // DS14-end
 
     private void OnGrapplingShot(EntityUid uid, GrapplingGunComponent component, ref GunShotEvent args)
     {

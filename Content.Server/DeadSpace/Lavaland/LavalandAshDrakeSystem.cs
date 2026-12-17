@@ -1513,7 +1513,7 @@ public sealed partial class LavalandAshDrakeSystem : EntitySystem
 
     private static TimeSpan GetScaledCooldown(TimeSpan baseCooldown, float rage)
     {
-        return TimeSpan.FromSeconds(Math.Max(1.85, baseCooldown.TotalSeconds - rage * 0.04));
+        return TimeSpan.FromSeconds(Math.Max(1.4, baseCooldown.TotalSeconds - rage * 0.04));
     }
 
     private void ProcessHealthPhases(

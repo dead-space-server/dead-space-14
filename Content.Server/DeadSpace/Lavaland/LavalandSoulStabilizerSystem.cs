@@ -50,7 +50,7 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (TryHeal(ent, args.User, args.User))
+        if (TryHeal(ent.Comp, args.User, args.User))
             QueueDel(ent);
     }
 
@@ -60,7 +60,7 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (TryHeal(ent, args.User, target))
+        if (TryHeal(ent.Comp, args.User, target))
             QueueDel(ent);
     }
 
@@ -70,7 +70,7 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
         if (args.Handled || !TryComp<SubdermalImplantComponent>(ent, out var implant) || implant.ImplantedEntity is not { } host)
             return;
 
-        args.Handled = TryHeal(ent, host, host);
+        args.Handled = TryHeal(ent.Comp, host, host);
     }
 
     private void OnImplantCoreUseInHand(Entity<LavalandImplantableCoreComponent> ent, ref UseInHandEvent args)
@@ -108,7 +108,7 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
     }
 
     /// <summary>The core's power closes the wounds at once, inner ones too; the dead it does not bring back.</summary>
-    private bool TryHeal(Entity<LavalandRegenerativeCoreComponent> ent, EntityUid user, EntityUid target)
+    public bool TryHeal(LavalandRegenerativeCoreComponent core, EntityUid user, EntityUid target)
     {
         if (!TryComp<MobStateComponent>(target, out var mob) || _mobState.IsDead(target, mob))
         {
@@ -116,13 +116,13 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
             return false;
         }
 
-        if (ent.Comp.Heal is { } heal)
+        if (core.Heal is { } heal)
             _damageable.TryChangeDamage(target, heal, true, origin: user);
         else
             _damageable.ClearAllDamage(target);
-        _restorer.Restore(target, ent.Comp.HealLimbs);
+        _restorer.Restore(target, core.HealLimbs);
         _bloodstream.TryModifyBleedAmount(target, -1000f);
-        _audio.PlayPvs(ent.Comp.HealSound, target);
+        _audio.PlayPvs(core.HealSound, target);
         if (user == target)
             _popup.PopupEntity(Loc.GetString("lavaland-regenerative-core-self"), target, user, PopupType.Medium);
         else

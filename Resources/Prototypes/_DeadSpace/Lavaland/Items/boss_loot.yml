@@ -21,6 +21,20 @@
     price: 3000
 
 - type: entity
+  parent: BaseObjective
+  id: LavalandMayhemObjective
+  name: РВАТЬ И РВАТЬ
+  description: Вокруг одни демоны. Убейте их всех. Это важнее любой верности.
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: objective-issuer-lavaland-mayhem
+    icon:
+      sprite: _DeadSpace/Demons/demon_simple.rsi
+      state: slaughter_demon
+  - type: LavalandMayhemObjective
+
+- type: entity
   parent: ClothingOuterBaseToggleable
   id: ClothingOuterLavalandHeckSuit
   name: костюм H.E.C.K.
@@ -294,8 +308,14 @@
     uniqueGroup: BroodmotherTongue
     description: attachment-desc-trophy-broodmother
     markDetonationEffects:
+    - !type:AttachmentAreaBlast
+      radius: 1.5
+      push: 0
+      damage:
+        types:
+          Blunt: 15
     - !type:AttachmentSpawnAtTarget
-      chance: 0.1
+      chance: 0.3
       prototype: EffectLavalandGoliathTentacleSpawn
   - type: Tag
     tags:

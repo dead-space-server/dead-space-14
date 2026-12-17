@@ -12,6 +12,7 @@ using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -21,8 +22,10 @@ using Content.Shared.Interaction.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Maps;
+using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Objectives.Components;
 using Content.Shared.Popups;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
@@ -59,6 +62,7 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -75,6 +79,7 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<LavalandMayhemBottleComponent, UseInHandEvent>(OnMayhem);
         SubscribeLocalEvent<LavalandMayhemAffectedComponent, ComponentShutdown>(OnMayhemShutdown);
+        SubscribeLocalEvent<LavalandMayhemObjectiveComponent, ObjectiveGetProgressEvent>(OnMayhemProgress);
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, InteractHandEvent>(OnCrystalTouch);
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, ExaminedEvent>(OnCrystalExamined);
         SubscribeLocalEvent<LavalandVoiceOfGodItemComponent, UseInHandEvent>(OnVoiceItemUse);
@@ -161,12 +166,16 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         EnsureComp<TimedDespawnComponent>(weapon).Lifetime = (float) bottle.Duration.TotalSeconds;
         _hands.PickupOrDrop(target, weapon);
 
+        _rejuvenate.PerformRejuvenate(target);
         if (bottle.Reagent is { } reagent)
             _bloodstream.TryAddToBloodstream(target, new Solution(reagent, bottle.ReagentAmount));
 
         var affected = EnsureComp<LavalandMayhemAffectedComponent>(target);
         affected.Weapon = weapon;
         affected.EndsAt = _timing.CurTime + bottle.Duration;
+        EnsureComp<LavalandMayhemVisionComponent>(target);
+        if (_mind.TryGetMind(target, out var mindId, out var mind) && _mind.TryAddObjective(mindId, mind, bottle.Objective))
+            affected.Mind = mindId;
         _popup.PopupEntity(Loc.GetString("lavaland-mayhem-start"), target, target, PopupType.LargeCaution);
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(target):target} entered a mayhem frenzy");
     }
@@ -182,6 +191,19 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     {
         if (ent.Comp.Weapon is { } weapon && !TerminatingOrDeleted(weapon))
             QueueDel(weapon);
+
+        if (!TerminatingOrDeleted(ent))
+            RemComp<LavalandMayhemVisionComponent>(ent);
+        if (!TryComp<MindComponent>(ent.Comp.Mind, out var mind))
+            return;
+
+        var index = mind.Objectives.FindIndex(HasComp<LavalandMayhemObjectiveComponent>);
+        _mind.TryRemoveObjective(ent.Comp.Mind.Value, mind, index);
+    }
+
+    private void OnMayhemProgress(Entity<LavalandMayhemObjectiveComponent> ent, ref ObjectiveGetProgressEvent args)
+    {
+        args.Progress = 1f;
     }
 
     #endregion

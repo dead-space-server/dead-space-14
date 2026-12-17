@@ -57,12 +57,16 @@ lavaland-asclepius-oath-4 = Если я не нарушу эту клятву, �
 lavaland-memento-draining = Медальон начинает вытягивать из вас жизнь...
 lavaland-memento-linked = Ваша жизнь связана с медальоном. Пока он на вас, вы не умрёте — но снять его значит умереть.
 lavaland-memento-mori = Жизнь стремительно покидает { THE($user) }!
+lavaland-memento-clings = Мементо мори вцепился в плоть и не отпускает!
+lavaland-memento-leaving = Жизнь вытекает из { THE($user) } вслед за медальоном!
 
 lavaland-berserker-charge = Заряд берсерка: { $charge }%.
 lavaland-berserker-not-charged = Доспех ещё не накопил достаточно ярости.
 lavaland-berserker-charged = Доспех берсерка полностью заряжен!
 lavaland-berserker-on = { CAPITALIZE(THE($user)) } впадает в ярость берсерка!
 lavaland-berserker-off = Ярость { THE($user) } угасает.
+alerts-lavaland-berserker-name = Ярость берсерка
+alerts-lavaland-berserker-desc = Заряд доспеха. Полон - можно впасть в берсерк.
 lavaland-marker-beacon-message-title = Послание на маяке
 lavaland-marker-beacon-message-prompt = Вы оставляете на маркере:
 lavaland-marker-beacon-message-set = Вы выцарапываете послание на маяке.

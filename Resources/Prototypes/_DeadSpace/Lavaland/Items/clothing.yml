@@ -246,7 +246,7 @@
   parent: ClothingOuterHardsuitBase
   id: ClothingOuterSpaceMarinne
   name: скафандр чемпиона
-  description: Скафандр принадлежащий лучшими из лучших воинов древности. Не очерните его имя. Помогает пережить пожар, в любом случае, от огня спасает не плохо, но вот от Дрейка не очень.
+  description: Скафандр принадлежащий лучшими из лучших воинов древности. Не очерните его имя. Помогает пережить пожар, в любом случае, от огня спасает не плохо, но вот от Дрейка не очень. Получая урон, копит ярость; на полном заряде можно впасть в берсерк — скафандр вливает в вас лекарство, урон по вам режется, вы быстрее, но стрелять не сможете.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/OuterClothing/Outer/marinne.rsi
@@ -281,6 +281,23 @@
     size: Huge
   - type: FireProtection
     reduction: 0.5
+  - type: LavalandBerserkerSuit
+    maxCharge: 100
+    damageToCharge: 1.5
+    injection:
+      reagents:
+      - ReagentId: Omnizine
+        Quantity: 10
+      - ReagentId: Saline
+        Quantity: 5
+    drainPerSecond: 5
+    speedMultiplier: 1.25
+    activeModifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.5
+    activateSound: /Audio/Effects/demon_attack1.ogg
 
 - type: entity
   parent: [ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase]

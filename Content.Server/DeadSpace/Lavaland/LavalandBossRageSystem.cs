@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Server.DeadSpace.Construction;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.Body.Part;
 using Content.Shared.Throwing;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland;
@@ -336,7 +337,7 @@ public sealed partial class LavalandBossRageSystem : EntitySystem
         {
             if (session.AttachedEntity is not { Valid: true } player ||
                 TerminatingOrDeleted(player) ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 _mobState.IsDead(player))
             {
                 continue;

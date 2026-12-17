@@ -517,7 +517,7 @@
     - !type:AllSelector
       weight: 0.5
       children:
-      - id: ClothingOuterLavalandBerserker
+      - id: ClothingOuterSpaceMarinne
       - id: MedkitCombatFilled
       - id: ClothingEyesHudAdvanced
       - id: ClothingMaskBreath
@@ -652,6 +652,6 @@
     - id: LavalandFlightPotion
     - id: LavalandRodOfAsclepius
     - id: ClothingNeckLavalandMementoMori
-    - id: ClothingOuterLavalandBerserker
+    - id: ClothingOuterSpaceMarinne
     - id: ClothingHandsGlovesConcussiveGauntlets
     - id: LavalandParadoxBagRed

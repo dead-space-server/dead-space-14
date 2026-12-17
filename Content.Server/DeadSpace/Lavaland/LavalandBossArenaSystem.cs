@@ -7,6 +7,7 @@ using Content.Server.Guardian;
 using Content.Server.NPC.HTN;
 using Content.Server.Parallax;
 using Content.Server.Tiles;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -2083,7 +2084,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     internal bool IsCombatParticipant(EntityUid uid, LavalandBossArenaComponent arena)
     {
         return Exists(uid) &&
-               !HasComp<GhostComponent>(uid) &&
+               !HasComp<GhostComponent>(uid) && !HasComp<BodyPartComponent>(uid) &&
                // A skeleton's dropped skull holds its player but is no creature to fight.
                HasComp<MobStateComponent>(uid) &&
                !_container.IsEntityOrParentInContainer(uid) && // DS14

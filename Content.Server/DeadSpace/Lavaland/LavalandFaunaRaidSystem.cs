@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Chat.Systems;
 using Content.Server.Explosion.EntitySystems;
+using Content.Shared.Body.Part;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Interaction;
@@ -69,6 +70,10 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
 
     /// <summary>Raid fauna find the players of the outpost from this far.</summary>
     private const float RaidVision = 60f;
+
+    /// <summary>No raid comes for a lone salvager; ash walkers do not count.</summary>
+    private const int MinSalvagers = 2;
+
     [Dependency] private SharedMapSystem _map = default!;
 
     public override void Initialize()
@@ -97,6 +102,10 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
             var config = planet.FaunaRaid;
             if (!TryComp<LavalandFaunaRaidComponent>(mapUid, out var raid))
             {
+                // The clock starts when the first of the salvagers lands, not with the round.
+                if (CountSalvagers(mapUid) == 0)
+                    continue;
+
                 raid = AddComp<LavalandFaunaRaidComponent>(mapUid);
                 raid.Chance = config.BaseChance;
                 raid.NextCheck = now + config.CheckInterval;
@@ -104,6 +113,28 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
 
             UpdateRaid((mapUid, raid), config, xform.MapID, now);
         }
+    }
+
+    public bool HasEnoughSalvagers(EntityUid mapUid)
+    {
+        return CountSalvagers(mapUid) >= MinSalvagers;
+    }
+
+    /// <summary>Living players on this lavaland, the ash walkers aside.</summary>
+    private int CountSalvagers(EntityUid mapUid)
+    {
+        var count = 0;
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { Valid: true } mob && Transform(mob).MapUid == mapUid &&
+                !HasComp<GhostComponent>(mob) && !HasComp<AshWalkerComponent>(mob) && !HasComp<BodyPartComponent>(mob) &&
+                HasComp<MobStateComponent>(mob) && _mobState.IsAlive(mob))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private void UpdateRaid(Entity<LavalandFaunaRaidComponent> ent, LavalandFaunaRaidConfig config, MapId mapId, TimeSpan now)
@@ -116,7 +147,7 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
                     return;
 
                 raid.NextCheck = now + config.CheckInterval;
-                if (!TryFindOutpost(ent, out _))
+                if (!TryFindOutpost(ent, out _) || !HasEnoughSalvagers(ent))
                     return;
 
                 if (!_random.Prob(Math.Clamp(raid.Chance, 0f, 1f)))
@@ -282,6 +313,14 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
 
     private readonly HashSet<EntityUid> _obstacles = new();
 
+    /// <summary>Grids with a shuttle console, the outpost aside; gathered anew every tick.</summary>
+    private readonly HashSet<EntityUid> _shuttles = new();
+
+    private bool IsShuttle(EntityUid? grid)
+    {
+        return grid is { } uid && _shuttles.Contains(uid);
+    }
+
     /// <summary>
     /// Raid fauna that see nobody walk straight at the nearest player and beat down the walls, doors, windows and
     /// machines in the way (their blows carry structural damage). As soon as a player is in sight, their AI takes over.
@@ -289,6 +328,14 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
     private void UpdateRaiders()
     {
         var now = _timing.CurTime;
+
+        _shuttles.Clear();
+        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
+        while (consoles.MoveNext(out _, out _, out var consoleXform))
+        {
+            if (consoleXform.GridUid is { } shuttle && !HasComp<LavalandOutpostComponent>(shuttle))
+                _shuttles.Add(shuttle);
+        }
 
         // One tentacle goliath per raid: whoever has the job keeps it while alive.
         _tentaclerMaps.Clear();
@@ -339,6 +386,14 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
                 continue;
             }
 
+            // Shuttles are off limits: it stops at the hull.
+            var ahead = _transform.GetMapCoordinates(uid, xform).Offset(Vector2.Normalize(offset));
+            if (_map.TryFindGridAt(ahead, out var gridAhead, out _) && IsShuttle(gridAhead))
+            {
+                mover.CurTickSprintMovement = Vector2.Zero;
+                continue;
+            }
+
             // Straight at him, the way NPC steering moves its mobs; whatever stands in the way is smashed.
             mover.CurTickSprintMovement = Vector2.Normalize(offset);
             mover.LastInputTick = _timing.CurTick;
@@ -354,14 +409,14 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
         var bestDistance = RaidVision * RaidVision;
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) ||
+            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 HasComp<AshWalkerComponent>(player) || !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
             {
                 continue;
             }
 
             var playerXform = Transform(player);
-            if (playerXform.MapID != xform.MapID)
+            if (playerXform.MapID != xform.MapID || IsShuttle(playerXform.GridUid))
                 continue;
 
             var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(playerXform));
@@ -520,7 +575,7 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
 
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;
@@ -604,7 +659,10 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
         var max = Math.Max(min, config.MaxDistance);
         var placed = new List<Vector2>();
         var now = _timing.CurTime;
-        foreach (var prototype in config.Tendrils)
+        // One tendril, and one more for every two salvagers on the planet.
+        var tendrils = config.Tendrils.ToList();
+        _random.Shuffle(tendrils);
+        foreach (var prototype in tendrils.Take(1 + CountSalvagers(ent) / 2))
         {
             if (!TryPickTendrilSpot(ent, terrain, outpost, bounds, docks, placed, min, max, out var spot))
             {

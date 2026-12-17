@@ -381,8 +381,8 @@
         Slash: 40
         Structural: 40
   - type: MovementSpeedModifier
-    baseWalkSpeed: 2
-    baseSprintSpeed: 2.8
+    baseWalkSpeed: 2.4
+    baseSprintSpeed: 3.3
   - type: Fixtures
     fixtures:
       fix1:

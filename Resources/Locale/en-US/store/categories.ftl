@@ -33,6 +33,8 @@ store-category-nukie-delivery = Offers
 # Snowyard
 store-category-lavaland-mining-equipment = Equipment
 store-category-lavaland-mining-tools = Tools
+store-category-lavaland-mining-kinetic-modules = Kinetic accelerator modules
+store-category-lavaland-mining-crusher-modules = Crusher modules
 store-category-lavaland-mining-utility = Utility
 store-category-lavaland-mining-medical = Medical
 store-category-lavaland-mining-contraband = Contraband

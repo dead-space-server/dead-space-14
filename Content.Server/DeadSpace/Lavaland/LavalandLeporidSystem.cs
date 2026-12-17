@@ -14,7 +14,9 @@ using Content.Shared.Alert;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -30,6 +32,8 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -44,12 +48,15 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
     [Dependency] private HTNSystem _htn = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private LavalandTamingSystem _taming = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NPCRetaliationSystem _retaliation = default!;
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStackSystem _stack = default!;
@@ -64,6 +71,11 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
     /// <summary>Pack mates farther than this do not come to help.</summary>
     private const float HelpRange = 20f;
 
+    /// <summary>One blow at any of the pack, and no one of it trusts the offender more than this ever again.</summary>
+    private const float EnemyTrust = -1f;
+
+    private static readonly ProtoId<TagPrototype> HideTag = "LavalandLeporidHide";
+
     public override void Initialize()
     {
         base.Initialize();
@@ -72,6 +84,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         SubscribeLocalEvent<LavalandLeporidComponent, BeingPulledAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<LavalandLeporidComponent, DamageChangedEvent>(OnDamageChanged, after: [typeof(NPCRetaliationSystem)]);
+        SubscribeLocalEvent<HTNComponent, DamageChangedEvent>(OnCreatureHurt);
     }
 
     public override void Update(float frameTime)
@@ -297,14 +310,20 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             return;
         }
 
-        ChangeTrust(ent, origin, -lost);
+        MakeEnemy(ent, origin, lost);
         ent.Comp.GrudgeUntil[origin] = _timing.CurTime + ent.Comp.GrudgeTime;
 
         var position = _transform.GetMapCoordinates(ent);
         foreach (var mob in ent.Comp.Pack)
         {
             if (mob == ent.Owner || TerminatingOrDeleted(mob) || _mobState.IsDead(mob) || HasComp<LavalandTamedComponent>(mob) ||
-                !TryComp<LavalandLeporidComponent>(mob, out var mate) || !TryComp<NPCRetaliationComponent>(mob, out var retaliation) ||
+                !TryComp<LavalandLeporidComponent>(mob, out var mate))
+            {
+                continue;
+            }
+
+            MakeEnemy(mate, origin, 0f);
+            if (!TryComp<NPCRetaliationComponent>(mob, out var retaliation) ||
                 !_transform.GetMapCoordinates(mob).InRange(position, HelpRange))
             {
                 continue;
@@ -313,6 +332,58 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             mate.GrudgeUntil[origin] = _timing.CurTime + mate.GrudgeTime;
             _retaliation.TryRetaliate((mob, retaliation), origin);
         }
+    }
+
+    private static void MakeEnemy(LavalandLeporidComponent leporid, EntityUid user, float lost)
+    {
+        if (ChangeTrust(leporid, user, -lost) > EnemyTrust)
+            leporid.Trust[user] = EnemyTrust;
+    }
+
+    /// <summary>It goes for a creature that someone it is well-disposed to has hurt.</summary>
+    private void OnCreatureHurt(Entity<HTNComponent> ent, ref DamageChangedEvent args)
+    {
+        if (!args.DamageIncreased || args.Origin is not { } origin || origin == ent.Owner || !HasComp<ActorComponent>(origin) ||
+            HasComp<ActorComponent>(ent) || HasComp<LavalandLeporidComponent>(ent) || !_mobState.IsAlive(ent))
+        {
+            return;
+        }
+
+        var position = Transform(ent).Coordinates;
+        var query = EntityQueryEnumerator<LavalandLeporidComponent, NPCRetaliationComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var leporid, out var retaliation, out var xform))
+        {
+            if (leporid.Pup || leporid.Trust.GetValueOrDefault(origin) < leporid.PullTrust || !_mobState.IsAlive(uid) ||
+                !_transform.InRange(xform.Coordinates, position, leporid.HostileRange))
+            {
+                continue;
+            }
+
+            if (TryComp<LavalandTamedComponent>(uid, out var tamed))
+            {
+                if (tamed.Tamer == origin)
+                    _taming.Defend((uid, tamed), ent);
+            }
+            else if (!WearsHide(origin))
+            {
+                _retaliation.TryRetaliate((uid, retaliation), ent);
+            }
+        }
+    }
+
+    /// <summary>The hide of its kind on someone's shoulders or in their hands.</summary>
+    private bool WearsHide(EntityUid user)
+    {
+        if (_inventory.TryGetSlotEntity(user, "neck", out var neck) && _tag.HasTag(neck.Value, HideTag))
+            return true;
+
+        foreach (var held in _hands.EnumerateHeld(user))
+        {
+            if (_tag.HasTag(held, HideTag))
+                return true;
+        }
+
+        return false;
     }
 
     private void OnInteractUsing(Entity<LavalandLeporidComponent> ent, ref InteractUsingEvent args)
@@ -330,14 +401,14 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             return;
         }
 
-        if (ent.Comp.Trust.GetValueOrDefault(user) < 0f || ent.Comp.GrudgeUntil.TryGetValue(user, out var until) && now < until)
+        if (ent.Comp.Trust.GetValueOrDefault(user) < 0f || !isTamed && WearsHide(user) || ent.Comp.GrudgeUntil.TryGetValue(user, out var until) && now < until)
         {
             Refuse("lavaland-leporid-grudge");
             return;
         }
 
         var mine = isTamed && tamed!.Tamer == user;
-        if (now < ent.Comp.NextFeed || mine && ent.Comp.Trust.GetValueOrDefault(user) >= ent.Comp.MaxTrust)
+        if (now < ent.Comp.NextFeed || ent.Comp.Trust.GetValueOrDefault(user) >= ent.Comp.MaxTrust)
         {
             Refuse("lavaland-leporid-full");
             return;
@@ -357,14 +428,9 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         _audio.PlayPvs(EatSound, ent);
         var trust = ChangeTrust(ent, user, gain);
         if (mine || trust < ent.Comp.MaxTrust)
-        {
             _popup.PopupEntity(Loc.GetString("lavaland-leporid-fed", ("target", ent.Owner), ("status", FormattedMessage.RemoveMarkupPermissive(Status(ent.Comp, trust)))), ent, user);
-            return;
-        }
-
-        _taming.Tame(ent, user, ent.Comp.TamedFactions);
-        _faction.DeAggroEntity(ent.Owner, user);
-        _popup.PopupEntity(Loc.GetString("lavaland-leporid-tamed", ("target", ent.Owner)), ent, user, PopupType.Large);
+        else
+            _popup.PopupEntity(Loc.GetString("lavaland-leporid-ready", ("target", ent.Owner)), ent, user, PopupType.Medium);
         return;
 
         void Refuse(string message)
@@ -395,11 +461,28 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         return trust;
     }
 
-    /// <summary>It lets no one it does not know stroke it.</summary>
+    /// <summary>
+    /// It lets no one it does not know stroke it. The first one it fully trusts to do so becomes its master: always, not
+    /// by the chance an ordinary stroke has.
+    /// </summary>
     private void OnInteractHand(Entity<LavalandLeporidComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || _mobState.IsDead(ent) || ent.Comp.Trust.GetValueOrDefault(args.User) > 0f)
+        if (args.Handled || _mobState.IsDead(ent))
             return;
+
+        var trust = ent.Comp.Trust.GetValueOrDefault(args.User);
+        var wild = !HasComp<LavalandTamedComponent>(ent);
+        if (trust > 0f && !(wild && WearsHide(args.User)))
+        {
+            if (!wild || trust < ent.Comp.MaxTrust)
+                return;
+
+            args.Handled = true;
+            _taming.Tame(ent, args.User, ent.Comp.TamedFactions);
+            _faction.DeAggroEntity(ent.Owner, args.User);
+            _popup.PopupEntity(Loc.GetString("lavaland-leporid-tamed", ("target", ent.Owner)), ent, args.User, PopupType.Large);
+            return;
+        }
 
         args.Handled = true;
         _popup.PopupEntity(Loc.GetString("lavaland-leporid-shy", ("target", ent.Owner)), ent, args.User);
@@ -411,7 +494,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             args.Cancel();
     }
 
-    /// <summary>Those who have lost its trust for good, it goes for as soon as they come near.</summary>
+    /// <summary>Those who have lost its trust for good or wear the hide of its kind, it goes for as soon as they come near.</summary>
     private void AttackEnemies(Entity<LavalandLeporidComponent> ent, TransformComponent xform)
     {
         if (ent.Comp.Pup || !TryComp<NPCRetaliationComponent>(ent, out var retaliation))
@@ -423,6 +506,15 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
                 _transform.InRange(xform.Coordinates, Transform(user).Coordinates, ent.Comp.HostileRange))
             {
                 _retaliation.TryRetaliate((ent, retaliation), user);
+            }
+        }
+
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { } player && _mobState.IsAlive(player) &&
+                _transform.InRange(xform.Coordinates, Transform(player).Coordinates, ent.Comp.HostileRange) && WearsHide(player))
+            {
+                _retaliation.TryRetaliate((ent, retaliation), player);
             }
         }
     }
@@ -448,7 +540,8 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             return;
         }
 
-        args.PushMarkup(Status(ent.Comp, ent.Comp.Trust.GetValueOrDefault(args.Examiner)));
+        var trust = tamed == null && WearsHide(args.Examiner) ? EnemyTrust : ent.Comp.Trust.GetValueOrDefault(args.Examiner);
+        args.PushMarkup(Status(ent.Comp, trust));
     }
 
     #endregion

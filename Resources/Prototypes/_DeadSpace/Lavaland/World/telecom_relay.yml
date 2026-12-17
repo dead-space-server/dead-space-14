@@ -1,0 +1,29 @@
+- type: entity
+  parent: TelecomServer
+  id: LavalandTelecomRelay
+  name: сервер дальней связи
+  description: Сервер телекоммуникаций с усилителем. Связывает радио Сноуярда со станцией на каналах своих ключей шифрования. Чем дальше от него, тем сильнее помехи.
+  components:
+  - type: Machine
+    board: LavalandTelecomRelayCircuitboard
+  - type: LavalandTelecomRelay
+
+- type: entity
+  parent: LavalandTelecomRelay
+  id: LavalandTelecomRelayFilled
+  suffix: Common, Cargo
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCommon
+      - EncryptionKeyCargo
+
+- type: entity
+  parent: TelecomServerCircuitboard
+  id: LavalandTelecomRelayCircuitboard
+  name: плата сервера дальней связи
+  description: Машинная плата сервера, который связывает радио Сноуярда со станцией.
+  components:
+  - type: MachineBoard
+    prototype: LavalandTelecomRelay

@@ -7,6 +7,7 @@ using Content.Server.DeadSpace.Blink;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Server.NPC.HTN;
 using Content.Server.Tiles;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -223,8 +224,8 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
                 if (_random.Prob(miner.HookAttackChance))
                     BeginHook(uid, miner, target, now);
             }
-            // It shoots on the move of a blink too.
-            else if (now >= miner.NextShot && distance <= 16f)
+            // No shots on the move of a blink - only once it has landed (and HoldFire has run out).
+            else if (now >= miner.NextShot && distance <= 16f && !HasComp<ActiveBlinkDashComponent>(uid))
                 FirePattern(uid, miner, target, now);
 
             SendHud(uid, miner);
@@ -241,7 +242,7 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 Transform(player).MapID != xform.MapID)
                 continue;
             var distance = Vector2.DistanceSquared(origin, _transform.GetWorldPosition(player));
@@ -266,7 +267,7 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
-                HasComp<GhostComponent>(player) || !HasComp<MobStateComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !HasComp<MobStateComponent>(player) ||
                 Transform(player).MapID != map)
                 continue;
             var distance = Vector2.Distance(origin, _transform.GetWorldPosition(player));
@@ -508,7 +509,16 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         if (_blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
         {
             miner.NextBlink = now + miner.BlinkCooldown;
+            HoldFire(miner, now);
         }
+    }
+
+    /// <summary>Just blinked: no shots on the move nor point blank right on arrival.</summary>
+    private static void HoldFire(LavalandMadMinerComponent miner, TimeSpan now)
+    {
+        var allowed = now + miner.BlinkDuration + miner.PostBlinkShotDelay;
+        if (miner.NextShot < allowed)
+            miner.NextShot = allowed;
     }
 
     /// <summary>
@@ -561,6 +571,7 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
             if (miner.BlinkSound != null)
                 _audio.PlayPvs(miner.BlinkSound, uid);
             miner.NextBlink = now + miner.BlinkCooldown;
+            HoldFire(miner, now);
             return;
         }
     }
@@ -612,6 +623,7 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         if (_blink.TryStartDash(uid, spot, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
         {
             miner.NextFeint = now + miner.FeintCooldown;
+            HoldFire(miner, now);
         }
     }
 
@@ -681,7 +693,8 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
                 targetPosition.MapId);
             var distance = Vector2.Distance(minerPosition.Position, destination.Position);
             var speed = Math.Max(28f, distance / Math.Max(0.05f, (float) miner.BlinkDuration.TotalSeconds));
-            _blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound);
+            if (_blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
+                HoldFire(miner, now);
         }
 
         var impactCenter = _transform.GetWorldPosition(target);

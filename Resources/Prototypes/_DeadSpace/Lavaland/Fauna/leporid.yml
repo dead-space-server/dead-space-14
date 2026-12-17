@@ -53,7 +53,7 @@
   parent: BaseMobLavalandLeporid
   id: MobLavalandLeporid
   name: leporid
-  description: A huge white-furred hound with long ears. It watches you calmly, and the air around it is noticeably warmer.
+  description: A huge white-furred hound with long ears. The air around it is noticeably warmer.
   suffix: Lavaland
   components:
   - type: Sprite
@@ -87,10 +87,22 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      150: Dead
+      300: Dead
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.2
     baseSprintSpeed: 4.6
+  # Heavy, so that a biomass reclaimer makes a fair amount of it.
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 250
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
   - type: MeleeWeapon
     angle: 0
     attackRate: 1
@@ -111,12 +123,12 @@
   - type: Butcherable
     spawned:
     - id: LavalandLeporidMeat
-      amount: 3
+      amount: 6
     - id: MaterialBones1
-      amount: 2
-    - id: ClothingNeckLavalandLeporidCloak
+      amount: 4
+    - id: LavalandLeporidHide1
       amount: 1
-      prob: 0.35
+      maxAmount: 2
 
 - type: entity
   parent: BaseMobLavalandLeporid
@@ -142,7 +154,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      40: Dead
+      80: Dead
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.2
     baseSprintSpeed: 4.6
@@ -230,6 +242,78 @@
         - ReagentId: Leporazine
           Quantity: 1
 
+- type: stack
+  parent: BaseMediumStack
+  id: LavalandLeporidHide
+  name: stack-lavaland-leporid-hide
+  icon: { sprite: /Textures/Objects/Materials/materials.rsi, state: hide }
+  spawn: LavalandLeporidHide1
+
+- type: entity
+  parent: MaterialBase
+  id: LavalandLeporidHide
+  name: leporid hide
+  description: A thick white hide, warm even now. Three of them would make a good cloak.
+  suffix: Full
+  components:
+  - type: Stack
+    stackType: LavalandLeporidHide
+    baseLayer: base
+    layerStates:
+    - hide
+    - hide_2
+    - hide_3
+  - type: Sprite
+    sprite: Objects/Materials/materials.rsi
+    layers:
+    - state: hide_3
+      map: [ "base" ]
+      color: "#EEF4FF"
+  - type: Appearance
+  - type: StaticPrice
+    price: 0
+  - type: StackPrice
+    price: 100
+
+- type: entity
+  parent: LavalandLeporidHide
+  id: LavalandLeporidHide1
+  suffix: Single
+  components:
+  - type: Stack
+    count: 1
+  - type: Sprite
+    layers:
+    - state: hide
+      map: [ "base" ]
+      color: "#EEF4FF"
+
+- type: Tag
+  id: LavalandLeporidHide
+
+- type: construction
+  id: ClothingNeckLavalandLeporidCloak
+  graph: ClothingNeckLavalandLeporidCloak
+  startNode: start
+  targetNode: cloak
+  category: construction-category-clothing
+  objectType: Item
+
+- type: constructionGraph
+  id: ClothingNeckLavalandLeporidCloak
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: cloak
+      steps:
+      - material: LavalandLeporidHide
+        amount: 3
+        doAfter: 5
+  - node: cloak
+    entity: ClothingNeckLavalandLeporidCloak
+
+# Wild leporids attack whoever wears or holds it.
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckLavalandLeporidCloak
@@ -240,6 +324,13 @@
     sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
   - type: Clothing
     sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
+  - type: Construction
+    graph: ClothingNeckLavalandLeporidCloak
+    node: cloak
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+    - LavalandLeporidHide
   - type: TemperatureProtection
     heatingCoefficient: 1
     coolingCoefficient: 0.3
