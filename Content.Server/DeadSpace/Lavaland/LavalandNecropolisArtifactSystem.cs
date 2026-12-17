@@ -563,11 +563,11 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         holeComp.User = user;
         holeComp.ReleaseAt = now + ent.Comp.Duration;
         ent.Comp.NextUse = now + ent.Comp.Cooldown;
-        // Out of reality: nothing can touch them, and they touch nothing - no item, no shot, no blow from the hole.
-        EnsureComp<LavalandRealityHiddenComponent>(user);
-
+        // Before they are out of reality: there nothing changes their wounds, healing neither.
         if (_prototype.Index(ent.Comp.HealingCore).TryGetComponent<LavalandRegenerativeCoreComponent>(out var core, Factory))
             _soulHeal.TryHeal(core, user, user);
+        // Out of reality: nothing can touch them, and they touch nothing - no item, no shot, no blow from the hole.
+        EnsureComp<LavalandRealityHiddenComponent>(user);
     }
 
     private void OnHoleShutdown(Entity<LavalandRealityHoleComponent> ent, ref ComponentShutdown args)

@@ -22,7 +22,7 @@ attachment-desc-trophy-tail-spike = mark detonation deals 5 heat damage to nearb
 attachment-desc-trophy-demon-claws = +2 wielded damage, hits heal 1; mark detonation: +8 damage and heals 4.
 attachment-desc-trophy-blaster-tubes = marker shots can be fired between swings.
 attachment-desc-trophy-vortex = mark detonation sends a hierophant chaser at the target.
-attachment-desc-trophy-broodmother = mark detonation deals 15 blunt damage around the target and has a 30% chance to summon a goliath tentacle under it.
+attachment-desc-trophy-broodmother = mark detonation lashes the target and everyone within two metres of it with tentacles for 20 blunt damage.
 attachment-desc-trophy-legionnaire = mark detonation has a 20% chance to summon a loyal legion skull for 20 s.
 attachment-desc-trophy-pandora = mark detonation has a 20% chance to blast a cross of tiles around the target with Pandora's magic.
 

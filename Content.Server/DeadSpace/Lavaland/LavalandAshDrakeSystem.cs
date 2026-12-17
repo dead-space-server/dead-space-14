@@ -610,7 +610,7 @@ public sealed partial class LavalandAshDrakeSystem : EntitySystem
 
     /// <summary>
     /// Where the drake waits out (and comes down after) the fire cage: the arena's middle, unless the cage covers it -
-    /// then the arena corner farthest from the cage. Never inside the cage with the player.
+    /// then right outside the cage, on the side nearest to the middle. Never inside the cage with the player.
     /// </summary>
     private Vector2i GetRestTileOutsideCage(LavalandBossArenaComponent arena, LavalandAshDrakeComponent drake, Vector2i cageCenter)
     {
@@ -620,23 +620,23 @@ public sealed partial class LavalandAshDrakeSystem : EntitySystem
         if (ChebyshevDistance(center, cageCenter) > clearance)
             return center;
 
-        Vector2i[] corners =
+        Vector2i[] sides =
         [
-            new(minX + 2, minY + 2),
-            new(maxX - 2, minY + 2),
-            new(minX + 2, maxY - 2),
-            new(maxX - 2, maxY - 2),
+            cageCenter + new Vector2i(clearance, 0),
+            cageCenter - new Vector2i(clearance, 0),
+            cageCenter + new Vector2i(0, clearance),
+            cageCenter - new Vector2i(0, clearance),
         ];
 
         var best = center;
-        var bestDistance = -1;
-        foreach (var corner in corners)
+        var bestDistance = int.MaxValue;
+        foreach (var side in sides)
         {
-            var distance = ChebyshevDistance(corner, cageCenter);
-            if (distance <= bestDistance)
+            var distance = ChebyshevDistance(side, center);
+            if (distance >= bestDistance || side.X < minX || side.X > maxX || side.Y < minY || side.Y > maxY)
                 continue;
 
-            best = corner;
+            best = side;
             bestDistance = distance;
         }
 

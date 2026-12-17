@@ -10,6 +10,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Physics.Components;
 using Content.Shared.DeadSpace.AshWalkers;
 using Content.Shared.Ghost;
@@ -80,6 +81,7 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<LavalandFaunaRaidComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<LavalandRaiderComponent, MeleeHitEvent>(OnRaiderHit);
     }
 
     private void OnShutdown(Entity<LavalandFaunaRaidComponent> ent, ref ComponentShutdown args)
@@ -309,6 +311,18 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
     /// <summary>Shooters stop coming closer at this distance.</summary>
     private const float RaiderShooterHold = 5f;
 
+    /// <summary>Raid fauna go after nobody farther than this from the outpost, and go back to it themselves.</summary>
+    private const float RaiderLeash = 25f;
+
+    /// <summary>Back at the outpost: this close to it.</summary>
+    private const float RaiderHomeMargin = 3f;
+
+    /// <summary>Run after someone for this long without a single blow, they give up on that player...</summary>
+    private static readonly TimeSpan RaiderChaseLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>... for this long.</summary>
+    private static readonly TimeSpan RaiderGiveUpTime = TimeSpan.FromSeconds(15);
+
     private readonly HashSet<MapId> _tentaclerMaps = new();
 
     private readonly HashSet<EntityUid> _obstacles = new();
@@ -361,6 +375,14 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
                 ThinkRaider((uid, raider), xform);
             }
 
+            if (raider.ReturnTo is { } home)
+            {
+                var toHome = home - _transform.GetWorldPosition(xform);
+                if (toHome.LengthSquared() > 4f)
+                    RunAt(uid, xform, mover, toHome);
+                continue;
+            }
+
             if (!raider.Assaulting || raider.Target is not { } target || TerminatingOrDeleted(target))
                 continue;
 
@@ -372,7 +394,11 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
             // lashes out. In sight and in range: they do it, and keep their distance instead of coming close.
             var distance = offset.Length();
             if (distance <= RaiderShootRange && UseRangedAttack((uid, raider), xform, target, distance))
+            {
+                // Shooting at him from where it stands: no running after him.
+                raider.ChasedSince = now;
                 continue;
+            }
 
             // Close enough and nothing between: the blow goes to him.
             if (offset.Length() <= RaiderBiteRange && _interaction.InRangeUnobstructed((uid, xform), target, RaiderBiteRange))
@@ -386,25 +412,44 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
                 continue;
             }
 
-            // Shuttles are off limits: it stops at the hull.
-            var ahead = _transform.GetMapCoordinates(uid, xform).Offset(Vector2.Normalize(offset));
-            if (_map.TryFindGridAt(ahead, out var gridAhead, out _) && IsShuttle(gridAhead))
-            {
-                mover.CurTickSprintMovement = Vector2.Zero;
-                continue;
-            }
-
-            // Straight at him, the way NPC steering moves its mobs; whatever stands in the way is smashed.
-            mover.CurTickSprintMovement = Vector2.Normalize(offset);
-            mover.LastInputTick = _timing.CurTick;
-            mover.LastInputSubTick = ushort.MaxValue;
-            SmashAhead(uid, xform, offset);
+            RunAt(uid, xform, mover, offset);
         }
+    }
+
+    /// <summary>Straight that way, the way NPC steering moves its mobs; whatever stands in the way is smashed.</summary>
+    private void RunAt(EntityUid uid, TransformComponent xform, InputMoverComponent mover, Vector2 offset)
+    {
+        // Shuttles are off limits: it stops at the hull.
+        var ahead = _transform.GetMapCoordinates(uid, xform).Offset(Vector2.Normalize(offset));
+        if (_map.TryFindGridAt(ahead, out var gridAhead, out _) && IsShuttle(gridAhead))
+        {
+            mover.CurTickSprintMovement = Vector2.Zero;
+            return;
+        }
+
+        mover.CurTickSprintMovement = Vector2.Normalize(offset);
+        mover.LastInputTick = _timing.CurTick;
+        mover.LastInputSubTick = ushort.MaxValue;
+        SmashAhead(uid, xform, offset);
+    }
+
+    /// <summary>Its blow landed on a living thing: it is not being led by the nose.</summary>
+    private void OnRaiderHit(Entity<LavalandRaiderComponent> ent, ref MeleeHitEvent args)
+    {
+        if (ent.Comp.Chased is { } chased && args.HitEntities.Contains(chased))
+            ent.Comp.ChasedSince = _timing.CurTime;
     }
 
     private void ThinkRaider(Entity<LavalandRaiderComponent> ent, TransformComponent xform)
     {
+        var now = _timing.CurTime;
         var position = _transform.GetWorldPosition(xform);
+        EntityUid? outpost = xform.MapUid is { } mapUid && TryFindOutpost(mapUid, out var found) ? found : null;
+        Box2? bounds = TryComp<MapGridComponent>(outpost, out var outpostGrid)
+            ? _transform.GetWorldMatrix(outpost.Value).TransformBox(outpostGrid.LocalAABB)
+            : null;
+        var leash = bounds?.Enlarged(RaiderLeash);
+        var givenUpOn = now < ent.Comp.GivenUpUntil ? ent.Comp.GivenUpOn : null;
         EntityUid? best = null;
         var bestDistance = RaidVision * RaidVision;
         foreach (var session in _players.Sessions)
@@ -419,9 +464,17 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
             if (playerXform.MapID != xform.MapID || IsShuttle(playerXform.GridUid))
                 continue;
 
-            var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(playerXform));
+            var playerPosition = _transform.GetWorldPosition(playerXform);
+            var distance = Vector2.DistanceSquared(position, playerPosition);
             if (distance >= bestDistance)
                 continue;
+
+            // Too far from the outpost; or it gave up on him, unless he stands right before it.
+            if (leash is { } area && !area.Contains(playerPosition) ||
+                player == givenUpOn && distance > RaiderBiteRange * RaiderBiteRange)
+            {
+                continue;
+            }
 
             bestDistance = distance;
             best = player;
@@ -430,13 +483,35 @@ public sealed partial class LavalandFaunaRaidSystem : EntitySystem
         // Nobody about: the fauna's own AI wanders. Somebody there - seen through a window or not - it goes straight
         // for him by itself: the AI's pathfinding does not find a way from the land onto the outpost grid, and the
         // mob would only stand and stare at him through the wall.
+        ent.Comp.ReturnTo = null;
         if (best is not { } target)
         {
+            ent.Comp.Chased = null;
+            // Its own AI would run after him again: it goes back by itself.
+            if (bounds is { } home && (givenUpOn != null || !home.Enlarged(RaiderHomeMargin).Contains(position)))
+            {
+                SetAssault(ent, true, null);
+                ent.Comp.ReturnTo = home.Center;
+                return;
+            }
+
             SetAssault(ent, false, null);
             return;
         }
 
         SetAssault(ent, true, target);
+        // On the outpost there is nowhere to lead it: there it is busy with the walls.
+        if (ent.Comp.Chased != target || bounds == null || Transform(target).GridUid == outpost)
+        {
+            ent.Comp.Chased = target;
+            ent.Comp.ChasedSince = now;
+        }
+        else if (now >= ent.Comp.ChasedSince + RaiderChaseLimit)
+        {
+            ent.Comp.GivenUpOn = target;
+            ent.Comp.GivenUpUntil = now + RaiderGiveUpTime;
+            ent.Comp.Chased = null;
+        }
     }
 
     private void SetAssault(Entity<LavalandRaiderComponent> ent, bool assault, EntityUid? target)

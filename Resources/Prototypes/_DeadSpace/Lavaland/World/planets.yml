@@ -151,7 +151,7 @@
     sleepStatusEffect: StatusEffectLavalandCelestialSleep
     arenaParallax: AsteroidsOutpost
     bossPrototype: MobCelestialLavaland
-    bossHealth: 4500
+    bossHealth: 5000
     bossHealthPerExtraPlayer: 750
     phase2Fraction: 0.5
     wipeDelay: 20

@@ -22,7 +22,7 @@ attachment-desc-trophy-tail-spike = детонация метки наносит
 attachment-desc-trophy-demon-claws = +2 урона в двух руках, удары лечат на 1; детонация метки: +8 урона и лечение на 4.
 attachment-desc-trophy-blaster-tubes = выстрел маркером можно делать между ударами.
 attachment-desc-trophy-vortex = детонация метки посылает к цели преследователя Иерофанта.
-attachment-desc-trophy-broodmother = детонация метки бьёт всех вокруг цели на 15 ударного урона и с шансом 30% призывает под ней щупальце голиафа.
+attachment-desc-trophy-broodmother = детонация метки хлещет щупальцами цель и всех в двух метрах от неё на 20 ударного урона.
 attachment-desc-trophy-legionnaire = детонация метки с шансом 20% призывает верный череп легиона на 20 с.
 attachment-desc-trophy-pandora = детонация метки с шансом 20% бьёт магией Пандоры крестом тайлов вокруг цели.
 

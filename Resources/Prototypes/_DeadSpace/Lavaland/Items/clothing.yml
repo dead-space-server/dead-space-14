@@ -242,6 +242,19 @@
     radius: 10
     energy: 4
 
+# The mad miner's: protects like the maxim suit (its sprite is a placeholder too) and blinks. A blow holds the blink
+# back for 3 seconds.
+- type: entity
+  parent: ClothingOuterHardsuitMaxim
+  id: ClothingOuterHardsuitMadMiner
+  name: скафандр безумного шахтёра
+  description: Скафандр, снятый с безумного шахтёра. Его приводы всё ещё помнят рывки прежнего владельца и бросают нового вперёд, стоит тому лишь захотеть. Если по вам попали, приводам нужно несколько секунд, чтобы прийти в себя.
+  suffix: Lavaland
+  components:
+  - type: BlinkItem
+    cooldown: 20
+    damageLockout: 3
+
 - type: entity
   parent: ClothingOuterHardsuitBase
   id: ClothingOuterSpaceMarinne
@@ -259,18 +272,18 @@
     heatingCoefficient: 0.001
     coolingCoefficient: 0.001
   - type: ExplosionResistance
-    damageCoefficient: 0.5
+    damageCoefficient: 0.6
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.5
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
+        Heat: 0.6
+        Radiation: 0.6
+        Caustic: 0.6
   - type: StaminaResistance
-    damageCoefficient: 0.5
+    damageCoefficient: 0.6
   - type: ClothingSpeedModifier
     walkModifier: 0.95
     sprintModifier: 0.95

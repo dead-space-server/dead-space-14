@@ -76,7 +76,7 @@ public sealed partial class PsychiatryClientSystem
 
 public sealed partial class LavalandMayhemOverlay : Overlay
 {
-    private static readonly Color Red = Color.FromHex("#ff000038");
+    private static readonly Color Red = Color.FromHex("#ff000012");
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 

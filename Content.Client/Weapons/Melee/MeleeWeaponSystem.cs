@@ -138,6 +138,14 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
             if (!TryComp<AltFireMeleeComponent>(weaponUid, out var altFireComponent) || altDown != BoundKeyState.Down)
                 return;
 
+            // DS14-start: with Alt held the chain hand reels its catch in instead of striking
+            if (_inputManager.IsKeyDown(Keyboard.Key.Alt) &&
+                TryComp<GrapplingGunComponent>(weaponUid, out var grappling) && grappling.PullTargetToShooter)
+            {
+                return;
+            }
+            // DS14-end
+
             switch(altFireComponent.AttackType)
             {
                 case AltFireAttackType.Light:

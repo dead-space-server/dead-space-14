@@ -3,13 +3,13 @@
   arenaName: Логово вендиго
   bossPrototype: MobLavalandWendigo
   floorTile: FloorSnowArena
-  wallPrototype: WallColossusArena
+  wallPrototype: WallWendigoArena
   lightPrototype: LavalandWendigoArenaLight
   cave:
     # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of rock over the land.
     thickness: 3
     shell: 3
-    shellRock: WallColossusArena
+    shellRock: WallWendigoArena
     surround: 3
     roughness: 0
     passages: 2
@@ -39,10 +39,10 @@
   # No plasma and no chasms: the wendigo throws people around.
   # Trees along the walls, like on the land around.
   - prototype: FloraTreeSnow
-    count: 7
+    count: 5
     spawnAttempts: 120
-    minDistance: 15
-    maxDistance: 21
+    minDistance: 11
+    maxDistance: 15
     edgePadding: 1
     minSeparation: 3
   # White grass in patches over the snow; lies last, so it keeps off the trees and the rocks.
@@ -55,12 +55,13 @@
     - grasssnow08
     - grasssnow09
     - grasssnow10
-    count: 520
+    count: 290
     clusterSize: 26
     clusterRadius: 1
     edgePadding: 1
     avoidEntrances: false
-  size: 47
+  # Small enough for its shockwaves to reach the walls.
+  size: 35
   spawnAttempts: 200
   minDistance: 190
   maxDistance: 335
@@ -84,6 +85,53 @@
     subtitle: lavaland-boss-intro-wendigo
 
 - type: entity
+  id: WallWendigoArena
+  name: вековой лёд
+  description: Глыба льда, которую не берёт ни кирка, ни взрыв. В глубине угадываются чьи-то кости.
+  suffix: Lavaland, Indestructible
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wall
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Clickable
+  - type: Wall
+  - type: IsRoof
+  - type: Icon
+    sprite: Structures/Walls/ice.rsi
+    state: full
+  - type: Sprite
+    drawdepth: Walls
+    sprite: Structures/Walls/ice.rsi
+  - type: IconSmooth
+    key: walls
+    base: ice
+  - type: PlacementReplacement
+    key: walls
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 4000
+  - type: Airtight
+  - type: RadiationBlocker
+    resistance: 2
+  - type: BlockWeather
+  - type: SunShadowCast
+  - type: Occluder
+
+- type: entity
   id: LavalandWendigoArenaLight
   name: свет арены вендиго
   categories: [ HideSpawnMenu ]
@@ -91,7 +139,7 @@
   - type: Transform
     noRot: true
   - type: PointLight
-    radius: 29
+    radius: 22
     energy: 0.8
     softness: 1
     color: "#b9cbe8"
@@ -132,7 +180,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      2500: Dead
+      3000: Dead
   # The boss HUD shows its health; no health bar over it through a medical visor.
   - type: Damageable
     damageContainer: Biological
@@ -154,7 +202,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: вендиго
-    maxHealth: 2500
+    maxHealth: 3000
     music:
       path: /Audio/_DeadSpace/Lavaland/Bosses/wendigo_fight.ogg
       params:
@@ -163,6 +211,9 @@
     deathRewards:
     - LavalandWendigoBlood
     - LavalandWendigoSkull
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
   - type: LavalandWendigo
   - type: NpcFactionMember
     factions:
@@ -187,10 +238,10 @@
       types:
         Slash: 40
         Structural: 40
-  # A step every 0.6 s: each one shakes the ground around it.
+  # A step every 0.4 s: each one shakes the ground around it.
   - type: MovementSpeedModifier
-    baseWalkSpeed: 1.7
-    baseSprintSpeed: 1.7
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 2.5
   - type: Fixtures
     fixtures:
       fix1:

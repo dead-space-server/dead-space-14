@@ -16,6 +16,9 @@ namespace Content.Server.DeadSpace.Lavaland.Components;
 [RegisterComponent]
 public sealed partial class LavalandLeporidComponent : Component
 {
+    /// <summary>It tells those who may not drag it so no more often than this.</summary>
+    public TimeSpan NextPullPopup;
+
     /// <summary>A pup neither leads the pack while there is an adult, nor fights for it.</summary>
     [DataField]
     public bool Pup;

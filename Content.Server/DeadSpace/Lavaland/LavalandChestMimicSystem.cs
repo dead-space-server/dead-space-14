@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Gatherable.Components;
@@ -100,17 +101,36 @@ public sealed partial class LavalandChestMimicSystem : EntitySystem
         SubscribeLocalEvent<LavalandChestMimicComponent, MobStateChangedEvent>(OnMobStateChanged);
     }
 
-    /// <summary>Spawns a reward: a chest among them may turn out to be a mimic.</summary>
+    /// <summary>Spawns a reward: next to a chest among them a mimic may lie, looking like one chest more.</summary>
     public EntityUid SpawnReward(EntProtoId reward, EntityCoordinates coordinates)
     {
         if (_proto.TryIndex(reward, out var prototype) &&
             prototype.TryGetComponent<LavalandMimicableChestComponent>(out var chest, _factory) &&
             _random.Prob(Math.Clamp(chest.Chance, 0f, 1f)))
         {
-            reward = chest.Mimic;
+            Spawn(chest.Mimic, BesideChest(coordinates));
         }
 
         return Spawn(reward, coordinates);
+    }
+
+    /// <summary>A free tile next to the chest, a random one; the chest's own if there is none.</summary>
+    private EntityCoordinates BesideChest(EntityCoordinates coordinates)
+    {
+        if (_transform.GetGrid(coordinates) is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return coordinates;
+
+        var origin = _transform.ToMapCoordinates(coordinates).Position;
+        var turns = Turns.ToArray();
+        _random.Shuffle(turns);
+        foreach (var turn in turns)
+        {
+            var spot = origin + Angle.FromDegrees(turn).RotateVec(Vector2.UnitY) * 1.5f;
+            if (GroundAt((gridUid, grid), spot) == Ground.Free)
+                return _map.GridTileToLocal(gridUid, grid, _map.WorldToTile(gridUid, grid, spot));
+        }
+
+        return coordinates;
     }
 
     private void OnMapInit(Entity<LavalandChestMimicComponent> ent, ref MapInitEvent args)

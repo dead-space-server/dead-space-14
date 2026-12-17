@@ -9,7 +9,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Lavaland.Components;
 
-/// <summary>A chest that, when it is a reward, may turn out to be a mimic (see LavalandChestMimicSystem.SpawnReward).</summary>
+/// <summary>A chest that, when it is a reward, may come with a mimic beside it (see LavalandChestMimicSystem.SpawnReward).</summary>
 [RegisterComponent]
 public sealed partial class LavalandMimicableChestComponent : Component
 {
@@ -17,7 +17,7 @@ public sealed partial class LavalandMimicableChestComponent : Component
     public EntProtoId Mimic;
 
     [DataField]
-    public float Chance = 0.05f;
+    public float Chance = 0.25f;
 }
 
 /// <summary>

@@ -13,6 +13,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Robust.Server.Player;
 using Robust.Shared.Audio.Systems;
@@ -43,6 +44,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TurfSystem _turf = default!;
@@ -235,19 +237,20 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
         return start + step * steps;
     }
 
-    /// <summary>A slow pinwheel of six bent rays, turning against their bend.</summary>
+    /// <summary>Two pinwheels of bent rays turning against each other: the way through them keeps closing.</summary>
     private TimeSpan QueuePinwheel(Entity<LavalandWendigoComponent> ent, TimeSpan start)
     {
         const int volleys = 12;
-        const int rays = 6;
+        const int rays = 5;
         var step = TimeSpan.FromSeconds(0.6);
-        var direction = _random.Prob(0.5f) ? 1f : -1f;
         for (var volley = 0; volley < volleys; volley++)
         {
             for (var ray = 0; ray < rays; ray++)
             {
-                var angle = Angle.FromDegrees(ray * 360f / rays - volley * 5f * direction);
-                Queue(ent, start + step * volley, angle, ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, ent.Comp.WaveCurve * direction);
+                var angle = ray * 360f / rays;
+                var turn = volley * 5f;
+                Queue(ent, start + step * volley, Angle.FromDegrees(angle - turn), ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, ent.Comp.WaveCurve);
+                Queue(ent, start + step * volley, Angle.FromDegrees(angle + 180f / rays + turn), ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, -ent.Comp.WaveCurve);
             }
         }
 
@@ -349,6 +352,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             away = Angle.FromDegrees(_random.NextFloat(-10f, 10f)).RotateVec(away);
 
             _damageable.TryChangeDamage(mob.Owner, ent.Comp.SlamDamage, origin: ent);
+            _stun.TryKnockdown(mob.Owner, ent.Comp.Knockdown, drop: false);
             _throwing.TryThrow(mob, away * ent.Comp.ThrowDistance, ent.Comp.ThrowSpeed, ent, recoil: false, playSound: false);
             _camera.KickCamera(mob, away);
             _popup.PopupEntity(Loc.GetString("lavaland-wendigo-thrown"), mob, mob, PopupType.LargeCaution);

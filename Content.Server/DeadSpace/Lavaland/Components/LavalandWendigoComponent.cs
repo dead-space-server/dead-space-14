@@ -48,10 +48,14 @@ public sealed partial class LavalandWendigoComponent : Component
     };
 
     [DataField]
-    public float ThrowDistance = 8f;
+    public float ThrowDistance = 10f;
 
     [DataField]
-    public float ThrowSpeed = 10f;
+    public float ThrowSpeed = 14f;
+
+    /// <summary>Those thrown lie on the ground this long.</summary>
+    [DataField]
+    public TimeSpan Knockdown = TimeSpan.FromSeconds(1.5);
 
     /// <summary>It comes out of nowhere this far from its prey.</summary>
     [DataField]
@@ -87,7 +91,7 @@ public sealed partial class LavalandWendigoComponent : Component
     public float ShockwaveSpeed = 7f;
 
     [DataField]
-    public float SlowShockwaveSpeed = 3.5f;
+    public float SlowShockwaveSpeed = 5.5f;
 
     /// <summary>How much the shockwaves turn on their way, degrees per tile.</summary>
     [DataField]

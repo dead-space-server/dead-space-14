@@ -11,7 +11,8 @@ using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Shared.Examine;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee;
-using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Weapons.Ranged.Upgrades;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
@@ -28,7 +29,9 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
         base.Initialize();
 
         SubscribeLocalEvent<LavalandPressureDamageComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<LavalandPressureDamageComponent, GunShotEvent>(OnGunShot);
+        // After the upgrades have added their damage: it is weakened too.
+        SubscribeLocalEvent<LavalandPressureDamageComponent, AmmoShotEvent>(OnAmmoShot,
+            after: new[] { typeof(GunUpgradeSystem) });
         SubscribeLocalEvent<LavalandPressureDamageComponent, DamageMarkerDetonatedEvent>(OnMarkDetonated,
             after: new[] { typeof(AttachmentSystem) });
     }
@@ -75,12 +78,13 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
         return pressure < ent.Comp.LowerBound || pressure > ent.Comp.UpperBound;
     }
 
-    private void OnGunShot(Entity<LavalandPressureDamageComponent> ent, ref GunShotEvent args)
+    /// <summary>Every projectile of the shot: the gun shot event only knows the first pellet of a spread.</summary>
+    private void OnAmmoShot(Entity<LavalandPressureDamageComponent> ent, ref AmmoShotEvent args)
     {
         if (!ent.Comp.ApplyToProjectiles || !IsWeakened(ent))
             return;
 
-        foreach (var (ammo, _) in args.Ammo)
+        foreach (var ammo in args.FiredProjectiles)
         {
             if (TryComp<ProjectileComponent>(ammo, out var projectile))
                 projectile.Damage *= ent.Comp.OutOfRangeModifier;

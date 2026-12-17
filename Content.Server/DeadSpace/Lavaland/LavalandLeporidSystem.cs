@@ -14,6 +14,7 @@ using Content.Shared.Alert;
 using Content.Shared.Chasm;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
+using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
@@ -491,8 +492,20 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
 
     private void OnPullAttempt(Entity<LavalandLeporidComponent> ent, ref BeingPulledAttemptEvent args)
     {
-        if (!_mobState.IsDead(ent) && ent.Comp.Trust.GetValueOrDefault(args.Puller) < ent.Comp.PullTrust)
-            args.Cancel();
+        if (_mobState.IsDead(ent) || ent.Comp.Trust.GetValueOrDefault(args.Puller) >= ent.Comp.PullTrust)
+            return;
+
+        // An admin ghost takes whatever it wants.
+        if (TryComp<GhostComponent>(args.Puller, out var ghost) && ghost.CanGhostInteract)
+            return;
+
+        args.Cancel();
+        var now = _timing.CurTime;
+        if (now < ent.Comp.NextPullPopup)
+            return;
+
+        ent.Comp.NextPullPopup = now + TimeSpan.FromSeconds(1);
+        _popup.PopupEntity(Loc.GetString("lavaland-leporid-no-pull", ("target", ent.Owner)), ent, args.Puller);
     }
 
     /// <summary>Those who have lost its trust for good or wear the hide of its kind, it goes for as soon as they come near.</summary>

@@ -308,15 +308,14 @@
     uniqueGroup: BroodmotherTongue
     description: attachment-desc-trophy-broodmother
     markDetonationEffects:
+    # The tentacles lash at once: one that had to rise from the ground first never caught anybody.
     - !type:AttachmentAreaBlast
-      radius: 1.5
+      radius: 2
       push: 0
+      effect: EffectLavalandGoliathTentacleRetract
       damage:
         types:
-          Blunt: 15
-    - !type:AttachmentSpawnAtTarget
-      chance: 0.3
-      prototype: EffectLavalandGoliathTentacleSpawn
+          Blunt: 20
   - type: Tag
     tags:
     - CrusherTrophy

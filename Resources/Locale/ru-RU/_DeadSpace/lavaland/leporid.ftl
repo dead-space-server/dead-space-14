@@ -27,6 +27,7 @@ lavaland-leporid-status-curious = [color=#ffe08a]Он проявляет инт�
 lavaland-leporid-status-friendly = [color=#9be37a]Он благосклонен к вам.[/color]
 lavaland-leporid-status-trusting = [color=lightblue]Он доверяет вам.[/color]
 lavaland-leporid-shy = { CAPITALIZE(THE($target)) } не даёт себя погладить.
+lavaland-leporid-no-pull = { CAPITALIZE(THE($target)) } вырывается: он ещё недостаточно вам доверяет.
 alerts-lavaland-leporid-warmth-name = Тепло лепорида
 alerts-lavaland-leporid-warmth-desc = Лепорид рядом и согревает вас.
 lavaland-leporid-examine-loyal = Он уже предан кому-то другому.

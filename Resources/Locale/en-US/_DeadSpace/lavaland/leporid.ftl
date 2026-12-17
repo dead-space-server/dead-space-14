@@ -4,6 +4,7 @@ lavaland-leporid-status-curious = [color=#ffe08a]It is curious about you.[/color
 lavaland-leporid-status-friendly = [color=#9be37a]It is well-disposed to you.[/color]
 lavaland-leporid-status-trusting = [color=lightblue]It trusts you.[/color]
 lavaland-leporid-shy = { CAPITALIZE(THE($target)) } does not let you stroke it.
+lavaland-leporid-no-pull = { CAPITALIZE(THE($target)) } breaks free: it does not trust you enough yet.
 alerts-lavaland-leporid-warmth-name = Leporid's warmth
 alerts-lavaland-leporid-warmth-desc = A leporid is near and keeps you warm.
 lavaland-leporid-examine-loyal = It already serves someone else.

@@ -376,7 +376,7 @@
     - suitStorage
     - Belt
   - type: UpgradeableGun
-    capacity: 160
+    capacity: 140
     whitelist:
       tags:
       - PKAUpgrade
@@ -500,7 +500,7 @@
     - suitStorage
     - Belt
   - type: UpgradeableGun
-    capacity: 260
+    capacity: 200
     whitelist:
       tags:
       - PKAUpgrade

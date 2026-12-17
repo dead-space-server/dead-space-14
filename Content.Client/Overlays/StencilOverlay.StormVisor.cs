@@ -10,8 +10,8 @@ namespace Content.Client.Overlays;
 
 public sealed partial class StencilOverlay
 {
-    /// <summary>DS14: ghosts watch, the storm must not hide the round from them.</summary>
-    private const float GhostStormOpacity = 0.15f;
+    /// <summary>DS14: ghosts watch: the storm shows that it is on, but must not hide the round from them.</summary>
+    private const float GhostStormOpacity = 0.3f;
 
     /// <summary>
     /// DS14: a storm visor over the local player's eyes lets almost all of the storm through: its weather is drawn

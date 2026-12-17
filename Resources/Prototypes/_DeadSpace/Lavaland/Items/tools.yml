@@ -821,11 +821,11 @@
     layers:
     - state: base
     - state: overlay-1
-      color: "#ff8b24"
+      color: "#2b2b2b"
     - state: overlay-2
-      color: "#4d0505"
+      color: "#0d0d0d"
     - state: overlay-3
-      color: "#ff2700"
+      color: "#454545"
   - type: GunUpgrade
     tags: [ GunUpgradeExplosiveLavaland ]
     cost: 100

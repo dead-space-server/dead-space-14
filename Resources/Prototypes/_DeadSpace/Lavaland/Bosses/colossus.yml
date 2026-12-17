@@ -192,7 +192,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      3500: Dead
+      4000: Dead
   - type: Destructible
     thresholds:
     - trigger:
@@ -210,7 +210,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: Колосс
-    maxHealth: 3500
+    maxHealth: 4000
     music:
       path: /Audio/_DeadSpace/Lavaland/Bosses/colossus_fight_2.ogg
       params:

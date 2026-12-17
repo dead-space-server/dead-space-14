@@ -34,11 +34,10 @@ store-category-nukie-delivery = Предложения
 # Snowyard
 store-category-lavaland-mining-equipment = Экипировка
 store-category-lavaland-mining-tools = Инструменты
-store-category-lavaland-mining-kinetic-modules = Модули кинетического ускорителя
+store-category-lavaland-mining-kinetic-modules = Модули ПКУ
 store-category-lavaland-mining-crusher-modules = Модули крушителя
 store-category-lavaland-mining-utility = Снаряжение
 store-category-lavaland-mining-medical = Медицина
 store-category-lavaland-mining-details = Детали
-store-category-lavaland-mining-cash = Деньги
 store-category-lavaland-mining-contraband = Контрабанда
 store-category-cargotechmag-taipan = Тайпан

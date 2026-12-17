@@ -56,7 +56,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      1250: Dead
+      1750: Dead
   # The explosive PKA modkit is not sold: it only drops from the lavaland's strongest.
   - type: LavalandDeathDrop
     drops:
@@ -67,7 +67,7 @@
   - type: Unrevivable
     analyzable: false
   - type: LavalandMadMiner
-    maxHealth: 1250
+    maxHealth: 1750
     # Slower bolts that can be dodged, and a little more time between them.
     projectileSpeed: 7
     shootCooldown: 1.8
@@ -78,6 +78,7 @@
     - /Audio/_DeadSpace/Lavaland/Bosses/mad_miner_fight.ogg
     extraRewards:
     - LavalandCleavingSaw
+    - ClothingOuterHardsuitMadMiner
     noticeRange: 7
     speechRadius: 12
     speechColor: "#ff3030"
@@ -276,7 +277,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      1000: Dead
+      1500: Dead
   - type: RequireProjectileTarget
   - type: LavalandDeathDrop
     drops:
@@ -327,12 +328,17 @@
     baseSprintSpeed: 3.2
   - type: LavalandElite
     hudName: lavaland-elite-broodmother
-    maxHealth: 1000
+    maxHealth: 1500
     music:
     - /Audio/_DeadSpace/Lavaland/Bosses/broodmother_fight.ogg
     rewards:
     - prototype: LavalandNecropolisChest
-    - prototype: LavalandEliteTrophyBroodmother
+  # Like the megafauna's: only for one killed mostly with a crusher.
+  - type: LavalandTrophyDrop
+    trophy: LavalandEliteTrophyBroodmother
+    chance: 1
+    requiredFraction: 0.6
+    proportional: false
   - type: LavalandBroodmother
     tentacleVisual: EffectLavalandBroodmotherTentacleSpawn
     tentacleDamage:
@@ -458,14 +464,18 @@
     baseSprintSpeed: 4
   - type: LavalandElite
     hudName: lavaland-elite-legionnaire
-    maxHealth: 1000
+    maxHealth: 1500
     music:
     - /Audio/_DeadSpace/Lavaland/Bosses/legionnaire_fight.ogg
     rewards:
     - prototype: LavalandNecropolisChest
-    - prototype: LavalandEliteTrophyLegionnaire
     - prototype: LavalandLegionCoreSpecial
       chance: 0.15
+  - type: LavalandTrophyDrop
+    trophy: LavalandEliteTrophyLegionnaire
+    chance: 1
+    requiredFraction: 0.6
+    proportional: false
   - type: LavalandLegionnaire
     chargeLength: 6
     chargeSpeed: 14
@@ -623,7 +633,7 @@
     baseSprintSpeed: 1.8
   - type: LavalandElite
     hudName: lavaland-elite-pandora
-    maxHealth: 1000
+    maxHealth: 1500
     music:
     - path: /Audio/_DeadSpace/Lavaland/Bosses/pandora_fight.ogg
       params:
@@ -631,7 +641,11 @@
     rewards:
     - prototype: WeaponGrapplingGun # the only way out of the chromite caves
     - prototype: LavalandNecropolisChest
-    - prototype: LavalandEliteTrophyPandora
+  - type: LavalandTrophyDrop
+    trophy: LavalandEliteTrophyPandora
+    chance: 1
+    requiredFraction: 0.6
+    proportional: false
   - type: LavalandMeleeWindup
     delay: 1
   - type: LavalandPandora

@@ -322,7 +322,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      3000: Dead
+      3500: Dead
   # The boss HUD shows its health; no health bar over it through a medical visor.
   - type: Damageable
     damageContainer: Biological
@@ -344,7 +344,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: плазменный дракон
-    maxHealth: 3000
+    maxHealth: 3500
     music: /Audio/_DeadSpace/Lavaland/Bosses/drake_fight.ogg
     deathSound: /Audio/_DeadSpace/Lavaland/AshDrake/demon_dies.ogg
     deathRewards:
