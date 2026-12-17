@@ -58,7 +58,7 @@ public abstract partial class SharedWieldableSystem : EntitySystem
         SubscribeLocalEvent<WieldingBlockerComponent, HeldRelayedEvent<WieldAttemptEvent>>(OnBlockerAttempt);
 
         SubscribeLocalEvent<MeleeRequiresWieldComponent, AttemptMeleeEvent>(OnMeleeAttempt);
-        SubscribeLocalEvent<MeleeRequiresUnwieldedComponent, AttemptMeleeEvent>(OnMeleeUnwieldedAttempt); // ds14
+        SubscribeLocalEvent<MeleeRequiresUnwieldedComponent, AttemptMeleeEvent>(OnMeleeUnwieldedAttempt); // DS14
         SubscribeLocalEvent<GunRequiresWieldComponent, ExaminedEvent>(OnExamineRequires);
         SubscribeLocalEvent<GunRequiresWieldComponent, ShotAttemptedEvent>(OnShootAttempt);
         SubscribeLocalEvent<GunWieldBonusComponent, ItemWieldedEvent>(OnGunWielded);
@@ -81,7 +81,8 @@ public abstract partial class SharedWieldableSystem : EntitySystem
             args.Message = Loc.GetString("wieldable-component-requires", ("item", uid));
         }
     }
-    //ds14-start
+
+    // DS14-start
     private void OnMeleeUnwieldedAttempt(EntityUid uid, MeleeRequiresUnwieldedComponent component, ref AttemptMeleeEvent args)
     {
         if (TryComp<WieldableComponent>(uid, out var wieldable) &&
@@ -90,7 +91,8 @@ public abstract partial class SharedWieldableSystem : EntitySystem
             args.Cancelled = true;
         }
     }
-    //ds14-end
+    // DS14-end
+
     private void OnShootAttempt(EntityUid uid, GunRequiresWieldComponent component, ref ShotAttemptedEvent args)
     {
         if (TryComp<WieldableComponent>(uid, out var wieldable) &&
@@ -100,7 +102,7 @@ public abstract partial class SharedWieldableSystem : EntitySystem
 
             var time = _timing.CurTime;
             if (time > component.LastPopup + component.PopupCooldown &&
-                !HasComp<MeleeWeaponComponent>(uid) &&
+                (!HasComp<MeleeWeaponComponent>(uid) || HasComp<MeleeRequiresUnwieldedComponent>(uid)) && // DS14: a butt strike doesn't replace the hint
                 !HasComp<MeleeRequiresWieldComponent>(uid))
             {
                 component.LastPopup = time;

@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ BaseWeaponBattery, BaseGunWieldable ]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseGunButtStrike] # DS14
   id: PhotonShotgun
   name: фотонный деструктор
   description: Высокотехнологичная разработка Sibyl System, оснащённая промышленными энергетическими модуляторами. Длинный трубно-коллиматорный ствол обеспечивает повышенную точность, а голографическая панель у курка в одно мгновение меняет направление фотонных частиц, преобразуя накопившуюся энергию в противоположные друг-другу частицы - в виде лазерных и импульсных.
@@ -52,16 +52,3 @@
     - 0,0,4,0
     size: Large
   - type: GunRequiresWield
-  - type: MeleeWeapon
-    damage:
-      types:
-        Blunt: 7
-    angle: 0
-    wideAnimationRotation: 90
-    animation: WeaponArcThrust
-    attackRate: 0.65
-    soundHit:
-      collection: MetalThud
-  - type: AltFireMelee
-    attackType: Light
-  - type: MeleeRequiresUnwielded

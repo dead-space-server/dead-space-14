@@ -1,6 +1,6 @@
 - type: entity
   name: импульсный дробовик
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseGrandTheftContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseGrandTheftContraband, BaseGunButtStrike] # DS14
   id: WeaponPulseShotgun
   description: 	Когда ситуация требует чего-то большего, чем просто импульсная винтовка.
   suffix: Дробовик, Эскадрон, Нечестный урон
@@ -50,16 +50,3 @@
   - type: BatterySelfRecharger
     autoRechargeRate: 50
     autoRechargePauseTime: 5
-  - type: MeleeWeapon
-    damage:
-      types:
-        Blunt: 7
-    angle: 0
-    wideAnimationRotation: 90
-    animation: WeaponArcThrust
-    attackRate: 0.65
-    soundHit:
-      collection: MetalThud
-  - type: AltFireMelee
-    attackType: Light
-  - type: MeleeRequiresUnwielded

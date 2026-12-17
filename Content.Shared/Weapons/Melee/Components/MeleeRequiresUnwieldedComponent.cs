@@ -1,4 +1,4 @@
-﻿using Content.Shared.Wieldable;
+using Content.Shared.Wieldable;
 using Robust.Shared.GameStates;
 
 namespace Content.Shared.Weapons.Melee.Components;

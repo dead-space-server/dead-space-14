@@ -1,5 +1,5 @@
 - type: entity
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponLaserRifle
   name: плазменный автомат
   description: Продвинутое плазменное оружие с автоматическим режимом стрельбы.
@@ -38,19 +38,6 @@
     zeroVisible: true
   - type: Appearance
 
-  - type: MeleeWeapon
-    damage:
-      types:
-        Blunt: 7
-    angle: 0
-    wideAnimationRotation: 90
-    animation: WeaponArcThrust
-    attackRate: 0.65
-    soundHit:
-      collection: MetalThud
-  - type: AltFireMelee
-    attackType: Light
-  - type: MeleeRequiresUnwielded
 - type: entity
   name: плазменный заряд
   id: LaserRifleBullet

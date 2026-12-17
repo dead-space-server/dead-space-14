@@ -1,5 +1,5 @@
 - type: entity
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponIonRifle
   name: ионная винтовка
   description: Специализированная винтовка, стреляющая ионными зарядами, способными нарушать работу электронных устройств и создавать помехи для них.
@@ -47,19 +47,6 @@
       maxOffset: 3
       pvsIncrease: 0.3
 
-    - type: MeleeWeapon
-      damage:
-        types:
-          Blunt: 7
-      angle: 0
-      wideAnimationRotation: 90
-      animation: WeaponArcThrust
-      attackRate: 0.65
-      soundHit:
-        collection: MetalThud
-    - type: AltFireMelee
-      attackType: Light
-    - type: MeleeRequiresUnwielded
 - type: entity
   name: ионный заряд
   id: IonRifleBullet
