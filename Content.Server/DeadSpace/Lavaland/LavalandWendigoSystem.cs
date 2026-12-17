@@ -49,7 +49,8 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TurfSystem _turf = default!;
 
-    private static readonly float[] ShotgunOffsets = [-20f, -10f, 0f, 10f, 20f];
+    private static readonly float[] ShotgunOffsets = [-12f, 0f, 12f];
+    private static readonly float[] EnragedShotgunOffsets = [-20f, -10f, 0f, 10f, 20f];
 
     private readonly List<Vector2i> _tiles = new();
     private readonly HashSet<Entity<MobStateComponent>> _mobs = new();
@@ -174,9 +175,9 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
 
             case 1:
                 TeleportAround(ent, target, arena, grid);
-                if (ent.Comp.Enraged && TryGetDirection(ent, target, out var aim))
+                if (TryGetDirection(ent, target, out var aim))
                 {
-                    foreach (var offset in ShotgunOffsets)
+                    foreach (var offset in ent.Comp.Enraged ? EnragedShotgunOffsets : ShotgunOffsets)
                         Queue(ent, now, aim + Angle.FromDegrees(offset), ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, ent.Comp.ShockwaveCurve);
                 }
 
@@ -382,7 +383,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             }
 
             var xform = Transform(mob);
-            if (!IsAtEdge(arena, _map.LocalToTile(grid, grid, xform.Coordinates)))
+            if (!LavalandBossArenaSystem.IsAtEdge(arena, _map.LocalToTile(grid, grid, xform.Coordinates)))
                 continue;
 
             Spawn(ent.Comp.StompEffect, xform.Coordinates);
@@ -391,12 +392,6 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             _throwing.TryThrow(mob, Vector2.Normalize(back) * ent.Comp.EdgeThrowDistance, ent.Comp.ThrowSpeed, ent, recoil: false, playSound: false);
             _popup.PopupEntity(Loc.GetString("lavaland-wendigo-edge"), mob, mob, PopupType.MediumCaution);
         }
-    }
-
-    private static bool IsAtEdge(LavalandBossArenaComponent arena, Vector2i tile)
-    {
-        var offset = tile - arena.Origin;
-        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > arena.Width / 2 - arena.EdgeWidth;
     }
 
     #endregion
@@ -419,7 +414,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 var tile = center + new Vector2i(x, y);
                 if (Math.Max(Math.Abs(x), Math.Abs(y)) == radius &&
                     LavalandColossusSystem.IsInsideArena(arena, tile) &&
-                    !IsAtEdge(arena, tile) &&
+                    !LavalandBossArenaSystem.IsAtEdge(arena, tile) &&
                     _map.TryGetTileRef(grid, grid, tile, out var tileRef) &&
                     !tileRef.Tile.IsEmpty &&
                     !_turf.IsTileBlocked(grid, tile, CollisionGroup.MobMask, grid))

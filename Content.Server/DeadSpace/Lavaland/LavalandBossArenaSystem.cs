@@ -1559,6 +1559,34 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
                (arena.Sealed || arena.SealedByConstruction) && !arena.Ended;
     }
 
+    /// <summary>
+    /// The strip along the walls throws back those who walk into it, but a jump would fly over it into the passages:
+    /// nobody fighting in such an arena jumps into the strip or past it. Tells the jumper why.
+    /// </summary>
+    public bool IsJumpBlockedByEdge(EntityUid user, MapCoordinates target)
+    {
+        if (!TryComp(user, out TransformComponent? xform) ||
+            !TryComp<LavalandBossArenaComponent>(xform.GridUid, out var arena) ||
+            arena.EdgeWidth <= 0 || !arena.FightStarted || arena.Ended ||
+            !TryComp<MapGridComponent>(arena.Grid, out var grid) ||
+            // Those still in a passage are not held.
+            !IsCombatParticipant(user, arena) ||
+            !IsAtEdge(arena, _map.TileIndicesFor(arena.Grid, grid, target)))
+        {
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("lavaland-arena-edge-jump"), user, user, PopupType.MediumCaution);
+        return true;
+    }
+
+    /// <summary>In the strip along the walls or beyond it.</summary>
+    internal static bool IsAtEdge(LavalandBossArenaComponent arena, Vector2i tile)
+    {
+        var offset = tile - arena.Origin;
+        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > arena.Width / 2 - arena.EdgeWidth;
+    }
+
     private void TrySealArena(Entity<LavalandBossArenaComponent> arena, bool force = false)
     {
         var comp = arena.Comp;

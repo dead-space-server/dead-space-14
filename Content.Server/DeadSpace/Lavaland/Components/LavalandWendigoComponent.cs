@@ -15,10 +15,10 @@ public sealed partial class LavalandWendigoComponent : Component
 {
     /// <summary>Between two attacks; the shockwaves from the middle have their own, counted from their end.</summary>
     [DataField]
-    public TimeSpan AttackCooldown = TimeSpan.FromSeconds(10);
+    public TimeSpan AttackCooldown = TimeSpan.FromSeconds(6);
 
     [DataField]
-    public TimeSpan ShockwaveCooldown = TimeSpan.FromSeconds(3);
+    public TimeSpan ShockwaveCooldown = TimeSpan.FromSeconds(1.5);
 
     /// <summary>It stands still this long after the shockwaves: the time to strike it.</summary>
     [DataField]
@@ -29,7 +29,7 @@ public sealed partial class LavalandWendigoComponent : Component
     public float EnrageHealthFraction = 0.5f;
 
     [DataField]
-    public float EnragedSpeedMultiplier = 1.5f;
+    public float EnragedSpeedMultiplier = 1.3f;
 
     /// <summary>How far to each side of the middle of its tile a step reaches: less than a blade does.</summary>
     [DataField]

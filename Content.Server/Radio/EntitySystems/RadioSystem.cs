@@ -311,7 +311,8 @@ public sealed partial class RadioSystem : EntitySystem
 
         // DS14-start: the lavaland outpost's relay joins its radio with the station's, with interference far from it
         var sourceXform = Transform(radioSource);
-        var link = channel.LongRange || sourceServerExempt ? null : _relay.GetLink(sourceMapId, channel.ID);
+        // Intercoms need no server of their own, but go through the relay all the same.
+        var link = channel.LongRange ? null : _relay.GetLink(sourceMapId, channel.ID);
         var stationLinked = link is { } found && HasActiveServer(found.Station, channel.ID);
         var sourceNoise = link is { } sourceLink ? _relay.GetNoiseLevel(sourceLink, sourceXform) : 0;
         var garbled = new Dictionary<int, (RadioReceiveEvent Event, string Lexicon, ChatMessage Chat)>();

@@ -49,6 +49,7 @@ public sealed partial class LavalandHierophantStaffSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private LavalandHierophantBeatSystem _beat = default!;
+    [Dependency] private LavalandBossArenaSystem _arenas = default!;
 
     private readonly List<PendingBlast> _pendingBlasts = new();
     private readonly List<PendingTeleport> _pendingTeleports = new();
@@ -301,7 +302,8 @@ public sealed partial class LavalandHierophantStaffSystem : EntitySystem
     {
         if (HasComp<LavalandNoTeleportZoneComponent>(Transform(performer).MapUid) ||
             !TryGetWorldTargetTile(performer, target, out var gridUid, out var grid, out var targetTile, out var performerTile) ||
-            !CanTeleportTo(gridUid, grid, targetTile))
+            !CanTeleportTo(gridUid, grid, targetTile) ||
+            _arenas.IsJumpBlockedByEdge(performer, _transform.ToMapCoordinates(target)))
         {
             return false;
         }

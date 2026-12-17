@@ -2021,6 +2021,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: -11.5,5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2061
@@ -2035,6 +2037,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 9.5,-13.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 1125
@@ -2051,6 +2055,8 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 19.5,24.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2096
@@ -2063,6 +2069,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 24.5,9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2099
@@ -2075,6 +2083,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: -10.5,-7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2054
@@ -2097,6 +2107,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 16.5,0.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2100
@@ -2111,6 +2123,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 22.5,-7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: DeviceList
       devices:
       - 2888
@@ -2139,18 +2153,24 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 7.5,17.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 2253
     components:
     - type: Transform
       rot: -1.5707963267948966 rad
       pos: -7.5,18.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 2686
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: 9.5,-5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: AirlockMiningGlassLocked
   entities:
   - uid: 239
@@ -2158,96 +2178,132 @@ entities:
     - type: Transform
       pos: -11.5,0.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 313
     components:
     - type: Transform
       pos: -9.5,0.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 720
     components:
     - type: Transform
       pos: -5.5,17.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 722
     components:
     - type: Transform
       pos: -8.5,14.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 723
     components:
     - type: Transform
       pos: -5.5,16.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 782
     components:
     - type: Transform
       pos: 16.5,9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 854
     components:
     - type: Transform
       pos: -10.5,5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 855
     components:
     - type: Transform
       pos: -8.5,5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 865
     components:
     - type: Transform
       pos: 7.5,-9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 979
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: 9.5,-11.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1031
     components:
     - type: Transform
       pos: 16.5,7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1189
     components:
     - type: Transform
       pos: 24.5,21.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1195
     components:
     - type: Transform
       pos: 22.5,21.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1455
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: -5.5,2.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1456
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: -5.5,3.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1478
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: 16.5,1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1479
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: 16.5,2.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 2827
     components:
     - type: Transform
       pos: 16.5,-6.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: AirlockMiningLocked
   entities:
   - uid: 13
@@ -2256,42 +2312,56 @@ entities:
       rot: 3.141592653589793 rad
       pos: -0.5,-9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 33
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: -8.5,-5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 34
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: -8.5,-1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 310
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: -12.5,-1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 706
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: -12.5,-5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 1163
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: -9.5,-7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
   - uid: 2717
     components:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: 2.5,-8.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: AirlockShuttleSyndicate
   entities:
   - uid: 3
@@ -2321,6 +2391,8 @@ entities:
     - type: Transform
       pos: 19.5,-4.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 783
@@ -2329,6 +2401,7 @@ entities:
       pos: -8.5,-3.5
       parent: 1
     - type: AccessReader
+      enabled: False
       accessListsOriginal:
       - - Engineering
     - type: Fixtures
@@ -2339,6 +2412,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: 9.5,-12.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1046
@@ -2346,6 +2421,8 @@ entities:
     - type: Transform
       pos: 21.5,7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1135
@@ -2354,6 +2431,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -5.5,11.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1233
@@ -2361,6 +2440,8 @@ entities:
     - type: Transform
       pos: 23.5,26.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1559
@@ -2369,6 +2450,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 16.5,15.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1630
@@ -2377,6 +2460,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: 0.5,-9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1631
@@ -2385,6 +2470,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: 20.5,-1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1633
@@ -2393,6 +2480,8 @@ entities:
       rot: 3.141592653589793 rad
       pos: 26.5,17.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1634
@@ -2400,6 +2489,8 @@ entities:
     - type: Transform
       pos: 4.5,21.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1637
@@ -2408,6 +2499,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -5.5,1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 1756
@@ -2416,6 +2509,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -0.5,10.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
   - uid: 2721
@@ -2424,6 +2519,8 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 16.5,-7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
 - proto: Ash
@@ -2693,6 +2790,8 @@ entities:
     - type: Transform
       pos: 19.5,21.5
       parent: 1
+    - type: AccessReader
+      enabled: False
     - type: Fixtures
       fixtures: {}
 - proto: BackmenVendingMachineWinter
@@ -12136,7 +12235,10 @@ entities:
       rot: 1.5707963267948966 rad
       pos: -15.5,-0.5
       parent: 1
+    - type: Lock
+      locked: False
     - type: AccessReader
+      enabled: False
       accessListsOriginal:
       - - Cargo
     - type: DeviceLinkSource
@@ -12152,6 +12254,10 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -5.5,-0.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         34:
@@ -12165,6 +12271,10 @@ entities:
       rot: 1.5707963267948966 rad
       pos: -15.5,-4.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         706:
@@ -12178,6 +12288,10 @@ entities:
       rot: 3.141592653589793 rad
       pos: -7.5,-7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         33:
@@ -12191,6 +12305,10 @@ entities:
       rot: 3.141592653589793 rad
       pos: -8.5,-10.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         1163:
@@ -12206,6 +12324,10 @@ entities:
       rot: 1.5707963267948966 rad
       pos: -15.5,1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         1268:
@@ -12231,6 +12353,10 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 11.5,9.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         2154:
@@ -12250,6 +12376,10 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -0.5,5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         2155:
@@ -12268,6 +12398,10 @@ entities:
     - type: Transform
       pos: 29.5,21.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         1274:
@@ -12293,6 +12427,10 @@ entities:
       rot: 3.141592653589793 rad
       pos: 23.5,-1.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         1271:
@@ -12318,6 +12456,10 @@ entities:
       rot: 3.141592653589793 rad
       pos: 17.5,-19.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
     - type: DeviceLinkSource
       linkedPorts:
         2817:
@@ -12344,11 +12486,19 @@ entities:
     - type: Transform
       pos: 17.5,6.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
   - uid: 1090
     components:
     - type: Transform
       pos: 17.5,5.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
 - proto: LockerSalvageSpecialistFilledHardsuit
   entities:
   - uid: 844
@@ -12356,26 +12506,46 @@ entities:
     - type: Transform
       pos: -12.5,6.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
   - uid: 846
     components:
     - type: Transform
       pos: -12.5,7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
   - uid: 847
     components:
     - type: Transform
       pos: -12.5,8.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
   - uid: 849
     components:
     - type: Transform
       pos: -6.5,7.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
   - uid: 850
     components:
     - type: Transform
       pos: -6.5,6.5
       parent: 1
+    - type: AccessReader
+      enabled: False
+    - type: Lock
+      locked: False
 - proto: LootSpawnerMaterialsSurplus
   entities:
   - uid: 2837
@@ -12954,6 +13124,8 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 21.5,-16.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: PlasticFlapsAirtightClear
   entities:
   - uid: 1486
@@ -15029,6 +15201,8 @@ entities:
     - type: Transform
       pos: -9.5,-2.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: VendingMachineEngivend
   entities:
   - uid: 1013
@@ -15037,6 +15211,7 @@ entities:
       pos: 7.5,-16.5
       parent: 1
     - type: AccessReader
+      enabled: False
       accessListsOriginal:
       - - Engineering
 - proto: VendingMachineMedical
@@ -15046,6 +15221,8 @@ entities:
     - type: Transform
       pos: 17.5,4.5
       parent: 1
+    - type: AccessReader
+      enabled: False
 - proto: VendingMachineSnackGreen
   entities:
   - uid: 2236
