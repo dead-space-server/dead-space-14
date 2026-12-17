@@ -85,6 +85,8 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
                 case LavalandWeatherStage.Calm:
                     if (curTime >= lavaland.NextWeatherTime)
                         StartWarning(uid, lavaland, planet, curTime);
+                    else if (curTime >= lavaland.NextCalmWeatherTime)
+                        StartCalmWeather(uid, lavaland, planet, curTime);
                     break;
 
                 case LavalandWeatherStage.Warning:
@@ -145,6 +147,25 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
 
         EndStorm(mapUid, lavaland, planet, _timing.CurTime);
         return true;
+    }
+
+    /// <summary>A spell of harmless weather between the storms; a storm's own weather replaces it.</summary>
+    private void StartCalmWeather(
+        EntityUid mapUid,
+        LavalandMapComponent lavaland,
+        LavalandPlanetPrototype planet,
+        TimeSpan curTime)
+    {
+        // The strong storm runs its weather while the ordinary one is calm.
+        if (TryComp<LavalandStrongStormComponent>(mapUid, out var strong) && strong.Stage != LavalandStrongStormStage.Idle ||
+            !_prototype.Resolve(planet.CalmWeather, out var weather))
+        {
+            return;
+        }
+
+        var end = curTime + PickDuration(planet.CalmWeatherDurationMin, planet.CalmWeatherDurationMax);
+        _weather.SetWeather(Transform(mapUid).MapID, weather, end);
+        lavaland.NextCalmWeatherTime = end + PickDuration(planet.CalmWeatherPauseMin, planet.CalmWeatherPauseMax);
     }
 
     private void StartWarning(

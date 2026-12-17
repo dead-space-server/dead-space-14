@@ -342,6 +342,11 @@
   snowStormDamage:
     types:
       Radiation: 5
+  calmWeather: LavalandSnowfallCalm
+  calmWeatherDurationMin: 180
+  calmWeatherDurationMax: 300
+  calmWeatherPauseMin: 120
+  calmWeatherPauseMax: 240
   # Out in the open without warm clothes the frost takes a man in under half a minute.
   openSkyCooling: 4
   openSkyMinTemperature: 215

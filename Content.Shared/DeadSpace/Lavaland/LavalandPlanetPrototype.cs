@@ -395,6 +395,23 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     [DataField]
     public float SnowStormMinTemperature = 200f;
 
+    /// <summary>Harmless weather that comes and goes between the storms. Null - the sky stays clear.</summary>
+    [DataField]
+    public ProtoId<WeatherPrototype>? CalmWeather;
+
+    [DataField]
+    public TimeSpan CalmWeatherDurationMin = TimeSpan.FromMinutes(3);
+
+    [DataField]
+    public TimeSpan CalmWeatherDurationMax = TimeSpan.FromMinutes(5);
+
+    /// <summary>Clear sky between two spells of the calm weather.</summary>
+    [DataField]
+    public TimeSpan CalmWeatherPauseMin = TimeSpan.FromMinutes(2);
+
+    [DataField]
+    public TimeSpan CalmWeatherPauseMax = TimeSpan.FromMinutes(4);
+
     /// <summary>
     /// How much the frost chills those out in the open, storm or not, in kelvin per second (before cold protection).
     /// 0 - it is warm out there.
