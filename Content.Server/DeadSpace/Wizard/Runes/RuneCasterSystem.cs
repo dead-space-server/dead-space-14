@@ -4,6 +4,8 @@ using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Administration;
+using Content.Shared.Stunnable;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Damage.Components;
@@ -105,6 +107,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         UpdateActive();
         UpdateMirrors();
         UpdateOrb();
+        UpdateEtherFloor();
         UpdateToss();
         UpdateHostile();
         UpdateAge();
@@ -173,13 +176,22 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         return true;
     }
 
+    private bool CanWeave(EntityUid uid)
+    {
+        return _blocker.CanConsciouslyPerformAction(uid)
+            && !HasComp<StunnedComponent>(uid)
+            && !HasComp<AdminFrozenComponent>(uid)
+            && !HasComp<RuneFrozenComponent>(uid)
+            && !HasComp<RunePetrifiedComponent>(uid);
+    }
+
     private void OnDrawn(RuneDrawnMessage msg, EntitySessionEventArgs args)
     {
         if (!TryGetCaster(args, out var caster) ||
             msg.Index != msg.Chain.Count - 1 ||
             msg.Chain[^1] != msg.Rune ||
             !ValidChain(caster.Comp, msg.Chain) ||
-            !_blocker.CanInteract(caster, null))
+            !CanWeave(caster))
             return;
 
         DrawSigil(caster, msg.Chain);
@@ -211,7 +223,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
     private void OnFace(RuneFaceMessage msg, EntitySessionEventArgs args)
     {
-        if (!TryGetCaster(args, out var caster) || HasComp<MouseRotatorComponent>(caster) || !_blocker.CanInteract(caster, null))
+        if (!TryGetCaster(args, out var caster) || HasComp<MouseRotatorComponent>(caster) || !CanWeave(caster))
             return;
 
         _rotateTo.TryFaceAngle(caster, msg.Rotation);
@@ -231,7 +243,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
         var target = GetCoordinates(msg.Target);
 
-        if (!_blocker.CanInteract(caster, null))
+        if (!CanWeave(caster))
         {
             Reply(args, false, Loc.GetString("rune-cast-incapacitated"));
             return;
@@ -350,7 +362,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
                 _rotateTo.TryFaceCoordinates(caster, to.Position);
         }
 
-        var entity = FindTarget(caster, target, spell.Targeting == RuneTargeting.EntityOrSelf);
+        var entity = FindTarget(caster, target, spell.Targeting == RuneTargeting.EntityOrSelf, spell.SnapRadius);
         if (entity == null && spell.Targeting is RuneTargeting.Entity or RuneTargeting.EntityOrSelf)
         {
             return Fail(caster, Loc.GetString("rune-cast-no-target"));
@@ -556,7 +568,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         return any;
     }
 
-    private EntityUid? FindTarget(EntityUid caster, EntityCoordinates point, bool includeSelf)
+    private EntityUid? FindTarget(EntityUid caster, EntityCoordinates point, bool includeSelf, float radius)
     {
         if (includeSelf)
         {
@@ -570,7 +582,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         var bestDistance = float.MaxValue;
         var map = _transform.ToMapCoordinates(point);
 
-        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(map, 0.9f))
+        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(map, radius))
         {
             if (mob.Owner == caster)
                 continue;

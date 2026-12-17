@@ -99,6 +99,7 @@ public sealed partial class SurgeryRepairSystem : EntitySystem
                 Health = LimbWoundRules.HealthFor(ent.Comp.Zone, CompOrNull<LimbBodyComponent>(ent)),
                 SetFlesh = true,
                 Flesh = 0f,
+                KeepLedger = true,
             });
             return;
         }

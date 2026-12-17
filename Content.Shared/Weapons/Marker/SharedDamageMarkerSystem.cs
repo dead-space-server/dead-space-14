@@ -18,6 +18,7 @@ public abstract partial class SharedDamageMarkerSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private SharedProjectileSystem _projectiles = default!; // DS14
 
     public override void Initialize()
     {
@@ -84,6 +85,11 @@ public abstract partial class SharedDamageMarkerSystem : EntitySystem
         {
             return;
         }
+
+        // DS14-start
+        if (_projectiles.WasReflected(uid, projectile, args.OtherEntity))
+            return;
+        // DS14-end
 
         // Markers are exclusive, deal with it.
         var marker = EnsureComp<DamageMarkerComponent>(args.OtherEntity);

@@ -32,7 +32,10 @@ public sealed partial class RuneTimeStopFieldComponent : Component
     public float Radius;
     public Vector2 Origin;
     public MapId MapId;
+    public TimeSpan Started;
+    public float Expand = 1.15f;
     public TimeSpan End;
+    public bool ResumeSaid;
     public readonly HashSet<EntityUid> Frozen = new();
 }
 
@@ -49,6 +52,8 @@ public sealed partial class RuneFrozenComponent : Component
     public Vector2 Velocity;
     public float Angular;
     public readonly List<(DamageSpecifier Damage, LimbZone? Zone)> Stored = new();
+
+    public bool Muted;
 }
 
 public sealed partial class RuneCasterSystem
@@ -56,8 +61,7 @@ public sealed partial class RuneCasterSystem
     [Dependency] private HTNSystem _htn = default!;
 
     private static readonly EntProtoId TimeStopField = "RuneTimeStopField";
-    private static readonly EntProtoId TimeStopTile = "RuneTimeStopTile";
-    private static readonly EntProtoId TimeStopGear = "RuneTimeStopGear";
+    private static readonly EntProtoId TimeStopMute = "StatusEffectMuted";
     private void InitializeTimeStop()
     {
         SubscribeLocalEvent<RuneFrozenComponent, BeforeDamageChangedEvent>(OnFrozenDamage);
@@ -84,28 +88,19 @@ public sealed partial class RuneCasterSystem
         comp.Radius = radius;
         comp.Origin = center.Position;
         comp.MapId = center.MapId;
-        comp.End = Timing.CurTime + TimeSpan.FromSeconds(duration);
+        comp.Started = Timing.CurTime;
+        comp.Expand = 1.15f;
+        comp.End = comp.Started + TimeSpan.FromSeconds(duration);
 
         var circle = EnsureComp<RuneTimeStopCircleComponent>(field);
         circle.Origin = comp.Origin;
         circle.Radius = comp.Radius;
         circle.MapId = comp.MapId;
+        circle.Started = comp.Started;
+        circle.Expand = comp.Expand;
         circle.End = comp.End;
-
-        foreach (var (coords, _) in Positions(ctx, RuneSpawnPattern.AreaAtPoint, (int) MathF.Ceiling(radius) + 1))
-        {
-            if ((_transform.ToMapCoordinates(coords).Position - center.Position).Length() > radius)
-                continue;
-
-            EnsureComp<TimedDespawnComponent>(Spawn(TimeStopTile, coords)).Lifetime = duration;
-        }
-
-        for (var i = 0; i < 12; i++)
-        {
-            var angle = i * MathF.Tau / 12f;
-            var at = new MapCoordinates(center.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius, center.MapId);
-            EnsureComp<TimedDespawnComponent>(Spawn(TimeStopGear, at)).Lifetime = duration;
-        }
+        circle.Caster = ctx.Caster;
+        Dirty(field, circle);
 
         foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(center, radius + 4f))
             _popup.PopupEntity(Loc.GetString("rune-time-stop-start"), mob, mob, PopupType.LargeCaution);
@@ -118,16 +113,31 @@ public sealed partial class RuneCasterSystem
         var query = EntityQueryEnumerator<RuneTimeStopFieldComponent>();
         while (query.MoveNext(out var uid, out var field))
         {
-            if (Timing.CurTime >= field.End)
+            var now = Timing.CurTime;
+            var wave = RuneTimeStopCircleComponent.Wave(field.Radius, field.Started, field.Expand, field.End, now);
+            if (now >= field.End && !field.ResumeSaid)
+            {
+                field.ResumeSaid = true;
+                SayTime(field.Caster, "rune-time-stop-resume");
+            }
+
+            if (wave <= 0.02f && now >= field.End)
             {
                 QueueDel(uid);
                 continue;
             }
 
+            ReleaseOutside(field, wave);
+            if (wave <= 0.02f)
+                continue;
+
             var center = new MapCoordinates(field.Origin, field.MapId);
-            foreach (var ent in _lookup.GetEntitiesInRange(center, field.Radius))
+            foreach (var ent in _lookup.GetEntitiesInRange(center, wave))
             {
                 if (ent == field.Caster || ent == uid || field.Frozen.Contains(ent))
+                    continue;
+
+                if ((_transform.GetWorldPosition(ent) - field.Origin).Length() > wave)
                     continue;
 
                 if (HasComp<MobStateComponent>(ent))
@@ -136,8 +146,8 @@ public sealed partial class RuneCasterSystem
                     Freeze(ent, uid, field, false);
             }
 
-            FreezeTracked<HTNComponent>(center, field, uid);
-            CatchProjectiles(uid, field, frameTime);
+            FreezeTracked<HTNComponent>(center, field, uid, wave);
+            CatchProjectiles(uid, field, frameTime, wave);
 
             foreach (var frozen in field.Frozen)
             {
@@ -195,30 +205,52 @@ public sealed partial class RuneCasterSystem
         var query = EntityQueryEnumerator<RuneTimeStopFieldComponent>();
         while (query.MoveNext(out var uid, out var field))
         {
-            if (Timing.CurTime < field.End)
+            var wave = RuneTimeStopCircleComponent.Wave(field.Radius, field.Started, field.Expand, field.End, Timing.CurTime);
+            if (wave > 0.02f)
             {
-                CatchMobs(uid, field);
-                CatchProjectiles(uid, field, dt);
+                CatchMobs(uid, field, wave);
+                CatchProjectiles(uid, field, dt, wave);
             }
         }
     }
 
-    private void CatchMobs(EntityUid fieldUid, RuneTimeStopFieldComponent field)
+    private void CatchMobs(EntityUid fieldUid, RuneTimeStopFieldComponent field, float wave)
     {
         var center = new MapCoordinates(field.Origin, field.MapId);
-        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(center, field.Radius))
+        foreach (var mob in _lookup.GetEntitiesInRange<MobStateComponent>(center, wave))
         {
             if (mob.Owner == field.Caster || mob.Owner == fieldUid || field.Frozen.Contains(mob.Owner))
+                continue;
+
+            if ((_transform.GetWorldPosition(mob) - field.Origin).Length() > wave)
                 continue;
 
             Freeze(mob.Owner, fieldUid, field, true);
         }
     }
 
-    private void CatchProjectiles(EntityUid fieldUid, RuneTimeStopFieldComponent field, float dt)
+    private void ReleaseOutside(RuneTimeStopFieldComponent field, float wave)
+    {
+        var drop = new List<EntityUid>();
+        foreach (var frozen in field.Frozen)
+        {
+            if (TerminatingOrDeleted(frozen) || (_transform.GetWorldPosition(frozen) - field.Origin).Length() > wave + 0.2f)
+                drop.Add(frozen);
+        }
+
+        foreach (var frozen in drop)
+        {
+            if (!TerminatingOrDeleted(frozen))
+                ReleaseFrozen(frozen, field.Caster);
+
+            field.Frozen.Remove(frozen);
+        }
+    }
+
+    private void CatchProjectiles(EntityUid fieldUid, RuneTimeStopFieldComponent field, float dt, float wave)
     {
         var center = field.Origin;
-        var radius = field.Radius;
+        var radius = wave;
         var query = EntityQueryEnumerator<ProjectileComponent, PhysicsComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var physics, out var xform))
         {
@@ -330,9 +362,9 @@ public sealed partial class RuneCasterSystem
         return true;
     }
 
-    private void FreezeTracked<T>(MapCoordinates center, RuneTimeStopFieldComponent field, EntityUid fieldUid) where T : IComponent
+    private void FreezeTracked<T>(MapCoordinates center, RuneTimeStopFieldComponent field, EntityUid fieldUid, float wave) where T : IComponent
     {
-        var range = field.Radius * field.Radius;
+        var range = wave * wave;
         var query = EntityQueryEnumerator<T, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var xform))
         {
@@ -379,6 +411,17 @@ public sealed partial class RuneCasterSystem
 
         if (mob)
         {
+            var left = field.End + TimeSpan.FromSeconds(field.Expand) - Timing.CurTime;
+            if (left > TimeSpan.Zero && !_status.HasStatusEffect(ent, TimeStopMute))
+            {
+                if (_status.TryAddStatusEffectDuration(ent, TimeStopMute, left))
+                    state.Muted = true;
+            }
+            else if (left > TimeSpan.Zero)
+            {
+                _status.TryUpdateStatusEffectDuration(ent, TimeStopMute, left);
+            }
+
             if (TryComp<PhysicsComponent>(ent, out var mobBody))
             {
                 state.Velocity = _physics.GetMapLinearVelocity(ent, mobBody);
@@ -451,60 +494,67 @@ public sealed partial class RuneCasterSystem
 
     private void OnFieldShutdown(Entity<RuneTimeStopFieldComponent> ent, ref ComponentShutdown args)
     {
-        SayTime(ent.Comp.Caster, "rune-time-stop-resume");
+        if (!ent.Comp.ResumeSaid)
+            SayTime(ent.Comp.Caster, "rune-time-stop-resume");
+
         var held = TakeHeldShots(ent.Owner);
-
         foreach (var frozen in ent.Comp.Frozen)
-        {
-            if (TerminatingOrDeleted(frozen) || !TryComp<RuneFrozenComponent>(frozen, out var state))
-                continue;
-
-            var stored = state.Stored;
-            var mob = state.Mob;
-            var velocity = state.Velocity;
-            var angular = state.Angular;
-            var stoppedNpc = state.StoppedNpc;
-            var rotationSpeed = state.RotationSpeed;
-            var bodyType = state.Body;
-            RemComp<RuneFrozenComponent>(frozen);
-            var strikes = _limbs.TakeHeldStrikes(frozen);
-            RemComp<RuneProjectileHoldComponent>(frozen);
-
-            if (rotationSpeed is { } speed && TryComp<MouseRotatorComponent>(frozen, out var rotator))
-            {
-                rotator.RotationSpeed = speed;
-                Dirty(frozen, rotator);
-            }
-
-            if (stoppedNpc && TryComp<HTNComponent>(frozen, out var htn))
-                _htn.SetHTNEnabled((frozen, htn), true);
-
-            if (bodyType is { } restored)
-                _physics.SetBodyType(frozen, restored);
-
-            _physics.SetLinearVelocity(frozen, velocity);
-            _physics.SetAngularVelocity(frozen, angular);
-
-            if (mob)
-            {
-                _blocker.UpdateCanMove(frozen);
-                _popup.PopupEntity(Loc.GetString("rune-time-stop-end"), frozen, frozen, PopupType.LargeCaution);
-            }
-
-            _limbs.ReplayHeldStrikes(frozen, strikes);
-            foreach (var (damage, zone) in stored)
-            {
-                if (TerminatingOrDeleted(frozen))
-                    break;
-
-                _limbs.SetLedgerZone(frozen, zone);
-                _damageable.TryChangeDamage(frozen, damage, origin: ent.Comp.Caster);
-                _limbs.SetLedgerZone(frozen, null);
-            }
-        }
+            ReleaseFrozen(frozen, ent.Comp.Caster);
 
         ent.Comp.Frozen.Clear();
         ReleaseHitscans(held);
+    }
+
+    private void ReleaseFrozen(EntityUid frozen, EntityUid caster)
+    {
+        if (TerminatingOrDeleted(frozen) || !TryComp<RuneFrozenComponent>(frozen, out var state))
+            return;
+
+        var stored = state.Stored;
+        var mob = state.Mob;
+        var velocity = state.Velocity;
+        var angular = state.Angular;
+        var stoppedNpc = state.StoppedNpc;
+        var rotationSpeed = state.RotationSpeed;
+        var bodyType = state.Body;
+        var muted = state.Muted;
+        RemComp<RuneFrozenComponent>(frozen);
+        if (muted)
+            _status.TryRemoveStatusEffect(frozen, TimeStopMute);
+        var strikes = _limbs.TakeHeldStrikes(frozen);
+        RemComp<RuneProjectileHoldComponent>(frozen);
+
+        if (rotationSpeed is { } speed && TryComp<MouseRotatorComponent>(frozen, out var rotator))
+        {
+            rotator.RotationSpeed = speed;
+            Dirty(frozen, rotator);
+        }
+
+        if (stoppedNpc && TryComp<HTNComponent>(frozen, out var htn))
+            _htn.SetHTNEnabled((frozen, htn), true);
+
+        if (bodyType is { } restored)
+            _physics.SetBodyType(frozen, restored);
+
+        _physics.SetLinearVelocity(frozen, velocity);
+        _physics.SetAngularVelocity(frozen, angular);
+
+        if (mob)
+        {
+            _blocker.UpdateCanMove(frozen);
+            _popup.PopupEntity(Loc.GetString("rune-time-stop-end"), frozen, frozen, PopupType.LargeCaution);
+        }
+
+        _limbs.ReplayHeldStrikes(frozen, strikes);
+        foreach (var (damage, zone) in stored)
+        {
+            if (TerminatingOrDeleted(frozen))
+                break;
+
+            _limbs.SetLedgerZone(frozen, zone);
+            _damageable.TryChangeDamage(frozen, damage, origin: caster);
+            _limbs.SetLedgerZone(frozen, null);
+        }
     }
 
     private void SayTime(EntityUid speaker, string key)

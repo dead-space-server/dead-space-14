@@ -519,3 +519,7 @@ plushies-fyrmoralt-7 = О привет Эван Райт почему твоя �
 plushies-fyrmoralt-8 = Я хочу вкусно и запятая, понимаете?
 plushies-fyrmoralt-9 = Салага, плесни мне рому.
 plushies-fyrmoralt-10 = Неон вафля ебанная.
+plushies-AnarchistVanity-1 = Арчибальд Отто работает Верховное Руководство Синдиката
+plushies-AnarchistVanity-2 = Хочу Домой…
+plushies-AnarchistVanity-3 = Пади вниз
+plushies-AnarchistVanity-4 = Я тот великий голубой кот.

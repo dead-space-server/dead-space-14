@@ -70,6 +70,7 @@
   - type: ShowHealthBars
   - type: PNV
     color: "#AFC4D111"
+    desaturation: 0.8
     activateSound:
       path: /Audio/_DeadSpace/NightVision/pnv.ogg
 

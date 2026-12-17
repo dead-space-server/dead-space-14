@@ -13,6 +13,7 @@
                 <ui:OptionDropDown Name="DropDownHudTheme" Title="{Loc 'ui-options-hud-theme'}" />
                 <ui:OptionDropDown Name="DropDownHudLayout" Title="{Loc 'ui-options-hud-layout'}" />
                 <ui:OptionDropDown Name="BackgroundHudLayout" Title="{Loc 'ui-options-background-hud-layout'}" />
+                <ui:OptionDropDown Name="DropDownRoundEndCreditsStyle" Title="{Loc 'ui-options-round-end-credits-style'}" /> <!--DS14-->
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-discord'}"
                        StyleClasses="DeadSpaceSectionTitle"/>

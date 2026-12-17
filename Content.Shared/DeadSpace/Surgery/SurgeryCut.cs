@@ -181,7 +181,7 @@ public static class SurgeryCut
             result.Key = "surgery-debrided";
         }
 
-        if (request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
+        if (!request.Dead && request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
         {
             result.ClearAtrophy = true;
             result.SetHealth = true;
