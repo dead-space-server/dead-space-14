@@ -14,12 +14,15 @@ using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.Lavaland;
 
 [TestFixture]
 public sealed class AshWalkerArenaTest : InteractionTest
 {
+    private static readonly ProtoId<LavalandBossArenaPrototype> WendigoArena = "LavalandWendigoArena";
+
     protected override string PlayerPrototype => "MobAshWalker";
 
     [TestCase("MobLavalandHierophant", "HierophantTrophy")]
@@ -94,7 +97,7 @@ public sealed class AshWalkerArenaTest : InteractionTest
             Transform.SetCoordinates(SPlayer, new EntityCoordinates(MapData.Grid, 0.5f, -9.5f));
             Server.System<SharedGodmodeSystem>().EnableGodmode(SPlayer);
 
-            var config = ProtoMan.Index<LavalandBossArenaPrototype>("LavalandWendigoArena");
+            var config = ProtoMan.Index(WendigoArena);
             var arena = SEntMan.AddComponent<LavalandBossArenaComponent>(MapData.Grid);
             arena.Grid = MapData.Grid;
             arena.Map = MapData.MapUid;
