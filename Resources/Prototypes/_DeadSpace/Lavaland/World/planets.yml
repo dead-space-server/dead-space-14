@@ -327,10 +327,10 @@
   atmosphere:
     volume: 2500
     temperature: 300
-    # Same thin air (~37 kPa, the kinetic guns need it), but oxygen is near the station partial pressure.
+    # Thin air (~37 kPa, the kinetic guns need it) with a little less oxygen than the station: you choke, but slowly.
     moles:
-    - 20
     - 17
+    - 20
   ashStormEnabled: true
   ashStormWarningWeather: SnowfallMedium
   ashStormWeather: SnowfallHeavy
