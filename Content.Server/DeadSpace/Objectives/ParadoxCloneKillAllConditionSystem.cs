@@ -1,3 +1,5 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
 using Content.Server.GameTicking.Rules.Components;
 using Content.Shared.Mind;
 using Content.Shared.Objectives.Components;
@@ -48,10 +50,13 @@ public sealed partial class ParadoxCloneKillAllConditionSystem : EntitySystem
                     dead++;
             }
 
-            if (total == 0) return 1f;
-            var ratio = (float)dead / total;
-            return ratio > 1f ? 1f : ratio;
+            if (total == 0)
+                return 1f;
+
+            return Math.Min(1f, (float) dead / total);
         }
-        return 1f;
+
+        // Not one of a rule's clones (handed out by an admin, say): there is nobody it could be about.
+        return 0f;
     }
 }
