@@ -9,11 +9,15 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Psychiatry;
 
-/// <summary>Lavaland's mayhem in a bottle: every other humanoid is drawn as a slaughter demon over a red screen.</summary>
+/// <summary>Lavaland's mayhem in a bottle: every other humanoid is drawn as a blood-clawed demon over a red screen.</summary>
 public sealed partial class PsychiatryClientSystem
 {
     private const float MayhemRange = 20f;
     private static readonly ResPath DemonRsi = new("/Textures/_DeadSpace/Demons/demon_simple.rsi");
+    private const string DemonState = "demon";
+
+    /// <summary>Every look the demons have had, so a stuck one is still known and taken off.</summary>
+    private static readonly string[] MayhemDemonStates = { DemonState, "slaughter_demon" };
 
     private readonly HashSet<Entity<HumanoidAppearanceComponent>> _demons = new();
     private readonly List<EntityUid> _demonsGone = new();
@@ -54,7 +58,7 @@ public sealed partial class PsychiatryClientSystem
         foreach (var demon in _demons)
         {
             if (demon.Owner != local && TryComp<SpriteComponent>(demon, out var sprite))
-                ApplyRemap(demon, sprite, DemonRsi, "slaughter_demon", Loc.GetString("lavaland-mayhem-demon"), null);
+                ApplyRemap(demon, sprite, DemonRsi, DemonState, Loc.GetString("lavaland-mayhem-demon"), null);
         }
 
         _demonsGone.Clear();

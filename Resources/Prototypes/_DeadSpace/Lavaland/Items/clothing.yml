@@ -274,6 +274,9 @@
   # A red helmet lamp. The helmet has no lit sprite, so only the light itself turns on.
   - type: HandheldLight
     addPrefix: false
+  # The client turns the lamp on and off through these two.
+  - type: ToggleableVisuals
+  - type: ItemTogglePointLight
   - type: PointLight
     enabled: false
     color: "#ff3f6c"

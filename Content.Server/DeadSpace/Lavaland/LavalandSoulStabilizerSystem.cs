@@ -123,7 +123,8 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
         }
         else
             _damageable.ClearAllDamage(target);
-        _restorer.Restore(target, core.HealLimbs);
+        // With a set amount to heal, the limbs must not hand back the rest of the damage they remember.
+        _restorer.Restore(target, core.HealLimbs, keepLedger: core.HealGroups != null);
         _bloodstream.TryModifyBleedAmount(target, -1000f);
         _audio.PlayPvs(core.HealSound, target);
         if (user == target)

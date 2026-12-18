@@ -268,7 +268,10 @@ public sealed partial class LimbRestorerSystem : EntitySystem
     }
 
     /// <summary>Mends what <paramref name="heal"/> lists in every limb and organ of the patient.</summary>
-    public void Restore(EntityUid patient, List<LimbRestore> heal, float health = 0.6f, float regrow = 0.3f)
+    /// <param name="keepLedger">
+    /// Leave the damage the limbs took on the body: a whole limb otherwise gives back every hit it remembers.
+    /// </param>
+    public void Restore(EntityUid patient, List<LimbRestore> heal, float health = 0.6f, float regrow = 0.3f, bool keepLedger = false)
     {
         if (!TryComp<LimbBodyComponent>(patient, out var limbs))
             return;
@@ -293,7 +296,7 @@ public sealed partial class LimbRestorerSystem : EntitySystem
                 continue;
 
             var state = limbs.Zones[index];
-            var edit = new LimbEdit();
+            var edit = new LimbEdit { KeepLedger = keepLedger };
             if (heal.Contains(LimbRestore.Bleed))
             {
                 edit.SetBleed = true;

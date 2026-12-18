@@ -4,6 +4,6 @@ using Robust.Shared.GameStates;
 
 namespace Content.Shared.DeadSpace.Lavaland;
 
-/// <summary>In a mayhem frenzy: the screen is red and every other humanoid looks like a slaughter demon.</summary>
+/// <summary>In a mayhem frenzy: the screen is red and every other humanoid looks like a blood-clawed demon.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class LavalandMayhemVisionComponent : Component;

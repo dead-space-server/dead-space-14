@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC;
+using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Shared.Abilities.Goliath;
@@ -118,6 +119,9 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             foreach (var enemy in _faction.GetHostiles((mob, exception)).ToList())
                 _faction.DeAggroEntity((mob, exception), enemy);
         }
+        // Nor does it keep at the fight it was in when it fell.
+        RemComp<NPCMeleeCombatComponent>(mob);
+        RemComp<NPCRangedCombatComponent>(mob);
 
         var tamedEvent = new LavalandTamedEvent(tamer);
         RaiseLocalEvent(mob, ref tamedEvent);
@@ -165,8 +169,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
 
         if (TryComp<HTNComponent>(ent, out var htn))
         {
-            if (htn.Plan != null)
-                _htn.ShutdownPlan(htn);
+            DropPlan(htn);
             // It walks after its master no more.
             htn.Blackboard.Remove<EntityCoordinates>(NPCBlackboard.FollowTarget);
             if (ent.Comp.OriginalRoot is { } root)
@@ -322,6 +325,8 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         if (TryComp<LavalandTamedComponent>(mob, out var tamed) && order != LavalandTamedOrder.Attack)
             tamed.Target = null;
 
+        DropPlan(htn);
+
         // Stay: it stands where it is and does nothing until told otherwise.
         if (order == LavalandTamedOrder.Stay)
         {
@@ -329,12 +334,22 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             return;
         }
 
-        if (htn.Plan != null)
-            _htn.ShutdownPlan(htn);
-
         htn.RootTask = new HTNCompoundTask { Task = order == LavalandTamedOrder.Attack ? AttackCompound : FollowCompound };
         _htn.SetHTNEnabled((mob, htn), true);
         _htn.Replan(htn);
+    }
+
+    /// <summary>
+    /// Ends the plan together with the task it is busy with. The plan alone leaves a fight it was in going on: the melee
+    /// task lets go of its target only when the task itself ends, so the creature would go on biting its old enemy.
+    /// </summary>
+    private void DropPlan(HTNComponent htn)
+    {
+        if (htn.Plan == null)
+            return;
+
+        _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
+        _htn.ShutdownPlan(htn);
     }
 
     /// <summary>Attack order: whatever the tamer points at becomes everyone's target.</summary>

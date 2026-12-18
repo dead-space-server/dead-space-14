@@ -408,7 +408,7 @@
   - type: Item
     size: Tiny
   - type: StaticPrice
-    price: 4000
+    price: 75000
 
 - type: polymorph
   id: LavalandPolarBear
