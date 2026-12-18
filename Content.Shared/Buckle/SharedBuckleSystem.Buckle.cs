@@ -153,7 +153,6 @@ public abstract partial class SharedBuckleSystem
             if (strapComp.LockBuckleOffset)
             {
                 _transform.SetCoordinates(buckle, xform, new EntityCoordinates(strapUid, strapComp.BuckleOffset), rotation: Angle.Zero);
-                xform.ActivelyLerping = false;
 
                 if (TryComp<PhysicsComponent>(buckle, out var physics))
                     _physics.ResetDynamics(buckle, physics);
@@ -542,7 +541,6 @@ public abstract partial class SharedBuckleSystem
         if (buckleXform.ParentUid == strap.Owner && !Terminating(oldBuckledXform.ParentUid))
         {
             _transform.PlaceNextTo((buckle, buckleXform), (strap.Owner, oldBuckledXform));
-            buckleXform.ActivelyLerping = false;
 
             var oldBuckledToWorldRot = _transform.GetWorldRotation(strap);
             _transform.SetWorldRotationNoLerp((buckle, buckleXform), oldBuckledToWorldRot);

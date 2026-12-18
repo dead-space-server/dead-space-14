@@ -1,6 +1,6 @@
 - type: entity
   name: Сайга-12М
-  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponShotgunSaigaM
   description: Автодробовик созданый для спецназа СССП.
   suffix: Дробовик

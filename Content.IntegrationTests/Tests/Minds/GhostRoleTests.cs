@@ -6,6 +6,9 @@ using Content.Shared.CCVar; //DS-14
 using Content.Shared.Ghost;
 using Content.Shared.Ghost.Roles; //DS-14
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components; // DS14
+using Content.Shared.Mobs; // DS14
+using Content.Shared.Mobs.Systems; // DS14
 using Content.Shared.Players;
 using Robust.Shared.Configuration; //DS-14
 using Robust.Shared.Console;
@@ -35,6 +38,7 @@ public sealed class GhostRoleTests
           id: {TestMobProtoId}
           components:
           - type: MobState # MobState is required for correct determination of if the player can return to body or not
+          - type: MindExaminable # // DS14
 
         - type: entity
           id: GhostRoleTestMonkey
@@ -324,4 +328,83 @@ public sealed class GhostRoleTests
 
         await pair.CleanReturnAsync();
     }
+
+    // DS14-Start
+    [Test]
+    public async Task DeadPlayerTakingRoleMarksOldBodyIrrecoverable()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Fresh = true,
+            Dirty = true,
+            DummyTicker = false,
+            Connected = true
+        });
+        var server = pair.Server;
+        var client = pair.Client;
+
+        var mapData = await pair.CreateTestMap();
+
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var sPlayerMan = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+        var conHost = client.ResolveDependency<IConsoleHost>();
+        var mindSystem = entMan.System<SharedMindSystem>();
+        var mobState = entMan.System<MobStateSystem>();
+        var session = sPlayerMan.Sessions.Single();
+        var originalMindId = session.ContentData()!.Mind!.Value;
+
+        // Spawn the player's body, attach the mind, then kill it.
+        EntityUid body = default;
+        await server.WaitPost(() =>
+        {
+            body = entMan.SpawnEntity(TestMobProtoId, mapData.GridCoords);
+            mindSystem.TransferTo(originalMindId, body, true);
+            mobState.ChangeMobState(body, MobState.Dead);
+        });
+        await pair.RunTicksSync(10);
+
+        var examinable = entMan.GetComponent<MindExaminableComponent>(body);
+        Assert.That(examinable.State, Is.EqualTo(MindState.Dead));
+
+        // Ghost out. Because the body is dead, the player can return, so the mind keeps owning the body as a visitor.
+        conHost.ExecuteCommand("ghost");
+        await pair.RunTicksSync(10);
+
+        var originalMind = entMan.GetComponent<MindComponent>(originalMindId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(originalMind.OwnedEntity, Is.EqualTo(body));
+            Assert.That(originalMind.VisitingEntity, Is.Not.Null);
+            Assert.That(originalMind.UserId, Is.EqualTo(session.UserId));
+        });
+
+        // Spawn a ghost-role mob and take it. This creates a new mind for the session and detaches the old one.
+        EntityUid ghostRole = default;
+        await server.WaitPost(() => ghostRole = entMan.SpawnEntity(GhostRoleProtoId, mapData.GridCoords));
+        await server.WaitPost(() =>
+        {
+            var id = entMan.GetComponent<GhostRoleComponent>(ghostRole).Identifier;
+            entMan.EntitySysManager.GetEntitySystem<GhostRoleSystem>().Takeover(session, id);
+        });
+        await pair.RunTicksSync(10);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(session.AttachedEntity, Is.EqualTo(ghostRole));
+            Assert.That(originalMind.UserId, Is.Null);
+            Assert.That(originalMind.OwnedEntity, Is.EqualTo(body));
+
+            // The body is still dead and now has no user. It should be flagged as irrecoverable right away,
+            // without anyone having to revive it first.
+            Assert.That(examinable.State, Is.EqualTo(MindState.Irrecoverable));
+        });
+
+        // Reviving the abandoned body should still show it as catatonic.
+        await server.WaitPost(() => mobState.ChangeMobState(body, MobState.Alive));
+        await pair.RunTicksSync(10);
+        Assert.That(examinable.State, Is.EqualTo(MindState.Catatonic));
+
+        await pair.CleanReturnAsync();
+    }
+    // DS14-End
 }
