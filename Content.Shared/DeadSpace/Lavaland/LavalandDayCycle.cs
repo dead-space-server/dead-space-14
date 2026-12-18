@@ -149,7 +149,7 @@ public sealed partial class LavalandDeepNightConfig
 
     /// <summary>A flare lit in the deep night burns out this fast (and fades in <see cref="FlareFadeTime"/>).</summary>
     [DataField]
-    public TimeSpan FlareTime = TimeSpan.FromSeconds(1.5);
+    public TimeSpan FlareTime = TimeSpan.FromSeconds(20);
 
     [DataField]
     public TimeSpan FlareFadeTime = TimeSpan.FromSeconds(0.5);

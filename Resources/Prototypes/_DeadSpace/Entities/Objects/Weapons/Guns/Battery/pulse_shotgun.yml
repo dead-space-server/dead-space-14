@@ -1,6 +1,6 @@
 - type: entity
   name: импульсный дробовик
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseGrandTheftContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseGrandTheftContraband, BaseGunButtStrike] # DS14
   id: WeaponPulseShotgun
   description: 	Когда ситуация требует чего-то большего, чем просто импульсная винтовка.
   suffix: Дробовик, Эскадрон, Нечестный урон

@@ -146,7 +146,8 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
     // DS14-start
     private bool IsFauna(EntityUid organ)
     {
-        return _faunaQuery.HasComp(_organQuery.CompOrNull(organ)?.Body ?? organ);
+        // A creature with a metabolizer of its own, not in an organ, has it on purpose.
+        return _organQuery.CompOrNull(organ)?.Body is { } body && _faunaQuery.HasComp(body);
     }
 
     private void ScheduleMetabolizer(Entity<MetabolizerComponent> ent)

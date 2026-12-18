@@ -3,6 +3,8 @@
   abstract: true
   components:
   - type: LavalandFauna
+  - type: NpcFactionMember
+    addFriendlyFactions: [ PolarBear ]
   # Explosions kill fauna but don't blow the bodies apart, like the bosses.
   - type: DestructionResistance
   - type: LavalandWeatherImmune
@@ -38,6 +40,8 @@
     chance: 0.25
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
+  - type: NPCUseActionOnTarget
+    actionId: ActionLavalandGoliathTentacle
   - type: Butcherable
     spawned:
     - id: FoodMeatGoliath
@@ -49,6 +53,49 @@
       amount: 2
     - id: PKAUpgradeDamageUp
       prob: 0.01
+
+# Its tentacles, frozen as it is.
+- type: entity
+  parent: ActionGoliathTentacle
+  id: ActionLavalandGoliathTentacle
+  components:
+  - type: Action
+    icon:
+      sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
+      state: goliath_tentacle_spawn
+    iconOn:
+      sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
+      state: goliath_tentacle_wiggle
+  - type: WorldTargetAction
+    event: !type:GoliathSummonTentacleAction
+      entityId: EffectLavalandGoliathTentacleSpawn
+
+- type: entity
+  parent: GoliathTentacle
+  id: LavalandGoliathTentacle
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
+  - type: SpawnOnDespawn
+    prototype: EffectLavalandGoliathTentacleRetract
+
+- type: entity
+  parent: EffectGoliathTentacleSpawn
+  id: EffectLavalandGoliathTentacleSpawn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
+  - type: SpawnOnDespawn
+    prototype: LavalandGoliathTentacle
+
+- type: entity
+  parent: EffectGoliathTentacleRetract
+  id: EffectLavalandGoliathTentacleRetract
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
 
 - type: entity
   id: MobLavalandBasilisk
@@ -225,7 +272,10 @@
     # Now and then a legion leaves its soul behind.
     - id: LavalandLegionSoul
       amount: 1
-      prob: 0.3
+      prob: 0.6
+    - id: LavalandLegionCoreSpecial
+      amount: 1
+      prob: 0.1
     - id: LavalandLegionSkull
       prob: 0.35
     - id: MaterialBones1

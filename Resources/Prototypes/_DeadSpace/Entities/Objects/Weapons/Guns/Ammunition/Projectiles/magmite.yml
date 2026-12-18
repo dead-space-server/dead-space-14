@@ -47,9 +47,8 @@
   - type: Projectile
     damage:
       types:
-        Blunt: 30
+        Blunt: 35
         Structural: 45
-        Slash: 30
   - type: StaminaDamageOnCollide
     damage: 40
   - type: TimedDespawn

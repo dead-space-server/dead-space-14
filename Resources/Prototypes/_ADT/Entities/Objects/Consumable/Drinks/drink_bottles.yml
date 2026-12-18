@@ -1,5 +1,5 @@
 - type: entity
-  parent: DrinkBase
+  parent: [ DrinkBottleGlassBaseFull, DrinkBase ] #ds14
   id: ADTDrinkVodkaAntivirusBottleFull
   name: водка "Антивирус"
   description: Очень крепкое дешёвое пойло, больше годящееся для производства огненных бомб, чем питья.

@@ -81,19 +81,19 @@
 - type: entity
   parent: BaseItem
   id: LavalandLegionSoul
-  name: legion soul
-  description: A flickering remnant torn out of a legion. Pressed to a wound, its regenerative power closes injuries at once - until it fades.
+  name: legion core
+  description: A flickering remnant torn out of a legion. Pressed to a wound, it closes injuries, knits bones and mends organs at once - until it fades.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/legion_soul.rsi
     state: legion_soul
   - type: Item
     size: Small
+  # 25 brute and 25 burn, spent on whatever wounds of the group there are.
   - type: LavalandRegenerativeCore
-    heal:
-      groups:
-        Brute: -20
-        Burn: -20
+    healGroups:
+      Brute: 25
+      Burn: 25
   - type: Perishable
     rotAfter: 180
     molsPerSecondPerUnitMass: 0
@@ -105,11 +105,63 @@
   - type: StaticPrice
     price: 1000
 
+# The special core does not fade: it grows into whoever uses it and heals them every two minutes.
+- type: entity
+  parent: BaseItem
+  id: LavalandLegionCoreSpecial
+  name: living legion core
+  description: This core still beats and reaches for warm flesh. Squeezed in a palm, it would grow into the body and go on healing it from within.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/legion_soul.rsi
+    layers:
+    - state: legion_soul
+    # Only the cracks of light over the core, not the core itself.
+    - state: legion_soul_crackle
+      shader: unshaded
+  - type: Item
+    size: Small
+  - type: LavalandImplantableCore
+    implant: LavalandLegionCoreImplant
+  - type: StaticPrice
+    price: 3000
+
+- type: entity
+  parent: BaseSubdermalImplant
+  id: LavalandLegionCoreImplant
+  name: living legion core
+  description: A legion core that has grown into the body.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SubdermalImplant
+    implantAction: ActionLavalandLegionCoreHeal
+  - type: LavalandRegenerativeCore
+    healGroups:
+      Brute: 20
+      Burn: 20
+
+- type: entity
+  id: ActionLavalandLegionCoreHeal
+  name: Heal
+  description: Wake the legion core inside you. It closes wounds, knits bones and mends organs.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    priority: -20
+    icon:
+      sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/legion_soul.rsi
+      state: legion_soul
+    useDelay: 120
+    checkCanInteract: false
+  - type: InstantAction
+    event: !type:LavalandCoreHealActionEvent
+
 - type: entity
   parent: BaseItem
   id: LavalandLegionSoulInert
-  name: inert legion soul
-  description: A burned-out legion soul. Whatever power it held is gone.
+  name: inert legion core
+  description: A burned-out legion core. Whatever power it held is gone.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/legion_soul.rsi

@@ -78,6 +78,10 @@ public sealed partial class LavalandBossArenaComponent : Component
     [ViewVariables]
     public int Height = 35;
 
+    /// <summary>Width of the strip along the walls nobody may stay in (see <c>EdgeWidth</c> of the arena prototype).</summary>
+    [ViewVariables]
+    public int EdgeWidth;
+
     [ViewVariables]
     public float MaxHealth = 1000f;
 

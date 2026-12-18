@@ -51,6 +51,8 @@
   components:
     - type: StationCargoShuttle
       path: /Maps/Shuttles/cargo.yml
+    - type: StationLavalandShuttle # DS14
+      path: /Maps/Shuttles/ds_lavaland_shuttle.yml
     - type: GridSpawn
       groups:
         #DS14-Start

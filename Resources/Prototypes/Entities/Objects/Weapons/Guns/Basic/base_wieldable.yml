@@ -11,3 +11,37 @@
   - type: Gun
     minAngle: 21
     maxAngle: 32   
+
+# DS14-start
+# A two-handed gun that hits with its butt while it is held in one hand.
+- type: entity
+  id: BaseGunButtStrike
+  abstract: true
+  components:
+  - type: MeleeWeapon
+    # Otherwise the strike cooldown also delays the first shot every time the gun is taken in hand.
+    resetOnHandSelected: false
+    damage:
+      types:
+        Blunt: 7
+    angle: 0
+    wideAnimationRotation: 90
+    animation: WeaponArcThrust
+    attackRate: 0.65
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: MeleeRequiresUnwielded
+
+- type: entity
+  parent: BaseGunButtStrike
+  id: BaseGunButtStrikeSMG
+  abstract: true
+  components:
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 9
+    attackRate: 0.5
+# DS14-end

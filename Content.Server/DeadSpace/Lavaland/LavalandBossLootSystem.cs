@@ -3,8 +3,14 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.NPC.Components;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
+using Content.Server.Polymorph.Components;
+using Content.Server.Polymorph.Systems;
 using Content.Server.Station.Systems;
 using Content.Server.Weapons.Ranged.Systems;
+using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Administration.Systems;
 using Content.Shared.Body.Systems;
@@ -12,6 +18,7 @@ using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
@@ -21,11 +28,16 @@ using Content.Shared.Interaction.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Maps;
+using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC.Systems;
+using Content.Shared.Objectives.Components;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -53,12 +65,16 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private ITileDefinitionManager _tiles = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private NPCRetaliationSystem _retaliation = default!;
+    [Dependency] private NpcFactionSystem _faction = default!;
+    [Dependency] private PolymorphSystem _polymorph = default!;
     [Dependency] private RejuvenateSystem _rejuvenate = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -66,6 +82,11 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
+
+    /// <summary>How near the fauna after someone must be to go on after the beast they turned into.</summary>
+    private const float KeepChaseRange = 20f;
+
+    private const string TargetKey = "Target";
 
     private readonly HashSet<Entity<MobStateComponent>> _mobs = new();
     private readonly List<EntityUid> _expired = new();
@@ -75,9 +96,13 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<LavalandMayhemBottleComponent, UseInHandEvent>(OnMayhem);
         SubscribeLocalEvent<LavalandMayhemAffectedComponent, ComponentShutdown>(OnMayhemShutdown);
+        SubscribeLocalEvent<LavalandMayhemObjectiveComponent, ObjectiveGetProgressEvent>(OnMayhemProgress);
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, InteractHandEvent>(OnCrystalTouch);
         SubscribeLocalEvent<LavalandAnomalousCrystalComponent, ExaminedEvent>(OnCrystalExamined);
         SubscribeLocalEvent<LavalandVoiceOfGodItemComponent, UseInHandEvent>(OnVoiceItemUse);
+        SubscribeLocalEvent<LavalandShapeshiftBloodComponent, UseInHandEvent>(OnShapeshiftBlood);
+        SubscribeLocalEvent<PolymorphableComponent, PolymorphedEvent>(OnPolymorphed);
+        SubscribeLocalEvent<LavalandBeastFormComponent, MeleeHitEvent>(OnBeastHit);
         SubscribeLocalEvent<LavalandVoiceOfGodComponent, EntitySpokeEvent>(OnVoiceSpoke);
         SubscribeLocalEvent<LavalandCursedWhispersComponent, GotEquippedEvent>(OnCursedEquipped);
         SubscribeLocalEvent<LavalandCursedWhispersComponent, GotUnequippedEvent>(OnCursedUnequipped);
@@ -161,12 +186,16 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         EnsureComp<TimedDespawnComponent>(weapon).Lifetime = (float) bottle.Duration.TotalSeconds;
         _hands.PickupOrDrop(target, weapon);
 
+        _rejuvenate.PerformRejuvenate(target);
         if (bottle.Reagent is { } reagent)
             _bloodstream.TryAddToBloodstream(target, new Solution(reagent, bottle.ReagentAmount));
 
         var affected = EnsureComp<LavalandMayhemAffectedComponent>(target);
         affected.Weapon = weapon;
         affected.EndsAt = _timing.CurTime + bottle.Duration;
+        EnsureComp<LavalandMayhemVisionComponent>(target);
+        if (_mind.TryGetMind(target, out var mindId, out var mind) && _mind.TryAddObjective(mindId, mind, bottle.Objective))
+            affected.Mind = mindId;
         _popup.PopupEntity(Loc.GetString("lavaland-mayhem-start"), target, target, PopupType.LargeCaution);
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(target):target} entered a mayhem frenzy");
     }
@@ -182,6 +211,19 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     {
         if (ent.Comp.Weapon is { } weapon && !TerminatingOrDeleted(weapon))
             QueueDel(weapon);
+
+        if (!TerminatingOrDeleted(ent))
+            RemComp<LavalandMayhemVisionComponent>(ent);
+        if (!TryComp<MindComponent>(ent.Comp.Mind, out var mind))
+            return;
+
+        var index = mind.Objectives.FindIndex(HasComp<LavalandMayhemObjectiveComponent>);
+        _mind.TryRemoveObjective(ent.Comp.Mind.Value, mind, index);
+    }
+
+    private void OnMayhemProgress(Entity<LavalandMayhemObjectiveComponent> ent, ref ObjectiveGetProgressEvent args)
+    {
+        args.Progress = 1f;
     }
 
     #endregion
@@ -293,6 +335,70 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     #endregion
 
     #region Voice of god
+
+    private void OnShapeshiftBlood(Entity<LavalandShapeshiftBloodComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled || !HasComp<HumanoidAppearanceComponent>(args.User))
+            return;
+        args.Handled = true;
+
+        var polymorphable = EnsureComp<PolymorphableComponent>(args.User);
+        var known = polymorphable.PolymorphActions;
+        if (known != null && known.ContainsKey(ent.Comp.Polymorph))
+        {
+            _popup.PopupEntity(Loc.GetString("lavaland-wendigo-blood-known"), args.User, args.User);
+            return;
+        }
+
+        _polymorph.CreatePolymorphAction(ent.Comp.Polymorph, (args.User, polymorphable));
+        if (polymorphable.PolymorphActions is { } actions && actions.TryGetValue(ent.Comp.Polymorph, out var action))
+            RemComp<ConfirmableActionComponent>(action);
+        _audio.PlayPvs(ent.Comp.Sound, args.User);
+        _popup.PopupEntity(Loc.GetString("lavaland-wendigo-blood-drunk"), args.User, args.User, PopupType.Large);
+        _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User):user} gained a beast form from {ToPrettyString(ent):item}");
+        QueueDel(ent);
+    }
+
+    private void OnPolymorphed(Entity<PolymorphableComponent> ent, ref PolymorphedEvent args)
+    {
+        var beast = args.NewEntity;
+        if (args.IsRevert || !HasComp<LavalandBeastFormComponent>(beast))
+            return;
+
+        if (TryComp<PolymorphedEntityComponent>(beast, out var form) && form.Action is { } revert)
+            RemComp<ConfirmableActionComponent>(revert);
+
+        // The old body is already off the map: distances are measured from the beast.
+        var coordinates = Transform(beast).Coordinates;
+        var query = EntityQueryEnumerator<HTNComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var htn, out var xform))
+        {
+            if (htn.Blackboard.TryGetValue<EntityUid>(TargetKey, out var target, EntityManager) &&
+                target == args.OldEntity && _transform.InRange(xform.Coordinates, coordinates, KeepChaseRange))
+            {
+                SetOn(uid, beast);
+            }
+        }
+    }
+
+    private void OnBeastHit(Entity<LavalandBeastFormComponent> ent, ref MeleeHitEvent args)
+    {
+        foreach (var hit in args.HitEntities)
+        {
+            // Someone's pet does not turn on a friend.
+            if (hit != ent.Owner && HasComp<HTNComponent>(hit) && !HasComp<LavalandTamedComponent>(hit))
+                SetOn(hit, ent);
+        }
+    }
+
+    private void SetOn(EntityUid npc, EntityUid target)
+    {
+        // Those with a memory for offences forget in their own time.
+        if (TryComp<NPCRetaliationComponent>(npc, out var retaliation))
+            _retaliation.TryRetaliate((npc, retaliation), target);
+        else
+            _faction.AggroEntity(npc, target);
+    }
 
     private void OnVoiceItemUse(Entity<LavalandVoiceOfGodItemComponent> ent, ref UseInHandEvent args)
     {

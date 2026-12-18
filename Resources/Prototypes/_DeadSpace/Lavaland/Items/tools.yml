@@ -217,7 +217,7 @@
   parent: BaseItem
   id: LavalandMiningVoucher
   name: ваучер стартового набора шахтёра
-  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в лаваленде.
+  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в Сноуярде.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Mining/mining_voucher.rsi
@@ -238,7 +238,7 @@
       - id: MineralScanner
     - name: lavaland-mining-voucher-reward-crusher
       entries:
-      - id: WeaponCrusher
+      - id: LavalandWeaponKineticMachete
       - id: ClothingBeltSalvageWebbing
       - id: FireExtinguisherMini
     - name: lavaland-mining-voucher-reward-extraction
@@ -821,13 +821,14 @@
     layers:
     - state: base
     - state: overlay-1
-      color: "#ff8b24"
+      color: "#2b2b2b"
     - state: overlay-2
-      color: "#4d0505"
+      color: "#0d0d0d"
     - state: overlay-3
-      color: "#ff2700"
+      color: "#454545"
   - type: GunUpgrade
     tags: [ GunUpgradeExplosiveLavaland ]
+    cost: 100
     examineText: gun-upgrade-examine-text-explosive-lavaland
   - type: ExplosivePkaUpgrade
     radius: 2.5
