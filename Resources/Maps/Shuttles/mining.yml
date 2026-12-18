@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: 7dfb5fcda417e30edcf3e1795ac51e845f31900d
   time: 12/17/2026 14:48:40
-  entityCount: 387
+  entityCount: 388
 maps: []
 grids:
 - 1
@@ -1297,6 +1297,13 @@ entities:
     - type: Transform
       parent: 1
       pos: -0.5,10.5
+- proto: ComputerShuttle
+  entities:
+  - uid: 388
+    components:
+    - type: Transform
+      parent: 1
+      pos: 0.5,11.5
 - proto: CrateCargoBoxFlare
   entities:
   - uid: 154
