@@ -17,6 +17,7 @@ using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
@@ -85,6 +86,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         SubscribeLocalEvent<LavalandLeporidComponent, BeingPulledAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<LavalandLeporidComponent, LavalandTamedEvent>(OnTamed);
+        SubscribeLocalEvent<LavalandLeporidComponent, AttackAttemptEvent>(OnAttackAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, DamageChangedEvent>(OnDamageChanged, after: [typeof(NPCRetaliationSystem)]);
         // The same order as above: a system must subscribe to an event with one ordering only.
         SubscribeLocalEvent<HTNComponent, DamageChangedEvent>(OnCreatureHurt, after: [typeof(NPCRetaliationSystem)]);
@@ -335,6 +337,23 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             mate.GrudgeUntil[origin] = _timing.CurTime + mate.GrudgeTime;
             _retaliation.TryRetaliate((mob, retaliation), origin);
         }
+    }
+
+    /// <summary>
+    /// A leporid never strikes a pup of its kind, wild or tamed, whoever orders it: it lets go of such a target.
+    /// </summary>
+    private void OnAttackAttempt(Entity<LavalandLeporidComponent> ent, ref AttackAttemptEvent args)
+    {
+        if (args.Target is not { } target || target == ent.Owner ||
+            !TryComp<LavalandLeporidComponent>(target, out var other) || !other.Pup)
+        {
+            return;
+        }
+
+        args.Cancel();
+        _faction.DeAggroEntity(ent.Owner, target);
+        if (TryComp<LavalandTamedComponent>(ent, out var tamed) && tamed.Target == target)
+            tamed.Target = null;
     }
 
     /// <summary>Its new master's enemies are its own now: whom it hated before is forgiven.</summary>

@@ -265,6 +265,30 @@
     LavalandMiningPoint: 350
 
 - type: listing
+  id: LavalandMiningPKAUpgradeDamageUp
+  productEntity: PKAUpgradeDamageUp
+  categories:
+  - LavalandMiningKineticModules
+  cost:
+    LavalandMiningPoint: 1500
+
+- type: listing
+  id: LavalandMiningPKAUpgradeRangeUp
+  productEntity: PKAUpgradeRangeUp
+  categories:
+  - LavalandMiningKineticModules
+  cost:
+    LavalandMiningPoint: 1500
+
+- type: listing
+  id: LavalandMiningPKAUpgradeFireRateUp
+  productEntity: PKAUpgradeFireRateUp
+  categories:
+  - LavalandMiningKineticModules
+  cost:
+    LavalandMiningPoint: 1500
+
+- type: listing
   id: LavalandMiningKineticCrusher
   productEntity: WeaponCrusher
   categories:

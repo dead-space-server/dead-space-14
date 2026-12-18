@@ -339,6 +339,7 @@
         Cold: 5
   - type: ChangeTemperatureOnCollide
     heat: -42000 # DS14: about -14 K on a human
+    ignoreHeatResistance: false # DS14: warm clothing blocks the chill
 
 - type: entity
   name: scorching bolt

@@ -344,5 +344,9 @@
   - type: TemperatureProtection
     heatingCoefficient: 1
     coolingCoefficient: 0
+  - type: Armor
+    modifiers:
+      coefficients:
+        Cold: 0.4
   - type: StaticPrice
     price: 500

@@ -327,9 +327,10 @@
   atmosphere:
     volume: 2500
     temperature: 300
+    # Same thin air (~37 kPa, the kinetic guns need it), but oxygen is near the station partial pressure.
     moles:
-    - 14
-    - 23
+    - 20
+    - 17
   ashStormEnabled: true
   ashStormWarningWeather: SnowfallMedium
   ashStormWeather: SnowfallHeavy
@@ -348,8 +349,8 @@
   calmWeatherDurationMax: 300
   calmWeatherPauseMin: 120
   calmWeatherPauseMax: 240
-  # Out in the open without warm clothes the frost takes a man in under half a minute.
-  openSkyCooling: 4
+  # Out in the open without warm clothes the frost takes a man in about a minute; a winter coat keeps it off.
+  openSkyCooling: 2
   openSkyMinTemperature: 215
   ashStormDamage:
     types:
