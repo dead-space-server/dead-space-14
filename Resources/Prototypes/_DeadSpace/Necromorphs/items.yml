@@ -50,7 +50,7 @@
     sprite: _DeadSpace/Items/stoper.rsi
     state: ano01
   product: CrateObeliskStoper
-  cost: 10000
+  cost: 3500
   category: cargoproduct-category-name-science
   group: science
 
