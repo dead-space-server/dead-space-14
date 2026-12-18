@@ -119,6 +119,9 @@ public sealed partial class LavalandTamingSystem : EntitySystem
                 _faction.DeAggroEntity((mob, exception), enemy);
         }
 
+        var tamedEvent = new LavalandTamedEvent(tamer);
+        RaiseLocalEvent(mob, ref tamedEvent);
+
         // A chromite caves argocyte stops hunting through the chasms on its own: it only obeys now.
         RemComp<LavalandPitJumperAlertComponent>(mob);
         RemComp<LavalandPitJumpingComponent>(mob);
@@ -486,3 +489,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             comp.NextCheck = TimeSpan.Zero;
     }
 }
+
+/// <summary>Raised on a creature that now serves <see cref="Tamer"/>, for whatever it remembers of its own.</summary>
+[ByRefEvent]
+public readonly record struct LavalandTamedEvent(EntityUid Tamer);

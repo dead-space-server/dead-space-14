@@ -12,6 +12,7 @@ using Content.Shared.Chat.Prototypes;
 using Content.Shared.Clothing;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.Weapons.Ranged.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland;
@@ -36,7 +37,6 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
-using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -126,7 +126,6 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, DamageChangedEvent>(OnBerserkerDamaged);
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, DamageModifyEvent>(OnBerserkerDamageModify);
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, RefreshMovementSpeedModifiersEvent>(OnBerserkerSpeed);
-        SubscribeLocalEvent<LavalandBerserkerWearerComponent, ShotAttemptedEvent>(OnBerserkerShot);
     }
 
     public override void Update(float frameTime)
@@ -1048,12 +1047,32 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
             return;
 
         _movement.RefreshMovementSpeedModifiers(wearer);
+        SetGunBlock(ent.Comp, wearer, active);
         _popup.PopupEntity(Loc.GetString(active ? "lavaland-berserker-on" : "lavaland-berserker-off", ("user", wearer)),
             wearer, active ? PopupType.LargeCaution : PopupType.Medium);
         if (active && ent.Comp.Injection is { } injection)
             _bloodstream.TryAddToBloodstream(wearer, injection.Clone());
         if (active && ent.Comp.ActivateSound != null)
             _audio.PlayPvs(ent.Comp.ActivateSound, wearer);
+    }
+
+    /// <summary>
+    /// Guns are blocked by a networked component rather than on the server alone, so the client does not predict
+    /// a shot (flash and sound) that never happens. A blocker the wearer already had is left alone.
+    /// </summary>
+    private void SetGunBlock(LavalandBerserkerSuitComponent suit, EntityUid wearer, bool active)
+    {
+        if (active)
+        {
+            suit.AddedGunBlocker = !HasComp<GunUsageBlockerComponent>(wearer);
+            if (suit.AddedGunBlocker)
+                AddComp<GunUsageBlockerComponent>(wearer);
+            return;
+        }
+
+        if (suit.AddedGunBlocker)
+            RemComp<GunUsageBlockerComponent>(wearer);
+        suit.AddedGunBlocker = false;
     }
 
     private void OnBerserkerDamaged(Entity<LavalandBerserkerWearerComponent> ent, ref DamageChangedEvent args)
@@ -1083,12 +1102,6 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
     {
         if (TryComp<LavalandBerserkerSuitComponent>(ent.Comp.Suit, out var suit) && suit.Active)
             args.ModifySpeed(suit.SpeedMultiplier, suit.SpeedMultiplier);
-    }
-
-    private void OnBerserkerShot(Entity<LavalandBerserkerWearerComponent> ent, ref ShotAttemptedEvent args)
-    {
-        if (TryComp<LavalandBerserkerSuitComponent>(ent.Comp.Suit, out var suit) && suit.Active)
-            args.Cancel();
     }
 
     #endregion

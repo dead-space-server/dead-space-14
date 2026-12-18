@@ -1,8 +1,6 @@
 using System.Net;
 using Content.Client.Hands.Systems;
 using Content.Shared.CombatMode;
-using Content.Shared.Input;
-using Content.Shared.Weapons.Melee.Components;
 using Content.Shared.Weapons.Misc;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Client.GameObjects;
@@ -36,9 +34,9 @@ public sealed partial class GrapplingGunSystem : SharedGrapplingGunSystem
 
         var reelKey = _input.CmdStates.GetState(EngineKeyFunctions.UseSecondary) == BoundKeyState.Down;
 
-        // DS14-start: the hook that pulls its target in also strikes with that button: it reels in with the alternative use
-        if (grappling.PullTargetToShooter && HasComp<AltFireMeleeComponent>(handUid))
-            reelKey = _input.CmdStates.GetState(ContentKeyFunctions.AltActivateItemInWorld) == BoundKeyState.Down;
+        // DS14-start: the hook that pulls its target in strikes with the secondary button, so it reels in with the trigger once the hook is out
+        if (grappling.PullTargetToShooter)
+            reelKey = grappling.Projectile != null && _input.CmdStates.GetState(EngineKeyFunctions.Use) == BoundKeyState.Down;
         // DS14-end
 
         if (!TryComp<CombatModeComponent>(local, out var combatMode) ||

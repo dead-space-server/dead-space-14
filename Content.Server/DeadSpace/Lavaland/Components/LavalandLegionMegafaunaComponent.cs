@@ -2,6 +2,8 @@
 
 using System.Numerics;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
 using Content.Shared.DeadSpace.Surgery;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
@@ -402,9 +404,12 @@ public sealed partial class LavalandStabilizableComponent : Component
 [RegisterComponent]
 public sealed partial class LavalandRegenerativeCoreComponent : Component
 {
-    /// <summary>What it heals (negative values). Null: every wound.</summary>
+    /// <summary>
+    /// How much it heals of each damage group. The amount goes to whatever wounds of that group the target has, so
+    /// 25 brute clears 15 blunt and 5 slash both. Null: every wound.
+    /// </summary>
     [DataField]
-    public DamageSpecifier? Heal;
+    public Dictionary<ProtoId<DamageGroupPrototype>, FixedPoint2>? HealGroups;
 
     /// <summary>What it mends inside the body: fractures, bleeding, torn flesh, shards and organs.</summary>
     [DataField]

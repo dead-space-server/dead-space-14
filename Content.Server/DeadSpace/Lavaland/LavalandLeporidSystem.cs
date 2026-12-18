@@ -84,6 +84,7 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
         SubscribeLocalEvent<LavalandLeporidComponent, InteractHandEvent>(OnInteractHand, before: [typeof(InteractionPopupSystem)]);
         SubscribeLocalEvent<LavalandLeporidComponent, BeingPulledAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<LavalandLeporidComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<LavalandLeporidComponent, LavalandTamedEvent>(OnTamed);
         SubscribeLocalEvent<LavalandLeporidComponent, DamageChangedEvent>(OnDamageChanged, after: [typeof(NPCRetaliationSystem)]);
         // The same order as above: a system must subscribe to an event with one ordering only.
         SubscribeLocalEvent<HTNComponent, DamageChangedEvent>(OnCreatureHurt, after: [typeof(NPCRetaliationSystem)]);
@@ -334,6 +335,15 @@ public sealed partial class LavalandLeporidSystem : EntitySystem
             mate.GrudgeUntil[origin] = _timing.CurTime + mate.GrudgeTime;
             _retaliation.TryRetaliate((mob, retaliation), origin);
         }
+    }
+
+    /// <summary>Its new master's enemies are its own now: whom it hated before is forgiven.</summary>
+    private void OnTamed(Entity<LavalandLeporidComponent> ent, ref LavalandTamedEvent args)
+    {
+        foreach (var user in ent.Comp.Trust.Where(pair => pair.Value < 0f).Select(pair => pair.Key).ToList())
+            ent.Comp.Trust.Remove(user);
+
+        ent.Comp.GrudgeUntil.Clear();
     }
 
     private static void MakeEnemy(LavalandLeporidComponent leporid, EntityUid user, float lost)

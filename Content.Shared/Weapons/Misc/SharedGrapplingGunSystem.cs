@@ -7,6 +7,7 @@ using Content.Shared.Movement.Events;
 using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
@@ -49,6 +50,7 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
         SubscribeLocalEvent<GrapplingGunComponent, GunShotEvent>(OnGrapplingShot);
         SubscribeLocalEvent<GrapplingGunComponent, ActivateInWorldEvent>(OnGunActivate);
         SubscribeLocalEvent<GrapplingGunComponent, HandDeselectedEvent>(OnGrapplingDeselected);
+        SubscribeLocalEvent<GrapplingGunComponent, ShotAttemptedEvent>(OnGrapplingShotAttempted); // DS14
 
         UpdatesBefore.Add(typeof(SharedJointSystem)); // We want to run before joints are solved
         base.Initialize();
@@ -95,6 +97,14 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
         TryComp<AppearanceComponent>(uid, out var appearance);
         _appearance.SetData(uid, SharedTetherGunSystem.TetherVisualsStatus.Key, false, appearance);
     }
+
+    // DS14-start: while its hook is out, the hook that pulls its target in uses the trigger to reel, not to fire an empty gun.
+    private void OnGrapplingShotAttempted(Entity<GrapplingGunComponent> ent, ref ShotAttemptedEvent args)
+    {
+        if (ent.Comp.PullTargetToShooter && ent.Comp.Projectile != null)
+            args.Cancel();
+    }
+    // DS14-end
 
     private void OnGrapplingDeselected(EntityUid uid, GrapplingGunComponent component, HandDeselectedEvent args)
     {

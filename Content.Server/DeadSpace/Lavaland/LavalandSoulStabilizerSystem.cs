@@ -116,8 +116,11 @@ public sealed partial class LavalandSoulStabilizerSystem : EntitySystem
             return false;
         }
 
-        if (core.Heal is { } heal)
-            _damageable.TryChangeDamage(target, heal, true, origin: user);
+        if (core.HealGroups is { } groups)
+        {
+            foreach (var (group, amount) in groups)
+                _damageable.HealEvenly(target, -amount, group, user);
+        }
         else
             _damageable.ClearAllDamage(target);
         _restorer.Restore(target, core.HealLimbs);

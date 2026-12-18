@@ -131,8 +131,12 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 Fire(ent, shot, xform);
             }
 
-            if (now >= wendigo.NextAttack && now >= wendigo.RootedUntil)
+            // The next attack waits for the last one's shockwaves to be gone: two volleys at once leave no way through.
+            if (now >= wendigo.NextAttack && now >= wendigo.RootedUntil &&
+                wendigo.PendingShots.Count == 0 && !HasShockwaves(uid))
+            {
                 Attack(ent, arena, (arena.Grid, grid), xform, now);
+            }
         }
     }
 
@@ -477,7 +481,19 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
         }
     }
 
-    private void DeleteShockwaves(EntityUid boss)
+    private bool HasShockwaves(EntityUid boss)
+    {
+        var query = EntityQueryEnumerator<LavalandWendigoShockwaveComponent>();
+        while (query.MoveNext(out _, out var shockwave))
+        {
+            if (shockwave.Boss == boss)
+                return true;
+        }
+
+        return false;
+    }
+
+        private void DeleteShockwaves(EntityUid boss)
     {
         var query = EntityQueryEnumerator<LavalandWendigoShockwaveComponent>();
         while (query.MoveNext(out var uid, out var shockwave))

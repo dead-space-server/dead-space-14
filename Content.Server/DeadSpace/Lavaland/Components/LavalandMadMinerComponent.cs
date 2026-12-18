@@ -140,6 +140,11 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))] public TimeSpan HookPullStarts;
     public TimeSpan NextSpeech;
     public TimeSpan NextHud;
+
+    /// <summary>Tip under the health bar while the miner still hooks: how to get its hand off.</summary>
+    [DataField]
+    public LocId HudHint = "lavaland-mad-miner-hud-hint";
+
     public readonly HashSet<ICommonSession> HudRecipients = new();
     public int AttackPattern;
     public int HudId;

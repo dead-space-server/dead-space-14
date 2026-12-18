@@ -426,6 +426,10 @@ public sealed partial class LavalandBerserkerSuitComponent : Component
     [ViewVariables]
     public EntityUid? Wearer;
 
+    /// <summary>The berserk added the wearer's gun blocker, so it takes it away again.</summary>
+    [ViewVariables]
+    public bool AddedGunBlocker;
+
     public EntityUid? ActionEntity;
 }
 

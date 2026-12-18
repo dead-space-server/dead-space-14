@@ -411,7 +411,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 30
+        Blunt: 22
         Structural: 15
 
 - type: entity

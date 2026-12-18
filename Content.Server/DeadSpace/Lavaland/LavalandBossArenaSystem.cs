@@ -552,7 +552,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         {
             for (var y = -half; y <= half; y++)
             {
-                if (Math.Max(Math.Abs(x), Math.Abs(y)) > half - arenaPrototype.EdgeWidth)
+                if (IsEdgeOffset(new Vector2i(x, y), half, arenaPrototype.EdgeWidth))
                     tiles.Add((new Vector2i(x, y), CreateTile(definition)));
             }
         }
@@ -1583,8 +1583,19 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     /// <summary>In the strip along the walls or beyond it.</summary>
     internal static bool IsAtEdge(LavalandBossArenaComponent arena, Vector2i tile)
     {
-        var offset = tile - arena.Origin;
-        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > arena.Width / 2 - arena.EdgeWidth;
+        return IsEdgeOffset(tile - arena.Origin, arena.Width / 2, arena.EdgeWidth);
+    }
+
+    /// <summary>
+    /// The strip runs along the walls and rounds off the corners: what is left free is no farther from the middle than
+    /// from the middle to a side. The corners lie farther than curving shots from the middle reach, so nobody
+    /// waits out the fight standing in one.
+    /// </summary>
+    private static bool IsEdgeOffset(Vector2i offset, int half, int edgeWidth)
+    {
+        var inner = half - edgeWidth;
+        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > inner ||
+               offset.X * offset.X + offset.Y * offset.Y > inner * inner;
     }
 
     private void TrySealArena(Entity<LavalandBossArenaComponent> arena, bool force = false)

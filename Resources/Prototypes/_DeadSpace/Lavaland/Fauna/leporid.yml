@@ -340,8 +340,9 @@
     tags:
     - WhitelistChameleon
     - LavalandLeporidHide
+  # Cold does not get through the hide at all.
   - type: TemperatureProtection
     heatingCoefficient: 1
-    coolingCoefficient: 0.3
+    coolingCoefficient: 0
   - type: StaticPrice
     price: 500

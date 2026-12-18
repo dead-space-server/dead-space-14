@@ -89,11 +89,11 @@
     state: legion_soul
   - type: Item
     size: Small
+  # 25 brute and 25 burn, spent on whatever wounds of the group there are.
   - type: LavalandRegenerativeCore
-    heal:
-      groups:
-        Brute: -20
-        Burn: -20
+    healGroups:
+      Brute: 25
+      Burn: 25
   - type: Perishable
     rotAfter: 180
     molsPerSecondPerUnitMass: 0
@@ -136,10 +136,9 @@
   - type: SubdermalImplant
     implantAction: ActionLavalandLegionCoreHeal
   - type: LavalandRegenerativeCore
-    heal:
-      groups:
-        Brute: -20
-        Burn: -20
+    healGroups:
+      Brute: 20
+      Burn: 20
 
 - type: entity
   id: ActionLavalandLegionCoreHeal

@@ -658,6 +658,6 @@
     - id: LavalandFlightPotion
     - id: LavalandRodOfAsclepius
     - id: ClothingNeckLavalandMementoMori
-    - id: ClothingOuterSpaceMarinne
+    # The champion hardsuit comes from the hardsuit chests only.
     - id: ClothingHandsGlovesConcussiveGauntlets
     - id: LavalandParadoxBagRed

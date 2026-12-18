@@ -1162,7 +1162,12 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
                     musicParams = musicParams.WithPlayOffset((float) _audio.GetAudioLength(resolved).TotalSeconds / 2f);
                 RaiseNetworkEvent(new LavalandBossMusicStartEvent(miner.HudId, resolved, musicParams), session.Channel);
             }
-            RaiseNetworkEvent(new LavalandBossHudUpdateEvent(miner.HudId, name, health, maxHealth, 1), session.Channel);
+            // The risen miner no longer hooks, so the tip about its hand goes away with the first stage.
+            RaiseNetworkEvent(new LavalandBossHudUpdateEvent(miner.HudId, name, health, maxHealth, 1)
+                {
+                    Hint = miner.Risen ? null : miner.HudHint.Id,
+                },
+                session.Channel);
         }
     }
 

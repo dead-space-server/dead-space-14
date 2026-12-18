@@ -271,6 +271,23 @@
     sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
   - type: Clothing
     sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
+  # A red helmet lamp. The helmet has no lit sprite, so only the light itself turns on.
+  - type: HandheldLight
+    addPrefix: false
+  - type: PointLight
+    enabled: false
+    color: "#ff3f6c"
+    radius: 5
+    energy: 2
+    lightMask: ConeSingle
+    autoRot: true
+    netsync: false
+  - type: Appearance
+  - type: Battery
+    maxCharge: 600
+    startingCharge: 600
+  - type: BatterySelfRecharger
+    autoRechargeRate: 2
 
 - type: entity
   parent: ClothingOuterHardsuitBase
