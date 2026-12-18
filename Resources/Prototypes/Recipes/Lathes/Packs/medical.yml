@@ -1,4 +1,4 @@
-## Static
+﻿## Static
 
 - type: latheRecipePack
   id: TopicalsStatic
@@ -37,6 +37,11 @@
   - Drill
   - Saw
   - Hemostat
+
+- type: latheRecipePack
+  id: ProtolatheMedicalStatic
+  recipes:
+  - BrainJar
 
 - type: latheRecipePack
   id: MedicalStatic
