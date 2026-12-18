@@ -1,6 +1,43 @@
 - type: biomeTemplate
   id: LavalandSurface
   layers:
+  # Decals: of these layers the lowest one that fits a tile wins.
+  # Lone tufts here and there.
+  - !type:BiomeDecalLayer
+    divisions: 1
+    threshold: 0.7
+    noise:
+      seed: 55
+      noiseType: OpenSimplex2
+      frequency: 0.9
+    allowedTiles:
+    - FloorSnow
+    - FloorSnowDug
+    decals:
+    - grasssnowa1
+    - grasssnowa2
+    - grasssnowa3
+    - grasssnowb1
+    - grasssnowb2
+    - grasssnowb3
+    - grasssnowc1
+    - grasssnowc2
+    - grasssnowc3
+
+  # Grassy clearings.
+  - !type:BiomeMetaLayer
+    threshold: 0.55
+    noise:
+      seed: 53
+      noiseType: OpenSimplex2
+      frequency: 0.025
+      fractalType: FBm
+      octaves: 2
+      lacunarity: 2
+      gain: 0.42
+    template: LavalandSnowGrass
+
+  # Flowers: blue and violet.
   - !type:BiomeDecalLayer
     divisions: 1
     threshold: 0.84
@@ -9,18 +46,33 @@
       noiseType: OpenSimplex2
       frequency: 0.32
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
-    color: "#ff6b24"
+    - FloorSnow
+    - FloorSnowDug
+    color: "#6FA4FF"
     decals:
-    - FlowersBROne
-    - FlowersBRTwo
-    - FlowersBRThree
+    - Flowerspv1
+    - Flowerspv2
+    - Flowerspv3
 
-  # Lava rivers as in the old lavaland generation, only on its own basalt and kept a few tiles off the new biomes
-  # (ash, pale grass), so the dark rims of the lava never sit against them: lava is entered only where the ash
-  # noise is well below the ash threshold (inverted), then the pale grass one (see LavalandLavaAwayFromAsh).
+  - !type:BiomeDecalLayer
+    divisions: 1
+    threshold: 0.84
+    noise:
+      seed: 56
+      noiseType: OpenSimplex2
+      frequency: 0.32
+    allowedTiles:
+    - FloorSnow
+    - FloorSnowDug
+    color: "#A99CFF"
+    decals:
+    - Flowerspv1
+    - Flowerspv2
+    - Flowerspv3
+
+  # Lava rivers as in the old lavaland generation, only on its own snow and kept a few tiles off the new biomes
+  # (dug snow, grassy clearings), so the dark rims of the lava never sit against them: lava is entered only where the ash
+  # noise is well below the ash threshold (inverted), then the grass one (see LavalandLavaAwayFromAsh).
   - !type:BiomeMetaLayer
     threshold: -0.22
     invert: true
@@ -41,9 +93,8 @@
       noiseType: OpenSimplex2
       frequency: 0.16
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - LavalandPolyporeWild
     - LavalandPorciniWild
@@ -58,24 +109,10 @@
       noiseType: OpenSimplex2
       frequency: 0.2
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - LavalandBasaltBoulderSpawner
-
-  - !type:BiomeEntityLayer
-    threshold: 0.96
-    noise:
-      seed: 13
-      noiseType: OpenSimplex2
-      frequency: 0.10
-    allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
-    entities:
-    - BasaltRandom
 
   - !type:BiomeEntityLayer
     threshold: 0.965
@@ -84,12 +121,11 @@
       noiseType: OpenSimplex2
       frequency: 0.07
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - LavalandBasaltBoulderSpawner
-    - FloraStalagmite
+    - FloraGreyStalagmite
 
   - !type:BiomeEntityLayer
     threshold: 0.20
@@ -99,17 +135,16 @@
       noiseType: OpenSimplex2
       frequency: 0.85
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - FloraTreeLavalandAsh
+    - FloraTreeSnow
 
   - !type:BiomeEntityLayer
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     threshold: -0.28
     noise:
       seed: 0
@@ -121,7 +156,7 @@
       cellularDistanceFunction: Euclidean
       cellularReturnType: Distance2
     entities:
-    - WallRockBasalt
+    - WallRockSnowyard
 
   - !type:BiomeEntityLayer
     threshold: 0.997
@@ -131,9 +166,8 @@
       noiseType: OpenSimplex2
       frequency: 0.05
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - LavalandWildWhelpNest
 
@@ -145,18 +179,31 @@
       noiseType: OpenSimplex2
       frequency: 0.05
     allowedTiles:
-    - FloorBasalt
-    - FloorLavalandAsh
-    - FloorLavalandPaleGrass
+    - FloorSnow
+    - FloorSnowDug
     entities:
     - LavalandWhelpFlockTrigger
+
+  # Leporid packs.
+  - !type:BiomeEntityLayer
+    threshold: 0.997
+    minimumDistance: 45
+    noise:
+      seed: 87
+      noiseType: OpenSimplex2
+      frequency: 0.05
+    allowedTiles:
+    - FloorSnow
+    - FloorSnowDug
+    entities:
+    - LavalandLeporidPack
 
   - !type:BiomeDummyLayer
     id: Loot
 
   - !type:BiomeTileLayer
     threshold: -1
-    tile: FloorBasalt
+    tile: FloorSnow
 
   - !type:BiomeTileLayer
     threshold: 0.30
@@ -168,21 +215,34 @@
       octaves: 3
       lacunarity: 2
       gain: 0.45
-    tile: FloorLavalandAsh
+    tile: FloorSnowDug
 
-  - !type:BiomeTileLayer
-    threshold: 0.68
+# Grass of the clearings: decals on the snow, as on the snow planets.
+- type: biomeTemplate
+  id: LavalandSnowGrass
+  layers:
+  - !type:BiomeDecalLayer
+    divisions: 2
+    threshold: -0.5
     noise:
-      seed: 53
-      noiseType: OpenSimplex2
-      frequency: 0.025
-      fractalType: FBm
-      octaves: 2
-      lacunarity: 2
-      gain: 0.42
-    tile: FloorLavalandPaleGrass
+      seed: 57
+      noiseType: Cellular
+      frequency: 1
+    allowedTiles:
+    - FloorSnow
+    - FloorSnowDug
+    decals:
+    - grasssnowa1
+    - grasssnowa2
+    - grasssnowa3
+    - grasssnowb1
+    - grasssnowb2
+    - grasssnowb3
+    - grasssnowc1
+    - grasssnowc2
+    - grasssnowc3
 
-# Lava rivers on lavaland's own basalt, entered from LavalandSurface only away from the ash fields.
+# Lava rivers on the open snow, entered from LavalandSurface only away from the ash fields.
 - type: biomeTemplate
   id: LavalandLavaAwayFromAsh
   layers:
@@ -213,6 +273,6 @@
       lacunarity: 1.8
       gain: 0.45
     allowedTiles:
-    - FloorBasalt
+    - FloorSnow
     entities:
-    - FloorLavaEntity
+    - FloorLiquidPlasmaEntity

@@ -392,6 +392,8 @@
         Slash: 0.4
         Piercing: 0.4
         Heat: 0.5
+  - type: StaminaResistance # DS14
+    damageCoefficient: 0.6
   - type: GroupExamine
 
 - type: entity
@@ -543,6 +545,8 @@
   - type: HeldSpeedModifier
   - type: ExplosionResistance
     damageCoefficient: 0.4
+  - type: StaminaResistance # DS14
+    damageCoefficient: 0.6
   - type: GroupExamine
   - type: Construction
     graph: BoneArmor

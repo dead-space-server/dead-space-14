@@ -1,0 +1,6 @@
+# Harmless snow between the storms: the light snowfall with half of its flakes, no wind.
+- type: weather
+  id: LavalandSnowfallCalm
+  sprite:
+    sprite: /Textures/_DeadSpace/Lavaland/Effects/snowfall.rsi
+    state: calm

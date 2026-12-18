@@ -82,9 +82,12 @@
     beepInterval: 0.4
     beepSound:
       collection: GlassCrack
+  # DS14-start: goes off sooner, and at once if it is struck again
   - type: RandomTimerTrigger
-    min: 8
-    max: 10
+    min: 4
+    max: 6
+  - type: LavalandGibtonite
+  # DS14-end
   - type: ExplodeOnTrigger
     keysIn:
     - timer
@@ -1521,6 +1524,23 @@
   - type: OreVein
     oreChance: 1.0
     currentOre: BlockSnow
+  # Mined like the basalt: these are the ore walls of the Snowyard.
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Basalt
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 15
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+          params:
+            volume: -6
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
 # DS14-end
 
 - type: entity

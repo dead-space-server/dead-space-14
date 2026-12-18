@@ -7,6 +7,19 @@
     snap:
     - Wall
   components:
+  # DS14-start: the Snowyard's lava - boats, fishing and the fauna treat it the same.
+  - type: Lava
+  - type: LavalandParticleEmitter
+    kind: Ember
+    rate: 0.35
+    colors: [ "#f4a6e6", "#c86bd1", "#ffd0f5", "#974988" ]
+    lifetimeMin: 0.9
+    lifetimeMax: 2
+    sizeMin: 0.025
+    sizeMax: 0.055
+    speed: 0.9
+    spread: 0.45
+  # DS14-end
   - type: TileEmission
     color: "#974988"
   - type: StepTrigger

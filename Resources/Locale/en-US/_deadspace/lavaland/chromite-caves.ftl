@@ -12,7 +12,7 @@ lavaland-caves-no-hook = Looks like there is no way out of here without a hook..
 
 lavaland-jaunter-caves = The jaunter can't find its anchor through the chromite. Only the alarm of a raid on the outpost gets through.
 
-ui-options-lavaland-particles = Lavaland particles (lava sparks, petals, fireflies)
+ui-options-lavaland-particles = Snowyard particles (plasma sparks, petals, fireflies)
 
 lavaland-caves-pit-title = Shimmering pit
 lavaland-caves-pit-message = Blue and purple lights flicker far below. There is no way back up without a hook. Jump?

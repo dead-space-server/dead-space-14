@@ -64,6 +64,18 @@ public sealed partial class LavalandRaiderComponent : Component
     public bool Tentacler;
 
     public TimeSpan NextThink;
+
+    /// <summary>Who it runs after out in the open, and since when without getting a blow in.</summary>
+    public EntityUid? Chased;
+    public TimeSpan ChasedSince;
+
+    /// <summary>Led by the nose for too long: it leaves this player alone until then and goes back to the outpost.</summary>
+    public EntityUid? GivenUpOn;
+    public TimeSpan GivenUpUntil;
+
+    /// <summary>Where it goes back to, in world coordinates: nobody it may go for is about.</summary>
+    [ViewVariables]
+    public System.Numerics.Vector2? ReturnTo;
 }
 
 /// <summary>A tendril raised by a raid: it starts spawning at once and its fauna storm the outpost.</summary>

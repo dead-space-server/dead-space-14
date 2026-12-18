@@ -5,10 +5,14 @@ using System.Numerics;
 using Content.Server.Chat.Systems;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Shared.Actions;
+using Content.Shared.Alert;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chat;
+using Content.Shared.Chat.Prototypes;
 using Content.Shared.Clothing;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.Weapons.Ranged.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland;
@@ -33,11 +37,11 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
-using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -49,15 +53,20 @@ namespace Content.Server.DeadSpace.Lavaland;
 public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
 {
     private const string HoleContainer = "reality-hole";
+    private static readonly ProtoId<EmotePrototype> ScreamEmote = "Scream";
 
+    [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private BloodstreamSystem _bloodstream = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private Content.Shared.Inventory.InventorySystem _inventory = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private GibbingSystem _gibbing = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private LavalandDayCycleSystem _dayCycle = default!;
+    [Dependency] private LavalandSoulStabilizerSystem _soulHeal = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
@@ -104,6 +113,8 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
 
         SubscribeLocalEvent<LavalandMementoMoriComponent, LavalandMementoMoriActionEvent>(OnMementoAction);
         SubscribeLocalEvent<LavalandMementoMoriComponent, LavalandMementoMoriDoAfterEvent>(OnMementoLinked);
+        SubscribeLocalEvent<LavalandMementoMoriComponent, BeingUnequippedAttemptEvent>(OnMementoUnequipAttempt);
+        SubscribeLocalEvent<LavalandMementoMoriComponent, LavalandMementoRemoveDoAfterEvent>(OnMementoTornOff);
         SubscribeLocalEvent<LavalandMementoMoriComponent, GotUnequippedEvent>(OnMementoUnequipped);
         SubscribeLocalEvent<LavalandMementoMoriComponent, ComponentShutdown>(OnMementoShutdown);
 
@@ -115,7 +126,6 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, DamageChangedEvent>(OnBerserkerDamaged);
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, DamageModifyEvent>(OnBerserkerDamageModify);
         SubscribeLocalEvent<LavalandBerserkerWearerComponent, RefreshMovementSpeedModifiersEvent>(OnBerserkerSpeed);
-        SubscribeLocalEvent<LavalandBerserkerWearerComponent, ShotAttemptedEvent>(OnBerserkerShot);
     }
 
     public override void Update(float frameTime)
@@ -144,6 +154,8 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         while (rods.MoveNext(out _, out var rod))
             UpdateRod(rod, now);
 
+        UpdateMementoScreams(now);
+
         var suits = EntityQueryEnumerator<LavalandBerserkerSuitComponent>();
         while (suits.MoveNext(out var uid, out var suit))
         {
@@ -151,6 +163,7 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
                 continue;
 
             suit.Charge = Math.Max(0f, suit.Charge - suit.DrainPerSecond * frameTime);
+            UpdateChargeAlert(suit);
             if (suit.Charge <= 0f)
                 SetBerserk((uid, suit), false);
         }
@@ -549,6 +562,9 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         holeComp.User = user;
         holeComp.ReleaseAt = now + ent.Comp.Duration;
         ent.Comp.NextUse = now + ent.Comp.Cooldown;
+        // Before they are out of reality: there nothing changes their wounds, healing neither.
+        if (_prototype.Index(ent.Comp.HealingCore).TryGetComponent<LavalandRegenerativeCoreComponent>(out var core, Factory))
+            _soulHeal.TryHeal(core, user, user);
         // Out of reality: nothing can touch them, and they touch nothing - no item, no shot, no blow from the hole.
         EnsureComp<LavalandRealityHiddenComponent>(user);
     }
@@ -821,6 +837,67 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// A linked pendant is torn off slowly, whoever does it, and its wearer screams all the while: time to stop.
+    /// </summary>
+    private void OnMementoUnequipAttempt(Entity<LavalandMementoMoriComponent> ent, ref BeingUnequippedAttemptEvent args)
+    {
+        if (args.Cancelled || ent.Comp.LinkedUser is not { } owner || args.UnEquipTarget != owner)
+            return;
+
+        args.Cancel();
+        args.Reason = "lavaland-memento-clings";
+        if (_doAfter.IsRunning(ent.Comp.Removal) ||
+            !_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.Unequipee, ent.Comp.RemoveTime,
+                new LavalandMementoRemoveDoAfterEvent(), ent.Owner, target: owner)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+            }, out var removal))
+        {
+            return;
+        }
+
+        ent.Comp.Removal = removal;
+        ent.Comp.NextScream = TimeSpan.Zero;
+        _popup.PopupEntity(Loc.GetString("lavaland-memento-leaving", ("user", owner)), owner, PopupType.LargeCaution);
+    }
+
+    private void UpdateMementoScreams(TimeSpan now)
+    {
+        var pendants = EntityQueryEnumerator<LavalandMementoMoriComponent>();
+        while (pendants.MoveNext(out _, out var pendant))
+        {
+            if (pendant.Removal == null)
+                continue;
+
+            if (pendant.LinkedUser is not { } owner || !_doAfter.IsRunning(pendant.Removal))
+            {
+                pendant.Removal = null;
+                continue;
+            }
+
+            if (now < pendant.NextScream)
+                continue;
+
+            pendant.NextScream = now + pendant.ScreamInterval;
+            _chat.TryEmoteWithChat(owner, ScreamEmote, ignoreActionBlocker: true, forceEmote: true);
+        }
+    }
+
+    private void OnMementoTornOff(Entity<LavalandMementoMoriComponent> ent, ref LavalandMementoRemoveDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || ent.Comp.LinkedUser is not { } owner ||
+            !_inventory.TryGetContainingSlot(ent.Owner, out var slot))
+        {
+            return;
+        }
+
+        args.Handled = true;
+        _inventory.TryUnequip(args.User, owner, slot.Name, force: true);
+    }
+
     private void OnMementoUnequipped(Entity<LavalandMementoMoriComponent> ent, ref GotUnequippedEvent args)
     {
         Mori(ent);
@@ -916,6 +993,7 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
 
         ent.Comp.Wearer = args.Equipee;
         EnsureComp<LavalandBerserkerWearerComponent>(args.Equipee).Suit = ent.Owner;
+        UpdateChargeAlert(ent.Comp);
     }
 
     private void OnBerserkerUnequipped(Entity<LavalandBerserkerSuitComponent> ent, ref GotUnequippedEvent args)
@@ -926,6 +1004,16 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         SetBerserk(ent, false);
         ent.Comp.Wearer = null;
         RemComp<LavalandBerserkerWearerComponent>(args.Equipee);
+        _alerts.ClearAlert(args.Equipee, ent.Comp.ChargeAlert);
+    }
+
+    private void UpdateChargeAlert(LavalandBerserkerSuitComponent suit)
+    {
+        if (suit.Wearer is not { } wearer)
+            return;
+
+        var level = (short) (suit.Charge / Math.Max(1f, suit.MaxCharge) * _alerts.GetMaxSeverity(suit.ChargeAlert));
+        _alerts.ShowAlert(wearer, suit.ChargeAlert, level);
     }
 
     private void OnBerserkerGetActions(Entity<LavalandBerserkerSuitComponent> ent, ref GetItemActionsEvent args)
@@ -959,10 +1047,32 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
             return;
 
         _movement.RefreshMovementSpeedModifiers(wearer);
+        SetGunBlock(ent.Comp, wearer, active);
         _popup.PopupEntity(Loc.GetString(active ? "lavaland-berserker-on" : "lavaland-berserker-off", ("user", wearer)),
             wearer, active ? PopupType.LargeCaution : PopupType.Medium);
+        if (active && ent.Comp.Injection is { } injection)
+            _bloodstream.TryAddToBloodstream(wearer, injection.Clone());
         if (active && ent.Comp.ActivateSound != null)
             _audio.PlayPvs(ent.Comp.ActivateSound, wearer);
+    }
+
+    /// <summary>
+    /// Guns are blocked by a networked component rather than on the server alone, so the client does not predict
+    /// a shot (flash and sound) that never happens. A blocker the wearer already had is left alone.
+    /// </summary>
+    private void SetGunBlock(LavalandBerserkerSuitComponent suit, EntityUid wearer, bool active)
+    {
+        if (active)
+        {
+            suit.AddedGunBlocker = !HasComp<GunUsageBlockerComponent>(wearer);
+            if (suit.AddedGunBlocker)
+                AddComp<GunUsageBlockerComponent>(wearer);
+            return;
+        }
+
+        if (suit.AddedGunBlocker)
+            RemComp<GunUsageBlockerComponent>(wearer);
+        suit.AddedGunBlocker = false;
     }
 
     private void OnBerserkerDamaged(Entity<LavalandBerserkerWearerComponent> ent, ref DamageChangedEvent args)
@@ -975,6 +1085,7 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
 
         var wasCharged = suit.Charge >= suit.MaxCharge;
         suit.Charge = Math.Min(suit.MaxCharge, suit.Charge + delta.GetTotal().Float() * suit.DamageToCharge);
+        UpdateChargeAlert(suit);
         if (!wasCharged && suit.Charge >= suit.MaxCharge)
             _popup.PopupEntity(Loc.GetString("lavaland-berserker-charged"), ent, ent, PopupType.Medium);
     }
@@ -991,12 +1102,6 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
     {
         if (TryComp<LavalandBerserkerSuitComponent>(ent.Comp.Suit, out var suit) && suit.Active)
             args.ModifySpeed(suit.SpeedMultiplier, suit.SpeedMultiplier);
-    }
-
-    private void OnBerserkerShot(Entity<LavalandBerserkerWearerComponent> ent, ref ShotAttemptedEvent args)
-    {
-        if (TryComp<LavalandBerserkerSuitComponent>(ent.Comp.Suit, out var suit) && suit.Active)
-            args.Cancel();
     }
 
     #endregion

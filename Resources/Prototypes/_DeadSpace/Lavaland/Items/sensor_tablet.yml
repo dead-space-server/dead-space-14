@@ -36,7 +36,7 @@
 - type: entity
   id: LavalandSensorTablet
   parent: [ BaseLavalandSensorTablet, BaseHandheldComputer ]
-  name: планшет разведки лаваленда
+  name: планшет разведки Сноуярда
   description: Показывает координаты шахтёров, передающих данные костюмных датчиков, на том слое, где находится сам планшет. Расходует батарею, пока открыт.
   components:
   - type: Sprite
@@ -67,8 +67,8 @@
 - type: entity
   id: LavalandSensorTabletRugged
   parent: [ BaseLavalandSensorTablet, BaseItem ]
-  name: защищённый планшет разведки лаваленда
-  description: Планшет ведущего утилизатора в ударопрочном корпусе. Работает без батареи и показывает как поверхность лаваленда, так и шахты - где бы он ни был.
+  name: защищённый планшет разведки Сноуярда
+  description: Планшет ведущего утилизатора в ударопрочном корпусе. Работает без батареи и показывает как поверхность Сноуярда, так и шахты - где бы он ни был.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/SensorTabletRugged.rsi
@@ -104,7 +104,7 @@
   id: LavalandSonarCartridge
   parent: BaseItem
   name: картридж сонара
-  description: Вставляется в планшет разведки лаваленда. Каждый импульс сонара находит ближайшую арену и тратит один заряд.
+  description: Вставляется в планшет разведки Сноуярда. Каждый импульс сонара находит ближайшую арену и тратит один заряд.
   components:
   - type: Sprite
     sprite: Objects/Devices/cartridge.rsi

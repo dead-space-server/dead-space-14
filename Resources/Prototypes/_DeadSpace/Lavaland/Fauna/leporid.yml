@@ -1,0 +1,348 @@
+# Snow dogs of Snowyard: neutral, live in packs, can be fed until they trust you and serve you.
+- type: htnCompound
+  id: LavalandLeporidCompound
+  branches:
+  - tasks:
+    - !type:HTNCompoundTask
+      task: MeleeCombatCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: FollowCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound
+
+- type: alert
+  id: LavalandLeporidWarmth
+  icons:
+  - sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    state: pup
+  name: alerts-lavaland-leporid-warmth-name
+  description: alerts-lavaland-leporid-warmth-desc
+
+- type: entity
+  abstract: true
+  parent: [ BaseMobAsteroid, MobBloodstream, BaseMobLavalandFauna ]
+  id: BaseMobLavalandLeporid
+  components:
+  - type: NpcFactionMember
+    factions:
+    - LavalandLeporid
+  - type: NPCRetaliation
+    attackMemoryLength: 25
+  - type: FactionException
+  # Organs of lavaland fauna do nothing: injections work through this.
+  - type: Metabolizer
+    solutionOnBody: false
+    metabolizerTypes: [ Animal ]
+    groups:
+    - id: Medicine
+    - id: Poison
+    - id: Narcotic
+    - id: Alcohol
+  - type: LavalandLeporid
+    tamedFactions: [ PetsNT ]
+    foodTags:
+      Meat: 20
+    foodStacks:
+      Bones: 10
+  - type: InteractionPopup
+    successChance: 0.7
+    interactSuccessString: petting-success-dog
+    interactFailureString: petting-failure-generic
+    interactSuccessSpawn: EffectHearts
+    interactSuccessSound:
+      path: /Audio/Animals/small_dog_bark_happy.ogg
+  - type: Tag
+    tags:
+    - CannotSuicide
+    - FootstepSound
+
+- type: entity
+  parent: BaseMobLavalandLeporid
+  id: MobLavalandLeporid
+  name: leporid
+  description: A huge white-furred hound with long ears. The air around it is noticeably warmer.
+  suffix: Lavaland
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/Leporid.rsi
+    offset: 0,0.6
+    layers:
+    - state: stay
+      map: [ "enum.DamageStateVisualLayers.Base", "movement" ]
+    - state: stay-eyes
+      map: [ "enum.DamageStateVisualLayers.BaseUnshaded", "movement-eyes" ]
+      shader: unshaded
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: run
+      movement-eyes:
+        state: run-eyes
+    noMovementLayers:
+      movement:
+        state: stay
+      movement-eyes:
+        state: stay-eyes
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: stay
+        BaseUnshaded: stay-eyes
+      Dead:
+        Base: dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.6
+  # Heavy, so that a biomass reclaimer makes a fair amount of it.
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 250
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: MeleeWeapon
+    angle: 0
+    attackRate: 1
+    animation: WeaponArcBite
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    damage:
+      types:
+        Slash: 14
+  - type: HTN
+    rootTask:
+      task: LavalandLeporidCompound
+    blackboard:
+      FollowRange: !type:Single
+        4
+      FollowCloseRange: !type:Single
+        2
+  - type: Butcherable
+    spawned:
+    - id: LavalandLeporidMeat
+      amount: 6
+    - id: MaterialBones1
+      amount: 4
+    - id: LavalandLeporidHide1
+      amount: 1
+      maxAmount: 2
+
+- type: entity
+  parent: BaseMobLavalandLeporid
+  id: MobLavalandLeporidPup
+  name: leporid pup
+  description: A ball of white fluff on four paws. Its parents are surely somewhere near.
+  suffix: Lavaland
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    layers:
+    - state: pup
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: pup
+      Dead:
+        Base: dead
+  - type: LavalandLeporid
+    pup: true
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      80: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.2
+    baseSprintSpeed: 4.6
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    damage:
+      types:
+        Slash: 3
+  # Too small to fight on its own: it only keeps to the pack.
+  - type: HTN
+    rootTask:
+      task: LavalandTamedFollowCompound
+    blackboard:
+      FollowRange: !type:Single
+        3
+      FollowCloseRange: !type:Single
+        1.5
+  - type: Butcherable
+    spawned:
+    - id: LavalandLeporidPupMeat
+      amount: 1
+
+- type: entity
+  parent: MarkerBase
+  id: LavalandLeporidPack
+  name: стая лепоридов
+  suffix: Lavaland, спавнер
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Mobs/LeporidPup.rsi
+    layers:
+    - state: pup
+  - type: LavalandLeporidPack
+    adult: MobLavalandLeporid
+    pup: MobLavalandLeporidPup
+
+# Does not rot, unlike other raw meat: it keeps its own chill.
+- type: entity
+  parent: FoodMeatBase
+  id: LavalandLeporidMeat
+  name: leporid meat
+  description: A cut of pale meat, warm to the touch. It never seems to spoil, and lizardfolk praise it for keeping the cold away.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/leporid_meat.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Lavaland/Objects/leporid_meat.rsi
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 25
+        reagents:
+        - ReagentId: UncookedAnimalProteins
+          Quantity: 6
+        - ReagentId: Fat
+          Quantity: 6
+        - ReagentId: Leporazine
+          Quantity: 3
+  - type: Tag
+    tags:
+    - Raw
+    - Meat
+
+- type: entity
+  parent: LavalandLeporidMeat
+  id: LavalandLeporidPupMeat
+  name: leporid pup meat
+  description: A small cut of pale meat, warm to the touch. It never seems to spoil.
+  components:
+  - type: Sprite
+    state: pup
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 15
+        reagents:
+        - ReagentId: UncookedAnimalProteins
+          Quantity: 4
+        - ReagentId: Fat
+          Quantity: 4
+        - ReagentId: Leporazine
+          Quantity: 1
+
+- type: stack
+  parent: BaseMediumStack
+  id: LavalandLeporidHide
+  name: stack-lavaland-leporid-hide
+  icon: { sprite: /Textures/Objects/Materials/materials.rsi, state: hide }
+  spawn: LavalandLeporidHide1
+
+- type: entity
+  parent: MaterialBase
+  id: LavalandLeporidHide
+  name: leporid hide
+  description: A thick white hide, warm even now. Three of them would make a good cloak.
+  suffix: Full
+  components:
+  - type: Stack
+    stackType: LavalandLeporidHide
+    baseLayer: base
+    layerStates:
+    - hide
+    - hide_2
+    - hide_3
+  - type: Sprite
+    sprite: Objects/Materials/materials.rsi
+    layers:
+    - state: hide_3
+      map: [ "base" ]
+      color: "#EEF4FF"
+  - type: Appearance
+  - type: StaticPrice
+    price: 0
+  - type: StackPrice
+    price: 100
+
+- type: entity
+  parent: LavalandLeporidHide
+  id: LavalandLeporidHide1
+  suffix: Single
+  components:
+  - type: Stack
+    count: 1
+  - type: Sprite
+    layers:
+    - state: hide
+      map: [ "base" ]
+      color: "#EEF4FF"
+
+- type: Tag
+  id: LavalandLeporidHide
+
+- type: construction
+  id: ClothingNeckLavalandLeporidCloak
+  graph: ClothingNeckLavalandLeporidCloak
+  startNode: start
+  targetNode: cloak
+  category: construction-category-clothing
+  objectType: Item
+
+- type: constructionGraph
+  id: ClothingNeckLavalandLeporidCloak
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: cloak
+      steps:
+      - material: LavalandLeporidHide
+        amount: 3
+        doAfter: 5
+  - node: cloak
+    entity: ClothingNeckLavalandLeporidCloak
+
+# Wild leporids attack whoever wears or holds it.
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingNeckLavalandLeporidCloak
+  name: leporid hide cloak
+  description: A heavy white hide thrown over the shoulders. It still holds the warmth of its former owner.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Lavaland/Objects/leporid_cloak.rsi
+  - type: Construction
+    graph: ClothingNeckLavalandLeporidCloak
+    node: cloak
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+    - LavalandLeporidHide
+  # Cold does not get through the hide at all.
+  - type: TemperatureProtection
+    heatingCoefficient: 1
+    coolingCoefficient: 0
+  - type: StaticPrice
+    price: 500

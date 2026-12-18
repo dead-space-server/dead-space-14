@@ -32,7 +32,7 @@ lavaland-mining-voucher-radial-tooltip = {$name}
 lavaland-mining-voucher-radial-item = {$amount}x {$item}
 lavaland-mining-voucher-reward-survival = survival capsule and explorer webbing
 lavaland-mining-voucher-reward-resonator = resonator and advanced scanner
-lavaland-mining-voucher-reward-crusher = crusher kit
+lavaland-mining-voucher-reward-crusher = kinetic machete kit
 lavaland-mining-voucher-reward-extraction = extraction and rescue kit
 lavaland-mining-voucher-reward-drill = mining drill and advanced scanner
 
@@ -42,12 +42,12 @@ lavaland-resonator-needs-rock = The resonator needs solid ground or mineable roc
 lavaland-resonator-toggle-delay-verb = Set field delay to {$seconds} seconds
 lavaland-resonator-place-field-verb = Place resonance field
 
-lavaland-jaunter-no-anchor = The jaunter cannot find a Lavaland landing anchor.
+lavaland-jaunter-no-anchor = The jaunter cannot find a Snowyard landing anchor.
 lavaland-jaunter-activate = The jaunter tears open a brief wormhole.
 lavaland-jaunter-chasm-activate = The jaunter activates and pulls you away from the chasm.
 
-lavaland-shelter-grid-name = Lavaland shelter
-lavaland-shelter-capsule-not-lavaland = The capsule can only deploy on clear Lavaland ground.
+lavaland-shelter-grid-name = Snowyard shelter
+lavaland-shelter-capsule-not-lavaland = The capsule can only deploy on clear Snowyard ground.
 lavaland-shelter-capsule-bad-area = The capsule will not deploy this close to another structure.
 lavaland-shelter-capsule-blocked = The capsule needs a clear 5x5 area to deploy.
 lavaland-shelter-capsule-failed = The capsule fails to unfold.

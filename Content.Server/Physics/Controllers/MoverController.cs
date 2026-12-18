@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Content.Server.DeadSpace.Lavaland.Components; // DS14
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
@@ -670,7 +671,8 @@ public sealed partial class MoverController : SharedMoverController
             // This tries to see if the grid is a shuttle and if the console should work.
             if (!MapGridQuery.HasComp(gridId) ||
                 !_shuttleQuery.TryGetComponent(gridId, out var shuttleComponent) ||
-                !shuttleComponent.Enabled)
+                !shuttleComponent.Enabled ||
+                HasComp<LavalandShuttleRouteComponent>(gridId)) // DS14: this shuttle only travels by its route
                 continue;
 
             if (!newPilots.TryGetValue(gridId.Value, out var pilots))

@@ -6,7 +6,7 @@
   wallPrototype: WallColossusArena
   lightPrototype: LavalandColossusArenaLight
   cave:
-    # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of basalt over the land.
+    # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of rock over the land.
     thickness: 3
     shell: 3
     surround: 3
@@ -22,35 +22,43 @@
     oreVeinMin: 3
     oreVeinMax: 7
     ores:
-      WallRockBasaltTin: 30
-      WallRockBasaltCoal: 30
-      WallRockBasaltPlasma: 15
-      WallRockBasaltQuartz: 15
-      WallRockBasaltSalt: 10
-      WallRockBasaltSilver: 10
-      WallRockBasaltGold: 8
-      WallRockBasaltUranium: 6
-      WallRockBasaltDiamond: 3
-      WallRockBasaltGibtonite: 3
-      WallRockBasaltMagmite: 2
-      WallRockBasaltBluespaceCrystal: 2
-      WallRockBasaltArtifactFragment: 2
+      WallRockSnowTin: 30
+      WallRockSnowCoal: 30
+      WallRockSnowPlasma: 15
+      WallRockSnowQuartz: 15
+      WallRockSnowSalt: 10
+      WallRockSnowSilver: 10
+      WallRockSnowGold: 8
+      WallRockSnowUranium: 6
+      WallRockSnowDiamond: 3
+      WallRockSnowGibtonite: 3
+      WallRockSnowMagmite: 2
+      WallRockSnowBluespaceCrystal: 2
+      WallRockSnowArtifactFragment: 2
   decorations:
-  # Ash trees along the walls, like on the land around.
-  - prototype: FloraTreeLavalandAsh
+  # Trees along the walls, like on the land around.
+  - prototype: FloraTreeSnow
     count: 7
     spawnAttempts: 120
     minDistance: 15
     maxDistance: 21
     edgePadding: 1
     minSeparation: 3
-  - prototype: BasaltRandom
-    count: 110
-    spawnAttempts: 130
-    minDistance: 4
-    maxDistance: 22
-    edgePadding: 2
-    minSeparation: 1
+  # White grass in patches over the snow; lies last, so it keeps off the plasma, the trees and the rocks.
+  - decals:
+    - grasssnow
+    - grasssnow02
+    - grasssnow03
+    - grasssnow05
+    - grasssnow07
+    - grasssnow08
+    - grasssnow09
+    - grasssnow10
+    count: 520
+    clusterSize: 26
+    clusterRadius: 1
+    edgePadding: 1
+    avoidEntrances: false
   size: 47
   spawnAttempts: 200
   minDistance: 190
@@ -66,7 +74,7 @@
   emptyResetMinHeal: 450
   intro:
     style: Blast
-    titleColor: "#e0182d"
+    titleColor: "#4f9dff"
     impactSound: /Audio/Effects/explosion_small1.ogg
     landSound: /Audio/Effects/explosion1.ogg
     subtitle: lavaland-boss-intro-colossus
@@ -74,14 +82,14 @@
 - type: tile
   id: FloorColossusArena
   name: lavaland-colossus-floor-name
-  parent: FloorBasalt
+  parent: FloorSnow
   weather: false
 
 - type: entity
   parent: WallRockBasaltLavalandBoundary
   id: WallColossusArena
-  name: базальт
-  description: Неразрушимая базальтовая стена, отделяющая логово от остального Лаваленда.
+  name: заснеженная порода
+  description: Неразрушимая заснеженная стена, отделяющая логово от остального Сноуярда.
   suffix: Lavaland, Indestructible
 
 - type: entity
@@ -93,9 +101,9 @@
     noRot: true
   - type: PointLight
     radius: 29
-    energy: 1.45
+    energy: 0.8
     softness: 1
-    color: "#c84b2d"
+    color: "#6f93d8"
     castShadows: false
   - type: Tag
     tags:
@@ -111,6 +119,8 @@
   - type: Sprite
     noRot: false
     sprite: _DeadSpace/Lavaland/Effects/Colossus.rsi
+    # The sprite is white: lost on the snow.
+    color: "#8a3dff"
     layers:
     - state: death_bolt
       shader: unshaded
@@ -124,7 +134,7 @@
   - type: PointLight
     radius: 2.2
     energy: 1.7
-    color: "#eefcff"
+    color: "#8a3dff"
   - type: TimedDespawn
     lifetime: 8
   - type: LavalandColossusProjectile
@@ -182,7 +192,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      3500: Dead
+      4000: Dead
   - type: Destructible
     thresholds:
     - trigger:
@@ -200,7 +210,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: Колосс
-    maxHealth: 3500
+    maxHealth: 4000
     music:
       path: /Audio/_DeadSpace/Lavaland/Bosses/colossus_fight_2.ogg
       params:

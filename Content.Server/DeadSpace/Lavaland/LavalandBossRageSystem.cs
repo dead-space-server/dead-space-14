@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Server.DeadSpace.Construction;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.Body.Part;
 using Content.Shared.Throwing;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland;
@@ -336,7 +337,7 @@ public sealed partial class LavalandBossRageSystem : EntitySystem
         {
             if (session.AttachedEntity is not { Valid: true } player ||
                 TerminatingOrDeleted(player) ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 _mobState.IsDead(player))
             {
                 continue;
@@ -384,6 +385,8 @@ public sealed partial class LavalandBossRageSystem : EntitySystem
             bubblegum.NextAttack = Compress(rage, nameof(LavalandBubblegumComponent), bubblegum.NextAttack, now);
         if (TryComp<LavalandColossusComponent>(uid, out var colossus))
             colossus.NextAttack = Compress(rage, nameof(LavalandColossusComponent), colossus.NextAttack, now);
+        if (TryComp<LavalandWendigoComponent>(uid, out var wendigo))
+            wendigo.NextAttack = Compress(rage, nameof(LavalandWendigoComponent), wendigo.NextAttack, now);
         if (TryComp<LavalandEliteComponent>(uid, out var elite))
             elite.NextAttack = Compress(rage, nameof(LavalandEliteComponent), elite.NextAttack, now);
         if (TryComp<LavalandLegionMegafaunaComponent>(uid, out var legion))

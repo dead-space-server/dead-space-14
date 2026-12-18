@@ -15,6 +15,7 @@
   id: BaseCrusherAttachmentSlots
   components:
   - type: LavalandPressureDamage
+  - type: LavalandCrusherMode
   - type: ContainerContainer
     containers:
       upgrade_slot_main: !type:ContainerSlot
@@ -37,36 +38,43 @@
       upgrade_slot_main:
         name: attachment-slot-crusher-main
         priority: 5
+        # Taken out through the attachments menu only: the alternative action switches the crusher's mode.
+        disableEject: true
         whitelist:
           tags:
           - CrusherUpgradeMain
       upgrade_slot_blade:
         name: attachment-slot-crusher-blade
         priority: 4
+        disableEject: true
         whitelist:
           tags:
           - CrusherUpgradeBlade
       upgrade_slot_handle:
         name: attachment-slot-crusher-handle
         priority: 3
+        disableEject: true
         whitelist:
           tags:
           - CrusherUpgradeHandle
       trophy_slot_1:
         name: attachment-slot-crusher-trophy
         priority: 2
+        disableEject: true
         whitelist:
           tags:
           - CrusherTrophy
       trophy_slot_2:
         name: attachment-slot-crusher-trophy
         priority: 1
+        disableEject: true
         whitelist:
           tags:
           - CrusherTrophy
       trophy_slot_3:
         name: attachment-slot-crusher-trophy
         priority: 0
+        disableEject: true
         whitelist:
           tags:
           - CrusherTrophy
@@ -108,6 +116,12 @@
     - state: kinetic-marker
   - type: Attachment
     description: attachment-desc-crusher-marker
+    # Worth putting into a crusher that shoots marks by itself too.
+    markDetonationEffects:
+    - !type:AttachmentBonusDamage
+      damage:
+        types:
+          Blunt: 12
     addComponents:
     - type: AmmoCounter
     - type: UseDelayOnShoot
@@ -145,11 +159,11 @@
     - type: GunRequiresWield
     - type: Gun
       projectileSpeed: 12
-      soundGunshot: /Audio/Weapons/plasma_cutter.ogg
+      soundGunshot: /Audio/_DeadSpace/Lavaland/rude_buster_swing.ogg
       fireRate: 10
       useKey: false
     - type: RechargeBasicEntityAmmo
-      rechargeCooldown: 8
+      rechargeCooldown: 6
       rechargeSound:
         path: /Audio/Weapons/Guns/MagIn/kinetic_reload.ogg
     - type: BasicEntityAmmoProvider
@@ -302,12 +316,13 @@
   - type: Projectile
     damage:
       types:
-        Blunt: 10
-        Heat: 10
+        Blunt: 20
+        Heat: 20
         Structural: 80
     penetrationThreshold: 500
+  # Weaker off lavaland, like the rest of its damage.
   - type: StaminaDamageOnCollide
-    damage: 60
+    damage: 100
   - type: Fixtures
     fixtures:
       projectile:
@@ -396,7 +411,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 30
+        Blunt: 22
         Structural: 15
 
 - type: entity
@@ -543,6 +558,39 @@
     range: 2
   # Right button in combat mode: a crusher mark; held, the mark builds up (the crit grows), held too long it blows up.
   - type: LavalandChargedMarker
+    cooldown: 5
+  # Smaller than a crusher: room for a blade, a handle and one trophy.
+  - type: ContainerContainer
+    containers:
+      upgrade_slot_blade: !type:ContainerSlot
+      upgrade_slot_handle: !type:ContainerSlot
+      trophy_slot_1: !type:ContainerSlot
+  - type: AttachmentHolder
+    trophyHunter: true
+    slots:
+    - upgrade_slot_blade
+    - upgrade_slot_handle
+    - trophy_slot_1
+  - type: ItemSlots
+    slots:
+      upgrade_slot_blade:
+        name: attachment-slot-crusher-blade
+        priority: 4
+        whitelist:
+          tags:
+          - CrusherUpgradeBlade
+      upgrade_slot_handle:
+        name: attachment-slot-crusher-handle
+        priority: 3
+        whitelist:
+          tags:
+          - CrusherUpgradeHandle
+      trophy_slot_1:
+        name: attachment-slot-crusher-trophy
+        priority: 2
+        whitelist:
+          tags:
+          - CrusherTrophy
   # Detonating the mark heals the wielder, like the crusher.
   - type: LeechOnMarker
     leech:
@@ -624,7 +672,7 @@
   parent: BaseCrusherTrophy
   id: CrusherTrophyTailSpike
   name: шип хвоста дракона
-  description: Шип с хвоста пепельного дракона. Годится как трофей для кинетического крашера.
+  description: Шип с хвоста плазменного дракона. Годится как трофей для кинетического крашера.
   components:
   - type: Sprite
     state: tail_spike
@@ -687,6 +735,24 @@
     - type: GunMeleeIndependent
     # The marker really comes faster: twice the fire rate - and with it the charge back twice as soon.
     fireRateMultiplier: 2
+
+- type: entity
+  parent: BaseCrusherTrophy
+  id: CrusherTrophyWendigoHorn
+  name: рог вендиго
+  description: Кривой рог, вырванный из черепа вендиго. Годится как трофей для кинетического крашера.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: horn
+  - type: Attachment
+    uniqueGroup: WendigoHorn
+    description: attachment-desc-trophy-wendigo
+    # As much as the crusher itself deals in both hands.
+    wieldedBonusDamage:
+      types:
+        Blunt: 20
+        Slash: 11
 
 - type: entity
   parent: BaseCrusherTrophy
