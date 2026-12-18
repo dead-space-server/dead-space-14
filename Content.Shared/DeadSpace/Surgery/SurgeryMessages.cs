@@ -66,6 +66,10 @@ public sealed class SurgeryBoardMessage : EntityEventArgs
     public NetEntity LodgedItem;
     public string StepHint = "";
     public byte Bleeds;
+    public int Revision;
+    public int Step;
+    public int CloseStep;
+    public string Operation = string.Empty;
 }
 
 [Serializable, NetSerializable]
@@ -78,6 +82,10 @@ public sealed class SurgeryCutMessage : EntityEventArgs
     public float Progress;
     public byte Slips;
     public byte Yank;
+    public int Revision;
+    public int Step;
+    public int CloseStep;
+    public string Operation = string.Empty;
 }
 
 [Serializable, NetSerializable]

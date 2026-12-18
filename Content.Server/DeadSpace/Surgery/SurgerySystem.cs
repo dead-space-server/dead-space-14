@@ -535,8 +535,23 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private void OnCut(SurgeryCutMessage message, EntitySessionEventArgs args)
     {
-        if (args.SenderSession.AttachedEntity is { } user)
-            Cut(user, message);
+        if (args.SenderSession.AttachedEntity is not { } user)
+            return;
+
+        if (!TryGetEntity(message.Patient, out var patient)
+            || !TryComp<SurgerySiteComponent>(patient, out var site)
+            || site.Done
+            || site.Revision != message.Revision
+            || site.Step != message.Step
+            || site.CloseStep != message.CloseStep
+            || (Operation(patient.Value, site, out var operation) ? operation.ID : string.Empty) != message.Operation)
+        {
+            if (patient != null && TryComp<SurgerySiteComponent>(patient.Value, out var current))
+                Send(patient.Value, user, current, Held(user), string.Empty, false);
+            return;
+        }
+
+        Cut(user, message);
     }
 
     private void OnStepDoAfter(Entity<LimbBodyComponent> ent, ref SurgeryStepDoAfterEvent args)
@@ -1595,6 +1610,10 @@ public sealed partial class SurgerySystem : EntitySystem
             Part = site.Part,
             StepHint = stepHint,
             Bleeds = bleeds,
+            Revision = site.Revision,
+            Step = site.Step,
+            CloseStep = site.CloseStep,
+            Operation = Operation(patient, site, out var boardOperation) ? boardOperation.ID : string.Empty,
         }, session);
     }
 
