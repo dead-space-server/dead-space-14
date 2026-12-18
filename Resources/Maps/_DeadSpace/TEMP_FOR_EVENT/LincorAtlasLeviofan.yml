@@ -22527,22 +22527,6 @@ entities:
       pos: 19.327673,-40.123413
     - type: Physics
       canCollide: False
-- proto: BoxFolderBlueFilled
-  entities:
-  - uid: 1111
-    components:
-    - type: Transform
-      parent: 2
-      pos: 21.577675,-40.373413
-    - type: Physics
-      canCollide: False
-  - uid: 1112
-    components:
-    - type: Transform
-      parent: 2
-      pos: 21.2183,-40.37341
-    - type: Physics
-      canCollide: False
 - proto: BoxFolderGrey
   entities:
   - uid: 1113
@@ -62367,13 +62351,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 12.5,70.5
-- proto: ComputerWage
-  entities:
-  - uid: 8837
-    components:
-    - type: Transform
-      parent: 2
-      pos: 15.5,74.5
 - proto: ContainmentFieldGenerator
   entities:
   - uid: 8838
@@ -128447,15 +128424,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 32.450096,106.41049
-    - type: Physics
-      canCollide: False
-- proto: PlushieThrongler
-  entities:
-  - uid: 18012
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.213985,106.74383
     - type: Physics
       canCollide: False
 - proto: PortableRecharger
