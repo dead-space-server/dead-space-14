@@ -327,10 +327,10 @@
   atmosphere:
     volume: 2500
     temperature: 300
-    # Thin air (~37 kPa, the kinetic guns need it) with a little less oxygen than the station: you choke, but slowly.
+    # No oxygen or nitrogen: only an internals tank keeps you alive.
+    # Thin inert helium (~37 kPa) holds the pressure the kinetic guns need.
     moles:
-    - 17
-    - 20
+      Helium: 37
   ashStormEnabled: true
   ashStormWarningWeather: SnowfallMedium
   ashStormWeather: SnowfallHeavy
