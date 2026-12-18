@@ -6,7 +6,10 @@
   components:
   - type: Machine
     board: LavalandTelecomRelayCircuitboard
+  # Clear around the outpost and a good way out; the worst only near the map corners.
   - type: LavalandTelecomRelay
+    clearRange: 120
+    maxRange: 500
 
 - type: entity
   parent: LavalandTelecomRelay
