@@ -1,4 +1,4 @@
-# Base prototypes
+﻿# Base prototypes
 
 - type: latheRecipe
   abstract: true
@@ -41,6 +41,13 @@
   parent: BaseSurgicalRecipe
   id: Hemostat
   result: Hemostat
+
+- type: latheRecipe
+  id: BrainJar
+  result: BrainJar
+  completetime: 2
+  materials:
+    Glass: 500
 
 - type: latheRecipe
   id: BodyBag

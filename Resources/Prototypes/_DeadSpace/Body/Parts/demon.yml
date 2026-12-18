@@ -1,4 +1,4 @@
-# TODO: Add descriptions (many)
+﻿# TODO: Add descriptions (many)
 # TODO BODY: Part damage
 - type: entity
   id: PartDemon
@@ -117,3 +117,12 @@
   - type: Sprite
     sprite: _ADT/Mobs/Species/Demon/parts.rsi
     state: "r_foot"
+
+- type: entity
+  id: TailDemon
+  name: "demon tail"
+  parent: [PartDemon, BaseTail]
+  components:
+  - type: Sprite
+    sprite: _ADT/Mobs/Species/Demon/parts.rsi
+    state: "tail_m"
