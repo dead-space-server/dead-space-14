@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.1
   forkId: ""
   forkVersion: ""
-  time: 12/17/2026 18:26:09
+  time: 12/17/2026 18:27:28
   entityCount: 14874
 maps:
 - 1
@@ -15121,7 +15121,7 @@ entities:
       pos: 53.5,16.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -97212.33
+      secondsUntilStateChange: -97281.89
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -15397,7 +15397,7 @@ entities:
       pos: 64.5,-7.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -37139.26
+      secondsUntilStateChange: -37208.83
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -81600,12 +81600,6 @@ entities:
       pos: 37.5,-32.5
 - proto: ReinforcedSecretDoor
   entities:
-  - uid: 10887
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 48.5,41.5
   - uid: 10888
     components:
     - type: Transform
@@ -91636,6 +91630,12 @@ entities:
       canCollide: False
 - proto: WallReinforced
   entities:
+  - uid: 10887
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 48.5,41.5
   - uid: 12380
     components:
     - type: Transform
