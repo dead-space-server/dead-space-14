@@ -1,7 +1,0 @@
-# A research point disk printed by the technology disk terminal: the console sets its points.
-- type: entity
-  parent: ResearchDisk
-  id: ResearchDiskPrinted
-  name: research point disk
-  description: A disk for the R&D server, printed by a technology disk terminal.
-  categories: [ HideSpawnMenu ]

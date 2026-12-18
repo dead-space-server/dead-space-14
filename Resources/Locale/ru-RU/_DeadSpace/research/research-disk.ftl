@@ -3,5 +3,3 @@ tech-disk-ui-print-research-disk-label = Выберите количество �
 tech-disk-ui-print-technology-disk-button = Напечатать технологический диск
 tech-disk-ui-print-research-disk-button = Напечатать диск исследовательских очков
 research-disk-examine = На этикетке написано, что диск содержит [color=white]{ $amount }[/color] очков.
-ent-ResearchDiskPrinted = диск исследовательских очков
-    .desc = Диск для сервера РНД, напечатанный в терминале технологических дисков.
