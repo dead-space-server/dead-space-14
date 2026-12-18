@@ -1160,6 +1160,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             Layer = _layer,
             Organ = 254,
             Progress = 1f,
+            Revision = _board.Revision,
+            Step = _board.Step,
+            CloseStep = _board.CloseStep,
+            Operation = _board.Operation,
         });
     }
 
@@ -1175,6 +1179,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             Layer = _layer,
             Organ = 255,
             Progress = 1f,
+            Revision = _board.Revision,
+            Step = _board.Step,
+            CloseStep = _board.CloseStep,
+            Operation = _board.Operation,
         });
     }
 
@@ -2511,6 +2519,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             Progress = Math.Clamp(progress, 0f, 1f),
             Slips = (byte) Math.Clamp(slips, 0, 12),
             Yank = yank ? (byte) 1 : (byte) 0,
+            Revision = _board.Revision,
+            Step = _board.Step,
+            CloseStep = _board.CloseStep,
+            Operation = _board.Operation,
         });
     }
 
