@@ -11250,3 +11250,14 @@ Entries:
     message: Откатив генокрада, его акшены пропадают
   - type: Fix
     message: парадоксальный клон генокрада имеет его акшены
+- id: 1092
+  author: WhoTo315
+  time: '2026-12-18T16:33:53.579063+00:00'
+  pr: 2970
+  changes:
+  - type: Add
+    message: Больше камер по станции на Gemini
+  - type: Tweak
+    message: Парочка минорных изменений на Gemini
+  - type: Fix
+    message: Отсутствующая стена в инструментальной на Gemini
