@@ -1,0 +1,37 @@
+- type: entity
+  id: BrainJar
+  parent: BaseItem
+  name: brain jar
+  description: A sealed jar for holding a brain.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Medical/brain_jar.rsi
+    layers:
+    - state: icon
+    - state: brain
+      map: ["brain"]
+      visible: false
+  - type: Item
+    size: Small
+    sprite: _DeadSpace/Objects/Specific/Medical/brain_jar.rsi
+  - type: Appearance
+  - type: ItemSlots
+    slots:
+      brain_slot:
+        name: brain
+        whitelist:
+          components:
+          - Brain
+  - type: ContainerContainer
+    containers:
+      brain_slot: !type:ContainerSlot
+  - type: ItemMapper
+    containerWhitelist: [brain_slot]
+    mapLayers:
+      brain:
+        whitelist:
+          components:
+          - Brain
+  - type: PhysicalComposition
+    materialComposition:
+      Glass: 100

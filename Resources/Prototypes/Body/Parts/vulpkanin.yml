@@ -1,4 +1,4 @@
-# Limbs that spawn when gibbed should get descriptions.
+﻿# Limbs that spawn when gibbed should get descriptions.
 - type: entity
   abstract: true
   parent: [ BasePart ]
@@ -109,3 +109,12 @@
   components:
   - type: Sprite
     state: r_foot
+
+- type: entity
+  id: TailVulpkanin
+  name: "vulpkanin tail"
+  parent: [PartVulpkanin, BaseTail]
+  components:
+  - type: Sprite
+    sprite: Mobs/Species/Vulpkanin/parts.rsi
+    state: "tail_m"

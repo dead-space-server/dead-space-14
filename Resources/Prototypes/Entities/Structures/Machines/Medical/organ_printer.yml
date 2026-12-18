@@ -1,4 +1,4 @@
-- type: entity
+﻿- type: entity
   id: OrganPrinter
   parent: [ BaseMachinePowered, ConstructibleMachine ]
   name: ОрганоМех-3000
@@ -536,6 +536,19 @@
     - product: RightFootXeno
       cost: 5
       group: Xenomorph
+    # Хвосты
+    - product: TailTajaran
+      cost: 5
+      group: Feline
+    - product: TailShark
+      cost: 5
+      group: Shark
+    - product: TailVulpkanin
+      cost: 5
+      group: Canine
+    - product: TailDemon
+      cost: 5
+      group: Demon
   - type: MaterialStorage
     materialWhiteList:
     - Biomass
