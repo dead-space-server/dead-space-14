@@ -1,4 +1,5 @@
 using Content.Server.Antag;
+using Content.Server.Chat.Managers;
 using Content.Server.Cloning;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Medical.SuitSensors;
@@ -26,6 +27,7 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
 
     [Dependency] private SharedJobSystem _jobs = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
+    [Dependency] private IChatManager _chat = default!;
     // DS14-end
 
     public override void Initialize()
@@ -69,6 +71,15 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
         // DS14-start
         if (!TryCreateClone(ent, spawner, out var clone, out var attempts) || clone is not { } cloneUid)
         {
+            // The rule's clones already exist: they keep their original and the rule goes on without this one.
+            if (ent.Comp.CloneMinds.Count > 0)
+            {
+                Log.Warning($"Unable to make another paradox clone of {ToPrettyString(ent.Comp.OriginalBody)}: the original's body is gone.");
+                if (args.Session is { } session)
+                    _chat.DispatchServerMessage(session, Loc.GetString("paradox-clone-no-original"));
+                return;
+            }
+
             Log.Error($"Unable to make a paradox clone after {attempts} of {MaxCloneTargetAttempts} target attempts. Ending gamerule.");
             ent.Comp.OriginalMind = null;
             ent.Comp.OriginalBody = null;
@@ -82,7 +93,7 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
 
         var gibComp = EnsureComp<GibOnRoundEndComponent>(cloneUid);
         gibComp.SpawnProto = ent.Comp.GibProto;
-        gibComp.PreventGibbingObjectives = new() { "ParadoxCloneKillObjective" }; // don't gib them if they killed the original.
+        gibComp.PreventGibbingObjectives = new() { "ParadoxCloneKillAllObjective" }; // DS14: don't gib them if they are the last one left.
 
         // turn their suit sensors off so they don't immediately get noticed
         _sensor.SetAllSensors(cloneUid, SuitSensorMode.SensorOff);
@@ -100,6 +111,17 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
         var attemptedMinds = new HashSet<EntityUid>();
         clone = null;
         attempts = 0;
+
+        // Every clone of the rule copies the same original, alive or not: picking somebody else would hand the
+        // clones already out there a new target.
+        if (ent.Comp.CloneMinds.Count > 0)
+        {
+            attempts = 1;
+            if (ent.Comp.OriginalBody is not { } body || TerminatingOrDeleted(body))
+                return false;
+
+            return _cloning.TryCloning(body, _transform.GetMapCoordinates(spawner), ent.Comp.Settings, out clone);
+        }
 
         for (var attempt = 1; attempt <= MaxCloneTargetAttempts; attempt++)
         {
@@ -156,6 +178,11 @@ public sealed partial class ParadoxCloneRuleSystem : GameRuleSystem<ParadoxClone
 
         if (!_mind.TryGetMind(args.EntityUid, out var cloneMindId, out var cloneMindComp))
             return;
+
+        // DS14-start
+        if (!ent.Comp.CloneMinds.Contains(cloneMindId))
+            ent.Comp.CloneMinds.Add(cloneMindId);
+        // DS14-end
 
         _mind.CopyObjectives(ent.Comp.OriginalMind.Value, (cloneMindId, cloneMindComp), ent.Comp.ObjectiveWhitelist, ent.Comp.ObjectiveBlacklist);
     }
