@@ -15,6 +15,7 @@
     size: Small
     sprite: _DeadSpace/Objects/Specific/Medical/brain_jar.rsi
   - type: Appearance
+  - type: AntiRottingContainer
   - type: ItemSlots
     slots:
       brain_slot:
