@@ -294,8 +294,9 @@
         startValue: 0.1
         endValue: 2.0
         isLooped: true
-  # The client turns the lamp on and off through these two.
+  # The client turns the lamp on and off through these two. The helmet has no "light" layer: only the lamp shines.
   - type: ToggleableVisuals
+    spriteLayer: light
   - type: ItemTogglePointLight
   - type: PointLight
     enabled: false
