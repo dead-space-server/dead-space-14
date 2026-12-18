@@ -8,9 +8,9 @@
   description: Из глубины то голубым, то фиолетовым светом мерцают кристаллы. Обратно отсюда так просто не вылезти.
   categories: [ HideSpawnMenu ]
   components:
-  # The storm does not reach the pit nor four tiles around it: no snow right at your feet as you step back.
+  # The storm does not reach the pit nor a couple of tiles around it.
   - type: LavalandStormShelter
-    radius: 4
+    radius: 2
   # An ordinary lavaland chasm to look at: only its light and motes shimmer.
   - type: PointLight
     enabled: true
