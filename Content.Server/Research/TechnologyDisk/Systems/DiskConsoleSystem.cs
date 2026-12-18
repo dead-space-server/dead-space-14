@@ -3,7 +3,7 @@ using Content.Server.Research.Disk; //DS14
 using Content.Server.Research.Systems;
 using Content.Server.Research.TechnologyDisk.Components;
 using Content.Server.UserInterface;
-using Content.Shared.Database;
+using Content.Shared.Database; //DS14
 using Content.Shared.Research;
 using Content.Shared.Research.Components;
 using Content.Shared.UserInterface;
@@ -99,8 +99,9 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         printing.Points = args.Amount;
         UpdateUserInterface(uid, component);
 
-        _adminLogger.Add(LogType.Action,
-            $"{ToPrettyString(args.User):entity} removed {args.Amount} points from the server:{ToPrettyString(server):entity} using console:{ToPrettyString(uid):entity}");
+        // The actor comes from the server, not from the message: a client cannot put someone else's name in the log.
+        _adminLogger.Add(LogType.Action, LogImpact.Medium,
+            $"{ToPrettyString(args.Actor):user} printed a research disk with {args.Amount} points from the server {ToPrettyString(server):server} using {ToPrettyString(uid):console}");
     }
     //DS14-end
 

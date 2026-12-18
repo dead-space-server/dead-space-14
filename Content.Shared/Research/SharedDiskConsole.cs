@@ -33,13 +33,11 @@ public sealed class DiskConsolePrintDiskMessage : BoundUserInterfaceMessage
 [Serializable, NetSerializable]
 public sealed class DiskConsolePrintResearchDiskMessage : BoundUserInterfaceMessage
 {
-    public NetEntity? User;
-    public int Amount = 0;
+    public int Amount;
 
-    public DiskConsolePrintResearchDiskMessage(int amount, NetEntity? user)
+    public DiskConsolePrintResearchDiskMessage(int amount)
     {
         Amount = amount;
-        User = user;
     }
 }
 //DS14-end

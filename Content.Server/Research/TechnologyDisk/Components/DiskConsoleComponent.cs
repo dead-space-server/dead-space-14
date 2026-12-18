@@ -20,7 +20,7 @@ public sealed partial class DiskConsoleComponent : Component
 
     //DS14-start
     [DataField("researchDiskPrototype"), ViewVariables(VVAccess.ReadWrite)]
-    public string ResearchDiskPrototype = "ResearchDisk";
+    public string ResearchDiskPrototype = "ResearchDiskPrinted";
     //DS14-end
 
     /// <summary>

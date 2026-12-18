@@ -52,7 +52,6 @@
   - type: ResearchDisk
     unlockAllTech: true
 
-
 - type: entity
   parent: BaseItem
   id: TechnologyDisk
