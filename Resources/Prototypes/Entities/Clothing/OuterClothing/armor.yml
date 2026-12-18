@@ -545,6 +545,11 @@
   - type: HeldSpeedModifier
   - type: ExplosionResistance
     damageCoefficient: 0.4
+  # DS14-start: bone and hide keep the frost off
+  - type: TemperatureProtection
+    heatingCoefficient: 1
+    coolingCoefficient: 0.3
+  # DS14-end
   - type: StaminaResistance # DS14
     damageCoefficient: 0.6
   - type: GroupExamine
