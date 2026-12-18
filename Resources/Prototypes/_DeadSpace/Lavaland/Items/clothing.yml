@@ -271,9 +271,29 @@
     sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
   - type: Clothing
     sprite: _DeadSpace/Lavaland/Clothing/mad_miner_helmet.rsi
-  # A red helmet lamp. The helmet has no lit sprite, so only the light itself turns on.
+  # A red helmet lamp, set up like the usual hardsuit helmet light (ClothingHeadSuitWithLightBase). The helmet has
+  # no lit sprite, so only the light itself turns on.
   - type: HandheldLight
     addPrefix: false
+    blinkingBehaviourId: blinking
+    radiatingBehaviourId: radiating
+  - type: LightBehaviour
+    behaviours:
+      - !type:FadeBehaviour
+        id: radiating
+        interpolate: Linear
+        maxDuration: 2.0
+        startValue: 3.0
+        endValue: 2.0
+        isLooped: true
+        reverseWhenFinished: true
+      - !type:PulseBehaviour
+        id: blinking
+        interpolate: Nearest
+        maxDuration: 1.0
+        startValue: 0.1
+        endValue: 2.0
+        isLooped: true
   # The client turns the lamp on and off through these two.
   - type: ToggleableVisuals
   - type: ItemTogglePointLight
