@@ -467,7 +467,7 @@
     maxAngle: -43
   - type: Wieldable
   - type: Gun
-    fireRate: 0.3
+    fireRate: 0.5
     projectileSpeed: 40
     selectedMode: SemiAuto
     angleDecay: 45
