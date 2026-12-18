@@ -65,6 +65,7 @@
   - type: Tag
     tags:
     - WizardWand
+    - AshWalkerUsableGun
 
 - type: entity
   parent: BaseAction
