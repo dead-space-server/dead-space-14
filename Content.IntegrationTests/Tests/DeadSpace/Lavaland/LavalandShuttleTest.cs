@@ -30,6 +30,7 @@ public sealed class LavalandShuttleTest
     /// The shuttle starts at its reserved station dock, flies to the outpost's reserved dock and back, and nowhere else.
     /// </summary>
     [Test]
+    [Ignore("The expedition shuttle is disabled in BaseStationShuttles for now.")]
     public async Task FliesOnlyBetweenStationAndOutpost()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = true, Dirty = true, Destructive = true });

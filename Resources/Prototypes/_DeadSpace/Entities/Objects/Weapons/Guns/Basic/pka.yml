@@ -504,9 +504,10 @@
     whitelist:
       tags:
       - PKAUpgrade
-  # Built for the thin lavaland air like any proto-kinetic gun: half damage anywhere else.
+  # Built for the thin lavaland air like any proto-kinetic gun, but hits much harder: 3.5 times weaker anywhere else.
   - type: LavalandPressureDamage
     applyToMelee: false # the bayonet is an ordinary knife
+    outOfRangeModifier: 0.2857
   - type: ContainerContainer
     containers:
       upgrades: !type:Container

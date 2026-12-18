@@ -10,6 +10,7 @@ using Content.Server.Polymorph.Components;
 using Content.Server.Polymorph.Systems;
 using Content.Server.Station.Systems;
 using Content.Server.Weapons.Ranged.Systems;
+using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Administration.Systems;
@@ -44,6 +45,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Content.Shared.Physics;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
@@ -68,6 +70,8 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
     [Dependency] private NPCRetaliationSystem _retaliation = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private PolymorphSystem _polymorph = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private RejuvenateSystem _rejuvenate = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -102,6 +106,7 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         SubscribeLocalEvent<LavalandVoiceOfGodItemComponent, UseInHandEvent>(OnVoiceItemUse);
         SubscribeLocalEvent<LavalandShapeshiftBloodComponent, UseInHandEvent>(OnShapeshiftBlood);
         SubscribeLocalEvent<PolymorphableComponent, PolymorphedEvent>(OnPolymorphed);
+        SubscribeLocalEvent<LavalandBeastFormComponent, PolymorphedEvent>(OnBeastReverted);
         SubscribeLocalEvent<LavalandBeastFormComponent, MeleeHitEvent>(OnBeastHit);
         SubscribeLocalEvent<LavalandVoiceOfGodComponent, EntitySpokeEvent>(OnVoiceSpoke);
         SubscribeLocalEvent<LavalandCursedWhispersComponent, GotEquippedEvent>(OnCursedEquipped);
@@ -357,6 +362,28 @@ public sealed partial class LavalandBossLootSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("lavaland-wendigo-blood-drunk"), args.User, args.User, PopupType.Large);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User):user} gained a beast form from {ToPrettyString(ent):item}");
         QueueDel(ent);
+    }
+
+    /// <summary>
+    /// The polymorph cooldown starts when the beast turns back, but the action itself never learns of it: show it there.
+    /// </summary>
+    private void OnBeastReverted(Entity<LavalandBeastFormComponent> ent, ref PolymorphedEvent args)
+    {
+        if (!args.IsRevert ||
+            !TryComp<PolymorphedEntityComponent>(ent, out var form) ||
+            !TryComp<PolymorphableComponent>(args.NewEntity, out var polymorphable) ||
+            polymorphable.PolymorphActions is not { } actions)
+            return;
+
+        var cooldown = form.Configuration.Cooldown;
+        if (cooldown <= TimeSpan.Zero)
+            return;
+
+        foreach (var (id, action) in actions)
+        {
+            if (_proto.Resolve(id, out var polymorph) && polymorph.Configuration.Entity == form.Configuration.Entity)
+                _actions.SetCooldown(action, cooldown);
+        }
     }
 
     private void OnPolymorphed(Entity<PolymorphableComponent> ent, ref PolymorphedEvent args)
