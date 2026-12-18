@@ -32,20 +32,20 @@
   result: SheetPlastic1
   completetime: 0
   materials:
-    RawSalt: 150
-    RawIron: 150
-    Coal: 150
+    RawSalt: 750
+    RawIron: 750
+    Coal: 750
 
 - type: latheRecipe
   id: SheetMagmite1
   result: SheetMagmite1
   completetime: 0
   materials:
-    RawMagmite: 135
+    RawMagmite: 810
 
 - type: latheRecipe
   id: SheetBluespaceCrystal1
   result: SheetBluespaceCrystal1
   completetime: 0
   materials:
-    RawBluespaceCrystal: 170
+    RawBluespaceCrystal: 1020

@@ -123,7 +123,7 @@
   unit: materials-unit-piece
   icon: { sprite: Objects/Materials/ore.rsi, state: coal }
   color: "#404040"
-  price: 0.1 # $10 for 1 unit
+  price: 0.01 # DS14-value
 
 - type: material
   id: Gunpowder
@@ -140,7 +140,7 @@
   unit: materials-unit-piece
   icon: { sprite: Objects/Materials/materials.rsi, state: diamond }
   color: "#80ffff"
-  price: 3.5 # DS14-value
+  price: 1.75 # DS14-value
 
 - type: material
   id: XenoborgCrystal
