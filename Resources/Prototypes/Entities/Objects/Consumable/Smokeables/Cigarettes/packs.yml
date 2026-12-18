@@ -58,6 +58,7 @@
       - CigFilter
       - RollingPaper
       - Burnt
+      - Lighter
 # DS14-end
   - type: StorageFill
     contents:
@@ -147,6 +148,7 @@
       - CigFilter
       - RollingPaper
       - Burnt
+      - Lighter
 # DS14-end
   - type: ItemCounter
     count:
