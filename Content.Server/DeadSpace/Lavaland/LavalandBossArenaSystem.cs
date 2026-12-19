@@ -220,8 +220,9 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var width = NormalizeArenaSize(arenaPrototype.Size <= 0
             ? DefaultArenaSize
             : arenaPrototype.Size);
+        // A mini-boss clears just its own patch of land: as large as the prototype says, without the arena minimum.
         if (arenaPrototype.MiniBoss)
-            width = MiniBossFootprint;
+            width = Math.Max(1, arenaPrototype.Size);
         var height = width;
 
         // A ready-made grid: loaded on a scratch map first to measure it, moved onto lavaland once placed.
@@ -405,6 +406,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         arena.Width = width;
         arena.Height = height;
         arena.EdgeWidth = arenaPrototype.EdgeWidth;
+        arena.HealthMultiplierPerExtraPlayer = Math.Max(1f, arenaPrototype.HealthMultiplierPerExtraPlayer);
         arena.FightStartDistance = arenaPrototype.FightStartDistance > 0f
             ? arenaPrototype.FightStartDistance
             : GetDefaultFightStartDistance(width, height);
@@ -2587,10 +2589,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
 
         return Math.Min(value, MaxArenaSize);
     }
-    private const float HealthMultiplierPerExtraPlayer = 1.7f;
 
-    /// <summary>Land cleared around a mini-boss: its 3x3 platform.</summary>
-    private const int MiniBossFootprint = 3;
 
     private void TryScaleBossHpForParticipants(Entity<LavalandBossArenaComponent> arena)
     {
@@ -2601,7 +2600,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         arena.Comp.PeakParticipantCount = count;
 
         // Each fighter after the first multiplies its health; the attacks stay as they are.
-        var newMax = arena.Comp.MaxHealth * MathF.Pow(HealthMultiplierPerExtraPlayer, count - 1);
+        var newMax = arena.Comp.MaxHealth * MathF.Pow(arena.Comp.HealthMultiplierPerExtraPlayer, count - 1);
 
         if (newMax <= arena.Comp.ScaledMaxHealth)
             return;

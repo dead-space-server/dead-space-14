@@ -30,6 +30,10 @@ public sealed partial class LavalandLegionMegafaunaComponent : Component
     [DataField]
     public float SplitHealthPool;
 
+    /// <summary>Out of its arena: its health is multiplied by this for each player near it after the first.</summary>
+    [DataField]
+    public float FreeHealthMultiplierPerExtraPlayer = 1.7f;
+
     [DataField]
     public List<EntProtoId> SplitInto = new();
 

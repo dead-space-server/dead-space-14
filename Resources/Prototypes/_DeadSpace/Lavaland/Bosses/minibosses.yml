@@ -5,6 +5,8 @@
   arenaName: Безумный шахтёр
   bossPrototype: MobLavalandMadMiner
   miniBoss: true
+  # Only the land under its 3x3 platform is cleared.
+  size: 3
   floorTile: FloorSnow
   naturalFloors: {}
   spawnAttempts: 200

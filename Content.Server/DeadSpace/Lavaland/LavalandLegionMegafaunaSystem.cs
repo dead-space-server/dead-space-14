@@ -70,7 +70,6 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
 
     /// <summary>Players this close to any body of a free Legion get its health bar and music.</summary>
     private const float FreeHudRange = 40f;
-    private const float HealthMultiplierPerExtraPlayer = 1.7f;
 
     private int _nextHudId = 300000;
 
@@ -1002,7 +1001,8 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
                 }
             }
 
-            var scale = MathF.Pow(HealthMultiplierPerExtraPlayer, Math.Max(0, near - 1));
+            var multiplier = Comp<LavalandLegionMegafaunaComponent>(bodies[0]).FreeHealthMultiplierPerExtraPlayer;
+            var scale = MathF.Pow(Math.Max(1f, multiplier), Math.Max(0, near - 1));
             if (scale > hud.HealthScale)
             {
                 hud.HealthScale = scale;

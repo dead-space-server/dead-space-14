@@ -44,6 +44,10 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public bool MiniBoss;
 
+    /// <summary>The boss's health is multiplied by this for each player in the arena after the first.</summary>
+    [DataField]
+    public float HealthMultiplierPerExtraPlayer = 1.7f;
+
     /// <summary>A strip along the walls this wide, in tiles, that the boss may throw people out of. 0 - none.</summary>
     [DataField]
     public int EdgeWidth;
