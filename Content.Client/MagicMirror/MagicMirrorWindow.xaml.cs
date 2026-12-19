@@ -23,11 +23,43 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
     public Action? OnFacialHairSlotAdded;
 
     // DS14-start
-    private const float DyeSendDelay = 0.3f;
+    private const float DyeIdleTime = 0.3f;
+
     public Action<(MagicMirrorCategory category, int slot, Marking marking)>? OnDyeSubmitted;
 
-    private (MagicMirrorCategory Category, int Slot, Marking Marking)? _pendingDye;
-    private float _pendingDyeTime;
+    private sealed class DyeRequest
+    {
+        public MagicMirrorCategory Category;
+        public int Slot;
+        public Marking Marking;
+        public float Idle;
+
+        public DyeRequest(MagicMirrorCategory category, int slot, Marking marking)
+        {
+            Category = category;
+            Slot = slot;
+            Marking = new Marking(marking);
+        }
+    }
+
+    private DyeRequest? _dyeRequest;
+
+    private void EnqueueDye(MagicMirrorCategory category, int slot, Marking marking)
+    {
+        if (_dyeRequest is { } held && (held.Category != category || held.Slot != slot))
+            SubmitDye();
+
+        _dyeRequest = new DyeRequest(category, slot, marking);
+    }
+
+    private void SubmitDye()
+    {
+        if (_dyeRequest is not { } held)
+            return;
+
+        _dyeRequest = null;
+        OnDyeSubmitted?.Invoke((held.Category, held.Slot, held.Marking));
+    }
     // DS14-end
 
     public MagicMirrorWindow()
@@ -45,17 +77,17 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
         FacialHairPicker.OnSlotAdd += delegate { OnFacialHairSlotAdded!(); };
 
         // DS14-start
-        HairPicker.OnDyeChanged += args => QueueDyeChange(MagicMirrorCategory.Hair, args);
-        FacialHairPicker.OnDyeChanged += args => QueueDyeChange(MagicMirrorCategory.FacialHair, args);
-        HairPicker.OnColorChanged += args => QueueDyeChange(MagicMirrorCategory.Hair, args);
-        FacialHairPicker.OnColorChanged += args => QueueDyeChange(MagicMirrorCategory.FacialHair, args);
-        HairPicker.OnMarkingSelect += _ => FlushDyeChange();
-        HairPicker.OnSlotRemove += _ => FlushDyeChange();
-        HairPicker.OnSlotAdd += FlushDyeChange;
-        FacialHairPicker.OnMarkingSelect += _ => FlushDyeChange();
-        FacialHairPicker.OnSlotRemove += _ => FlushDyeChange();
-        FacialHairPicker.OnSlotAdd += FlushDyeChange;
-        OnClose += FlushDyeChange;
+        HairPicker.OnDyeChanged += args => EnqueueDye(MagicMirrorCategory.Hair, args.slot, args.marking);
+        FacialHairPicker.OnDyeChanged += args => EnqueueDye(MagicMirrorCategory.FacialHair, args.slot, args.marking);
+        HairPicker.OnColorChanged += args => EnqueueDye(MagicMirrorCategory.Hair, args.slot, args.marking);
+        FacialHairPicker.OnColorChanged += args => EnqueueDye(MagicMirrorCategory.FacialHair, args.slot, args.marking);
+        HairPicker.OnMarkingSelect += _ => SubmitDye();
+        HairPicker.OnSlotRemove += _ => SubmitDye();
+        HairPicker.OnSlotAdd += SubmitDye;
+        FacialHairPicker.OnMarkingSelect += _ => SubmitDye();
+        FacialHairPicker.OnSlotRemove += _ => SubmitDye();
+        FacialHairPicker.OnSlotAdd += SubmitDye;
+        OnClose += SubmitDye;
         // DS14-end
     }
 
@@ -71,34 +103,16 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
     }
 
     // DS14-start
-    private void QueueDyeChange(MagicMirrorCategory category, (int slot, Marking marking) args)
-    {
-        if (_pendingDye is { } pending && (pending.Category != category || pending.Slot != args.slot))
-            FlushDyeChange();
-
-        _pendingDye = (category, args.slot, new Marking(args.marking));
-        _pendingDyeTime = 0f;
-    }
-
-    private void FlushDyeChange()
-    {
-        if (_pendingDye is not { } pending)
-            return;
-
-        _pendingDye = null;
-        OnDyeSubmitted?.Invoke((pending.Category, pending.Slot, pending.Marking));
-    }
-
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
 
-        if (_pendingDye == null)
+        if (_dyeRequest is not { } held)
             return;
 
-        _pendingDyeTime += args.DeltaSeconds;
-        if (_pendingDyeTime >= DyeSendDelay)
-            FlushDyeChange();
+        held.Idle += args.DeltaSeconds;
+        if (held.Idle >= DyeIdleTime)
+            SubmitDye();
     }
     // DS14-end
 }

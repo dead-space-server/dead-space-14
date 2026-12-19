@@ -106,7 +106,7 @@ public sealed class MarkingDyeEditor : BoxContainer
 
     public static Color BaseColor(Marking marking)
     {
-        return marking.MarkingColors.Count > 0 ? marking.MarkingColors[0] : Color.White;
+        return marking.MarkingColors is [var first, ..] ? first : Color.White;
     }
 
     private BoxContainer PaletteRow()

@@ -13,18 +13,15 @@ public abstract partial class SharedHumanoidAppearanceSystem
         MarkingDye? dye,
         HumanoidAppearanceComponent? humanoid = null)
     {
-        if (!Resolve(uid, ref humanoid))
-            return;
-
-        if (!humanoid.MarkingSet.TryGetCategory(category, out var markings)
+        if (!Resolve(uid, ref humanoid)
+            || !humanoid.MarkingSet.TryGetCategory(category, out var markings)
             || index < 0
-            || index >= markings.Count)
+            || index >= markings.Count
+            || !_markingManager.TryGetMarking(markings[index], out var prototype)
+            || prototype.ForcedColoring)
         {
             return;
         }
-
-        if (!_markingManager.TryGetMarking(markings[index], out var prototype) || prototype.ForcedColoring)
-            return;
 
         markings[index].Dye = dye?.Cleaned();
         Dirty(uid, humanoid);
@@ -32,11 +29,12 @@ public abstract partial class SharedHumanoidAppearanceSystem
 
     public void SetLastMarkingDye(EntityUid uid, MarkingCategories category, MarkingDye? dye)
     {
-        if (dye == null || !TryComp<HumanoidAppearanceComponent>(uid, out var humanoid))
+        if (dye == null
+            || !TryComp(uid, out HumanoidAppearanceComponent? humanoid)
+            || !humanoid.MarkingSet.TryGetCategory(category, out var markings))
+        {
             return;
-
-        if (!humanoid.MarkingSet.TryGetCategory(category, out var markings) || markings.Count == 0)
-            return;
+        }
 
         SetMarkingDye(uid, category, markings.Count - 1, dye, humanoid);
     }

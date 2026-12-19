@@ -21,43 +21,40 @@ highp vec3 oklabToLinear(highp vec3 lab) {
         -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
 
-bool insideQuad(highp vec4 quad) {
-    return UV.x >= quad.x && UV.y >= quad.y && UV.x <= quad.z && UV.y <= quad.w;
+bool frameIs(highp vec4 quad) {
+    return all(greaterThanEqual(UV, quad.xy)) && all(lessThanEqual(UV, quad.zw));
 }
 
-highp float upRamp(highp float value, highp float edge) {
-    return clamp((1.0 - value) / max(1.0 - edge, 0.001), 0.0, 1.0);
+highp float gridNoise(highp float px) {
+    return fract(sin((px + 0.5) * 12.9898) * 43758.5453);
 }
 
 highp vec3 paletteAt(highp float pos) {
-    int idx = int(clamp(pos, 0.0, 0.999) * float(dyeSize));
-    idx = clamp(idx, 0, dyeSize - 1);
+    int idx = clamp(int(floor(clamp(pos, 0.0, 1.0) * float(dyeSize))), 0, dyeSize - 1);
     return vec3(dyeStack[idx * 3], dyeStack[idx * 3 + 1], dyeStack[idx * 3 + 2]);
 }
 
-highp float fadePaint(highp float depth, highp float jitter, out highp float accent) {
-    highp float shifted = depth + (jitter - 0.5) * 0.1;
-    highp float edge = mix(0.85, 0.15, dyeSpread);
-    accent = smoothstep(edge - 0.3, edge + 0.3, shifted);
-    return upRamp(shifted, edge);
+highp float wash(highp float depth, highp float noise, out highp float accent) {
+    highp float d = clamp(depth + (noise - 0.5) * 0.12, 0.0, 1.0);
+    highp float start = mix(0.9, 0.2, dyeSpread);
+    accent = smoothstep(start - 0.25, start + 0.25, d);
+    return smoothstep(start, 1.0, d);
 }
 
-highp float checkerPaint(out highp float accent) {
-    highp float cell = max(2.0, floor(mix(6.0, 2.0, dyeSpread)));
-    highp vec2 idx = floor(vec2(UV2.x, UV2.y) * frameSize / cell);
-    accent = step(0.5, mod(idx.x + idx.y, 2.0));
-    highp float h = fract(idx.x * 0.6180339887 + idx.y * 0.3178261039);
-    return (floor(h * float(dyeSize)) + 0.5) / float(dyeSize);
+highp float checker(out highp float accent) {
+    highp float cell = 2.0 + floor((1.0 - dyeSpread) * 4.0);
+    highp vec2 tile = floor(vec2(UV2.x, UV2.y) * frameSize / cell);
+    accent = mod(tile.x + tile.y, 2.0);
+    return gridNoise(tile.x * 7.31 + tile.y * 3.77);
 }
 
-highp float stripePaint(highp float coordPx, out highp float accent) {
-    highp float t = max(1.0, floor(mix(2.0, 6.0, dyeSpread)));
-    highp float period = 2.0 * t;
-    highp float s = coordPx / period;
-    highp float row = floor(s);
+highp float stripes(highp float coordPx, out highp float accent) {
+    highp float period = 4.0 + 2.0 * floor(dyeSpread * 4.0);
+    highp float u = coordPx / period;
+    highp float lane = floor(u);
     highp float aa = 1.0 / period;
-    accent = 1.0 - smoothstep(0.5 - aa, 0.5 + aa, fract(s));
-    return (mod(row, float(dyeSize)) + 0.5) / float(dyeSize);
+    accent = 1.0 - smoothstep(0.5 - aa, 0.5 + aa, fract(u));
+    return (lane - floor(lane / float(dyeSize)) * float(dyeSize) + 0.5) / float(dyeSize);
 }
 
 void fragment() {
@@ -66,27 +63,27 @@ void fragment() {
         discard;
 
     highp float shade = zGrayscale(sprite.rgb);
-    highp float across = insideQuad(dirBack) ? 1.0 - UV2.x : UV2.x;
-    highp float depth = 1.0 - clamp((UV2.y - dyeBand.x) / (dyeBand.y - dyeBand.x), 0.0, 1.0);
-    highp float colJitter = fract(floor(UV2.x * frameSize.x) * 0.6180339887);
-    highp float rowJitter = fract(floor(UV2.y * frameSize.y) * 0.6180339887);
+    highp float across = frameIs(dirBack) ? 1.0 - UV2.x : UV2.x;
+    highp float depth = clamp((dyeBand.y - UV2.y) / max(dyeBand.y - dyeBand.x, 0.001), 0.0, 1.0);
+    highp float colNoise = gridNoise(floor(UV2.x * frameSize.x));
+    highp float rowNoise = gridNoise(floor(UV2.y * frameSize.y));
 
     highp float accent = 0.0;
-    highp float pos = 0.0;
+    highp float pick = 0.0;
 
     if (dyePattern == 1) {
-        pos = fadePaint(1.0 - across, rowJitter, accent);
+        pick = wash(1.0 - across, rowNoise, accent);
     } else if (dyePattern == 2) {
-        pos = checkerPaint(accent);
+        pick = checker(accent);
     } else if (dyePattern == 3) {
-        pos = stripePaint(UV2.y * frameSize.y, accent);
+        pick = stripes(UV2.y * frameSize.y, accent);
     } else if (dyePattern == 4) {
-        pos = stripePaint(across * frameSize.x, accent);
+        pick = stripes(across * frameSize.x, accent);
     } else {
-        pos = fadePaint(depth, colJitter, accent);
+        pick = wash(depth, colNoise, accent);
     }
 
-    highp vec3 dye = dyeSize > 0 ? paletteAt(pos) : vec3(0.0);
+    highp vec3 dye = dyeSize > 0 ? paletteAt(pick) : vec3(0.0);
     highp vec3 color = clamp(oklabToLinear(mix(baseLab, dye, accent)), 0.0, 1.0);
     COLOR = vec4(color * shade, sprite.a);
 }

@@ -48,10 +48,10 @@ public partial record struct MarkingDye
 
     public MarkingDye Cleaned()
     {
-        var palette = Colors
-            .Take(MaxColors)
-            .Select(HumanoidCharacterAppearance.ClampColor)
-            .ToList();
+        var palette = new List<Color>();
+
+        foreach (var color in Colors.Take(MaxColors))
+            palette.Add(HumanoidCharacterAppearance.ClampColor(color));
 
         if (palette.Count == 0)
             palette.Add(Color.White);
@@ -60,7 +60,7 @@ public partial record struct MarkingDye
         {
             Style = Enum.IsDefined(Style) ? Style : MarkingDyeStyle.Fade,
             Colors = palette,
-            Offset = float.IsFinite(Offset) ? Math.Clamp(Offset, 0f, 1f) : DefaultOffset,
+            Offset = Math.Clamp(float.IsFinite(Offset) ? Offset : DefaultOffset, 0f, 1f),
         };
     }
 

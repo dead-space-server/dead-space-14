@@ -122,7 +122,7 @@ namespace Content.Client.Lobby.UI
 
         private ColorSelectorSliders _rgbSkinColorSelector;
         private MarkingDyeEditor? _bodyDyeEditor; // DS14
-        private bool _previewDue; // DS14
+        private const float PreviewReloadDelay = 0.05f; // DS14
 
         private bool _isDirty;
         private bool _readOnly; // DS14
@@ -1393,24 +1393,26 @@ namespace Content.Client.Lobby.UI
         }
 
         // DS14-start
+        private float _reloadIn = -1f;
+
         private void RequestPreview()
         {
-            _previewDue = true;
-        }
-
-        private void FlushPreview()
-        {
-            if (!_previewDue)
-                return;
-
-            _previewDue = false;
-            ReloadProfilePreview();
+            _reloadIn = 0f;
         }
 
         protected override void FrameUpdate(FrameEventArgs args)
         {
             base.FrameUpdate(args);
-            FlushPreview();
+
+            if (_reloadIn < 0f)
+                return;
+
+            _reloadIn += args.DeltaSeconds;
+            if (_reloadIn >= PreviewReloadDelay)
+            {
+                _reloadIn = -1f;
+                ReloadProfilePreview();
+            }
         }
         // DS14-end
 

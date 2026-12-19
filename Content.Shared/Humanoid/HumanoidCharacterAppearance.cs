@@ -75,26 +75,6 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
     }
 
     // DS14-start
-    private HumanoidCharacterAppearance KeepDyes(HumanoidCharacterAppearance appearance)
-    {
-        appearance.HairDye = HairDye;
-        appearance.FacialHairDye = FacialHairDye;
-        appearance.BodyDye = BodyDye;
-        return appearance;
-    }
-    // DS14-end
-
-    public HumanoidCharacterAppearance WithHairStyleName(string newName)
-    {
-        return KeepDyes(new(newName, HairColor, FacialHairStyleId, FacialHairColor, EyeColor, SkinColor, Markings)); // DS14
-    }
-
-    public HumanoidCharacterAppearance WithHairColor(Color newColor)
-    {
-        return KeepDyes(new(HairStyleId, newColor, FacialHairStyleId, FacialHairColor, EyeColor, SkinColor, Markings)); // DS14
-    }
-
-    // DS14-start
     public HumanoidCharacterAppearance WithHairDye(MarkingDye? dye)
     {
         return new(this) { HairDye = dye };
@@ -111,29 +91,39 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
     }
     // DS14-end
 
+    public HumanoidCharacterAppearance WithHairStyleName(string newName)
+    {
+        return new(this) { HairStyleId = newName }; // DS14
+    }
+
+    public HumanoidCharacterAppearance WithHairColor(Color newColor)
+    {
+        return new(this) { HairColor = ClampColor(newColor) }; // DS14
+    }
+
     public HumanoidCharacterAppearance WithFacialHairStyleName(string newName)
     {
-        return KeepDyes(new(HairStyleId, HairColor, newName, FacialHairColor, EyeColor, SkinColor, Markings)); // DS14
+        return new(this) { FacialHairStyleId = newName }; // DS14
     }
 
     public HumanoidCharacterAppearance WithFacialHairColor(Color newColor)
     {
-        return KeepDyes(new(HairStyleId, HairColor, FacialHairStyleId, newColor, EyeColor, SkinColor, Markings)); // DS14
+        return new(this) { FacialHairColor = ClampColor(newColor) }; // DS14
     }
 
     public HumanoidCharacterAppearance WithEyeColor(Color newColor)
     {
-        return KeepDyes(new(HairStyleId, HairColor, FacialHairStyleId, FacialHairColor, newColor, SkinColor, Markings)); // DS14
+        return new(this) { EyeColor = ClampColor(newColor) }; // DS14
     }
 
     public HumanoidCharacterAppearance WithSkinColor(Color newColor)
     {
-        return KeepDyes(new(HairStyleId, HairColor, FacialHairStyleId, FacialHairColor, EyeColor, newColor, Markings)); // DS14
+        return new(this) { SkinColor = ClampColor(newColor) }; // DS14
     }
 
     public HumanoidCharacterAppearance WithMarkings(List<Marking> newMarkings)
     {
-        return KeepDyes(new(HairStyleId, HairColor, FacialHairStyleId, FacialHairColor, EyeColor, SkinColor, newMarkings)); // DS14
+        return new(this) { Markings = newMarkings }; // DS14
     }
 
     public static HumanoidCharacterAppearance DefaultWithSpecies(string species)

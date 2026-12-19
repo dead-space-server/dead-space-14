@@ -17,10 +17,8 @@ public sealed partial class MarkingDyeSystem : EntitySystem
 {
     public static readonly ProtoId<ShaderPrototype> ShaderId = "DSMarkingDye";
 
-    private const float HeadBandBottom = 0.45f;
-    private const float HeadBandTop = 0.95f;
-
-    private static readonly Vector2 FullBand = new(0f, 1f);
+    private const float HeadTop = 0.95f;
+    private const float HeadBottom = 0.45f;
 
     private static readonly HumanoidVisualLayers[] TorsoParts =
     {
@@ -106,14 +104,14 @@ public sealed partial class MarkingDyeSystem : EntitySystem
 
     public void Remove(Entity<SpriteComponent> sprite, int index)
     {
-        if (sprite.Comp[index] is not SpriteComponent.Layer layer)
+        if (sprite.Comp[index] is not SpriteComponent.Layer layer || layer.Shader == null)
             return;
 
-        if (!IsDyeLayer(layer) || layer.Shader is not { } shader)
+        if (!IsDyeLayer(layer))
             return;
 
         sprite.Comp.LayerSetShader(index, (ShaderInstance?) null);
-        shader.Dispose();
+        layer.Shader.Dispose();
     }
 
     public static bool IsDyeLayer(SpriteComponent.Layer layer)
@@ -129,13 +127,14 @@ public sealed partial class MarkingDyeSystem : EntitySystem
     {
         var colors = layer.Color;
         var shader = ShaderOf(layer);
+        var baseLab = colors.LabFromSrgb();
 
-        shader.SetParameter("baseLab", Oklab(colors));
+        shader.SetParameter("baseLab", new Vector3(baseLab.X, baseLab.Y, baseLab.Z));
         shader.SetParameter("dyeStack", Stack(dye));
         shader.SetParameter("dyeSize", dye.Colors.Count);
         shader.SetParameter("dyePattern", (int) dye.Style);
         shader.SetParameter("dyeSpread", dye.Offset);
-        shader.SetParameter("dyeBand", headBand ? new Vector2(HeadBandBottom, HeadBandTop) : FullBand);
+        shader.SetParameter("dyeBand", headBand ? new Vector2(HeadBottom, HeadTop) : Vector2.One);
         FeedFrames(shader, layer.ActualState);
 
         _sprites.LayerSetColor((ent.Owner, ent.Comp2), index, Color.White.WithAlpha(colors.A));
@@ -146,7 +145,7 @@ public sealed partial class MarkingDyeSystem : EntitySystem
 
     private ShaderInstance ShaderOf(SpriteComponent.Layer layer)
     {
-        if (IsDyeLayer(layer) && layer.Shader is { } existing)
+        if (layer.Shader is { } existing && IsDyeLayer(layer))
             return existing;
 
         return _prototypes.Index(ShaderId).InstanceUnique();
@@ -182,12 +181,6 @@ public sealed partial class MarkingDyeSystem : EntitySystem
         }
 
         return lab;
-    }
-
-    private static Vector3 Oklab(Color color)
-    {
-        var lab = color.LabFromSrgb();
-        return new Vector3(lab.X, lab.Y, lab.Z);
     }
 
     private static bool IsHeadPart(HumanoidVisualLayers part)
