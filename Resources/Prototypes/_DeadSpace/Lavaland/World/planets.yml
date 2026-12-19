@@ -53,6 +53,8 @@
     LavalandColossusArena: 1
     LavalandWendigoArena: 1
     LavalandLegionArena: 1
+    # Last: the arenas before it keep their places, and it keeps clear of them.
+    LavalandMadMinerArena: 1
   markerLayers:
   - LavalandOreIron
   - LavalandOreCoal

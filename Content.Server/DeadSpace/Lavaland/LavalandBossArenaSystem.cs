@@ -220,6 +220,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var width = NormalizeArenaSize(arenaPrototype.Size <= 0
             ? DefaultArenaSize
             : arenaPrototype.Size);
+        if (arenaPrototype.MiniBoss)
+            width = MiniBossFootprint;
         var height = width;
 
         // A ready-made grid: loaded on a scratch map first to measure it, moved onto lavaland once placed.
@@ -286,6 +288,14 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var naturalFloor = new Dictionary<Vector2i, Tile>();
         PrepareArenaTerrain(mapUid, terrainGrid, biome, floorTile, arenaPrototype.NaturalFloors, naturalFloor, center, footprint, footprint);
         await Timer.Delay(1, cancellation);
+
+        // A mini-boss needs no arena: it stands on the cleared land, outside the arena bookkeeping.
+        if (arenaPrototype.MiniBoss)
+        {
+            Spawn(arenaPrototype.BossPrototype, _map.GridTileToLocal(mapUid, terrainGrid, center));
+            Log.Info($"Lavaland mini-boss {arenaPrototype.ID} spawned at {center}.");
+            return true;
+        }
 
         var mapId = Transform(mapUid).MapID;
         Entity<MapGridComponent> grid;
@@ -2578,6 +2588,9 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         return Math.Min(value, MaxArenaSize);
     }
     private const float HealthMultiplierPerExtraPlayer = 1.7f;
+
+    /// <summary>Land cleared around a mini-boss: its 3x3 platform.</summary>
+    private const int MiniBossFootprint = 3;
 
     private void TryScaleBossHpForParticipants(Entity<LavalandBossArenaComponent> arena)
     {

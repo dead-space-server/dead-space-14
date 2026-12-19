@@ -1,3 +1,21 @@
+# The mad miner: placed on the planet like the bosses, but without an arena - a small patch of land is cleared
+# and he stands on it. A mini-boss: not counted for the Celestial.
+- type: lavalandBossArena
+  id: LavalandMadMinerArena
+  arenaName: Безумный шахтёр
+  bossPrototype: MobLavalandMadMiner
+  miniBoss: true
+  floorTile: FloorSnow
+  naturalFloors: {}
+  spawnAttempts: 200
+  minDistance: 120
+  maxDistance: 320
+  mapEdgePadding: 40
+  landingExclusionRadius: 80
+  outpostExclusionRadius: 90
+  ftlBeaconExclusionRadius: 48
+  gridSeparation: 24
+
 # The planet's spawn of a mad miner: not next to the outpost or any other grid.
 - type: entity
   parent: MarkerBase
