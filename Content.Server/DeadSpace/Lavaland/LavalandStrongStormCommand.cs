@@ -17,7 +17,7 @@ public sealed partial class LavalandStrongStormCommand : IConsoleCommand
     [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "lavalandstrongstorm";
-    public string Description => "Вызвать сильную бурю на Сноуярде (через минуту тревоги).";
+    public string Description => "Вызвать сильную бурю на Тау Волантис (через минуту тревоги).";
     public string Help => "Usage: lavalandstrongstorm";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -32,7 +32,7 @@ public sealed partial class LavalandStrongStormCommand : IConsoleCommand
         }
 
         shell.WriteLine(count == 0
-            ? "Сноуярд не найден, сильная буря выключена или уже идёт."
+            ? "Тау Волантис не найден, сильная буря выключена или уже идёт."
             : $"Сильная буря поднимается на {count} карт(ах).");
     }
 }

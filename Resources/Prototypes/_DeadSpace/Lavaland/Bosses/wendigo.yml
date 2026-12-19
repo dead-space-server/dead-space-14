@@ -211,11 +211,13 @@
         volume: 6
     deathSound: /Audio/_DeadSpace/Lavaland/Bubblegum/meteorimpact.ogg
     deathRewards:
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
+    # Only one of its unique items drops.
+    uniqueRewards:
     - LavalandWendigoBlood
     - LavalandWendigoSkull
-    - LavalandNecropolisChest
-    - LavalandNecropolisChest
-    - LavalandNecropolisChest
   - type: LavalandWendigo
   - type: NpcFactionMember
     factions:

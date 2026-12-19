@@ -89,7 +89,7 @@
   parent: WallRockBasaltLavalandBoundary
   id: WallColossusArena
   name: заснеженная порода
-  description: Неразрушимая заснеженная стена, отделяющая логово от остального Сноуярда.
+  description: Неразрушимая заснеженная стена, отделяющая логово от остального Тау Волантис.
   suffix: Lavaland, Indestructible
 
 - type: entity
@@ -253,9 +253,10 @@
       types:
         Blunt: 45
         Structural: 45
+  # A fifth faster than it was: it kept falling behind.
   - type: MovementSpeedModifier
-    baseWalkSpeed: 1.8
-    baseSprintSpeed: 2
+    baseWalkSpeed: 2.16
+    baseSprintSpeed: 2.4
   - type: Fixtures
     fixtures:
       fix1:

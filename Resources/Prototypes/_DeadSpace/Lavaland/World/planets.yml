@@ -1,7 +1,7 @@
 - type: lavalandPlanet
   id: Lavaland
   biome: LavalandSurface
-  mapName: Snowyard
+  mapName: Tau Volantis
   lightColor: "#5E7596"
   mapHalfSize: 350
   boundaryEnabled: true
@@ -16,7 +16,7 @@
   terminalReservationSize: 70
   terminalTile: FloorSnow
   terminalGridPath: /Maps/_DeadSpace/Lavaland/LavaLandBase.yml
-  terminalGridName: Snowyard Mining Outpost
+  terminalGridName: Tau Volantis Mining Outpost
   jaunterDestinationOffset: -10,-0.15
   minStructureDistance: 140
   maxStructureDistance: 310
@@ -152,7 +152,7 @@
     arenaParallax: AsteroidsOutpost
     bossPrototype: MobCelestialLavaland
     bossHealth: 5000
-    bossHealthPerExtraPlayer: 750
+    bossHealthMultiplierPerExtraPlayer: 1.7
     phase2Fraction: 0.5
     wipeDelay: 20
     lossSleep: 15
@@ -361,7 +361,7 @@
     damage:
       types:
         Radiation: 8
-  ftlBeaconName: Snowyard Landing Zone
+  ftlBeaconName: Tau Volantis Landing Zone
   ambientMusic: SnowyardAmbientMusic
   # Just south of the outpost: shuttles without a dock of their own land around it, not out in the wastes.
   ftlBeaconOffset: 0,-60

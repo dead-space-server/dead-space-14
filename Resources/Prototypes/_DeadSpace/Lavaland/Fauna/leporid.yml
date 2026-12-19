@@ -99,7 +99,7 @@
       300: Dead
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.2
-    baseSprintSpeed: 4.6
+    baseSprintSpeed: 5.2
   # Heavy, so that a biomass reclaimer makes a fair amount of it.
   - type: Fixtures
     fixtures:
@@ -120,7 +120,7 @@
       path: /Audio/Effects/bite.ogg
     damage:
       types:
-        Slash: 14
+        Slash: 22
   - type: HTN
     rootTask:
       task: LavalandLeporidCompound

@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
+using Content.Shared.FixedPoint;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -236,9 +238,19 @@ public sealed partial class LavalandSecretBossConfig
     [DataField]
     public float BossHealth = 4500f;
 
-    /// <summary>Added for each fighter after the first.</summary>
+    /// <summary>
+    /// Its health is multiplied by this for each fighter after the first. Its attacks do not grow with the fighters:
+    /// each one goes at a single player.
+    /// </summary>
     [DataField]
-    public float BossHealthPerExtraPlayer = 750f;
+    public float BossHealthMultiplierPerExtraPlayer = 1.7f;
+
+    /// <summary>Put into the blood of each dream copy as it appears on the arena.</summary>
+    [DataField]
+    public ProtoId<ReagentPrototype>? DreamReagent = "THC";
+
+    [DataField]
+    public FixedPoint2 DreamReagentAmount = 10;
 
     /// <summary>Health fraction at which the Celestial enters its second phase.</summary>
     [DataField]

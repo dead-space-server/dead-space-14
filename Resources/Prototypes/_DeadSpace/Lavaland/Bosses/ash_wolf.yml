@@ -377,8 +377,8 @@
 - type: entity
   parent: BaseAction
   id: ActionAshWolfLavalandMap
-  name: карта Сноуярда
-  description: Открыть встроенную карту разведки Сноуярда.
+  name: карта Тау Волантис
+  description: Открыть встроенную карту разведки Тау Волантис.
   categories: [ HideSpawnMenu ]
   components:
   - type: Action

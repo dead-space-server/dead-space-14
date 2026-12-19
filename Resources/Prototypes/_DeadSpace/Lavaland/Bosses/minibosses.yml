@@ -16,7 +16,7 @@
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
   id: MobLavalandMadMiner
   name: безумный шахтёр
-  description: Шахтёр, который слишком долго пробыл на Сноуярде. От него не получится просто убежать.
+  description: Шахтёр, который слишком долго пробыл на Тау Волантис. От него не получится просто убежать.
   suffix: Lavaland, Mini-boss
   categories: [ HideSpawnMenu ]
   components:

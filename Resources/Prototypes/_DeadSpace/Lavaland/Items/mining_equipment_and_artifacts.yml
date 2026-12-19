@@ -310,7 +310,7 @@
   parent: BaseItem
   id: LavalandWarpCubeRed
   name: красный куб
-  description: Загадочный красный куб. Использование переносит вас к его синему близнецу. Работает только на Сноуярде и в пещерах.
+  description: Загадочный красный куб. Использование переносит вас к его синему близнецу. Работает только на Тау Волантис и в пещерах.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/warp_cube.rsi
@@ -327,7 +327,7 @@
   parent: BaseItem
   id: LavalandWarpCubeBlue
   name: синий куб
-  description: Загадочный синий куб. Использование переносит вас к его красному близнецу. Работает только на Сноуярде и в пещерах.
+  description: Загадочный синий куб. Использование переносит вас к его красному близнецу. Работает только на Тау Волантис и в пещерах.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite

@@ -30,7 +30,7 @@ store-caregory-spellbook-events = Event Spells
 # Nukie Delivery
 store-category-nukie-delivery = Offers
 
-# Snowyard
+# Tau Volantis
 store-category-lavaland-mining-equipment = Equipment
 store-category-lavaland-mining-tools = Tools
 store-category-lavaland-mining-kinetic-modules = PKA modules

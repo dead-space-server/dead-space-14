@@ -364,8 +364,9 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
         var scannedTiles = new HashSet<(EntityUid Grid, Vector2i Tile)>();
         var users = new HashSet<EntityUid>();
 
-        // The Ash Wolf is marked with its orange head wherever it is on lavaland, lying or fighting. Beaten and
-        // turned into the miners' borg it is one of them: shown as a miner, with the ground around it.
+        // The Ash Wolf jams the sensors wherever it is on lavaland, lying or fighting: the tablet shows a patch of
+        // interference, not the beast itself. Beaten and turned into the miners' borg it is one of them: shown as a
+        // miner, with the ground around it.
         var wolves = EntityQueryEnumerator<LavalandAshWolfComponent, TransformComponent>();
         while (wolves.MoveNext(out var wolfUid, out var wolf, out var wolfXform))
         {
@@ -379,8 +380,8 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 continue;
             }
 
-            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1e"), 1f,
-                LavalandRadarPointKind.BossHead));
+            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1ecc"), 6f,
+                LavalandRadarPointKind.CelestialNoise));
         }
 
         var sensors = EntityQueryEnumerator<SuitSensorComponent>();

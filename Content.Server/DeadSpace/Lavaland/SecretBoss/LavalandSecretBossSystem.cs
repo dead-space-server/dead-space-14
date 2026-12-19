@@ -1077,6 +1077,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
             if (_players.TryGetSessionByEntity(original, out var dreamer))
                 comp.Dreamers.Add(dreamer.UserId);
             var copy = MakeDreamCopy(original, new MapCoordinates(position, comp.ArenaCenter.MapId));
+            if (config.DreamReagent is { } dreamReagent && config.DreamReagentAmount > 0)
+                _bloodstream.TryAddToBloodstream(copy, new Content.Shared.Chemistry.Components.Solution(dreamReagent, config.DreamReagentAmount));
 
             comp.DreamOriginals[copy] = original;
             comp.Participants.Add(copy);
@@ -1093,7 +1095,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         // Spawned after the players are there: its intro cutscene goes to everyone on the arena map.
         var boss = Spawn(config.BossPrototype, comp.ArenaCenter);
         EnsureComp<LavalandSecretBossMobComponent>(boss).LavalandMap = ent.Owner;
-        var health = config.BossHealth + config.BossHealthPerExtraPlayer * Math.Max(0, fighters.Count - 1);
+        var health = config.BossHealth * MathF.Pow(config.BossHealthMultiplierPerExtraPlayer, Math.Max(0, fighters.Count - 1));
         _thresholds.SetMobStateThreshold(boss, FixedPoint2.New(health), MobState.Dead);
         if (TryComp<CelestialComponent>(boss, out var celestial))
         {

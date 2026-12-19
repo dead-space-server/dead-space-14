@@ -343,7 +343,7 @@
   id: Lavaland
   name: storyteller-location-Lavaland
   order: 15
-  keywords: [ сноуярд, сноуярде, лаваленд, лаваленде, пустошь, пустоши, астероид, астероиде, шахта, шахте ]
+  keywords: [ тау волантис, волантис, лаваленд, лаваленде, пустошь, пустоши, астероид, астероиде, шахта, шахте ]
   floor: FloorSnow
   wall: WallRock
   door: null

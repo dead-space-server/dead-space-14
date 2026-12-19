@@ -528,6 +528,13 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         _terrainTiles.Clear();
 
         ClearClearableTerrainEntities(mapUid, terrainGrid, bounds);
+
+        // The biome may have laid its grass here before the arena was cut out; the reserved tiles keep it from
+        // coming back.
+        foreach (var (decal, _) in _decals.GetDecalsIntersecting(mapUid, reserveBounds))
+        {
+            _decals.RemoveDecal(mapUid, decal);
+        }
     }
 
     /// <summary>The arena floor at a tile of the arena grid: the land's look where known, else the arena floor.</summary>

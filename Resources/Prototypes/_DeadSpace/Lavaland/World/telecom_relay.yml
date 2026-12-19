@@ -2,7 +2,7 @@
   parent: TelecomServer
   id: LavalandTelecomRelay
   name: сервер дальней связи
-  description: Сервер телекоммуникаций с усилителем. Связывает радио Сноуярда со станцией на каналах своих ключей шифрования. Чем дальше от него, тем сильнее помехи.
+  description: Сервер телекоммуникаций с усилителем. Связывает радио Тау Волантис со станцией на каналах своих ключей шифрования. Чем дальше от него, тем сильнее помехи.
   components:
   - type: Machine
     board: LavalandTelecomRelayCircuitboard
@@ -26,7 +26,7 @@
   parent: TelecomServerCircuitboard
   id: LavalandTelecomRelayCircuitboard
   name: плата сервера дальней связи
-  description: Машинная плата сервера, который связывает радио Сноуярда со станцией.
+  description: Машинная плата сервера, который связывает радио Тау Волантис со станцией.
   components:
   - type: MachineBoard
     prototype: LavalandTelecomRelay

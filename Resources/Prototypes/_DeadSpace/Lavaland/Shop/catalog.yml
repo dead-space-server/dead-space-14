@@ -269,8 +269,9 @@
   productEntity: PKAUpgradeDamageUp
   categories:
   - LavalandMiningKineticModules
+  # Far more DPS than the fire rate one, and it fills the gun faster.
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 2250
 
 - type: listing
   id: LavalandMiningPKAUpgradeRangeUp
@@ -278,7 +279,7 @@
   categories:
   - LavalandMiningKineticModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningPKAUpgradeFireRateUp

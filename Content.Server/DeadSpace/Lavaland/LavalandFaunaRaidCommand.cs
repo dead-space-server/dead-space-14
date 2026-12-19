@@ -14,7 +14,7 @@ public sealed partial class LavalandFaunaRaidCommand : IConsoleCommand
     [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "lavalandraid";
-    public string Description => "Принудительно запустить рейд фауны на базу утилей Сноуярда (с предупреждением).";
+    public string Description => "Принудительно запустить рейд фауны на базу утилей Тау Волантис (с предупреждением).";
     public string Help => "Usage: lavalandraid";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -41,6 +41,6 @@ public sealed partial class LavalandFaunaRaidCommand : IConsoleCommand
         else if (running > 0)
             shell.WriteLine("Рейд уже идёт.");
         else
-            shell.WriteError("Сноуярд с базой утилей не найден или рейды на нём выключены.");
+            shell.WriteError("Тау Волантис с базой утилей не найден или рейды на нём выключены.");
     }
 }
