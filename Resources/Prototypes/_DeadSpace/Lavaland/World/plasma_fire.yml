@@ -1,0 +1,19 @@
+# The violet plasma fire of Tau Volantis (LavalandPlasmaFireSystem).
+
+# The ordinary fire alert icon, tinted violet.
+- type: entity
+  id: AlertSpriteViewLavalandPlasmaFire
+  parent: AlertSpriteView
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "enum.AlertVisualLayers.Base" ]
+      color: "#c070ff"
+
+- type: alert
+  id: LavalandPlasmaFire
+  icons: [ /Textures/Interface/Alerts/Fire/fire.png ]
+  alertViewEntity: AlertSpriteViewLavalandPlasmaFire
+  name: alerts-lavaland-plasma-fire-name
+  description: alerts-lavaland-plasma-fire-desc

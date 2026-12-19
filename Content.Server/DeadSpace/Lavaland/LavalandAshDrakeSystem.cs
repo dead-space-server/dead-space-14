@@ -36,6 +36,7 @@ public sealed partial class LavalandAshDrakeSystem : EntitySystem
 
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private FlammableSystem _flammable = default!;
+    [Dependency] private LavalandPlasmaFireSystem _plasmaFire = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -1354,6 +1355,10 @@ public sealed partial class LavalandAshDrakeSystem : EntitySystem
 
     private void IgniteEntity(EntityUid uid, float fireStacks, EntityUid source)
     {
+        // On Tau Volantis the plasma flame sticks as the violet fire, which needs no air.
+        if (fireStacks > 0f && _plasmaFire.TryIgnite(uid, fireStacks))
+            return;
+
         if (fireStacks <= 0f ||
             !TryComp(uid, out FlammableComponent? flammable))
         {
