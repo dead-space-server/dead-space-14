@@ -86,6 +86,8 @@
     analyzable: false
   - type: LavalandMadMiner
     maxHealth: 1750
+    # The chain hand always drops.
+    chainHandChance: 1
     # Slower bolts that can be dodged, and a little more time between them.
     projectileSpeed: 7
     shootCooldown: 1.8
