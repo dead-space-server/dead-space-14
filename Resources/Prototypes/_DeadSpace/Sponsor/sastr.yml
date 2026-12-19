@@ -1192,7 +1192,7 @@
 
 - type: customGhost
   id: sastr-ghost
-  login: localhost@sastr
+  login: Gryaznulka
   spritePath: _DeadSpace/Sponsor/sastr/s.rsi
   alpha: 0.6
   name: / / / 
