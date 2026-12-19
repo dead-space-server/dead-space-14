@@ -158,8 +158,6 @@ public sealed partial class MarkingDyeSystem : EntitySystem
         {
             shader.SetParameter("frameSize", Vector2.One);
             shader.SetParameter("dirBack", Vector4.Zero);
-            shader.SetParameter("dirEast", Vector4.Zero);
-            shader.SetParameter("dirWest", Vector4.Zero);
             return;
         }
 
@@ -167,8 +165,6 @@ public sealed partial class MarkingDyeSystem : EntitySystem
 
         var sided = rsi.RsiDirections != RsiDirectionType.Dir1 && !rsi.IsAnimated;
         shader.SetParameter("dirBack", sided ? Quad(rsi, RsiDirection.North) : Vector4.Zero);
-        shader.SetParameter("dirEast", sided ? Quad(rsi, RsiDirection.East) : Vector4.Zero);
-        shader.SetParameter("dirWest", sided ? Quad(rsi, RsiDirection.West) : Vector4.Zero);
     }
 
     private static float[] Stack(MarkingDye dye)

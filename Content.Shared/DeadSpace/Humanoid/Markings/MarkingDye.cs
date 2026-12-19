@@ -10,11 +10,10 @@ namespace Content.Shared.DeadSpace.Humanoid.Markings;
 public enum MarkingDyeStyle : byte
 {
     Fade,
-    Half,
-    Inner,
-    Highlight,
-    Tips,
-    Bangs,
+    FadeVertical,
+    Checker,
+    StripesHorizontal,
+    StripesVertical,
 }
 
 [DataDefinition, Serializable, NetSerializable]
