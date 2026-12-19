@@ -40,6 +40,12 @@ public sealed partial class SandevistanImplantComponent : Component
     public float AttackRateModifier = 1.75f;
 
     [DataField]
+    public bool AfterimageTrail = true;
+
+    [DataField]
+    public float EnsnareRemovalDurationMultiplier = 0.25f;
+
+    [DataField]
     public float OverloadInterval = 1f;
 
     [DataField]
@@ -249,7 +255,7 @@ public sealed partial class SandevistanMeleeAttackRateComponent : Component
     public float Modifier = 1f;
 }
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true), AutoGenerateComponentPause]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true, raiseAfterAutoHandleState: true), AutoGenerateComponentPause]
 public sealed partial class ActiveSandevistanComponent : Component
 {
     [DataField]
@@ -335,6 +341,12 @@ public sealed partial class ActiveSandevistanComponent : Component
 
     [DataField, AutoNetworkedField]
     public float AttackRateModifier = 1.75f;
+
+    [DataField, AutoNetworkedField]
+    public bool AfterimageTrail = true;
+
+    [DataField, AutoNetworkedField]
+    public float EnsnareRemovalDurationMultiplier = 0.25f;
 
     [DataField]
     public float OverloadInterval = 1f;
