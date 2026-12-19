@@ -1,0 +1,20 @@
+- type: entity
+  name: Коробка с набором слежения
+  parent: BoxCardboard
+  id: BoxTracker
+  description: Содержит жучки и сигнализации
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: Tracker
+          amount: 2
+        - id: HandheldTrackerMonitor
+        - id: DoorAlarm
+          amount: 2
+  - type: Sprite
+    sprite: Objects/Storage/boxes.rsi
+    layers:
+    - state: box_security
+    - state: tracker
