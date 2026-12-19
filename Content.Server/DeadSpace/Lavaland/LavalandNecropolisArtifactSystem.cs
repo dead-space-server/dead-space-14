@@ -15,7 +15,9 @@ using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Weapons.Ranged.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Lavaland;
+using Content.Shared.DeadSpace.Mobs;
 using Content.Shared.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Shared.DeadSpace.Lavaland.SecretBoss;
 using Content.Shared.DeadSpace.ThermalVision;
@@ -117,6 +119,8 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         SubscribeLocalEvent<LavalandMementoMoriComponent, LavalandMementoRemoveDoAfterEvent>(OnMementoTornOff);
         SubscribeLocalEvent<LavalandMementoMoriComponent, GotUnequippedEvent>(OnMementoUnequipped);
         SubscribeLocalEvent<LavalandMementoMoriComponent, ComponentShutdown>(OnMementoShutdown);
+        SubscribeLocalEvent<LavalandMementoBoundComponent, ScaledDamageThresholdEvent>(OnMementoScaledThreshold);
+        SubscribeLocalEvent<LavalandMementoBoundComponent, LimbSeverProofEvent>(OnMementoSeverProof);
 
         SubscribeLocalEvent<LavalandBerserkerSuitComponent, GotEquippedEvent>(OnBerserkerEquipped);
         SubscribeLocalEvent<LavalandBerserkerSuitComponent, GotUnequippedEvent>(OnBerserkerUnequipped);
@@ -930,6 +934,20 @@ public sealed partial class LavalandNecropolisArtifactSystem : EntitySystem
         if (_inventory.TryGetContainingSlot(pendantUid, out var slot))
             _inventory.TryUnequip(wearer, slot.Name, silent: true, force: true);
         _popup.PopupEntity(Loc.GetString("lavaland-memento-released"), wearer, wearer, PopupType.MediumCaution);
+    }
+
+    // Polymorphs scale carried damage by the dead threshold; use the real one, not the memento's.
+    private void OnMementoScaledThreshold(Entity<LavalandMementoBoundComponent> ent, ref ScaledDamageThresholdEvent args)
+    {
+        if (ent.Comp.OldDeadThreshold is { } old)
+            args.Threshold = old;
+    }
+
+    // The pendant hangs on the neck: while it is bound, the head stays on.
+    private void OnMementoSeverProof(Entity<LavalandMementoBoundComponent> ent, ref LimbSeverProofEvent args)
+    {
+        if (args.Zone == LimbZone.Head)
+            args.Proof = true;
     }
 
     private void RestoreThresholds(EntityUid owner, LavalandMementoBoundComponent bound)

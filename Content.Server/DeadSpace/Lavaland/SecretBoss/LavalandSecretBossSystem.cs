@@ -1470,6 +1470,10 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         var now = _timing.CurTime;
         EndDream(comp);
+        // The way down moves first, so the fallen wake by the new pit and not the old one.
+        if (config.RelocatePitOnLoss)
+            RelocatePit(ent, config);
+
         foreach (var fighter in comp.Participants)
         {
             if (TerminatingOrDeleted(fighter))
@@ -1492,8 +1496,6 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         comp.Participants.Clear();
         comp.Snapshots.Clear();
-        if (config.RelocatePitOnLoss)
-            RelocatePit(ent, config);
         BuildZone(ent, config);
         comp.Stage = LavalandSecretBossStage.PitOpen;
         comp.NextCheck = now + config.PromptCooldown;

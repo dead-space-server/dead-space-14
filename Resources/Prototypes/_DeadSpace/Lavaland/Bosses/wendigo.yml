@@ -2,9 +2,14 @@
   id: LavalandWendigoArena
   arenaName: Логово вендиго
   bossPrototype: MobLavalandWendigo
-  floorTile: FloorSnowArena
+  # Its lair lies in ash, not snow.
+  floorTile: FloorLavalandAshArena
   wallPrototype: WallWendigoArena
   lightPrototype: LavalandWendigoArenaLight
+  # Inside the lair it is always the deep night: night vision does not turn on, lights die quickly.
+  # Only the dim light of the lair itself is left.
+  deepNight:
+    chasmHoverTime: 0
   cave:
     # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of rock over the land.
     thickness: 3
@@ -140,9 +145,10 @@
   components:
   - type: Transform
     noRot: true
+  # Dim: just enough to make out the monster.
   - type: PointLight
-    radius: 22
-    energy: 0.8
+    radius: 16
+    energy: 0.35
     softness: 1
     color: "#b9cbe8"
     castShadows: false
@@ -321,7 +327,7 @@
         Blunt: 15
         Structural: 100
 
-# Snow thrown up by its steps and slams. The cloud sprite is 3 tiles wide.
+# Red haze thrown up by its steps and slams. The cloud sprite is 3 tiles wide.
 - type: entity
   id: LavalandWendigoStomp
   name: взметнувшийся снег
@@ -335,7 +341,7 @@
     sprite: Effects/chemsmoke.rsi
     state: chemsmoke_white
     scale: 0.8, 0.8
-    color: "#e6f0ffa0"
+    color: "#ff2a2aa0"
   - type: Tag
     tags:
     - HideContextMenu
@@ -349,4 +355,4 @@
   components:
   - type: Sprite
     scale: 0.45, 0.45
-    color: "#e6f0ffe0"
+    color: "#ff2a2ae0"

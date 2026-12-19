@@ -304,6 +304,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         }
 
         _metadata.SetEntityName(grid.Owner, arenaPrototype.ArenaName);
+        if (arenaPrototype.DeepNight is { } arenaDeepNight)
+            EnsureComp<LavalandArenaDeepNightComponent>(grid.Owner).Config = arenaDeepNight;
         // New grids are drawn as if roofed; the arena is open sky like the land around it.
         RemComp<ImplicitRoofComponent>(grid.Owner);
 
@@ -2575,6 +2577,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
 
         return Math.Min(value, MaxArenaSize);
     }
+    private const float HealthMultiplierPerExtraPlayer = 1.7f;
+
     private void TryScaleBossHpForParticipants(Entity<LavalandBossArenaComponent> arena)
     {
         var count = arena.Comp.Participants.Count;
@@ -2583,11 +2587,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
 
         arena.Comp.PeakParticipantCount = count;
 
-        float newMax;
-        if (!arena.Comp.FightStarted)
-            newMax = arena.Comp.MaxHealth * (1f + 0.20f * (count - 1));
-        else
-            newMax = arena.Comp.ScaledMaxHealth * 1.30f;
+        // Each fighter after the first multiplies its health; the attacks stay as they are.
+        var newMax = arena.Comp.MaxHealth * MathF.Pow(HealthMultiplierPerExtraPlayer, count - 1);
 
         if (newMax <= arena.Comp.ScaledMaxHealth)
             return;

@@ -27,6 +27,10 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public EntProtoId? LightPrototype;
 
+    /// <summary>Inside the arena it is always the deep night with these rules (equipment only: no burning darkness).</summary>
+    [DataField]
+    public LavalandDeepNightConfig? DeepNight;
+
     [DataField]
     public List<LavalandBossArenaDecorationEntry> Decorations = new();
 
