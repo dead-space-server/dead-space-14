@@ -29,7 +29,8 @@ public sealed class AshWalkerArenaTest : InteractionTest
     [TestCase("MobLavalandAshDrake", "AshDrakeTrophy")]
     [TestCase("MobLavalandBubblegum", "BubblegumTrophy")]
     [TestCase("MobLavalandColossus", "ColossusTrophy")]
-    [TestCase("MobLavalandWendigo", "LavalandWendigoSkull")]
+    // The wendigo drops one of its unique items: the skull or the blood.
+    [TestCase("MobLavalandWendigo", "LavalandWendigoSkull|LavalandWendigoBlood")]
     public async Task HunterCanDamageArenaBossAndDeathAwardsOneTrophy(string bossPrototype, string trophyPrototype)
     {
         await AddGravity();
@@ -77,7 +78,8 @@ public sealed class AshWalkerArenaTest : InteractionTest
             SEntMan.EventBus.RaiseLocalEvent(boss, duplicateDeath);
             Assert.That(bossComp.DeathRewardsSpawned, Is.True);
             Assert.That(arena.Ended, Is.True);
-            Assert.That(SEntMan.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID == trophyPrototype), Is.EqualTo(1));
+            var trophies = trophyPrototype.Split('|');
+            Assert.That(SEntMan.EntityQuery<MetaDataComponent>().Count(meta => meta.EntityPrototype?.ID is { } id && trophies.Contains(id)), Is.EqualTo(1));
         });
         var deadBoss = STarget!.Value;
         await RunTicks(5);

@@ -21,7 +21,7 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// The violet plasma fire of Tau Volantis: burns with or without air, goes out from water poured over oneself or from
 /// two full turns on the spot in combat mode.
 /// </summary>
-public sealed class LavalandPlasmaFireSystem : EntitySystem
+public sealed partial class LavalandPlasmaFireSystem : EntitySystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private DamageableSystem _damageable = default!;

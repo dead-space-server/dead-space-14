@@ -11,7 +11,7 @@ namespace Content.Client.DeadSpace.Lavaland;
 /// <summary>
 /// Draws the violet plasma fire over whoever burns: the ordinary fire sprite of the mob, tinted, with a violet glow.
 /// </summary>
-public sealed class LavalandPlasmaFireVisualsSystem : EntitySystem
+public sealed partial class LavalandPlasmaFireVisualsSystem : EntitySystem
 {
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SpriteSystem _sprite = default!;
