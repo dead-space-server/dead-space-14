@@ -238,10 +238,7 @@ public sealed partial class LavalandSecretBossConfig
     [DataField]
     public float BossHealth = 4500f;
 
-    /// <summary>
-    /// Its health is multiplied by this for each fighter after the first. Its attacks do not grow with the fighters:
-    /// each one goes at a single player.
-    /// </summary>
+    /// <summary>Its health is multiplied by this for each fighter after the first.</summary>
     [DataField]
     public float BossHealthMultiplierPerExtraPlayer = 1.7f;
 
