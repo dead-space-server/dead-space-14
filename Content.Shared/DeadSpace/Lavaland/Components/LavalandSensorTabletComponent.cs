@@ -56,6 +56,9 @@ public sealed partial class LavalandSensorTabletComponent : Component
     /// <summary>The sonar catches mini-bosses only this close (tiles).</summary>
     [DataField] public float SonarMinibossRange = 60f;
 
+    /// <summary>The same, when no megafauna arena is left on the layer.</summary>
+    [DataField] public float SonarMinibossRangeNoArena = 1000f;
+
     public TimeSpan NextSonar;
     public LavalandSonarPing? LastPing;
     public int PingCounter;

@@ -250,8 +250,8 @@
         Structural: 40
   # A step every third of a second: each one shakes the ground around it.
   - type: MovementSpeedModifier
-    baseWalkSpeed: 3
-    baseSprintSpeed: 3
+    baseWalkSpeed: 3.9
+    baseSprintSpeed: 3.9
   - type: Fixtures
     fixtures:
       fix1:

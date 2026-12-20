@@ -9,6 +9,7 @@ using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Attachments;
 using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Shared.Examine;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Events;
@@ -23,6 +24,7 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
     [Dependency] private AtmosphereSystem _atmos = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private MovementSpeedModifierSystem _movement = default!;
 
     public override void Initialize()
     {
@@ -63,6 +65,10 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
 
         ent.Comp.Weakened = weakened;
         Dirty(ent);
+
+        // Worn: the wearer's speed changes with it. Refresh skips a parent that cannot move.
+        if (ent.Comp.WalkModifier != 1f || ent.Comp.SprintModifier != 1f)
+            _movement.RefreshMovementSpeedModifiers(Transform(ent).ParentUid);
     }
 
     /// <summary>True if the weapon is outside of the pressure range and should be weakened.</summary>
@@ -121,7 +127,7 @@ public sealed partial class LavalandPressureDamageSystem : SharedLavalandPressur
 
     private void OnExamined(Entity<LavalandPressureDamageComponent> ent, ref ExaminedEvent args)
     {
-        args.PushMarkup(Loc.GetString("lavaland-pressure-damage-examine",
+        args.PushMarkup(Loc.GetString(ent.Comp.ExamineText,
             ("min", Math.Round(ent.Comp.LowerBound)),
             ("max", Math.Round(ent.Comp.UpperBound)),
             ("percent", Math.Round(ent.Comp.OutOfRangeModifier * 100))));

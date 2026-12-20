@@ -77,11 +77,6 @@
     thresholds:
       0: Alive
       1750: Dead
-  # The explosive PKA modkit is not sold: it only drops from the lavaland's strongest.
-  - type: LavalandDeathDrop
-    drops:
-    - id: PKAUpgradeExplosiveLavaland
-      chance: 0.5
   - type: ParryableBoss
   # Dead is dead: no defibrillator brings a boss back.
   - type: Unrevivable
@@ -90,6 +85,8 @@
     maxHealth: 1750
     # The chain hand always drops.
     chainHandChance: 1
+    # The explosive PKA modkit is not sold: it only drops from the lavaland's strongest. One at most.
+    explosivePkaChance: 0.5
     # Slower bolts that can be dodged, and a little more time between them.
     projectileSpeed: 7
     shootCooldown: 1.8

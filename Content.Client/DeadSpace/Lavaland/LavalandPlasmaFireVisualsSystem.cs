@@ -1,24 +1,23 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Client.Atmos.Components;
+using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Lavaland.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.Map;
-using Robust.Shared.Utility;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client.DeadSpace.Lavaland;
 
 /// <summary>
-/// Draws the violet plasma fire over whoever burns: the ordinary fire sprite of the mob, tinted, with a violet glow.
+/// Draws the plasma fire over whoever burns: the ordinary fire sprite of the mob, recoloured by the shader of its
+/// <see cref="LavalandPlasmaFirePrototype"/>, with a glow.
 /// </summary>
 public sealed partial class LavalandPlasmaFireVisualsSystem : EntitySystem
 {
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SpriteSystem _sprite = default!;
-
-    private static readonly Color FireColor = Color.FromHex("#c070ff");
-    private const string DefaultRsi = "Mobs/Effects/onfire.rsi";
-    private const string DefaultState = "Generic_mob_burning";
+    [Dependency] private IPrototypeManager _proto = default!;
 
     private readonly Dictionary<EntityUid, EntityUid> _lightEntities = new();
 
@@ -35,12 +34,13 @@ public sealed partial class LavalandPlasmaFireVisualsSystem : EntitySystem
         if (!TryComp<SpriteComponent>(ent, out var sprite))
             return;
 
+        var proto = _proto.Index(ent.Comp.Fire);
         var layer = _sprite.LayerMapReserve((ent, sprite), LavalandPlasmaFireLayers.Fire);
-        sprite.LayerSetShader(layer, "unshaded");
-        _sprite.LayerSetRsi((ent, sprite), layer, new ResPath(TryComp<FireVisualsComponent>(ent, out var visuals) && visuals.Sprite != null
-            ? visuals.Sprite
-            : DefaultRsi));
-        _sprite.LayerSetColor((ent, sprite), layer, FireColor);
+        sprite.LayerSetShader(layer, proto.Shader ?? "unshaded");
+        _sprite.LayerSetRsi((ent, sprite), layer, TryComp<FireVisualsComponent>(ent, out var visuals) && visuals.Sprite != null
+            ? new(visuals.Sprite)
+            : proto.Rsi);
+        _sprite.LayerSetColor((ent, sprite), layer, proto.Color);
         Update(ent, sprite);
     }
 
@@ -67,11 +67,13 @@ public sealed partial class LavalandPlasmaFireVisualsSystem : EntitySystem
         if (!_sprite.LayerMapTryGet((ent, sprite), LavalandPlasmaFireLayers.Fire, out var layer, false))
             return;
 
+        var proto = _proto.Index(ent.Comp.Fire);
+
         // Big fires take the alternate (standing) flame of the mob, like the ordinary fire does.
-        var state = DefaultState;
+        var state = proto.State;
         if (TryComp<FireVisualsComponent>(ent, out var visuals))
         {
-            state = visuals.NormalState ?? DefaultState;
+            state = visuals.NormalState ?? proto.State;
             if (ent.Comp.Stacks > visuals.FireStackAlternateState && !string.IsNullOrEmpty(visuals.AlternateState))
                 state = visuals.AlternateState;
         }
@@ -86,9 +88,9 @@ public sealed partial class LavalandPlasmaFireVisualsSystem : EntitySystem
         }
 
         var light = EnsureComp<PointLightComponent>(lightUid);
-        _lights.SetColor(lightUid, FireColor, light);
-        _lights.SetRadius(lightUid, Math.Clamp(1.5f + 0.3f * ent.Comp.Stacks, 0f, 4f), light);
-        _lights.SetEnergy(lightUid, Math.Clamp(1f + 0.5f * ent.Comp.Stacks, 0f, 5f), light);
+        _lights.SetColor(lightUid, proto.LightColor, light);
+        _lights.SetRadius(lightUid, Math.Clamp(proto.LightRadius + proto.LightRadiusPerStack * ent.Comp.Stacks, 0f, proto.LightMaxRadius), light);
+        _lights.SetEnergy(lightUid, Math.Clamp(proto.LightEnergy + proto.LightEnergyPerStack * ent.Comp.Stacks, 0f, proto.LightMaxEnergy), light);
     }
 }
 

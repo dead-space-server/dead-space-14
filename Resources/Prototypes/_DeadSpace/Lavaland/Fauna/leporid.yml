@@ -98,8 +98,8 @@
       0: Alive
       300: Dead
   - type: MovementSpeedModifier
-    baseWalkSpeed: 3.2
-    baseSprintSpeed: 5.2
+    baseWalkSpeed: 3.52
+    baseSprintSpeed: 5.72
   # Heavy, so that a biomass reclaimer makes a fair amount of it.
   - type: Fixtures
     fixtures:

@@ -2,24 +2,28 @@
 
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Temperature.Systems;
 using Content.Shared.Alert;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.CombatMode;
+using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Standing;
 using Content.Shared.StepTrigger.Systems;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
 /// <summary>
 /// The violet plasma fire of Tau Volantis: burns with or without air, goes out from water poured over oneself or from
-/// two full turns on the spot in combat mode.
+/// full turns on the spot. Its numbers are in <see cref="LavalandPlasmaFirePrototype"/>.
 /// </summary>
 public sealed partial class LavalandPlasmaFireSystem : EntitySystem
 {
@@ -27,10 +31,13 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private FlammableSystem _flammable = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private TemperatureSystem _temperature = default!;
 
     /// <summary>Fire stacks one unit of reagent takes off in <see cref="Content.Shared.EntityEffects.Effects.Atmos.Extinguish"/>.</summary>
     private const float ExtinguishStacksPerUnit = 1.5f;
@@ -78,8 +85,9 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
         if (wasBurning)
             return;
 
-        fire.NextTick = _timing.CurTime + fire.Interval;
-        _alerts.ShowAlert(uid, fire.Alert);
+        var proto = _proto.Index(fire.Fire);
+        fire.NextTick = _timing.CurTime + proto.Interval;
+        _alerts.ShowAlert(uid, proto.Alert);
         _popup.PopupEntity(Loc.GetString("lavaland-plasma-fire-ignited"), uid, uid, PopupType.MediumCaution);
     }
 
@@ -99,21 +107,24 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
             if (now < fire.NextTick)
                 continue;
 
-            fire.NextTick = now + fire.Interval;
+            var proto = _proto.Index(fire.Fire);
+            fire.NextTick = now + proto.Interval;
 
             var protection = new GetFireProtectionEvent();
             RaiseLocalEvent(uid, ref protection);
             if (TryComp<InventoryComponent>(uid, out var inventory))
                 _inventory.RelayEvent((uid, inventory), ref protection);
 
-            _damageable.TryChangeDamage(uid, fire.Damage * fire.Stacks * protection.Multiplier, interruptsDoAfters: false);
-            SetStacks((uid, fire), fire.Stacks - fire.Fade);
+            _damageable.TryChangeDamage(uid, proto.Damage * fire.Stacks * protection.Multiplier, interruptsDoAfters: false);
+            if (proto.HeatPerStack != 0f)
+                _temperature.ChangeHeat(uid, proto.HeatPerStack * fire.Stacks);
+            SetStacks((uid, fire), fire.Stacks - proto.Fade);
         }
     }
 
     private void SetStacks(Entity<LavalandPlasmaFireComponent> ent, float stacks)
     {
-        stacks = Math.Clamp(stacks, 0f, ent.Comp.MaxStacks);
+        stacks = Math.Clamp(stacks, 0f, _proto.Index(ent.Comp.Fire).MaxStacks);
         if (stacks <= 0f)
         {
             Extinguish(ent);
@@ -129,7 +140,7 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
 
     private void OnShutdown(Entity<LavalandPlasmaFireComponent> ent, ref ComponentShutdown args)
     {
-        _alerts.ClearAlert(ent.Owner, ent.Comp.Alert);
+        _alerts.ClearAlert(ent.Owner, _proto.Index(ent.Comp.Fire).Alert);
     }
 
     private void OnRejuvenate(Entity<LavalandPlasmaFireComponent> ent, ref RejuvenateEvent args)
@@ -137,25 +148,29 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
         Extinguish(ent);
     }
 
-    /// <summary>Water and the like: <see cref="LavalandPlasmaFireComponent.WaterToExtinguish"/> units take off a full fire.</summary>
+    /// <summary>Water and the like: <see cref="LavalandPlasmaFirePrototype.WaterToExtinguish"/> units take off a full fire.</summary>
     private void OnExtinguish(Entity<LavalandPlasmaFireComponent> ent, ref ExtinguishEvent args)
     {
         if (args.FireStacksAdjustment >= 0f)
             return;
 
         var units = -args.FireStacksAdjustment / ExtinguishStacksPerUnit;
-        var stacks = ent.Comp.Stacks - units * ent.Comp.MaxStacks / ent.Comp.WaterToExtinguish;
+        var proto = _proto.Index(ent.Comp.Fire);
+        var stacks = ent.Comp.Stacks - units * proto.MaxStacks / proto.WaterToExtinguish;
         SetStacks(ent, stacks);
         if (stacks <= 0f)
             _popup.PopupEntity(Loc.GetString("lavaland-plasma-fire-doused"), ent, ent);
     }
 
-    /// <summary>Two full turns on the spot in combat mode beat the fire down.</summary>
+    /// <summary>Full turns on the spot (lying, in combat mode, as the prototype says) beat the fire down.</summary>
     private void OnMove(Entity<LavalandPlasmaFireComponent> ent, ref MoveEvent args)
     {
-        if (args.OldRotation.EqualsApprox(args.NewRotation) ||
-            !_combat.IsInCombatMode(ent) ||
-            _mobState.IsIncapacitated(ent))
+        if (args.OldRotation.EqualsApprox(args.NewRotation) || _mobState.IsIncapacitated(ent))
+            return;
+
+        var proto = _proto.Index(ent.Comp.Fire);
+        if (proto.SpinRequiresCombatMode && !_combat.IsInCombatMode(ent) ||
+            proto.SpinRequiresLying && !_standing.IsDown(ent.Owner))
         {
             return;
         }
@@ -166,14 +181,14 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
 
         var now = _timing.CurTime;
         var spin = ent.Comp.SpinAngle;
-        if (now - ent.Comp.LastSpinStep > ent.Comp.SpinGap || Math.Sign(step) != Math.Sign(spin))
+        if (now - ent.Comp.LastSpinStep > proto.SpinGap || Math.Sign(step) != Math.Sign(spin))
             spin = 0;
 
         spin += step;
         ent.Comp.LastSpinStep = now;
         ent.Comp.SpinAngle = spin;
 
-        if (Math.Abs(spin) < ent.Comp.SpinsToExtinguish * Math.Tau)
+        if (Math.Abs(spin) < proto.SpinsToExtinguish * Math.Tau)
             return;
 
         _popup.PopupEntity(Loc.GetString("lavaland-plasma-fire-spun-out"), ent, ent);

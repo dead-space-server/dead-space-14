@@ -145,8 +145,10 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
         _audio.PlayPvs(SonarSound, ent);
 
         var origin = _transform.GetWorldPosition(xform);
-        var minibosses = FindMinibosses(map, origin, ent.Comp.SonarMinibossRange);
         var hasArena = TryGetNearestArena(map, origin, out var arenaCenter, out var arenaRadius);
+        // No megafauna left on the layer: the ping reaches out for the mini-bosses instead.
+        var minibosses = FindMinibosses(map, origin,
+            hasArena ? ent.Comp.SonarMinibossRange : ent.Comp.SonarMinibossRangeNoArena);
 
         var center = Vector2.Zero;
         var radius = 0f;
@@ -166,7 +168,7 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 ("distance", (int) shownDistance),
                 ("direction", Loc.GetString(DirectionLoc(center - origin)))));
         }
-        else
+        else if (minibosses.Count == 0)
         {
             SendSonarChat(user, Loc.GetString("lavaland-sonar-nothing"));
         }

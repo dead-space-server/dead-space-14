@@ -69,6 +69,12 @@
   suffix: Chromite Caves
   components:
   - type: LavalandPitJumper
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 9
+        Slash: 3
+        Structural: 5
 
 - type: entity
   parent: MobArgocyteEnforcer

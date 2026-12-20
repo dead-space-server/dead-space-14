@@ -303,7 +303,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 800
+    LavalandMiningPoint: 950
 
 - type: listing
   id: LavalandMiningWeaponCrusherHalberd
@@ -335,7 +335,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1500
 
 - type: listing
   id: LavalandMiningCrusherUpgradeMainRudeBuster
@@ -343,7 +343,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeLavaAspect
@@ -351,7 +351,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 900
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeIceFrost
@@ -359,7 +359,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 850
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeSharpness
@@ -367,7 +367,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleWeights
@@ -375,7 +375,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 400
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleLight
@@ -383,7 +383,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 800
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleRange
@@ -391,7 +391,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 600
 
 - type: listing
   id: LavalandMiningResonator

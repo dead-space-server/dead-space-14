@@ -28,6 +28,7 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 
 namespace Content.Server.DeadSpace.Blink;
 
@@ -62,7 +63,9 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
 
     private void OnDamage(Entity<DamageableComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || args.Origin == null || args.Origin == ent.Owner)
+        // The weather (storms, cold) deals damage on behalf of the map: that is no hit.
+        if (!args.DamageIncreased || args.Origin is not { } origin || origin == ent.Owner ||
+            HasComp<MapComponent>(origin))
             return;
 
         // The herald's dash pick shrugs off hits.

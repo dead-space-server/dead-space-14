@@ -11,7 +11,7 @@ attachment-desc-crusher-rude-buster = fires a powerful rude buster (20 blunt, 20
 attachment-desc-crusher-lava = +5 heat damage, ignites and heats the target.
 attachment-desc-crusher-ice = +4 cold damage, chills the target.
 attachment-desc-crusher-sharpness = +7 slash damage.
-attachment-desc-crusher-weights = hits knock the target back 3 tiles.
+attachment-desc-crusher-weights = hits knock the target back 3 tiles and halve its speed for 2 s.
 attachment-desc-crusher-lightweight = +30% attack speed.
 attachment-desc-crusher-range = +20% melee range.
 
@@ -43,6 +43,7 @@ attachment-menu-insert = Attach from hand
 attachment-menu-eject = Remove
 attachment-light-missing = There is no flashlight on the weapon.
 lavaland-pressure-damage-examine = [color=orange]Made for the thin Tau Volantis air:[/color] outside { $min }-{ $max } kPa it deals only { $percent }% damage.
+lavaland-pressure-speed-examine = [color=orange]Made for the thin Tau Volantis air:[/color] speeds you up only at { $min }-{ $max } kPa.
 attachment-light-no-power = The flashlight battery is dead.
 
 lavaland-machete-recharging = The machete is not ready to fire yet: { $seconds } s.

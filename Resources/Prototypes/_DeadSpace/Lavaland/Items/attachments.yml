@@ -108,7 +108,7 @@
   parent: BaseCrusherUpgradeMain
   id: CrusherUpgradeMainMarker
   name: капсула крашера (кинетический маркер)
-  description: Компактный генератор блюспейс-поля. Его выстрел помечает цель, делая её уязвимее к ударам крашера, и разрушает некоторые породы.
+  description: Компактный генератор блюспейс-поля. Его выстрел помечает цель, делая её уязвимее к ударам крашера, и разрушает некоторые породы. Лучший выбор для охоты на мегафауну - детонация метки на ней наносит ещё больше урона.
   components:
   - type: Sprite
     layers:
@@ -145,7 +145,7 @@
   parent: BaseCrusherUpgradeMain
   id: CrusherUpgradeMainRudeBuster
   name: капсула крашера (rude buster)
-  description: Собирает решимость владельца и выпускает её полумагическим снарядом. Внутри что-то постоянно отскакивает от стенок.
+  description: Собирает решимость владельца и выпускает её полумагическим снарядом. Внутри что-то постоянно отскакивает от стенок. Снаряд выбивает из сил обычную фауну, но мегафауну не утомляет.
   components:
   - type: Sprite
     layers:
@@ -265,6 +265,11 @@
     - type: MeleeThrowOnHit
       distance: 3
       speed: 3
+    targetHitEffects:
+    - !type:MovementSpeedModifier
+      walkSpeedModifier: 0.5
+      sprintSpeedModifier: 0.5
+      time: 2
     layers:
     - state: upgrade-handle-weights
 
@@ -748,11 +753,11 @@
   - type: Attachment
     uniqueGroup: WendigoHorn
     description: attachment-desc-trophy-wendigo
-    # As much as the crusher itself deals in both hands.
+    # Half of what the crusher itself deals in both hands.
     wieldedBonusDamage:
       types:
-        Blunt: 20
-        Slash: 11
+        Blunt: 10
+        Slash: 5.5
 
 - type: entity
   parent: BaseCrusherTrophy
