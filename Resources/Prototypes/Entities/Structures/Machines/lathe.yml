@@ -200,6 +200,7 @@
     staticPacks:
     - ChemistryStatic
     - SurgeryStatic
+    - DeadSpaceBrainJarStatic # DS14
     dynamicPacks:
     - AdvancedTools
     - ScienceEquipment

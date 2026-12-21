@@ -143,7 +143,7 @@ public sealed partial class SurgeryRepairSystem : EntitySystem
 
         if (zone == LimbZone.Head)
         {
-            limbs.Decay = 0f;
+            limbs.ResetDecay();
             _limbs.ApplyOrganEdit(body, LimbOrgan.Brain, new LimbOrganEdit { SetDamage = true, Damage = 0f });
             return;
         }

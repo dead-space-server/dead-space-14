@@ -13,6 +13,8 @@ namespace Content.Server.DeadSpace.Surgery;
 
 public sealed partial class SurgerySlimeRegrowSystem : EntitySystem
 {
+    [Dependency] private SurgerySystem _surgery = default!;
+
     private static readonly LimbZone[] Order =
     {
         LimbZone.Head,
@@ -81,6 +83,7 @@ public sealed partial class SurgerySlimeRegrowSystem : EntitySystem
             return;
         }
 
+        _surgery.Regrown(ent.Owner, target.Value);
         var hurt = new DamageSpecifier();
         hurt.DamageDict["Blunt"] = LimbWoundRules.HealthFor(target.Value, CompOrNull<LimbBodyComponent>(ent.Owner)) * 0.15f;
         _damage.TryChangeDamage(ent.Owner, hurt, true, false);

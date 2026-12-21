@@ -10,7 +10,12 @@ using Robust.Shared.Network;
 namespace Content.Shared.DeadSpace.Surgery;
 
 [RegisterComponent, NetworkedComponent]
-public sealed partial class SurgeryMannequinComponent : Component;
+public sealed partial class SurgeryMannequinComponent : Component
+{
+    public LimbZone PracticeZone = LimbZone.Torso;
+    public EntityUid? Examiner;
+    public int Mistakes;
+}
 
 public sealed partial class SurgeryMannequinStandSystem : EntitySystem
 {

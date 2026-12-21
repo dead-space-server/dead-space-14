@@ -70,6 +70,7 @@ public sealed partial class SurgeryLimbPort : EntitySystem
             Grow(uid, zone);
 
         _limbs.ClearInsides(uid);
+        RemComp<SurgeryEyesComponent>(uid);
         RemComp<SurgeryInfectionComponent>(uid);
         RemComp<SurgeryRejectionComponent>(uid);
         Seal(uid);
@@ -223,6 +224,7 @@ public sealed partial class SurgeryLimbPort : EntitySystem
                 ClearAtrophy = result.ClearAtrophy,
                 ClearEmbedded = result.ClearEmbedded,
                 ClearSkinBare = result.ClearSkinBare,
+                KeepLedger = result.ClearSkinBare,
             });
         }
 
@@ -251,7 +253,7 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         }
     }
 
-    public bool TryTakeOrgan(EntityUid patient, LimbOrgan organ, in SurgeryResult result, EntityUid? user)
+    public bool TryTakeOrgan(EntityUid patient, LimbOrgan organ, in SurgeryResult result, EntityUid? user, string partId = "")
     {
         var edit = new LimbOrganEdit
         {
@@ -265,6 +267,9 @@ public sealed partial class SurgeryLimbPort : EntitySystem
 
         if (!TryOrgan(patient, organ, out var entity))
             return false;
+
+        if (organ == LimbOrgan.Eyes && !Machine(patient))
+            return TakeEyes(patient, entity, SurgeryEyesComponent.Side(partId), result, user);
 
         EnsureComp<SurgeryKeepOrganComponent>(entity);
         var removed = _body.RemoveOrgan(entity);
@@ -288,7 +293,7 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         return true;
     }
 
-    public bool TryPlaceOrgan(EntityUid patient, LimbOrgan organ, EntityUid item, in SurgeryResult result, EntityUid? user, out bool consumed)
+    public bool TryPlaceOrgan(EntityUid patient, LimbOrgan organ, EntityUid item, in SurgeryResult result, EntityUid? user, out bool consumed, string partId = "")
     {
         consumed = false;
         if (!TryComp<OrganComponent>(item, out _))
@@ -305,6 +310,9 @@ public sealed partial class SurgeryLimbPort : EntitySystem
 
         if (!_graft.Accepts(patient, item))
             return false;
+
+        if (organ == LimbOrgan.Eyes && !Machine(patient))
+            return PlaceEyes(patient, part, slot.Slot, item, SurgeryEyesComponent.Side(partId), user, out consumed);
 
         if (organ == LimbOrgan.Eyes
             && TryComp<LimbBodyComponent>(patient, out var seeing) && seeing.EyesGone > 0

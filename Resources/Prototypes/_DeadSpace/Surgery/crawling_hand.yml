@@ -1,0 +1,41 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: MobSurgeryCrawlingHand
+  parent: BaseSimpleMob
+  name: crawling hand
+  description: A severed hand, flexing its fingers.
+  components:
+  - type: SurgeryCrawlingHand
+  - type: Hands
+    showInHands: false
+  - type: ComplexInteraction
+  - type: Sprite
+    sprite: _DeadSpace/Mobs/Surgery/crawling_hand.rsi
+    state: crawl
+    drawdepth: SmallMobs
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 1.8
+    baseSprintSpeed: 3
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.18
+        density: 45
+        mask: [SmallMobMask]
+        layer: [SmallMobLayer]
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      18: Dead
+  - type: GhostRole
+    makeSentient: true
+    allowSpeech: false
+    allowMovement: true
+    name: ds-crawl-role
+    description: ds-crawl-description
+    rules: ghost-role-information-freeagent-rules
+    mindRoles:
+    - MindRoleGhostRoleFreeAgentHarmless
+  - type: GhostTakeoverAvailable
