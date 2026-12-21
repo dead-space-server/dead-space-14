@@ -197,7 +197,7 @@ public sealed partial class CargoSystem
                     if (left <= 0)
                         break;
 
-                    if (MetaData(item).EntityPrototype?.ID != line.Id)
+                    if (MetaData(item).EntityPrototype?.ID != line.Id.Id)
                         continue;
 
                     Del(item);
