@@ -3,6 +3,7 @@
   clan: Nosferatu
   briefing: vampire-briefing-nosferatu
   name: vampire-clan-nosferatu
+  difficulty: vampire-difficulty-hard
   summary: vampire-clan-nosferatu-summary
   accent: "#9ea087"
   objective: VampireNosferatuObjective
@@ -12,6 +13,7 @@
   clan: Brujah
   briefing: vampire-briefing-brujah
   name: vampire-clan-brujah
+  difficulty: vampire-difficulty-easy
   summary: vampire-clan-brujah-summary
   accent: "#ac6850"
   objective: VampireBrujahObjective
@@ -23,9 +25,9 @@
   clan: Tremere
   briefing: vampire-briefing-tremere
   name: vampire-clan-tremere
+  difficulty: vampire-difficulty-medium
   summary: vampire-clan-tremere-summary
   accent: "#c7aa77"
-  objective: VampireTremereObjective
   feedMultiplier: 0.67
 
 - type: entity
@@ -58,15 +60,6 @@
   components:
   - type: VampireRiteObjective
     rite: Embrace
-
-- type: entity
-  parent: BaseVampireClanObjective
-  id: VampireTremereObjective
-  name: Consume the essence
-  description: Devour the essence of a dead vampire or of a person you bound.
-  components:
-  - type: VampireRiteObjective
-    rite: Devour
 
 - type: entity
   parent: BaseVampireClanObjective

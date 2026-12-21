@@ -120,7 +120,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Mesmerize
-        blood: 12
+        blood: 6
         range: 4
         seconds: 5
 
@@ -139,7 +139,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BatForm
-        blood: 10
+        blood: 5
 
 - type: entity
   parent: BaseVampireAction
@@ -156,7 +156,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BloodForm
-        blood: 16
+        blood: 8
 
 - type: entity
   parent: BaseVampireAction
@@ -175,7 +175,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Familiar
-        blood: 9
+        blood: 4.5
         range: 7
 
 - type: entity
@@ -199,7 +199,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: FamiliarPuppet
-        blood: 21
+        blood: 10.5
         range: 6
         seconds: 9
 
@@ -218,7 +218,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BloodTrail
-        blood: 5
+        blood: 2.5
         range: 14
 
 - type: entity
@@ -238,7 +238,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: HonkSlip
-        blood: 3
+        blood: 1.5
         range: 5
 
 - type: entity
@@ -261,7 +261,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: HonkPie
-        blood: 4
+        blood: 2
         range: 5
 
 - type: entity
@@ -279,4 +279,4 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: HonkParade
-        blood: 9
+        blood: 4.5

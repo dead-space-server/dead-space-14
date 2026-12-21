@@ -11,9 +11,10 @@ public sealed partial class VampireClanPrototype : IPrototype
     [DataField(required: true)] public VampireClan Clan;
     [DataField(required: true)] public LocId Briefing;
     [DataField(required: true)] public LocId Name;
+    [DataField(required: true)] public LocId Difficulty;
     [DataField(required: true)] public LocId Summary;
     [DataField] public Color Accent = Color.DarkRed;
-    [DataField(required: true)] public EntProtoId Objective;
+    [DataField] public EntProtoId? Objective;
     [DataField] public int Capacity = 65;
     [DataField] public float FeedMultiplier = 1;
     [DataField] public int Metabolism = 2;

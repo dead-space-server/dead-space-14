@@ -114,18 +114,8 @@ public sealed partial class VampireSystem
     {
         var attempt = new IngestionAttemptEvent(IngestionSystem.DefaultFlags);
         RaiseLocalEvent(vampire, ref attempt);
-        if (attempt.Cancelled)
-        {
-            if (attempt.Blocker is { } blocker)
-                _popup.PopupEntity(Loc.GetString("ingestion-remove-mask", ("entity", blocker)), vampire, vampire);
-            return true;
-        }
-
-        if (!_gazeInventory.TryGetSlotEntity(target, "neck", out var item) || MetaData(item.Value).EntityPrototype?.ID != Garlic.Id)
-            return false;
-
-        _popup.PopupEntity(Loc.GetString("vampire-feed-garlic"), vampire, vampire, PopupType.MediumCaution);
-        return true;
+        return attempt.Cancelled ||
+            _gazeInventory.TryGetSlotEntity(target, "neck", out var item) && MetaData(item.Value).EntityPrototype?.ID == Garlic.Id;
     }
 
     private void RefreshStarvation(Entity<VampireComponent> vampire)

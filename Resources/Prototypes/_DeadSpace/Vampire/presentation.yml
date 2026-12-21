@@ -59,6 +59,14 @@
       map: [ "100" ]
     - state: "0"
       map: [ "1000" ]
+    - sprite: Effects/text.rsi
+      state: period
+      color: "#fff0e4"
+      visible: false
+      map: [ "bloodDecimal" ]
+    - state: "5"
+      visible: false
+      map: [ "bloodHalf" ]
 
 - type: entity
   id: VampireFxWake
@@ -314,6 +322,16 @@
     radius: 4
     energy: 2
     castShadows: false
+
+- type: factionIcon
+  id: VampireClanFaction
+  priority: 11
+  visibleToGhosts: false
+  showTo:
+    components: [ VampireCombat ]
+  icon:
+    sprite: /Textures/_Backmen/Interface/Misc/antag_icon10x.rsi
+    state: vampire
 
 - type: factionIcon
   id: VampireThrallFaction

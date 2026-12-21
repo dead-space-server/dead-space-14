@@ -53,7 +53,7 @@ public sealed partial class VampireSystem
     private bool CanInvoke(Entity<VampireComponent> caster, VampireInvocation spell) =>
         caster.Comp.Profile != null && _mobs.IsAlive(caster) && CanSpend(caster, InvocationCost(caster, spell));
 
-    private int InvocationCost(Entity<VampireComponent> caster, VampireInvocation spell) =>
+    private float InvocationCost(Entity<VampireComponent> caster, VampireInvocation spell) =>
         spell.Effect switch
         {
             VampireEffect.SigilReturn when HasReturnSigil(caster.Owner) => 0,
@@ -62,7 +62,7 @@ public sealed partial class VampireSystem
             _ => spell.Blood,
         };
 
-    private void FinishInvocation(Entity<VampireComponent> caster, VampireInvocation spell, EntityCoordinates position, int? cost = null)
+    private void FinishInvocation(Entity<VampireComponent> caster, VampireInvocation spell, EntityCoordinates position, float? cost = null)
     {
         if (spell.Overt)
         {

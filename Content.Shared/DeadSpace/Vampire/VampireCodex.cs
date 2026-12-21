@@ -14,7 +14,7 @@ public enum VampireCodexKey : byte
 [Serializable, NetSerializable]
 public sealed class VampireCodexState(
     ProtoId<VampireClanPrototype>? clan,
-    int blood,
+    float blood,
     int capacity,
     int insight,
     List<ProtoId<VampireLessonPrototype>> learned,
@@ -28,7 +28,7 @@ public sealed class VampireCodexState(
     bool hasCoffin = true) : BoundUserInterfaceState
 {
     public readonly ProtoId<VampireClanPrototype>? Clan = clan;
-    public readonly int Blood = blood;
+    public readonly float Blood = blood;
     public readonly int Capacity = capacity;
     public readonly int Insight = insight;
     public readonly List<ProtoId<VampireLessonPrototype>> Learned = learned;

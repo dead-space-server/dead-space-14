@@ -29,8 +29,8 @@ public sealed partial class VampireSystem
     private const string HexRank = "VampireHexRank";
     private const string BloodEconomy = "VampireBloodEconomy";
 
-    private static int RitualCost(VampireComponent vampire, int cost) =>
-        vampire.Learned.ContainsKey(BloodEconomy) ? Math.Max(1, cost - 2) : cost;
+    private static float RitualCost(VampireComponent vampire, float cost) =>
+        vampire.Learned.ContainsKey(BloodEconomy) ? Math.Max(0.5f, cost - 1) : cost;
 
     private static readonly EntProtoId Ward = "VampireBloodWard";
 
@@ -88,7 +88,7 @@ public sealed partial class VampireSystem
 
     private void OnShadowStep(Entity<VampireComponent> vampire, ref VampireShadowStepActionEvent args)
     {
-        const int cost = 9;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Nosferatu ||
             !CanSpend(vampire, cost) ||
             !TryGetFloor(vampire, args.Target, 5f * vampire.Comp.PowerMultiplier, out var floor))
@@ -114,7 +114,7 @@ public sealed partial class VampireSystem
 
     private void OnHeartbeat(Entity<VampireComponent> vampire, ref VampireHeartbeatActionEvent args)
     {
-        const int cost = 7;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Nosferatu ||
             !CanSpend(vampire, cost))
             return;
@@ -153,7 +153,7 @@ public sealed partial class VampireSystem
 
     private void OnRush(Entity<VampireComponent> vampire, ref VampireRushActionEvent args)
     {
-        const int cost = 9;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Brujah || !CanSpend(vampire, cost) ||
             !TryGetFloor(vampire, args.Target, 4f * vampire.Comp.PowerMultiplier, out var floor))
             return;
@@ -170,7 +170,7 @@ public sealed partial class VampireSystem
 
     private void OnFrenzy(Entity<VampireComponent> vampire, ref VampireFrenzyActionEvent args)
     {
-        const int cost = 17;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Brujah ||
             !CanSpend(vampire, cost))
             return;
@@ -211,7 +211,7 @@ public sealed partial class VampireSystem
 
     private void OnBrand(Entity<VampireComponent> vampire, ref VampireBrandActionEvent args)
     {
-        var cost = RitualCost(vampire.Comp, 7);
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Tremere || args.Target == vampire.Owner ||
             !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: 4f * vampire.Comp.PowerMultiplier) ||
             !_mobs.IsAlive(args.Target) || !CheckBloodSpellTarget(vampire, args.Target) || !CanSpend(vampire, cost))
@@ -228,7 +228,7 @@ public sealed partial class VampireSystem
 
     private void OnWard(Entity<VampireComponent> vampire, ref VampireWardActionEvent args)
     {
-        var cost = RitualCost(vampire.Comp, 19);
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Tremere ||
             !CanSpend(vampire, cost) ||
             !TryGetFloor(vampire, args.Target, 4f * vampire.Comp.PowerMultiplier, out var floor))
@@ -304,7 +304,7 @@ public sealed partial class VampireSystem
         (!TryComp<VampireThrallComponent>(target, out var thrall) || thrall.Sire != caster) &&
         _interaction.InRangeUnobstructed(ward, target, range: radius);
 
-    private void Witness(Entity<VampireComponent> vampire, EntityUid? victim = null)
+    private void Witness(Entity<VampireComponent> vampire, EntityUid? victim = null, bool silent = false)
     {
         var before = vampire.Comp.Witnesses.Count;
         foreach (var observer in _lookup.GetEntitiesInRange<HumanoidAppearanceComponent>(Transform(vampire).Coordinates, 5f))
@@ -317,7 +317,7 @@ public sealed partial class VampireSystem
                 !_interaction.InRangeUnobstructed(uid, vampire.Owner, range: 5f))
                 continue;
 
-            if (vampire.Comp.Witnesses.Add(mind))
+            if (vampire.Comp.Witnesses.Add(mind) && !silent)
                 _popup.PopupEntity(Loc.GetString("vampire-witness-observer", ("vampire", Name(vampire))), uid, uid,
                     PopupType.MediumCaution);
         }
@@ -326,8 +326,9 @@ public sealed partial class VampireSystem
             return;
 
         var witnesses = CountMasqueradeWitnesses(vampire.Comp);
-        _popup.PopupEntity(Loc.GetString("vampire-witness-count", ("count", witnesses)),
-            vampire, vampire, PopupType.MediumCaution);
+        if (!silent)
+            _popup.PopupEntity(Loc.GetString("vampire-witness-count", ("count", witnesses)),
+                vampire, vampire, PopupType.MediumCaution);
         RefreshMasquerade(vampire, witnesses);
     }
 
@@ -337,10 +338,13 @@ public sealed partial class VampireSystem
             return;
 
         vampire.Comp.UncloakAt = null;
+        if (vampire.Comp.ObfuscateProtection is { Deleted: false } protection)
+            RemComp(vampire, protection);
+        vampire.Comp.ObfuscateProtection = null;
         RemComp<StealthComponent>(vampire);
     }
 
-    private void ChangeBlood(Entity<VampireComponent> vampire, int change)
+    private void ChangeBlood(Entity<VampireComponent> vampire, float change)
     {
         var wasEmpty = vampire.Comp.Blood == 0;
         vampire.Comp.Blood = Math.Clamp(vampire.Comp.Blood + change, 0, vampire.Comp.BloodCapacity);

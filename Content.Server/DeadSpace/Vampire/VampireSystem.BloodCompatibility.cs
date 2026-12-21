@@ -14,7 +14,6 @@ public sealed partial class VampireSystem
     {
         Unusable,
         Compatible,
-        Bark,
         Acidic,
     }
 
@@ -25,10 +24,7 @@ public sealed partial class VampireSystem
     private DonorBlood GetDonorBlood(EntityUid target)
     {
         var species = TryComp<HumanoidAppearanceComponent>(target, out var appearance) ? appearance.Species.Id : null;
-        if (species == "Diona")
-            return DonorBlood.Bark;
-
-        if (species is "SlimePerson" or "IPC" || HasComp<BorgChassisComponent>(target) ||
+        if (species is "Diona" or "SlimePerson" or "IPC" || HasComp<BorgChassisComponent>(target) ||
             !TryComp<BloodstreamComponent>(target, out var blood) || !blood.AllowBloodLevelModification)
             return DonorBlood.Unusable;
 
@@ -40,9 +36,7 @@ public sealed partial class VampireSystem
         {
             if (reagent.Prototype == AcidicBlood.Id)
                 return DonorBlood.Acidic;
-            if (reagent.Prototype == SapBlood.Id)
-                compatibility = DonorBlood.Bark;
-            else if (reagent.Prototype == SlimeBlood.Id && compatibility == DonorBlood.Compatible)
+            if (reagent.Prototype == SapBlood.Id || reagent.Prototype == SlimeBlood.Id)
                 compatibility = DonorBlood.Unusable;
         }
 

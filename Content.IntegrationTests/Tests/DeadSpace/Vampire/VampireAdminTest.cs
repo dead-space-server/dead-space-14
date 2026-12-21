@@ -14,6 +14,8 @@ using Content.Shared.Item;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Stealth.Components;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -130,8 +132,15 @@ public sealed class VampireAdminTest
             var keptAction = vampire.Learned["VampireBloodMend"];
             console.ExecuteCommand($"vampire blood 100 {net}");
             Assert.That(vampire.Blood, Is.EqualTo(65));
+            var existing = entities.EnsureComponent<ProtectedFromStepTriggersComponent>(body);
+            var cast = new VampireObfuscateActionEvent { Performer = body };
+            entities.EventBus.RaiseLocalEvent(body, (object) cast, broadcast: true);
+            Assert.That(cast.Handled, Is.True);
+            Assert.That(vampire.Blood, Is.EqualTo(57.5f));
 
             console.ExecuteCommand($"vampire clan Brujah {net}");
+            Assert.That(entities.HasComponent<StealthComponent>(body), Is.False);
+            Assert.That(entities.GetComponent<ProtectedFromStepTriggersComponent>(body), Is.SameAs(existing));
             Assert.That(vampire.Clan, Is.EqualTo(VampireClan.Brujah));
             Assert.That(entities.HasComponent<NosferatuAppearanceComponent>(body), Is.False);
             Assert.That(vampire.Learned.ContainsKey("VampireObfuscate"), Is.False);
