@@ -1,3 +1,4 @@
+using System.Linq; // DS14
 using Content.Shared.Cargo;
 using Content.Client.Cargo.UI;
 using Content.Shared.Cargo.BUI;
@@ -5,8 +6,10 @@ using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
 using Content.Shared.Cargo.Prototypes;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Labels.Components; // DS14
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
+using Robust.Client.UserInterface.Controls; // DS14
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
 using static Robust.Client.UserInterface.Controls.BaseButton;
@@ -46,6 +49,12 @@ namespace Content.Client.Cargo.BUI
         /// </summary>
         [ViewVariables]
         private CargoProductPrototype? _product;
+
+        // DS14-start
+        private List<CargoCrateLine> _crateLines = new();
+        private readonly List<SpinBox> _crateAmounts = new();
+        private int _crateMaxItems;
+        // DS14-end
 
         public CargoOrderConsoleBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
         {
@@ -90,6 +99,11 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu.Requester.Text = orderRequester;
                 _orderMenu.Reason.Text = "";
                 _orderMenu.Amount.Value = 1;
+
+                // DS14-start
+                ShowCrateLines(new List<CargoCrateLine>(), 0);
+                SendMessage(new CargoConsoleCrateContentsRequestMessage(_product?.ID ?? ""));
+                // DS14-end
 
                 _orderMenu.OpenCentered();
             };
@@ -180,10 +194,104 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu?.Requester.Text ?? "",
                 _orderMenu?.Reason.Text ?? "",
                 _product?.ID ?? "",
-                orderAmt));
+                orderAmt,
+                ChangedCrateAmounts())); // DS14
 
             return true;
         }
+
+        // DS14-start
+        protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+        {
+            base.ReceiveMessage(message);
+
+            if (message is CargoConsoleCrateContentsMessage contents && contents.ProductId == _product?.ID)
+                ShowCrateLines(contents.Lines, contents.MaxItems);
+        }
+
+        private void ShowCrateLines(List<CargoCrateLine> lines, int maxItems)
+        {
+            if (_orderMenu == null)
+                return;
+
+            _crateLines = lines;
+            _crateMaxItems = maxItems;
+            _crateAmounts.Clear();
+            _orderMenu.ContentsList.RemoveAllChildren();
+            _orderMenu.ContentsBox.Visible = lines.Count > 0;
+
+            var protoMan = IoCManager.Resolve<IPrototypeManager>();
+            var factory = IoCManager.Resolve<IComponentFactory>();
+            foreach (var line in lines)
+            {
+                var name = protoMan.TryIndex(line.Id, out var proto) ? proto.Name : line.Id.Id;
+                // Jugs and the like share one name and are told apart by their label.
+                if (proto != null && proto.TryGetComponent<LabelComponent>(out var label, factory) && !string.IsNullOrEmpty(label.CurrentLabel))
+                    name = Loc.GetString("comp-label-format", ("baseName", name), ("label", Loc.GetString(label.CurrentLabel)));
+
+                var amount = new SpinBox { MinWidth = 120 };
+                amount.LineEditControl.MinWidth = 45;
+                amount.OverrideValue(line.Amount);
+                amount.InitDefaultButtons();
+                amount.IsValid = n => n >= 0 && n <= line.Max
+                    && (n <= amount.Value || CrateItems() - amount.Value + n <= _crateMaxItems);
+                amount.ValueChanged += _ => UpdateCrateCost();
+                _crateAmounts.Add(amount);
+
+                _orderMenu.ContentsList.AddChild(new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    SeparationOverride = 6,
+                    Children =
+                    {
+                        amount,
+                        new Label
+                        {
+                            Text = Loc.GetString(line.Max > line.Amount
+                                    ? "cargo-console-order-menu-contents-line"
+                                    : "cargo-console-order-menu-contents-line-less",
+                                ("name", name),
+                                ("discount", Math.Round(line.Discount, 1).ToString()),
+                                ("extra", line.ExtraPrice.ToString())),
+                        },
+                    },
+                });
+            }
+
+            UpdateCrateCost();
+        }
+
+        private int CrateItems()
+        {
+            return _crateAmounts.Sum(a => a.Value);
+        }
+
+        private void UpdateCrateCost()
+        {
+            if (_orderMenu == null || _product == null)
+                return;
+
+            var cost = _product.Cost;
+            for (var i = 0; i < _crateAmounts.Count; i++)
+            {
+                cost += _crateLines[i].CostChange(_crateAmounts[i].Value);
+                // The room left for one line depends on the others, so their buttons are refreshed too.
+                _crateAmounts[i].OverrideValue(_crateAmounts[i].Value);
+            }
+
+            var items = CrateItems();
+            _orderMenu.ContentsCount.Text = $"{items}/{_crateMaxItems}";
+            _orderMenu.PointCost.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", Math.Max(0, cost).ToString()));
+            // Something has to stay in the crate.
+            _orderMenu.SubmitButton.Disabled = _crateAmounts.Count > 0 && items == 0;
+        }
+
+        private List<int>? ChangedCrateAmounts()
+        {
+            var amounts = _crateAmounts.Select(a => a.Value).ToList();
+            return amounts.SequenceEqual(_crateLines.Select(l => l.Amount)) ? null : amounts;
+        }
+        // DS14-end
 
         private void RemoveOrder(CargoOrderData? order)
         {
