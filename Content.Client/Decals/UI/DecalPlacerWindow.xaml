@@ -5,7 +5,7 @@
     <BoxContainer Orientation="Vertical">
         <LineEdit Name="Search" />
         <ScrollContainer VerticalExpand="True">
-            <GridContainer Name="Grid" Columns="6">
+            <GridContainer Name="Grid" Columns="7"> <!-- DS14: fills the wider window -->
                 <!-- Decals get added here by code -->
             </GridContainer>
         </ScrollContainer>

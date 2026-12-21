@@ -175,13 +175,13 @@ public sealed partial class DeadSpaceDetailsSheetlet : Sheetlet<NanotrasenStyles
 
     private static void AddGuidebook(List<StyleRule> rules)
     {
-        // Lighter than the window behind it; the headings inside are darker than the card.
+        // Lighter than the window behind it; the headings inside blend into the card and light up on hover.
         var card = DeadSpaceStyleBoxes.Holo(
             DeadSpaceStylePalette.SurfaceHeader,
             DeadSpaceStylePalette.BorderControl,
             horizontalMargin: 10,
             verticalMargin: 10);
-        var heading = DeadSpaceStyleBoxes.Flat(DeadSpaceStylePalette.SurfaceInset);
+        var heading = DeadSpaceStyleBoxes.Flat(Color.Transparent);
         var headingHover = DeadSpaceStyleBoxes.Flat(DeadSpaceStylePalette.ControlHover);
 
         rules.AddRange(

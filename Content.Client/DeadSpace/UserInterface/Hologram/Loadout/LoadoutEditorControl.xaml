@@ -62,7 +62,7 @@
             <hologram:HologramInterference Subtle="True"/>
         </PanelContainer>
         <!-- Options of the selected slot and the groups that don't map to a slot. -->
-        <PanelContainer Name="InventoryPanel" SetWidth="360">
+        <PanelContainer Name="InventoryPanel" MinWidth="260" HorizontalExpand="True" SizeFlagsStretchRatio="0.4">
             <BoxContainer Orientation="Vertical" VerticalExpand="True">
                 <Label Name="InventoryTitle" StyleClasses="DeadSpaceSectionTitle" ClipText="True" Margin="2 0 2 4"/>
                 <PanelContainer StyleClasses="LowDivider" MinHeight="1" Margin="0 0 0 4"/>

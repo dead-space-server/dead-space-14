@@ -7,7 +7,8 @@
               Margin="4"
               SeparationOverride="6">
     <!-- The character's basic fields: species, age, sex, pronouns, clothing, spawn priority, voice. -->
-    <PanelContainer Name="BasicPanel" SetWidth="320">
+    <!-- Side panels give way on narrow screens instead of pushing the content off the edge. -->
+    <PanelContainer Name="BasicPanel" MinWidth="260" HorizontalExpand="True" SizeFlagsStretchRatio="0.35">
         <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
             <BoxContainer Name="BasicHost" Orientation="Vertical" HorizontalExpand="True"/>
         </ScrollContainer>
@@ -41,7 +42,7 @@
         <hologram:HologramInterference Subtle="True"/>
     </PanelContainer>
     <!-- The profile editor's own pickers for the selected slot. -->
-    <PanelContainer Name="OptionsPanel" SetWidth="330">
+    <PanelContainer Name="OptionsPanel" MinWidth="260" HorizontalExpand="True" SizeFlagsStretchRatio="0.35">
         <BoxContainer Orientation="Vertical" VerticalExpand="True">
             <Label Name="OptionsTitle" StyleClasses="DeadSpaceSectionTitle" ClipText="True" Margin="2 0 2 4"/>
             <PanelContainer StyleClasses="LowDivider" MinHeight="1" Margin="0 0 0 4"/>

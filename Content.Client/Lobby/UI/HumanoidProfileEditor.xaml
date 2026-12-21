@@ -168,17 +168,17 @@
                             </BoxContainer>
                             <BoxContainer HorizontalExpand="True">
                                 <Label Text="{Loc 'humanoid-profile-editor-bark-pitch-label'}"/>
-                                <Control HorizontalExpand="True"/>
                                 <Slider Name="BarkPitchSlider"
-                                        MinWidth="200"
-                                        HorizontalAlignment="Right" />
+                                        MinWidth="120"
+                                        HorizontalExpand="True"
+                                        Margin="8 0 0 0" />
                             </BoxContainer>
                             <BoxContainer HorizontalExpand="True">
                                 <Label Text="{Loc 'humanoid-profile-editor-bark-speed-label'}"/>
-                                <Control HorizontalExpand="True"/>
                                 <Slider Name="BarkSpeedSlider"
-                                        MinWidth="200"
-                                        HorizontalAlignment="Right" />
+                                        MinWidth="120"
+                                        HorizontalExpand="True"
+                                        Margin="8 0 0 0" />
                             </BoxContainer>
                             <!-- DS14-barks-end -->
                         </BoxContainer>
@@ -216,11 +216,11 @@
                     </BoxContainer>
                 </ScrollContainer>
                 <!-- DS14-start: the appearance screen replaces the tab content in the Dead Space style -->
-                <BoxContainer Name="AppearanceScreenHost"
-                              Orientation="Vertical"
-                              VerticalExpand="True"
-                              HorizontalExpand="True"
-                              Visible="False" />
+                <ScrollContainer Name="AppearanceScreenHost"
+                                 VScrollEnabled="False"
+                                 VerticalExpand="True"
+                                 HorizontalExpand="True"
+                                 Visible="False" /> <!-- DS14: scrolls sideways on screens too narrow for it -->
                 <!-- DS14-end -->
             </BoxContainer>
 
@@ -231,11 +231,11 @@
                     <BoxContainer Name="JobList" Orientation="Vertical" />
                 </ScrollContainer>
                 <!-- DS14-start: the loadout screen replaces the job list in the Dead Space style -->
-                <BoxContainer Name="JobScreenHost"
-                              Orientation="Vertical"
-                              VerticalExpand="True"
-                              HorizontalExpand="True"
-                              Visible="False" />
+                <ScrollContainer Name="JobScreenHost"
+                                 VScrollEnabled="False"
+                                 VerticalExpand="True"
+                                 HorizontalExpand="True"
+                                 Visible="False" /> <!-- DS14: scrolls sideways on screens too narrow for it -->
                 <!-- DS14-end -->
             </BoxContainer>
 
@@ -250,11 +250,11 @@
                     <BoxContainer Name="AntagList" Orientation="Vertical" />
                 </ScrollContainer>
                 <!-- DS14-start: the antagonist screen replaces the list in the Dead Space style -->
-                <BoxContainer Name="AntagScreenHost"
-                              Orientation="Vertical"
-                              VerticalExpand="True"
-                              HorizontalExpand="True"
-                              Visible="False" />
+                <ScrollContainer Name="AntagScreenHost"
+                                 VScrollEnabled="False"
+                                 VerticalExpand="True"
+                                 HorizontalExpand="True"
+                                 Visible="False" /> <!-- DS14: scrolls sideways on screens too narrow for it -->
                 <!-- DS14-end -->
             </BoxContainer>
 
