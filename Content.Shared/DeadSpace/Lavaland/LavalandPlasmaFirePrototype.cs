@@ -46,6 +46,10 @@ public sealed partial class LavalandPlasmaFirePrototype : IPrototype
     [DataField]
     public TimeSpan SpinGap = TimeSpan.FromSeconds(1);
 
+    /// <summary>Turning faster than this (turns per second) counts as this: a flick of the mouse is no rolling. 0: no limit.</summary>
+    [DataField]
+    public float MaxSpinsPerSecond = 1f;
+
     [DataField]
     public bool SpinRequiresCombatMode = true;
 

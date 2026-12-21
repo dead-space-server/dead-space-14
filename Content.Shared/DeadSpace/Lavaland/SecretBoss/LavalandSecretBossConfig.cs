@@ -276,6 +276,10 @@ public sealed partial class LavalandSecretBossConfig
     [DataField]
     public bool RelocatePitOnLoss = true;
 
+    /// <summary>After a lost fight the fallen are carried to the (new) pit. Off: they wake where their bodies slept.</summary>
+    [DataField]
+    public bool MoveToPitOnLoss;
+
     #endregion
 
     #region Reward

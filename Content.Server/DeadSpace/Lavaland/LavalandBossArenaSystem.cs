@@ -317,8 +317,17 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         _metadata.SetEntityName(grid.Owner, arenaPrototype.ArenaName);
         if (arenaPrototype.DeepNight is { } arenaDeepNight)
             EnsureComp<LavalandArenaDeepNightComponent>(grid.Owner).Config = arenaDeepNight;
-        // New grids are drawn as if roofed; the arena is open sky like the land around it.
-        RemComp<ImplicitRoofComponent>(grid.Owner);
+        // New grids are drawn as if roofed; the arena is open sky like the land around it, unless it has a roof.
+        if (arenaPrototype.RoofColor is { } roofColor)
+        {
+            var roof = EnsureComp<ImplicitRoofComponent>(grid.Owner);
+            roof.Color = roofColor;
+            Dirty(grid.Owner, roof);
+        }
+        else
+        {
+            RemComp<ImplicitRoofComponent>(grid.Owner);
+        }
 
         CaveLayout? caveLayout = null;
         var layoutSealTiles = new List<(Vector2i Tile, Vector2i Inward)>();

@@ -181,8 +181,15 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
 
         var now = _timing.CurTime;
         var spin = ent.Comp.SpinAngle;
-        if (now - ent.Comp.LastSpinStep > proto.SpinGap || Math.Sign(step) != Math.Sign(spin))
+        var sinceLast = now - ent.Comp.LastSpinStep;
+        if (sinceLast > proto.SpinGap || Math.Sign(step) != Math.Sign(spin))
+        {
             spin = 0;
+            sinceLast = TimeSpan.Zero;
+        }
+
+        if (proto.MaxSpinsPerSecond > 0f)
+            step = Math.Sign(step) * Math.Min(Math.Abs(step), proto.MaxSpinsPerSecond * Math.Tau * sinceLast.TotalSeconds);
 
         spin += step;
         ent.Comp.LastSpinStep = now;

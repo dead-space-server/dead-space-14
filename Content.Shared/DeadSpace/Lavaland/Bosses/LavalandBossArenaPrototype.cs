@@ -31,6 +31,10 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public LavalandDeepNightConfig? DeepNight;
 
+    /// <summary>A roof over the arena: the sky's light under it is replaced with this colour. Null: open sky.</summary>
+    [DataField]
+    public Color? RoofColor;
+
     [DataField]
     public List<LavalandBossArenaDecorationEntry> Decorations = new();
 

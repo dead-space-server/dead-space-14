@@ -2,8 +2,11 @@
   id: LavalandWendigoArena
   arenaName: Логово вендиго
   bossPrototype: MobLavalandWendigo
-  # Its lair lies in ash, not snow.
+  # Its lair lies in ash, not snow: the snow of the land is not kept.
   floorTile: FloorLavalandAshArena
+  naturalFloors: {}
+  # Roofed: the sky does not light it, only the dim light of the lair itself.
+  roofColor: "#000000"
   wallPrototype: WallWendigoArena
   lightPrototype: LavalandWendigoArenaLight
   # Inside the lair it is always the deep night: night vision does not turn on, lights die quickly.
@@ -225,6 +228,8 @@
     - LavalandWendigoBlood
     - LavalandWendigoSkull
   - type: LavalandWendigo
+    # The second phase: +17% speed instead of +30%.
+    enragedSpeedMultiplier: 1.17
   - type: NpcFactionMember
     factions:
     - SimpleHostile

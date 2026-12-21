@@ -96,7 +96,7 @@
       message: lavaland-day-cycle-day
       messageColor: "#cfe8ff"
     - duration: 900
-      lightColor: "#16213D"
+      lightColor: "#0A1022"
       message: lavaland-day-cycle-night
       messageColor: "#7d9bc9"
       deepNight:

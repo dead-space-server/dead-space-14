@@ -1470,7 +1470,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         var now = _timing.CurTime;
         EndDream(comp);
-        // The way down moves first, so the fallen wake by the new pit and not the old one.
+        // The way down moves first, so whoever is carried to the pit wakes by the new one.
         if (config.RelocatePitOnLoss)
             RelocatePit(ent, config);
 
@@ -1481,7 +1481,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
             FinishDescent(fighter);
             Wake(fighter);
-            MoveNearPit(comp, fighter);
+            if (config.MoveToPitOnLoss)
+                MoveNearPit(comp, fighter);
             RemComp<LavalandCelestialDreamerComponent>(fighter);
             if (comp.Snapshots.TryGetValue(fighter, out var snapshot))
                 RestoreFighter(fighter, snapshot);

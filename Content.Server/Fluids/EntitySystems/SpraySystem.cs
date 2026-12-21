@@ -80,6 +80,9 @@ public sealed partial class SpraySystem : SharedSpraySystem
         args.Handled = true;
 
         var clickPos = _transform.ToMapCoordinates(args.ClickLocation);
+        // DS14: clicked on oneself - on the move the click lands off the body, so spray right at the feet
+        if (args.Target == args.User)
+            clickPos = _transform.GetMapCoordinates(args.User).Offset(_transform.GetWorldRotation(args.User).ToWorldVec() * 0.25f);
 
         Spray(entity, clickPos, args.User);
     }

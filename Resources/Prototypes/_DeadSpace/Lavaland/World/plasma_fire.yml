@@ -23,8 +23,10 @@
   interval: 1
   fade: 0.1
   waterToExtinguish: 15
-  spinsToExtinguish: 2
+  spinsToExtinguish: 3
   spinGap: 1
+  # Rolling no faster than a turn a second: three turns take three seconds at least.
+  maxSpinsPerSecond: 1
   spinRequiresCombatMode: true
   # Rolling on the ground: a little turn while walking puts out nothing.
   spinRequiresLying: true
