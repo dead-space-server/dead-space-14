@@ -35,7 +35,7 @@
     sprite: _DeadSpace/Clothing/Eyes/Hud/pnv-adv.rsi
   - type: PNV
     color: "#AFC4D111"
-    desaturation: 0.5
+    desaturation: 1
     activateSound: 
       path: /Audio/_DeadSpace/NightVision/pnv.ogg
 

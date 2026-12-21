@@ -45,11 +45,11 @@ public sealed class LavalandSensorTabletWindow : DefaultWindow
     private readonly Label _status = new()
     {
         HorizontalAlignment = Control.HAlignment.Center,
-        Text = "Нет активных координатных датчиков на Сноуярде",
+        Text = "Нет активных координатных датчиков на Тау Волантис",
     };
     private readonly Label _coordinates = new() { Text = "X: ---  Y: ---" };
     private readonly Button _sonar = new() { Text = "Сонар", Margin = new Thickness(0, 0, 4, 0) };
-    private readonly Button _layer = new() { Text = "Слой: Сноуярд", Visible = false, Margin = new Thickness(0, 0, 4, 0) };
+    private readonly Button _layer = new() { Text = "Слой: Тау Волантис", Visible = false, Margin = new Thickness(0, 0, 4, 0) };
     private readonly StyleBoxFlat _bodyStyle;
     private readonly StyleBoxFlat _frameStyle;
     private bool? _caves;
@@ -59,7 +59,7 @@ public sealed class LavalandSensorTabletWindow : DefaultWindow
 
     public LavalandSensorTabletWindow()
     {
-        Title = "Планшет разведки Сноуярда";
+        Title = "Планшет разведки Тау Волантис";
         MinSize = new Vector2(720, 610);
         SetSize = new Vector2(720, 610);
 
@@ -226,7 +226,7 @@ public sealed class LavalandSensorTabletWindow : DefaultWindow
         _status.Visible = !state.Points.Exists(p => p.Kind is LavalandRadarPointKind.LivingMiner or LavalandRadarPointKind.DeadMiner);
         _status.Text = state.Caves
             ? "Нет активных координатных датчиков в шахтах"
-            : "Нет активных координатных датчиков на Сноуярде";
+            : "Нет активных координатных датчиков на Тау Волантис";
 
         // Another layer: its own coordinates, so the map is centered again.
         if (_caves != state.Caves)
@@ -239,7 +239,7 @@ public sealed class LavalandSensorTabletWindow : DefaultWindow
         if (state.CanSwitchLayer && !_layer.Visible)
             ApplyRuggedLook();
         _layer.Visible = state.CanSwitchLayer;
-        _layer.Text = state.Caves ? "Слой: шахты" : "Слой: Сноуярд";
+        _layer.Text = state.Caves ? "Слой: шахты" : "Слой: Тау Волантис";
         _sonar.Text = state.SonarCharges is { } charges ? $"Сонар ({charges})" : "Сонар (нет картриджа)";
         _sonar.Disabled = state.SonarCharges is not > 0;
 

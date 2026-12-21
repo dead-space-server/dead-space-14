@@ -1,2 +1,2 @@
-construction-graph-explorer-suit-lavaland = костюм исследователя Сноуярда
+construction-graph-explorer-suit-lavaland = костюм исследователя Тау Волантис
 construction-graph-jump-boots-lavaland = прыжковые ботинки

@@ -1785,6 +1785,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private bool BlastBlocked(EntityUid uid, LimbZone zone)
     {
+        if (SeverProofByEvent(uid, zone))
+            return true;
+
         var slots = _inventory.GetSlotEnumerator(uid, Worn);
         while (slots.NextItem(out var item))
         {
@@ -1797,8 +1800,18 @@ public sealed partial class LimbWoundSystem : EntitySystem
         return false;
     }
 
+    private bool SeverProofByEvent(EntityUid uid, LimbZone zone)
+    {
+        var ev = new LimbSeverProofEvent(zone);
+        RaiseLocalEvent(uid, ref ev);
+        return ev.Proof;
+    }
+
     public bool SeverProof(EntityUid uid, LimbZone zone)
     {
+        if (SeverProofByEvent(uid, zone))
+            return true;
+
         var slots = _inventory.GetSlotEnumerator(uid, Worn);
         while (slots.NextItem(out var item))
         {

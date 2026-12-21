@@ -1077,6 +1077,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
             if (_players.TryGetSessionByEntity(original, out var dreamer))
                 comp.Dreamers.Add(dreamer.UserId);
             var copy = MakeDreamCopy(original, new MapCoordinates(position, comp.ArenaCenter.MapId));
+            if (config.DreamReagent is { } dreamReagent && config.DreamReagentAmount > 0)
+                _bloodstream.TryAddToBloodstream(copy, new Content.Shared.Chemistry.Components.Solution(dreamReagent, config.DreamReagentAmount));
 
             comp.DreamOriginals[copy] = original;
             comp.Participants.Add(copy);
@@ -1093,7 +1095,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         // Spawned after the players are there: its intro cutscene goes to everyone on the arena map.
         var boss = Spawn(config.BossPrototype, comp.ArenaCenter);
         EnsureComp<LavalandSecretBossMobComponent>(boss).LavalandMap = ent.Owner;
-        var health = config.BossHealth + config.BossHealthPerExtraPlayer * Math.Max(0, fighters.Count - 1);
+        var health = config.BossHealth * MathF.Pow(config.BossHealthMultiplierPerExtraPlayer, Math.Max(0, fighters.Count - 1));
         _thresholds.SetMobStateThreshold(boss, FixedPoint2.New(health), MobState.Dead);
         if (TryComp<CelestialComponent>(boss, out var celestial))
         {
@@ -1459,6 +1461,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
     /// <summary>Everyone fell: bring the bodies back to the pit and let them try again.</summary>
     private void Fail(Entity<LavalandSecretBossComponent> ent, LavalandSecretBossConfig config)
     {
+        // Testers report a stall here: the log tells whether it is the server's work or the clients' loading.
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var comp = ent.Comp;
         StopHud(comp);
         RaiseNetworkEvent(new CelestialCutsceneEndEvent(), FightersFilter(comp));
@@ -1468,6 +1472,12 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         var now = _timing.CurTime;
         EndDream(comp);
+        var dreamMs = watch.ElapsedMilliseconds;
+        // The way down moves first, so whoever is carried to the pit wakes by the new one.
+        if (config.RelocatePitOnLoss)
+            RelocatePit(ent, config);
+        var pitMs = watch.ElapsedMilliseconds - dreamMs;
+
         foreach (var fighter in comp.Participants)
         {
             if (TerminatingOrDeleted(fighter))
@@ -1475,7 +1485,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
             FinishDescent(fighter);
             Wake(fighter);
-            MoveNearPit(comp, fighter);
+            if (config.MoveToPitOnLoss)
+                MoveNearPit(comp, fighter);
             RemComp<LavalandCelestialDreamerComponent>(fighter);
             if (comp.Snapshots.TryGetValue(fighter, out var snapshot))
                 RestoreFighter(fighter, snapshot);
@@ -1490,9 +1501,19 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         comp.Participants.Clear();
         comp.Snapshots.Clear();
-        if (config.RelocatePitOnLoss)
-            RelocatePit(ent, config);
-        BuildZone(ent, config);
+        // The maze stays as it is: rebuilding its hundreds of walls after every loss is a long stall.
+        if (comp.MazeMap is { } maze && !TerminatingOrDeleted(maze) && comp.Flower is { } flower && !TerminatingOrDeleted(flower))
+        {
+            if (comp.ArenaMap is { } arena && !TerminatingOrDeleted(arena))
+                QueueDel(arena);
+            BuildArena(comp, config);
+        }
+        else
+        {
+            BuildZone(ent, config);
+        }
+
+        Log.Info($"Celestial loss handled in {watch.ElapsedMilliseconds} ms (dream end {dreamMs} ms, new pit {pitMs} ms).");
         comp.Stage = LavalandSecretBossStage.PitOpen;
         comp.NextCheck = now + config.PromptCooldown;
     }

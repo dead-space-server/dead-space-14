@@ -1,25 +1,25 @@
 ent-MobAshWalker = ash walker
-    .desc = A digitigrade reptilian native to Snowyard.
+    .desc = A digitigrade reptilian native to Tau Volantis.
 ent-AshWalkerEgg = ash walker egg
     .desc = A large yellow egg. A humanoid silhouette stirs beneath its shell.
 ent-ClothingUniformAshWalker = ash walker uniform
     .desc = Simple tribal clothing, made for life among the ashes.
 ghost-role-information-ash-walker-name = Ash Walker
-ghost-role-information-ash-walker-description = You are a native of Snowyard. Hunt, feed the nest, and protect your tribe. You speak the reptilian language, do not need to breathe, and are immune to pressure and ash storms. Your scales reduce wounds, heat, cold, poison, and radiation damage. Lava and intense fire are still dangerous. You cannot use ordinary firearms or footwear.
-ghost-role-information-ash-walker-rules = You are a [color=red][bold]Team Antagonist[/bold][/color]. Your tribe consists of the other ash walkers from your Snowyard. Support your kin and defend your settlement and its lands. Your relations with outsiders develop in play; destroying the station is not your objective. Do not use knowledge from a previous life.
+ghost-role-information-ash-walker-description = You are a native of Tau Volantis. Hunt, feed the nest, and protect your tribe. You speak the reptilian language, do not need to breathe, and are immune to pressure and ash storms. Your scales reduce wounds, heat, cold, poison, and radiation damage. Lava and intense fire are still dangerous. You cannot use ordinary firearms or footwear.
+ghost-role-information-ash-walker-rules = You are a [color=red][bold]Team Antagonist[/bold][/color]. Your tribe consists of the other ash walkers from your Tau Volantis. Support your kin and defend your settlement and its lands. Your relations with outsiders develop in play; destroying the station is not your objective. Do not use knowledge from a previous life.
 ash-walker-cannot-equip-footwear = This footwear does not fit your digitigrade legs.
 ash-walker-cannot-shoot = Your fingers do not fit this weapon's trigger mechanism.
 ash-walker-cannot-pilot = You do not know how to pilot shuttles.
 
 job-name-ash-walker = Ash Walker
-job-description-ash-walker = Live on Snowyard, hunt, learn your tribe's crafts and protect your kin. You will hatch from an available egg as an ash walker.
+job-description-ash-walker = Live on Tau Volantis, hunt, learn your tribe's crafts and protect your kin. You will hatch from an available egg as an ash walker.
 job-supervisors-ash-walker = your tribe
-department-Lavaland = Snowyard
+department-Lavaland = Tau Volantis
 department-Lavaland-description = Inhabitants of the ash wastes.
-ent-AshWalkerStation = Snowyard
+ent-AshWalkerStation = Tau Volantis
 ash-walker-job-unavailable = There is no ash walker egg available. Choose another role or wait for a new egg.
-ash-walker-lobby-preparing = Preparing Snowyard
-ash-walker-lobby-preparing-description = You will automatically hatch once Snowyard is ready, if an egg is available. You can cancel the wait.
+ash-walker-lobby-preparing = Preparing Tau Volantis
+ash-walker-lobby-preparing-description = You will automatically hatch once Tau Volantis is ready, if an egg is available. You can cancel the wait.
 ash-walker-lobby-cancel = Cancel waiting
 ash-walker-clothing-cannot-equip = This equipment only fits ash walkers.
 ash-walker-clothing-examine = Fitted to an ash walker's build. Other creatures cannot wear it.
@@ -44,7 +44,7 @@ ent-AshWalkerNestCollapse = collapsing nest
 ent-AshWalkerWaterSource = stone spring
     .desc = An underground aquifer continuously fills this basin with clean water. Drink here or fill your bottles and buckets.
 ash-walker-nest-sacrifice = Offer a sacrifice to the nest
-ash-walker-nest-sacrifice-hint = Pull an intact corpse up to the nest. It accepts large Snowyard prey and humanoid bodies, except ash walkers. Small, summoned, legion-infested and butchered creatures are unsuitable. The nest must have room for the entire offering.
+ash-walker-nest-sacrifice-hint = Pull an intact corpse up to the nest. It accepts large Tau Volantis prey and humanoid bodies, except ash walkers. Small, summoned, legion-infested and butchered creatures are unsuitable. The nest must have room for the entire offering.
 ash-walker-nest-consumed = The nest consumes { $body }, nourishing its eggs with fresh flesh!
 ash-walker-nest-status = Flesh: [color=red]{ $flesh }/{ $capacity }[/color]. Egg cost: { $cost }. Tribal eggs: { $eggs }/{ $limit }.
 ash-walker-nest-instructions = The nest accepts intact dead prey brought to its roots. The ritual requires stillness; injury interrupts the offering. The victim's equipment will remain on the ground. Immature eggs will die with the nest.

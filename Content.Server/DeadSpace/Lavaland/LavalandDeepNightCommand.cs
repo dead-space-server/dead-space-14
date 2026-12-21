@@ -16,7 +16,7 @@ public sealed partial class LavalandDeepNightCommand : IConsoleCommand
     [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "lavalanddeepnight";
-    public string Description => "Запустить глубокую ночь на Сноуярде (через минуту предупреждения).";
+    public string Description => "Запустить глубокую ночь на Тау Волантис (через минуту предупреждения).";
     public string Help => "Usage: lavalanddeepnight [phase index, default 1]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -37,6 +37,6 @@ public sealed partial class LavalandDeepNightCommand : IConsoleCommand
             count++;
         }
 
-        shell.WriteLine(count == 0 ? "Сноуярд не найден." : $"Глубокая ночь запущена на {count} карт(ах).");
+        shell.WriteLine(count == 0 ? "Тау Волантис не найден." : $"Глубокая ночь запущена на {count} карт(ах).");
     }
 }

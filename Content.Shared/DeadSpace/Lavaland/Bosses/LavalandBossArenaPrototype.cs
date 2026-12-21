@@ -27,11 +27,30 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public EntProtoId? LightPrototype;
 
+    /// <summary>Inside the arena it is always the deep night with these rules (equipment only: no burning darkness).</summary>
+    [DataField]
+    public LavalandDeepNightConfig? DeepNight;
+
+    /// <summary>A roof over the arena: the sky's light under it is replaced with this colour. Null: open sky.</summary>
+    [DataField]
+    public Color? RoofColor;
+
     [DataField]
     public List<LavalandBossArenaDecorationEntry> Decorations = new();
 
     [DataField]
     public int Size = 35;
+
+    /// <summary>
+    /// A mini-boss: the spot is found as for an arena, but there is no arena grid - only a small patch of land
+    /// is cleared and the boss stands on it. It fights by its own rules and is not counted for the Celestial.
+    /// </summary>
+    [DataField]
+    public bool MiniBoss;
+
+    /// <summary>The boss's health is multiplied by this for each player in the arena after the first.</summary>
+    [DataField]
+    public float HealthMultiplierPerExtraPlayer = 1.7f;
 
     /// <summary>A strip along the walls this wide, in tiles, that the boss may throw people out of. 0 - none.</summary>
     [DataField]

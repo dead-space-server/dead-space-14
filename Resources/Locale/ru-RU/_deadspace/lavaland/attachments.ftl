@@ -11,7 +11,7 @@ attachment-desc-crusher-rude-buster = стреляет мощным снаряд
 attachment-desc-crusher-lava = +5 термического урона, поджигает цель и нагревает её на 20 °C за удар.
 attachment-desc-crusher-ice = +4 урона холодом, охлаждает цель на 20 °C за удар.
 attachment-desc-crusher-sharpness = +7 режущего урона.
-attachment-desc-crusher-weights = удары отбрасывают цель на 3 тайла.
+attachment-desc-crusher-weights = удары отбрасывают цель на 3 тайла и на 2 с замедляют её вдвое.
 attachment-desc-crusher-lightweight = скорость атаки +30%.
 attachment-desc-crusher-range = дальность удара +20%.
 
@@ -42,9 +42,11 @@ attachment-menu-empty = — пусто —
 attachment-menu-insert = Установить из руки
 attachment-menu-eject = Снять
 attachment-light-missing = В оружии нет фонарика.
-lavaland-pressure-damage-examine = [color=orange]Сделано для разреженного воздуха Сноуярда:[/color] вне давления { $min }-{ $max } кПа наносит только { $percent }% урона.
+lavaland-pressure-damage-examine = [color=orange]Сделано для разреженного воздуха Тау Волантис:[/color] вне давления { $min }-{ $max } кПа наносит только { $percent }% урона.
+lavaland-pressure-speed-examine = [color=orange]Сделано для разреженного воздуха Тау Волантис:[/color] ускоряет только при давлении { $min }-{ $max } кПа.
 attachment-light-no-power = Батарея фонарика разряжена.
 
 lavaland-machete-recharging = Мачете ещё не готово выстрелить: { $seconds } с.
 lavaland-machete-overcharge = { CAPITALIZE(THE($weapon)) } перегружается и взрывается в руке!
-attachment-desc-trophy-wendigo = удары в двух руках наносят вдвое больше урона.
+attachment-desc-trophy-wendigo = удары в двух руках наносят в полтора раза больше урона.
+attachment-slot-blocked = Капсула крашера сюда не встаёт: кинетический маркер уже встроен.

@@ -120,14 +120,6 @@
     LavalandMiningPoint: 80
 
 - type: listing
-  id: LavalandMiningSilverPickaxe
-  productEntity: LavalandSilverPickaxe
-  categories:
-  - LavalandMiningTools
-  cost:
-    LavalandMiningPoint: 759
-
-- type: listing
   id: LavalandMiningDiamondPickaxe
   productEntity: LavalandDiamondPickaxe
   categories:
@@ -213,8 +205,9 @@
   productEntity: WeaponPlasmaCutter
   categories:
   - LavalandMiningTools
+  # A weapon as well as a digging tool.
   cost:
-    LavalandMiningPoint: 500
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningMagmiteAccelerator
@@ -222,7 +215,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 15000
+    LavalandMiningPoint: 12500
 
 - type: listing
   id: LavalandMiningWeaponMagmiteCrusher
@@ -238,7 +231,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 25000
+    LavalandMiningPoint: 22500
 
 - type: listing
   id: LavalandMiningPKAUpgradeDamage
@@ -269,8 +262,9 @@
   productEntity: PKAUpgradeDamageUp
   categories:
   - LavalandMiningKineticModules
+  # Far more DPS than the fire rate one, and it fills the gun faster.
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 2250
 
 - type: listing
   id: LavalandMiningPKAUpgradeRangeUp
@@ -278,7 +272,7 @@
   categories:
   - LavalandMiningKineticModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningPKAUpgradeFireRateUp
@@ -293,8 +287,17 @@
   productEntity: WeaponCrusher
   categories:
   - LavalandMiningTools
+  # The kinetic marker capsule is built in.
   cost:
-    LavalandMiningPoint: 400
+    LavalandMiningPoint: 2250
+
+- type: listing
+  id: LavalandMiningWeaponCrusherGlaive
+  productEntity: WeaponCrusherGlaive
+  categories:
+  - LavalandMiningTools
+  cost:
+    LavalandMiningPoint: 2100
 
 - type: listing
   id: LavalandMiningWeaponCrusherHammer
@@ -302,7 +305,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 800
+    LavalandMiningPoint: 950
 
 - type: listing
   id: LavalandMiningWeaponCrusherHalberd
@@ -334,7 +337,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1500
 
 - type: listing
   id: LavalandMiningCrusherUpgradeMainRudeBuster
@@ -342,7 +345,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeLavaAspect
@@ -350,7 +353,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 900
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeIceFrost
@@ -358,7 +361,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 850
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeSharpness
@@ -366,7 +369,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleWeights
@@ -374,7 +377,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 400
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleLight
@@ -382,7 +385,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 800
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleRange
@@ -390,7 +393,7 @@
   categories:
   - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 600
 
 - type: listing
   id: LavalandMiningResonator

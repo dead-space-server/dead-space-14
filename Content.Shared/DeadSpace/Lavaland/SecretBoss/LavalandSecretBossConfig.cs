@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
+using Content.Shared.FixedPoint;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -236,9 +238,16 @@ public sealed partial class LavalandSecretBossConfig
     [DataField]
     public float BossHealth = 4500f;
 
-    /// <summary>Added for each fighter after the first.</summary>
+    /// <summary>Its health is multiplied by this for each fighter after the first.</summary>
     [DataField]
-    public float BossHealthPerExtraPlayer = 750f;
+    public float BossHealthMultiplierPerExtraPlayer = 1.7f;
+
+    /// <summary>Put into the blood of each dream copy as it appears on the arena.</summary>
+    [DataField]
+    public ProtoId<ReagentPrototype>? DreamReagent = "THC";
+
+    [DataField]
+    public FixedPoint2 DreamReagentAmount = 10;
 
     /// <summary>Health fraction at which the Celestial enters its second phase.</summary>
     [DataField]
@@ -266,6 +275,10 @@ public sealed partial class LavalandSecretBossConfig
     /// <summary>After a lost fight the way down moves to another pit (new interference area on the tablet).</summary>
     [DataField]
     public bool RelocatePitOnLoss = true;
+
+    /// <summary>After a lost fight the fallen are carried to the (new) pit. Off: they wake where their bodies slept.</summary>
+    [DataField]
+    public bool MoveToPitOnLoss;
 
     #endregion
 

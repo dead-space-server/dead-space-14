@@ -8,7 +8,7 @@ namespace Content.Shared.DeadSpace.Lavaland.Components;
 /// <summary>
 /// Kinetic weapons are made for the thin lavaland air (Goob-Station PressureDamageChange):
 /// outside of the pressure range their melee hits, projectiles and crusher mark detonations are weaker. On a boss a
-/// detonated mark also adds the weapon's own blow.
+/// detonated mark also adds the weapon's own blow. Worn clothing gives its speed modifiers only inside the range.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class LavalandPressureDamageComponent : Component
@@ -28,6 +28,16 @@ public sealed partial class LavalandPressureDamageComponent : Component
 
     [DataField]
     public bool ApplyToProjectiles = true;
+
+    /// <summary>Worn (boots): speed modifiers given only inside the pressure range.</summary>
+    [DataField]
+    public float WalkModifier = 1f;
+
+    [DataField]
+    public float SprintModifier = 1f;
+
+    [DataField]
+    public LocId ExamineText = "lavaland-pressure-damage-examine";
 
     /// <summary>A mark detonated on megafauna also deals this many of the weapon's blows.</summary>
     [DataField]

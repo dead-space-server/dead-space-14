@@ -238,7 +238,7 @@ public sealed partial class LavalandSystem : EntitySystem
     {
         var warpUid = Spawn("GhostWarpPoint", new EntityCoordinates(mapUid, planet.JaunterDestinationOffset));
         var warp = EnsureComp<WarpPointComponent>(warpUid);
-        warp.Location = "Сноуярд";
+        warp.Location = "Тау Волантис";
         Dirty(warpUid, warp);
     }
 

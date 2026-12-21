@@ -91,7 +91,7 @@
   parent: WallRockBasaltLavalandBoundary
   id: WallBubblegumArena
   name: заснеженная порода
-  description: Неразрушимая заснеженная стена, отделяющая логово от остального Сноуярда.
+  description: Неразрушимая заснеженная стена, отделяющая логово от остального Тау Волантис.
   suffix: Lavaland, Indestructible
 
 - type: entity

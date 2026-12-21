@@ -27,7 +27,7 @@
 - type: entity
   parent: ChemicalMedipen
   id: LavalandSurvMedipen
-  name: медипен выживание Сноуярда
+  name: медипен выживание Тау Волантис
   description: Содержит ророриум.
   components:
   - type: Sprite

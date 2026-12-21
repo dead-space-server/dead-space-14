@@ -33,12 +33,17 @@
     ignoreCanMoveInAir: true
     ignoreLavalandFauna: true
   # DS14-end
+  # DS14-start: on Tau Volantis it lights the violet plasma fire that needs no air; elsewhere the ordinary one.
+  - type: LavalandPlasmaIgniter
+  # Kept empty: lavaland spawning and landing checks tell hazard tiles by it.
   - type: TileEntityEffect
-    effects:
-    - !type:Flammable
-      multiplier: 3.75
-      multiplierOnExisting: 0.75
-    - !type:Ignite
+    effects: []
+  #   effects:
+  #   - !type:Flammable
+  #     multiplier: 3.75
+  #     multiplierOnExisting: 0.75
+  #   - !type:Ignite
+  # DS14-end
   - type: Transform
     anchored: true
   - type: SyncSprite

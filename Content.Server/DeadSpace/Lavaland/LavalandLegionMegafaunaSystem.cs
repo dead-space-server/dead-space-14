@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Guardian;
 using Content.Server.NPC.HTN;
 using Content.Shared.Body.Part;
 using Content.Shared.Damage;
@@ -15,6 +16,7 @@ using Content.Shared.Maps;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.PAI;
 using Content.Shared.MouseRotator;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
@@ -80,6 +82,13 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
         public int Id;
         public string Name = string.Empty;
         public float MaxHealth;
+
+        /// <summary>Health before the players near it were counted.</summary>
+        public float BaseMaxHealth;
+
+        /// <summary>Each player near it after the first multiplies its health; it never goes back down.</summary>
+        public float HealthScale = 1f;
+
         public ResolvedSoundSpecifier? Music;
         public AudioParams MusicParams;
         public TimeSpan NextUpdate;
@@ -516,7 +525,15 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
     {
         target = default;
 
-        // Outside an arena the Legion keeps hunting whoever woke it, however far they run.
+        // Outside an arena it turns on whoever is close, like the other megafauna; with nobody close it keeps
+        // hunting whoever woke it, however far they run.
+        if (arena == null && FindNearestPlayer(xform, legion.AggroRange, out var near))
+        {
+            target = near;
+            legion.Pursued = near;
+            return true;
+        }
+
         if (arena == null && legion.Pursued is { } pursued && IsValidTarget(pursued, xform.MapID))
         {
             target = pursued;
@@ -534,6 +551,27 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
             {
                 continue;
             }
+
+            var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(player));
+            if (distance > best)
+                continue;
+
+            best = distance;
+            target = player;
+        }
+
+        return target.IsValid();
+    }
+
+    private bool FindNearestPlayer(TransformComponent xform, float range, out EntityUid target)
+    {
+        target = default;
+        var best = range * range;
+        var position = _transform.GetWorldPosition(xform);
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is not { Valid: true } player || !IsValidTarget(player, xform.MapID))
+                continue;
 
             var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(player));
             if (distance > best)
@@ -893,9 +931,19 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
 
     private float GetHealthScale(LavalandLegionMegafaunaComponent legion)
     {
-        return TryGetArena(legion, out var arena) && arena.MaxHealth > 0f
-            ? Math.Max(1f, arena.ScaledMaxHealth / arena.MaxHealth)
-            : 1f;
+        if (TryGetArena(legion, out var arena))
+            return arena.MaxHealth > 0f ? Math.Max(1f, arena.ScaledMaxHealth / arena.MaxHealth) : 1f;
+
+        // Out of its arena: scaled by the players near it.
+        return _freeHuds.TryGetValue(legion.Root, out var hud) ? hud.HealthScale : 1f;
+    }
+
+    /// <summary>Counted for its health, as in an arena: not a guardian, a pAI or an awakened scythe.</summary>
+    private bool CountsForHealth(EntityUid player)
+    {
+        return !HasComp<GuardianComponent>(player) &&
+               !HasComp<PAIComponent>(player) &&
+               !HasComp<LavalandSoulscytheComponent>(player);
     }
 
     #endregion
@@ -939,12 +987,34 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
                 continue;
             hud.NextUpdate = now + FreeHudInterval;
 
+            // Each player near it after the first: its health x1.7, like the bosses in their arenas.
+            var near = 0;
+            foreach (var session in _players.Sessions)
+            {
+                if (session.Status != SessionStatus.Disconnected &&
+                    session.AttachedEntity is { Valid: true } counted &&
+                    IsValidTarget(counted, Transform(counted).MapID) &&
+                    CountsForHealth(counted) &&
+                    NearAnyBody(counted, bodies))
+                {
+                    near++;
+                }
+            }
+
+            var multiplier = Comp<LavalandLegionMegafaunaComponent>(bodies[0]).FreeHealthMultiplierPerExtraPlayer;
+            var scale = MathF.Pow(Math.Max(1f, multiplier), Math.Max(0, near - 1));
+            if (scale > hud.HealthScale)
+            {
+                hud.HealthScale = scale;
+                hud.MaxHealth = hud.BaseMaxHealth * scale;
+            }
+
             var health = 0f;
             foreach (var body in bodies)
             {
                 var legion = Comp<LavalandLegionMegafaunaComponent>(body);
                 var damage = TryComp<DamageableComponent>(body, out var damageable) ? damageable.TotalDamage.Float() : 0f;
-                health += Math.Max(0f, legion.BodyHealth - damage) + legion.SplitHealthPool;
+                health += Math.Max(0f, legion.BodyHealth * hud.HealthScale - damage) + legion.SplitHealthPool * hud.HealthScale;
             }
             health = Math.Clamp(health, 0f, hud.MaxHealth);
 
@@ -1012,6 +1082,7 @@ public sealed partial class LavalandLegionMegafaunaSystem : EntitySystem
             Id = _nextHudId++,
             Name = string.IsNullOrWhiteSpace(boss.BossName) ? Name(bodies[0]) : boss.BossName,
             MaxHealth = Math.Max(1f, boss.MaxHealth),
+            BaseMaxHealth = Math.Max(1f, boss.MaxHealth),
             Music = sound == null ? null : _audio.ResolveSound(sound),
             MusicParams = (sound?.Params ?? AudioParams.Default).WithLoop(true),
         };

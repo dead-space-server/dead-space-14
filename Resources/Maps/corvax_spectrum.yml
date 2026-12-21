@@ -279470,7 +279470,7 @@ entities:
       pos: 7.5,-8.5
       parent: 36867
     - type: WarpPoint
-      location: '[Гейт] - Сноуярд'
+      location: '[Гейт] - Тау Волантис'
   - uid: 43007
     components:
     - type: Transform

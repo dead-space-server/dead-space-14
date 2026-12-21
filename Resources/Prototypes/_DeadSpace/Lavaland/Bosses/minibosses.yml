@@ -1,3 +1,23 @@
+# The mad miner: placed on the planet like the bosses, but without an arena - a small patch of land is cleared
+# and he stands on it. A mini-boss: not counted for the Celestial.
+- type: lavalandBossArena
+  id: LavalandMadMinerArena
+  arenaName: Безумный шахтёр
+  bossPrototype: MobLavalandMadMiner
+  miniBoss: true
+  # Only the land under its 3x3 platform is cleared.
+  size: 3
+  floorTile: FloorSnow
+  naturalFloors: {}
+  spawnAttempts: 200
+  minDistance: 120
+  maxDistance: 320
+  mapEdgePadding: 40
+  landingExclusionRadius: 80
+  outpostExclusionRadius: 90
+  ftlBeaconExclusionRadius: 48
+  gridSeparation: 24
+
 # The planet's spawn of a mad miner: not next to the outpost or any other grid.
 - type: entity
   parent: MarkerBase
@@ -16,7 +36,7 @@
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
   id: MobLavalandMadMiner
   name: безумный шахтёр
-  description: Шахтёр, который слишком долго пробыл на Сноуярде. От него не получится просто убежать.
+  description: Шахтёр, который слишком долго пробыл на Тау Волантис. От него не получится просто убежать.
   suffix: Lavaland, Mini-boss
   categories: [ HideSpawnMenu ]
   components:
@@ -57,17 +77,16 @@
     thresholds:
       0: Alive
       1750: Dead
-  # The explosive PKA modkit is not sold: it only drops from the lavaland's strongest.
-  - type: LavalandDeathDrop
-    drops:
-    - id: PKAUpgradeExplosiveLavaland
-      chance: 0.5
   - type: ParryableBoss
   # Dead is dead: no defibrillator brings a boss back.
   - type: Unrevivable
     analyzable: false
   - type: LavalandMadMiner
     maxHealth: 1750
+    # The chain hand always drops.
+    chainHandChance: 1
+    # The explosive PKA modkit is not sold: it only drops from the lavaland's strongest. One at most.
+    explosivePkaChance: 0.5
     # Slower bolts that can be dodged, and a little more time between them.
     projectileSpeed: 7
     shootCooldown: 1.8

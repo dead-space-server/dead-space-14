@@ -91,6 +91,11 @@ public sealed partial class CelestialComponent : Component
     [DataField]
     public int ExtraTargets = 10;
 
+    // DS14: on lavaland its health grows with the fighters instead: each attack goes at this many players at most.
+    /// <summary>Most players one attack goes at; 0 - no limit.</summary>
+    [DataField]
+    public int MaxTargets;
+
     // ----- вторая атака: ТЩЕТНО -----
 
     /// <summary>Сколько целей получает трещины и шары.</summary>

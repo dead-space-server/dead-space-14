@@ -1,7 +1,7 @@
 - type: lavalandPlanet
   id: Lavaland
   biome: LavalandSurface
-  mapName: Snowyard
+  mapName: Tau Volantis
   lightColor: "#5E7596"
   mapHalfSize: 350
   boundaryEnabled: true
@@ -16,7 +16,7 @@
   terminalReservationSize: 70
   terminalTile: FloorSnow
   terminalGridPath: /Maps/_DeadSpace/Lavaland/LavaLandBase.yml
-  terminalGridName: Snowyard Mining Outpost
+  terminalGridName: Tau Volantis Mining Outpost
   jaunterDestinationOffset: -10,-0.15
   minStructureDistance: 140
   maxStructureDistance: 310
@@ -53,6 +53,8 @@
     LavalandColossusArena: 1
     LavalandWendigoArena: 1
     LavalandLegionArena: 1
+    # Last: the arenas before it keep their places, and it keeps clear of them.
+    LavalandMadMinerArena: 1
   markerLayers:
   - LavalandOreIron
   - LavalandOreCoal
@@ -74,6 +76,24 @@
     playerCooldown: 300
     requireOre: true
     prototype: MobLavalandGoldgrub
+  # Necromorphs dig out from under the snow by those far out on the land (LavalandNecromorphAmbushSystem).
+  necromorphAmbush:
+    enabled: true
+    minAxisDistance: 100
+    playerCooldown: 300
+    chance: 0.5
+    settings: [ LavalandAmbushNecromorf ]
+    minCount: 1
+    maxCount: 1
+    spawnDistanceMin: 4
+    spawnDistanceMax: 7
+    emergeDelay: 0.5
+    # Climbing out of the snow: it neither moves nor attacks meanwhile.
+    emergeDuration: 2
+    emergeEffect: LavalandNecromorphEmerge
+    emergeSound:
+      path: /Audio/_DeadSpace/Necromorfs/necro-scream-other-1.ogg
+    faction: LavalandNecromorfs
   wildWhelps:
     enabled: true
     prototype: MobLavalandWildAshWhelp
@@ -94,7 +114,7 @@
       message: lavaland-day-cycle-day
       messageColor: "#cfe8ff"
     - duration: 900
-      lightColor: "#16213D"
+      lightColor: "#0A1022"
       message: lavaland-day-cycle-night
       messageColor: "#7d9bc9"
       deepNight:
@@ -152,7 +172,7 @@
     arenaParallax: AsteroidsOutpost
     bossPrototype: MobCelestialLavaland
     bossHealth: 5000
-    bossHealthPerExtraPlayer: 750
+    bossHealthMultiplierPerExtraPlayer: 1.7
     phase2Fraction: 0.5
     wipeDelay: 20
     lossSleep: 15
@@ -361,7 +381,7 @@
     damage:
       types:
         Radiation: 8
-  ftlBeaconName: Snowyard Landing Zone
+  ftlBeaconName: Tau Volantis Landing Zone
   ambientMusic: SnowyardAmbientMusic
   # Just south of the outpost: shuttles without a dock of their own land around it, not out in the wastes.
   ftlBeaconOffset: 0,-60

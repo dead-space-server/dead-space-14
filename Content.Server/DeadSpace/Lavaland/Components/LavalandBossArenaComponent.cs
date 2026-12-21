@@ -144,6 +144,10 @@ public sealed partial class LavalandBossArenaComponent : Component
 
     [ViewVariables]
     public int PeakParticipantCount;
+
+    /// <summary>The boss's health is multiplied by this for each player in the arena after the first.</summary>
+    [ViewVariables]
+    public float HealthMultiplierPerExtraPlayer = 1.7f;
     
     [ViewVariables]
     public float ScaledMaxHealth;

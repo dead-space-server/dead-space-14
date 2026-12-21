@@ -38,7 +38,7 @@
   parent: ClothingOuterBaseToggleable
   id: ClothingOuterLavalandHeckSuit
   name: костюм H.E.C.K.
-  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Сноуярда. Последнему владельцу его не хватило.
+  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Тау Волантис. Последнему владельцу его не хватило.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_suit.rsi
@@ -92,7 +92,7 @@
   id: ClothingHeadLavalandHeckHelmet
   categories: [ HideSpawnMenu ]
   name: шлем H.E.C.K.
-  description: Шлем, созданный выдерживать любые опасности Сноуярда.
+  description: Шлем, созданный выдерживать любые опасности Тау Волантис.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_helmet.rsi
@@ -400,7 +400,7 @@
   parent: BaseItem
   id: LavalandWendigoSkull
   name: череп вендиго
-  description: Окровавленный череп, сорванный с кровожадной твари. Пустые глазницы будто следят за каждым вашим движением.
+  description: Окровавленный череп, сорванный с кровожадной твари. Пустые глазницы будто следят за каждым вашим движением. Коллекционеры с ядра отдадут за такой трофей целое состояние.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi

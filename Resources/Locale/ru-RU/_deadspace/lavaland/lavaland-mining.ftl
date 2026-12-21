@@ -41,12 +41,12 @@ lavaland-resonator-needs-rock = Резонатору нужна твёрдая �
 lavaland-resonator-toggle-delay-verb = Установить задержку поля: {$seconds} сек.
 lavaland-resonator-place-field-verb = Поставить резонансное поле
 
-lavaland-jaunter-no-anchor = Джаунтер не находит якорь посадки Сноуярда.
+lavaland-jaunter-no-anchor = Джаунтер не находит якорь посадки Тау Волантис.
 lavaland-jaunter-activate = Джаунтер на мгновение разрывает пространство.
 lavaland-jaunter-chasm-activate = Джаунтер срабатывает и вытаскивает вас из пропасти.
 
-lavaland-shelter-grid-name = убежище Сноуярда
-lavaland-shelter-capsule-not-lavaland = Капсула раскрывается только на чистой поверхности Сноуярда.
+lavaland-shelter-grid-name = убежище Тау Волантис
+lavaland-shelter-capsule-not-lavaland = Капсула раскрывается только на чистой поверхности Тау Волантис.
 lavaland-shelter-capsule-bad-area = Капсула не раскрывается так близко к другой постройке.
 lavaland-shelter-capsule-blocked = Для раскрытия капсуле нужна свободная область 5x5.
 lavaland-shelter-capsule-failed = Капсула не смогла раскрыться.

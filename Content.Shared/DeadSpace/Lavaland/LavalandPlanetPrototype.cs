@@ -143,6 +143,10 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     [DataField]
     public LavalandWildWhelpConfig WildWhelps = new();
 
+    /// <summary>Off unless set in the prototype.</summary>
+    [DataField]
+    public LavalandNecromorphAmbushConfig NecromorphAmbush = new();
+
     [DataField]
     public LavalandStrongStormConfig StrongStorm = new();
 

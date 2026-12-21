@@ -2,17 +2,19 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Server.Sirena.Animations;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Camera;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Jittering;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
+using Content.Shared.Sirena.Animations;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Robust.Server.Player;
@@ -30,6 +32,7 @@ namespace Content.Server.DeadSpace.Lavaland;
 public sealed partial class LavalandWendigoSystem : EntitySystem
 {
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private EmoteAnimationSystem _emoteAnimation = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private GunSystem _gun = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -40,7 +43,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedCameraRecoilSystem _camera = default!;
-    [Dependency] private SharedJitteringSystem _jitter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -121,6 +124,13 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 Scream(ent, xform);
             }
 
+            if (wendigo.PendingTeleport is { } teleport && now >= teleport.At)
+            {
+                wendigo.PendingTeleport = null;
+                Teleport(ent, (arena.Grid, grid), teleport.Tile);
+                QueueShotgun(ent, teleport.Target, now);
+            }
+
             for (var i = wendigo.PendingShots.Count - 1; i >= 0; i--)
             {
                 var shot = wendigo.PendingShots[i];
@@ -178,11 +188,16 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 break;
 
             case 1:
-                TeleportAround(ent, target, arena, grid);
-                if (TryGetDirection(ent, target, out var aim))
+                // Where it comes out is marked first, and it shoots only from there.
+                if (PickTileAround(ent, target, arena, grid) is { } tile)
                 {
-                    foreach (var offset in ent.Comp.Enraged ? EnragedShotgunOffsets : ShotgunOffsets)
-                        Queue(ent, now, aim + Angle.FromDegrees(offset), ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, ent.Comp.ShockwaveCurve);
+                    Spawn(ent.Comp.TeleportMarker, _map.GridTileToLocal(grid, grid, tile));
+                    ent.Comp.PendingTeleport = new LavalandWendigoPendingTeleport(now + ent.Comp.TeleportWarning, tile, target);
+                    ent.Comp.RootedUntil = now + ent.Comp.TeleportWarning;
+                }
+                else
+                {
+                    QueueShotgun(ent, target, now);
                 }
 
                 break;
@@ -201,6 +216,15 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
                 ent.Comp.NextAttack = ent.Comp.RootedUntil + ent.Comp.ShockwaveCooldown;
                 break;
         }
+    }
+
+    private void QueueShotgun(Entity<LavalandWendigoComponent> ent, EntityUid target, TimeSpan now)
+    {
+        if (TerminatingOrDeleted(target) || !TryGetDirection(ent, target, out var aim))
+            return;
+
+        foreach (var offset in ent.Comp.Enraged ? EnragedShotgunOffsets : ShotgunOffsets)
+            Queue(ent, now, aim + Angle.FromDegrees(offset), ent.Comp.Shockwave, ent.Comp.SlowShockwaveSpeed, ent.Comp.ShockwaveCurve);
     }
 
     /// <summary>Full circles one after another, each one shifted into the gaps of the last.</summary>
@@ -275,8 +299,15 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             if (mob.Owner == ent.Owner || _mobState.IsDead(mob, mob))
                 continue;
 
-            _jitter.DoJitter(mob, ent.Comp.ScreamShake, true);
-            _camera.KickCamera(mob, _random.NextAngle().ToVec());
+            if (TryComp<EmoteAnimationComponent>(mob, out var animation))
+                _emoteAnimation.PlayEmoteAnimation(mob, animation, ent.Comp.ScreamEmote);
+
+            if (_random.Prob(ent.Comp.ScreamDropChance) &&
+                _hands.GetActiveItem(mob.Owner) != null &&
+                _hands.TryDrop(mob.Owner, checkActionBlocker: false))
+            {
+                _popup.PopupEntity(Loc.GetString("lavaland-wendigo-scream-drop"), mob, mob, PopupType.LargeCaution);
+            }
         }
     }
 
@@ -402,7 +433,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
 
     #region Teleport
 
-    private void TeleportAround(
+    private Vector2i? PickTileAround(
         Entity<LavalandWendigoComponent> ent,
         EntityUid target,
         LavalandBossArenaComponent arena,
@@ -428,8 +459,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
             }
         }
 
-        if (_tiles.Count > 0)
-            Teleport(ent, grid, _random.Pick(_tiles));
+        return _tiles.Count > 0 ? _random.Pick(_tiles) : null;
     }
 
     private void Teleport(Entity<LavalandWendigoComponent> ent, Entity<MapGridComponent> grid, Vector2i tile)
@@ -512,6 +542,7 @@ public sealed partial class LavalandWendigoSystem : EntitySystem
         ent.Comp.Enraged = false;
         ent.Comp.RootedUntil = TimeSpan.Zero;
         ent.Comp.ScreamAt = null;
+        ent.Comp.PendingTeleport = null;
         ent.Comp.LastTile = null;
         ent.Comp.Slam = null;
         ent.Comp.PendingShots.Clear();

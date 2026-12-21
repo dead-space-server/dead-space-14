@@ -19,6 +19,11 @@ public sealed partial class DamageMarkerComponent : Component
     [ViewVariables(VVAccess.ReadWrite), DataField("effect"), AutoNetworkedField] // DS14
     public SpriteSpecifier.Rsi? Effect = new(new ResPath("/Textures/Objects/Weapons/Effects"), "shield2");
 
+    // DS14-start
+    [DataField, AutoNetworkedField]
+    public Color Color = Color.White;
+    // DS14-end
+
     /// <summary>
     /// Sound to play when the damage marker is procced.
     /// </summary>

@@ -99,6 +99,7 @@ public abstract partial class SharedDamageMarkerSystem : EntitySystem
         // DS14-start
         if (component.Effect != null)
             marker.Effect = component.Effect;
+        marker.Color = component.Color;
         // DS14-end
         component.Amount--;
         Dirty(args.OtherEntity, marker);

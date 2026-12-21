@@ -14,6 +14,7 @@
     - alertType: SuitPower
     - category: Internals
     - alertType: Fire
+    - alertType: LavalandPlasmaFire # DS14
     - alertType: Handcuffed
     - alertType: Ensnared
     - category: Buckled
