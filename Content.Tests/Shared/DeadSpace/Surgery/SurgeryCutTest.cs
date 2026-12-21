@@ -10,6 +10,18 @@ namespace Content.Tests.Shared.DeadSpace.Surgery;
 public sealed class SurgeryCutTest
 {
     [Test]
+    public void StageBoundsBothIdentifiers()
+    {
+        var max = new string('a', 64);
+        Assert.That(SurgeryStage.ValidIds(max, max), Is.True);
+        Assert.That(SurgeryStage.ValidIds("", ""), Is.True);
+        Assert.That(SurgeryStage.ValidIds(max + "a", ""), Is.False);
+        Assert.That(SurgeryStage.ValidIds("", max + "a"), Is.False);
+        Assert.That(SurgeryStage.ValidIds(null, ""), Is.False);
+        Assert.That(SurgeryStage.ValidIds("", null), Is.False);
+    }
+
+    [Test]
     public void CauteryOverAnOpenMuscleSealsAPocket()
     {
         var result = SurgeryCut.Resolve(new SurgeryRequest

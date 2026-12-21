@@ -714,7 +714,6 @@ public static class LimbWoundRules
         if (eyesGone >= 2)
             return 9;
 
-        var fromGone = eyesGone >= 1 ? 4 : 0;
         var fromBurn = BurnDegree(eyeBurn) switch
         {
             0 => 0,
@@ -723,7 +722,7 @@ public static class LimbWoundRules
             3 => 6,
             _ => 8,
         };
-        return Math.Min(9, fromGone + fromBurn);
+        return fromBurn;
     }
 
     public static string Garble(string message, float trauma)
@@ -767,7 +766,7 @@ public static class LimbWoundRules
         return 0f;
     }
 
-    public static bool Awake(ReadOnlySpan<LimbZoneState> zones, ReadOnlySpan<LimbOrganState> organs, bool cryo)
+    public static bool Awake(ReadOnlySpan<LimbZoneState> zones, ReadOnlySpan<LimbOrganState> organs, bool cryo, bool soft = false)
     {
         var bleed = 0f;
         var pain = 0f;
@@ -794,7 +793,7 @@ public static class LimbWoundRules
 
         if (organs.Length > 0)
         {
-            var failure = LimbOrganRules.Tick(organs);
+            var failure = LimbOrganRules.Tick(organs, soft: soft);
             if (failure.Bloodloss > 0f || failure.Asphyxiation > 0f || failure.Poison > 0f)
                 return true;
 
@@ -1193,6 +1192,33 @@ public static class LimbWoundRules
             return;
 
         zones[index].Fire += amount;
+    }
+
+    public static void ThermalBurn(Span<LimbZoneState> zones, LimbZone zone, float amount)
+    {
+        ref var center = ref zones[Index(zone)];
+        if (amount <= 0f || center.Severed)
+            return;
+
+        var previous = center.Skin;
+        center.Skin += amount;
+        if (StripsSkin(false, 0f, center.Skin))
+            center.SkinBare = true;
+
+        if (center.Skin < LimbTuning.BurnFourth)
+            return;
+
+        var spread = (previous < LimbTuning.BurnFourth ? center.Skin : amount) * ScorchNeighbor;
+        foreach (var other in Neighbors(zone))
+        {
+            ref var adjacent = ref zones[Index(other)];
+            if (adjacent.Severed)
+                continue;
+
+            adjacent.Skin += spread;
+            if (StripsSkin(false, 0f, adjacent.Skin))
+                adjacent.SkinBare = true;
+        }
     }
 
     public static void Scorch(Span<LimbZoneState> zones, float heat)

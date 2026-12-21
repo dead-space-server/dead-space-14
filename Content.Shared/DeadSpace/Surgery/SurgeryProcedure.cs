@@ -6,6 +6,13 @@ public static class SurgeryProcedure
 {
     public const float CutDone = 0.95f;
 
+    public static bool NeedsFixation(SurgeryOperationPrototype operation, int step)
+    {
+        return operation.Stump && step > 0 && step == operation.Steps.Count - 1
+            && operation.Steps[step - 1].Verb == SurgeryVerbKind.Seat
+            && operation.Steps[step].Verb == SurgeryVerbKind.MendBone;
+    }
+
     public static int Current(IReadOnlyList<SurgeryStep> steps, IReadOnlyList<SurgeryLayerState> layers)
     {
         for (var i = 0; i < steps.Count; i++)

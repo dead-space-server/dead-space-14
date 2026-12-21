@@ -56,6 +56,11 @@ public sealed partial class InternalsSystem : SharedInternalsSystem
 
     private void OnInhaleLocation(Entity<InternalsComponent> ent, ref InhaleLocationEvent args)
     {
+        //DS-14 start
+        if (args.ExternallyVentilated)
+            return;
+        //DS-14 end
+
         if (AreInternalsWorking(ent))
         {
             var tankEnt = ent.Comp.GasTankEntity!.Value;

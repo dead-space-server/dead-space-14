@@ -66,6 +66,7 @@
   id: CaneSheath
   suffix: Empty
   components:
+  - type: MobilityAid # DS14
   - type: Sprite
     sprite: Objects/Weapons/Melee/cane.rsi
     state: cane-empty

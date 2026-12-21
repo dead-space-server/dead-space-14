@@ -15,6 +15,17 @@ public sealed class SurgeryGuideOverlay : Overlay
     public override OverlaySpace Space => OverlaySpace.WorldSpace | OverlaySpace.ScreenSpace;
 
     public bool Active;
+    public Texture? Tool;
+    public Vector2 ToolAt;
+    public Vector2 Tip;
+    public bool Cutting;
+    public Color CutColor;
+    public bool Cauterizing;
+    public bool Bone;
+    public float Clock;
+    public float Contact;
+    public float Mistake;
+    public float Confirmation;
     public SurgeryMark Mark;
     public bool SawBar;
     public bool SawVertical;
@@ -24,10 +35,7 @@ public sealed class SurgeryGuideOverlay : Overlay
     public float SawWindow = 0.35f;
     public float SawPhase;
     public Vector2 SawAt;
-    public bool Cone;
-    public Vector2 ConeFrom;
-    public Vector2 PanelPos;
-    public Vector2 PanelSize;
+    public readonly SurgeryField Field = new();
     public bool Bubble;
     public Vector2 BubbleFrom;
     public Vector2 BubblePos;
@@ -70,9 +78,21 @@ public sealed class SurgeryGuideOverlay : Overlay
 
         var handle = args.WorldHandle;
         Snap();
+        Field.Draw(handle);
         foreach (var cut in Cuts)
         {
             handle.DrawLine(cut.From, cut.To, new Color(0.55f, 0.08f, 0.08f, 0.9f));
+        }
+
+        if (Active && SawBar && Texels(out var a, out var b))
+        {
+            var line = SurgeryWoundPainter.Trace(a, b);
+            var count = (int) MathF.Ceiling(line.Count * Saw / (float) Math.Max(1, SawNeed));
+            for (var i = 0; i < Math.Min(count, line.Count); i++)
+            {
+                var point = line[i];
+                Pixel(handle, point.X, point.Y, Bone ? Color.FromHex("#7A2822") : Ink);
+            }
         }
 
         if (!Active || Mark == SurgeryMark.None)
@@ -115,10 +135,7 @@ public sealed class SurgeryGuideOverlay : Overlay
                     Spark(handle, Ink);
                 break;
         }
-        Moved?.Invoke();
     }
-
-    public Action? Moved;
 
     private void Snap()
     {
@@ -132,7 +149,7 @@ public sealed class SurgeryGuideOverlay : Overlay
     private void Cracks(DrawingHandleWorld handle)
     {
         var open = new Color(0.1f, 0.06f, 0.05f, 0.95f);
-        var glued = new Color(0.93f, 0.9f, 0.72f, 0.95f);
+        var glued = Color.FromHex("#B3E4DE");
         for (var i = 1; i < Glue.Count; i++)
         {
             var (crack, at, done) = Glue[i];
@@ -151,7 +168,10 @@ public sealed class SurgeryGuideOverlay : Overlay
         }
 
         foreach (var (_, at, done) in Glue)
-            handle.DrawCircle(at, 0.012f, done ? glued : open);
+        {
+            var dot = Box2.FromDimensions(at - new Vector2(0.012f), new Vector2(0.024f));
+            handle.DrawRect(dot, done ? glued : open);
+        }
     }
 
     private bool PixelSears(DrawingHandleWorld handle, Color rim, Color core)
@@ -161,11 +181,19 @@ public sealed class SurgeryGuideOverlay : Overlay
 
         foreach (var (along, left) in Sear)
         {
-            if (left <= 0f)
-                continue;
-
             var c = a + (b - a) * along;
-            var r = MathF.Max(0.75f, left * 32f);
+            if (left <= 0f)
+            {
+                if (Cauterizing)
+                    Pixel(handle, (int) c.X, (int) c.Y, Color.FromHex("#592832"));
+                continue;
+            }
+            if (left * 32f < 0.7f)
+            {
+                Pixel(handle, (int) c.X, (int) c.Y, core);
+                continue;
+            }
+            var r = left * 32f;
             for (var y = (int) MathF.Floor(c.Y - r - 1); y <= (int) MathF.Ceiling(c.Y + r + 1); y++)
             {
                 for (var x = (int) MathF.Floor(c.X - r - 1); x <= (int) MathF.Ceiling(c.X + r + 1); x++)
@@ -184,8 +212,8 @@ public sealed class SurgeryGuideOverlay : Overlay
 
     private void Sears(DrawingHandleWorld handle)
     {
-        var rim = SearGreen ? new Color(0.25f, 0.85f, 0.35f, 0.95f) : new Color(0.98f, 0.55f, 0.12f, 0.95f);
-        var core = SearGreen ? new Color(0.6f, 1f, 0.65f, 0.5f) : new Color(1f, 0.86f, 0.45f, 0.55f);
+        var rim = SearGreen ? Color.FromHex("#7FDAC6") : Color.FromHex("#BE6B3B");
+        var core = SearGreen ? Color.FromHex("#D4FFF1") : Color.FromHex("#FFE7B4");
         if (PixelSears(handle, rim, core))
             return;
 
@@ -232,6 +260,11 @@ public sealed class SurgeryGuideOverlay : Overlay
         var points = SurgeryWoundPainter.Trace(a, b);
         for (var i = 0; i < points.Count; i++)
         {
+            if (Cutting && i < points.Count * Cover)
+            {
+                Pixel(handle, points[i].X, points[i].Y, CutColor);
+                continue;
+            }
             if (i % (on + off) < on)
                 Pixel(handle, points[i].X, points[i].Y, ink);
         }
@@ -240,7 +273,7 @@ public sealed class SurgeryGuideOverlay : Overlay
         {
             var filled = (int) MathF.Round(points.Count * Math.Clamp(Fill, 0f, 1f));
             for (var i = 0; i < filled; i++)
-                Pixel(handle, points[i].X, points[i].Y, new Color(0.35f, 0.9f, 0.45f, 0.95f));
+                Pixel(handle, points[i].X, points[i].Y, Color.FromHex("#7FDAC6"));
         }
 
         return true;
@@ -288,9 +321,16 @@ public sealed class SurgeryGuideOverlay : Overlay
 
     private static void Triangle(DrawingHandleWorld handle, Vector2 tip, Vector2 aim, Vector2 dir, float size, Color ink)
     {
-        var baseAt = tip - aim * size;
-        var wing = dir * size * 0.6f;
-        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, new[] { tip, baseAt + wing, baseAt - wing }, ink);
+        var unit = MathF.Max(0.015625f, size / 3.5f);
+        var outline = Color.FromHex("#171D29");
+        var fill = Color.InterpolateBetween(ink, Color.FromHex("#FFE7B4"), 0.75f);
+        for (var pass = 0; pass <= 1; pass++)
+        for (var i = -2; i <= 2; i++)
+        {
+            var p = tip - aim * (Math.Abs(i) * unit) + dir * (i * unit);
+            var width = (pass == 0 ? 2.3f : 1.15f) * unit;
+            handle.DrawRect(Box2.CenteredAround(p, new Vector2(width)), pass == 0 ? outline : fill);
+        }
     }
 
     private void Scissors(DrawingHandleWorld handle, Vector2 dir, Vector2 side, Color ink)
@@ -318,21 +358,45 @@ public sealed class SurgeryGuideOverlay : Overlay
 
     private void DrawScreen(DrawingHandleScreen handle)
     {
-        if (Cone && PanelSize.X > 8f)
+        if (Active && Tool != null)
         {
-            var tl = PanelPos + new Vector2(10f, 10f);
-            var tr = PanelPos + new Vector2(PanelSize.X - 10f, 10f);
-            var br = PanelPos + PanelSize - new Vector2(10f, 10f);
-            var bl = PanelPos + new Vector2(10f, PanelSize.Y - 10f);
-            var (a, b) = ConeFrom.X < PanelPos.X ? (tl, bl)
-                : ConeFrom.X > PanelPos.X + PanelSize.X ? (tr, br)
-                : ConeFrom.Y < PanelPos.Y ? (tl, tr)
-                : (bl, br);
-            var ray = new Color(0.78f, 0.27f, 0.27f, 0.7f);
-            handle.DrawLine(ConeFrom, a, ray);
-            handle.DrawLine(ConeFrom, b, ray);
-            handle.DrawCircle(ConeFrom, 4f, SurgeryHint.Back);
-            handle.DrawCircle(ConeFrom, 2.5f, ray.WithAlpha(1f));
+            var stroke = SawBar && Contact > 0 ? MathF.Round(6f * MathF.Sin(Clock * 36f)) : 0f;
+            var at = ToolAt + (SawVertical ? new Vector2(0, stroke) : new Vector2(stroke, 0));
+            handle.DrawTextureRect(Tool, UIBox2.FromDimensions(at - Tip * 2f, new Vector2(64)));
+            if (Cauterizing && Contact > 0)
+            {
+                handle.DrawRect(UIBox2.FromDimensions(at - new Vector2(2), new Vector2(4)), Color.FromHex("#FFE7B4"));
+                for (var i = 0; i < 3; i++)
+                {
+                    var y = (int) (Clock * 20 + i * 6) % 18;
+                    var smoke = new Vector2((int) (MathF.Sin(i + Clock * 5) * 3), -y - 4);
+                    handle.DrawRect(UIBox2.FromDimensions(at + smoke, new Vector2(3)), Color.FromHex("#DBD3C9").WithAlpha(0.48f - y * 0.025f));
+                }
+            }
+
+            if (Cutting && Cover > 0 && Contact > 0)
+                handle.DrawRect(UIBox2.FromDimensions(at + new Vector2(3, -2), new Vector2(4, 2)), Color.FromHex("#78141C"));
+
+            if (Confirmation > 0 || Mistake > 0)
+            {
+                var color = Mistake > 0 ? Color.FromHex("#E5C27B") : Color.FromHex("#7FDAC6");
+                for (var i = 0; i < 4; i++)
+                {
+                    var offset = new Vector2(i % 2 == 0 ? 1 : -1, i < 2 ? 1 : -1);
+                    var d = 13 - MathF.Round(MathF.Max(Confirmation, Mistake) * 46f);
+                    handle.DrawRect(UIBox2.FromDimensions(at + offset * d, new Vector2(3)), color);
+                }
+            }
+        }
+
+        if (Active && Bone && Confirmation > 0 && SawBar)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var t = 1 - Confirmation / 0.2f;
+                var drift = new Vector2((i - 1.5f) * 13f * t, 32f * t * t - (i + 2) * 9f * t);
+                handle.DrawRect(UIBox2.FromDimensions(SawAt + drift, new Vector2(3)), Color.FromHex("#ECE8D6"));
+            }
         }
 
         if (Bubble && BubbleSize.X > 4f)
@@ -359,22 +423,30 @@ public sealed class SurgeryGuideOverlay : Overlay
         var track = SawVertical
             ? UIBox2.FromDimensions(new Vector2(SawAt.X + 28f, SawAt.Y - 80f), new Vector2(16, 160))
             : UIBox2.FromDimensions(new Vector2(SawAt.X - 80f, SawAt.Y - 42f), new Vector2(160, 16));
-        handle.DrawRect(track, new Color(0.06f, 0.06f, 0.07f, 1f));
+        handle.DrawRect(track, SurgeryHint.Back);
+        for (var i = 1; i < 16; i++)
+        {
+            var tick = SawVertical
+                ? UIBox2.FromDimensions(track.TopLeft + new Vector2(3, i * 10), new Vector2(10, 1))
+                : UIBox2.FromDimensions(track.TopLeft + new Vector2(i * 10, 3), new Vector2(1, 10));
+            handle.DrawRect(tick, Color.FromHex("#54607C"));
+        }
         var gate = SawVertical
             ? UIBox2.FromDimensions(new Vector2(track.Left, track.Top + window * 160f - span / 2f), new Vector2(16, span))
             : UIBox2.FromDimensions(new Vector2(track.Left + window * 160f - span / 2f, track.Top), new Vector2(span, 16));
-        handle.DrawRect(gate, new Color(0.93f, 0.91f, 0.84f, 1f));
+        handle.DrawRect(gate, Color.FromHex("#7FDAC6").WithAlpha(0.78f));
         var head = SawVertical
             ? UIBox2.FromDimensions(new Vector2(track.Left - 5f, track.Top + SawPhase * 160f - 5f), new Vector2(26, 10))
             : UIBox2.FromDimensions(new Vector2(track.Left + SawPhase * 160f - 5f, track.Top - 5f), new Vector2(10, 26));
-        handle.DrawRect(head, new Color(0.86f, 0.14f, 0.12f, 1f));
+        handle.DrawRect(head, SurgeryHint.Back);
+        handle.DrawRect(new UIBox2(head.Left + 2, head.Top + 2, head.Right - 2, head.Bottom - 2), Color.FromHex("#FFE7B4"));
         var pips = Math.Clamp(SawNeed, 1, 6);
         for (var i = 0; i < pips; i++)
         {
             var pip = SawVertical
                 ? UIBox2.FromDimensions(new Vector2(track.Right + 4f, track.Top + i * 18f), new Vector2(8, 12))
                 : UIBox2.FromDimensions(new Vector2(track.Left + i * 18f, track.Bottom + 4f), new Vector2(12, 8));
-            handle.DrawRect(pip, i < Saw ? new Color(0.9f, 0.2f, 0.14f, 1f) : new Color(0.22f, 0.22f, 0.24f, 1f));
+            handle.DrawRect(pip, i < Saw ? Color.FromHex("#7FDAC6") : Color.FromHex("#303E5C"));
         }
     }
 }

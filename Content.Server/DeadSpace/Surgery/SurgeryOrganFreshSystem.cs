@@ -7,7 +7,6 @@ using Content.Shared.Body.Part;
 using Content.Server.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
-using Content.Shared.Humanoid;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Prototypes;
 
@@ -49,7 +48,7 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         fresh.Total = brain ? rules.Brain : rules.Organ;
         fresh.ColdKeeps = !brain;
         var gone = TryComp<LimbBodyComponent>(args.OldBody, out var limbs) && limbs.Died != null
-            ? limbs.Decay
+            ? brain ? limbs.BrainDecay ?? limbs.Decay : limbs.Decay
             : 0f;
         fresh.Left = MathF.Max(0f, fresh.Total - gone);
         fresh.Spent = fresh.Left <= 0f;
@@ -64,8 +63,7 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
             || !TryComp<LimbBodyComponent>(body, out var limbs))
             return;
 
-        var machine = TryComp<HumanoidAppearanceComponent>(body, out var look)
-                      && SurgerySpeciesPrototype.IsMachine(_prototype, look.Species.Id);
+        var machine = _limbs.Machine(body);
         foreach (var kind in Enum.GetValues<LimbOrgan>())
         {
             var index = (int) kind;
@@ -95,6 +93,19 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
 
     private void OnAdded(Entity<OrganComponent> ent, ref OrganAddedToBodyEvent args)
     {
+        if (HasComp<BrainComponent>(ent)
+            && TryComp<LimbBodyComponent>(args.Body, out var limbs)
+            && limbs.Died != null
+            && _prototype.TryIndex<SurgeryDecayPrototype>(Rules, out var rules))
+        {
+            var spoil = Spoil(ent);
+            limbs.BrainDecay = spoil * rules.Brain;
+            if (spoil >= 1f)
+                MarkRotten(args.Body, rules);
+            else if (TryComp<UnrevivableComponent>(args.Body, out var block) && block.ReasonMessage == rules.RottenReason)
+                RemComp<UnrevivableComponent>(args.Body);
+        }
+
         RemComp<LimbFreshComponent>(ent);
     }
 
@@ -103,7 +114,7 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         return TryComp<LimbFreshComponent>(organ, out var fresh) ? fresh.Spoil : 0f;
     }
 
-    public void MakeFresh(EntityUid organ)
+    public void MakeFresh(EntityUid organ, float spoil = 0f)
     {
         if (TerminatingOrDeleted(organ)
             || TryComp<SurgeryOrganKindComponent>(organ, out var kind) && kind.Machine
@@ -114,8 +125,8 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         var fresh = EnsureComp<LimbFreshComponent>(organ);
         fresh.Total = brain ? rules.Brain : rules.Organ;
         fresh.ColdKeeps = !brain;
-        fresh.Left = fresh.Total;
-        fresh.Spent = false;
+        fresh.Left = fresh.Total * (1f - Math.Clamp(spoil, 0f, 1f));
+        fresh.Spent = fresh.Left <= 0f;
         Dirty(organ, fresh);
     }
 
@@ -130,15 +141,17 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         var query = EntityQueryEnumerator<LimbBodyComponent>();
         while (query.MoveNext(out var uid, out var limbs))
         {
-            if (limbs.Died == null || HasComp<UnrevivableComponent>(uid))
+            if (limbs.Died == null || HasComp<UnrevivableComponent>(uid) || _limbs.Machine(uid))
                 continue;
 
-            limbs.Decay += elapsed * _fresh.Rate(uid);
+            var delta = elapsed * _fresh.Rate(uid);
+            limbs.Decay += delta;
             var index = (int) LimbOrgan.Brain;
             if ((limbs.Present & LimbOrganMask.Brain) == 0 || (uint) index >= (uint) limbs.Organs.Count || limbs.Organs[index].Missing)
                 continue;
 
-            var level = Math.Clamp(limbs.Decay / rules.Brain, 0f, 1f);
+            limbs.BrainDecay += delta;
+            var level = Math.Clamp((limbs.BrainDecay ?? limbs.Decay) / rules.Brain, 0f, 1f);
             var damage = level * LimbOrganRules.Rupture;
             if (limbs.Organs[index].Damage < damage)
             {
