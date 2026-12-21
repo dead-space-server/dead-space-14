@@ -47,6 +47,7 @@ public sealed partial class BotanySystem : EntitySystem
 
     private void OnExamined(Entity<SeedComponent> ent, ref ExaminedEvent args)
     {
+        ShowLine(ent.Comp.PlantData, ref args); //DS-14
         if (!args.IsInDetailsRange)
             return;
 

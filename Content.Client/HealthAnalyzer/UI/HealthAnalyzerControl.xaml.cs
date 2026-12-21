@@ -353,6 +353,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         {
             var hidden = new List<string>();
             SurgeryXrayReport.NoteHidden((LimbZone) i, hold, infection, hidden);
+            if (!_limbMachine && (LimbZone) i == LimbZone.Torso && limbBody?.SwappedAbdominalOrgans == true)
+                hidden.Add(Loc.GetString("genetics-organs-shifted"));
             if (hidden.Count == 0)
                 continue;
 

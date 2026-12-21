@@ -360,6 +360,11 @@ namespace Content.Server.Database
         [Column("char_name")] public string CharacterName { get; set; } = null!;
         public string FlavorText { get; set; } = null!;
         public int Age { get; set; }
+        // DS-14 start
+        public string? GenomeKey { get; set; }
+        public int BodyHeight { get; set; } = 100;
+        public int BodyBuild { get; set; } = 100;
+        // DS-14 end
         public string Sex { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public string Species { get; set; } = null!;

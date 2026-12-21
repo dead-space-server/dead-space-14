@@ -93,13 +93,13 @@ public sealed partial class ChangelingTransformSystem : EntitySystem
         if (!TryComp<ChangelingIdentityComponent>(ent, out var identity))
             return;
 
-        if (identity.CurrentIdentity == targetIdentity)
+        if (identity.CurrentIdentity == targetIdentity && args.CopyClothing == null) //DS-14
             return; // don't transform into ourselves
 
         if (!_changelingIdentity.TryGetDataFromIdentity((ent.Owner, identity), targetIdentity.Value, out _))
             return; // this identity does not belong to this player
 
-        TransformInto(ent.AsNullable(), targetIdentity.Value);
+        TransformInto(ent.AsNullable(), targetIdentity.Value, args.CopyClothing); //DS-14
     }
 
     private void OnTransformDrop(Entity<ChangelingTransformComponent> ent,
@@ -129,7 +129,7 @@ public sealed partial class ChangelingTransformSystem : EntitySystem
     /// This can be any cloneable humanoid and doesn't have to be stored in the ChangelingIdentityComponent,
     /// so make sure to validate the target before.
     /// </summary>
-    public void TransformInto(Entity<ChangelingTransformComponent?> ent, EntityUid targetIdentity)
+    public void TransformInto(Entity<ChangelingTransformComponent?> ent, EntityUid targetIdentity, bool? copyClothing = null) //DS-14
     {
         if (!Resolve(ent, ref ent.Comp))
             return;
@@ -166,7 +166,7 @@ public sealed partial class ChangelingTransformSystem : EntitySystem
             EntityManager,
             ent,
             ent.Comp.TransformWindup,
-            new ChangelingTransformDoAfterEvent(),
+            new ChangelingTransformDoAfterEvent(copyClothing), //DS-14
             ent,
             target: targetIdentity)
         {
@@ -200,7 +200,7 @@ public sealed partial class ChangelingTransformSystem : EntitySystem
         if (TryComp<ChangelingIdentityComponent>(ent.Owner, out var identityComp) && !ent.Comp.ManualDrop)
             previousIdentity = identityComp.CurrentIdentity;
 
-        var beforeTransformEvent = new BeforeChangelingTransformEvent(targetIdentity);
+        var beforeTransformEvent = new BeforeChangelingTransformEvent(targetIdentity, args.CopyClothing); //DS-14
         RaiseLocalEvent(args.User, beforeTransformEvent);
 
         // DS14: visual bodies are not available on this content baseline.
@@ -231,7 +231,7 @@ public sealed partial class ChangelingTransformSystem : EntitySystem
             Dirty(ent.Owner, identity);
         }
 
-        var afterTransformEvent = new AfterChangelingTransformEvent(targetIdentity);
+        var afterTransformEvent = new AfterChangelingTransformEvent(targetIdentity, args.CopyClothing); //DS-14
         RaiseLocalEvent(args.User, afterTransformEvent);
 
         if (previousIdentity != null)

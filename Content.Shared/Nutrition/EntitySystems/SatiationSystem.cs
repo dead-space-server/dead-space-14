@@ -249,7 +249,11 @@ public sealed partial class SatiationSystem : EntitySystem
             currentChangeMod = 1f;
         }
 
-        satiation.ActualChangeRate = proto.BaseChangeRate * currentChangeMod;
+        // DS14-start
+        var rate = new ModifySatiationRateEvent(satiation.SatiationType, proto.BaseChangeRate * currentChangeMod);
+        RaiseLocalEvent(entity, ref rate);
+        satiation.ActualChangeRate = rate.Rate;
+        // DS14-end
         satiation.NextChangeRateModUpdateTime = EvolvesToBoundAt(
             satiation,
             proto,
@@ -304,3 +308,8 @@ public sealed partial class SatiationSystem : EntitySystem
 /// <remarks> This event may be raised even when no change has occurred.</remarks>
 [ByRefEvent]
 public readonly record struct SatiationUpdateEvent(ProtoId<SatiationTypePrototype> Type);
+
+// DS14-start
+[ByRefEvent]
+public record struct ModifySatiationRateEvent(ProtoId<SatiationTypePrototype> Type, float Rate);
+// DS14-end

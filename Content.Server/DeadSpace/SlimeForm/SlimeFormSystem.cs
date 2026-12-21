@@ -76,6 +76,12 @@ public sealed partial class SlimeFormSystem : EntitySystem
             return;
         }
 
+        if (!ent.Comp.IsSlime && !CanEnterSlimeForm(ent))
+        {
+            args.Handled = true;
+            return;
+        }
+
         args.Handled = ent.Comp.IsSlime
             ? StartExit(ent)
             : StartChange(ent, dropLimbs: true);
@@ -83,6 +89,12 @@ public sealed partial class SlimeFormSystem : EntitySystem
 
     private void OnEnter(Entity<SlimeFormComponent> ent, ref SlimeFormEnterDoAfterEvent args)
     {
+        if (!CanEnterSlimeForm(ent))
+        {
+            FinishChange(ent);
+            return;
+        }
+
         if (args.Cancelled)
         {
             var left = ent.Comp.EndsAt - _timing.CurTime;
@@ -93,6 +105,13 @@ public sealed partial class SlimeFormSystem : EntitySystem
         FinishChange(ent);
         DropRestraints(ent);
         _polymorph.PolymorphEntity(ent, SlimePolymorph);
+    }
+
+    private bool CanEnterSlimeForm(Entity<SlimeFormComponent> ent)
+    {
+        var attempt = new SlimeFormActivationEvent();
+        RaiseLocalEvent(ent, ref attempt);
+        return !attempt.Cancelled;
     }
 
     private void OnExit(Entity<SlimeFormComponent> ent, ref SlimeFormExitDoAfterEvent args)

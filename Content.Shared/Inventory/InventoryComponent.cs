@@ -1,4 +1,5 @@
 ﻿using Content.Shared.DisplacementMap;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Robust.Shared.Containers;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -33,6 +34,7 @@ public sealed partial class InventoryComponent : Component
 
     [ViewVariables]
     public SlotDefinition[] Slots = Array.Empty<SlotDefinition>();
+    [AutoNetworkedField] public List<GeneticEquipmentSlot> GeneticEquipment = new(); //DS-14
 
     [ViewVariables]
     public ContainerSlot[] Containers = Array.Empty<ContainerSlot>();

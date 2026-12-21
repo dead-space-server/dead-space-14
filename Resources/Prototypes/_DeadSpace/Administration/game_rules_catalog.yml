@@ -453,3 +453,23 @@
 - type: gameRuleDisplayName
   id: ShadowlingMidround
   name: Тенеморф (от ~ 45 минут)
+
+- type: gameRuleDisplayName
+  id: GeneticRejuvenation
+  name: Массовое омоложение
+
+- type: gameRuleDisplayName
+  id: GeneticInversion
+  name: Генетическая инверсия
+
+- type: gameRuleDisplayName
+  id: GeneticEcho
+  name: Генетическое эхо
+
+- type: gameRuleDisplayName
+  id: GeneticPetEvolution
+  name: Эволюция питомцев
+
+- type: gameRuleDisplayName
+  id: GeneticDegradation
+  name: Деградация генома

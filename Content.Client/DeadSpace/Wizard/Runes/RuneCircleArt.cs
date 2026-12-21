@@ -1,6 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Numerics;
 using Robust.Client.Graphics;
+using Robust.Shared.Enums;
+using Color = Robust.Shared.Maths.Color;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -17,6 +20,36 @@ public static class RuneCircleArt
     public static float RingDiameter(float radius)
     {
         return radius * RingSize / RingRadius;
+    }
+
+    public static void DrawRing(IClyde clyde, DrawingHandleWorld handle, Vector2 center, float radius, float pixels, int dashes, float duty, float rotation, Color color)
+    {
+        var diameter = RuneCircleArt.RingDiameter(radius);
+        if (diameter <= 0.01f)
+            return;
+
+        var thickness = Math.Clamp(pixels * RuneCircleArt.RingSize / (diameter * 32f), 2f, 128f);
+        thickness = MathF.Pow(2f, MathF.Round(MathF.Log2(thickness) * 2f) / 2f);
+        var box = Box2.CenteredAround(center, new Vector2(diameter));
+        handle.DrawTextureRect(Ring(clyde, thickness, dashes, duty), new Box2Rotated(box, new Angle(rotation), center), color);
+    }
+
+    public static void Line(List<Vector2> quad, DrawingHandleWorld handle, Vector2 a, Vector2 b, float width, Color color)
+    {
+        var delta = b - a;
+        var length = delta.Length();
+        if (length < 0.0001f || color.A <= 0.004f)
+            return;
+
+        var normal = new Vector2(-delta.Y, delta.X) / length * (width / 2f);
+        quad.Clear();
+        quad.Add(a + normal);
+        quad.Add(a - normal);
+        quad.Add(b + normal);
+        quad.Add(b + normal);
+        quad.Add(a - normal);
+        quad.Add(b - normal);
+        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, quad, color);
     }
 
     public static Texture Glow(IClyde clyde)

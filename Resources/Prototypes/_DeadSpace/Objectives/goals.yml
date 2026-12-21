@@ -200,3 +200,11 @@
   - stampedName: stamp-component-stamped-name-centcom
     stampTexture: /Textures/Interface/Stamps/centralcommand_print.png
     stampedColor: "#006600"
+
+- type: stationGoal
+  id: GeneticCollection
+  text: "/Paperwork/StationGoal/GeneticCollection.xml"
+  extraStamps:
+  - stampedName: stamp-component-stamped-name-centcom
+    stampTexture: /Textures/Interface/Stamps/centralcommand_print.png
+    stampedColor: "#006600"

@@ -11,6 +11,8 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Shared.Changeling.Systems;
 
 public abstract partial class SharedChangelingIdentitySystem : EntitySystem
@@ -198,6 +200,11 @@ public abstract partial class SharedChangelingIdentitySystem : EntitySystem
     /// <param name="devoured">Whether this identity was granted via devouring, aka granted DNA to the changeling.</param>
     public EntityUid? GrantIdentity(Entity<ChangelingIdentityComponent?> ent, EntityUid target, bool devoured = false)
     {
+        //DS-14 start
+        if (ChangelingSkills.IsIpc(EntityManager, target) || ChangelingSkills.IsIpc(EntityManager, ent.Owner))
+            return null;
+        //DS-14 end
+
         if (!Resolve(ent.Owner, ref ent.Comp))
             return null;
 

@@ -130,6 +130,9 @@ namespace Content.Server.Hands.Systems
             if (args.Part.Comp.PartType != BodyPartType.Hand)
                 return;
 
+            if (HasComp<Content.Shared.DeadSpace.Genetics.GeneticAtrophyComponent>(args.Part.Owner)) // DS14
+                return; // DS14
+
             // DS14-start
             if (HasComp<BorgChassisComponent>(ent.Owner))
                 return;
@@ -152,6 +155,9 @@ namespace Content.Server.Hands.Systems
         {
             if (args.Part.Comp.PartType != BodyPartType.Hand)
                 return;
+
+            if (HasComp<Content.Shared.DeadSpace.Genetics.GeneticAtrophyComponent>(args.Part.Owner)) // DS14
+                return; // DS14
 
             RemoveHand(uid, args.Slot);
         }

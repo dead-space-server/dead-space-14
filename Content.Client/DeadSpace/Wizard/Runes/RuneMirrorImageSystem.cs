@@ -78,9 +78,21 @@ public sealed partial class RuneMirrorOverlay : Overlay
             if (!args.WorldAABB.Contains(position))
                 continue;
 
+            if (mirror.ShowEquipment)
+            {
+                _sprite.RenderSprite((source, sprite), handle, eye, rotation, position);
+                continue;
+            }
+
             HideSlots(source, sprite);
-            _sprite.RenderSprite((source, sprite), handle, eye, rotation, position);
-            RestoreSlots(source, sprite);
+            try
+            {
+                _sprite.RenderSprite((source, sprite), handle, eye, rotation, position);
+            }
+            finally
+            {
+                RestoreSlots(source, sprite);
+            }
         }
 
         handle.SetTransform(System.Numerics.Matrix3x2.Identity);

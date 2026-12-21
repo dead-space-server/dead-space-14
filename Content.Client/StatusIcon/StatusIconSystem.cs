@@ -45,16 +45,22 @@ public sealed partial class StatusIconSystem : SharedStatusIconSystem
 
     private void UpdateOverlayVisible()
     {
-        if (_overlay.RemoveOverlay<StatusIconOverlay>())
-            return;
-
-        if (_globalEnabled && _localEnabled)
+        //DS-14 start
+        if (!_globalEnabled || !_localEnabled)
+            _overlay.RemoveOverlay<StatusIconOverlay>();
+        else if (!_overlay.HasOverlay<StatusIconOverlay>())
             _overlay.AddOverlay(new StatusIconOverlay());
+        //DS-14 end
     }
 
+    //DS-14 start
     public List<StatusIconData> GetStatusIcons(EntityUid uid, MetaDataComponent? meta = null)
+        => GetStatusIcons(uid, meta, new List<StatusIconData>());
+
+    internal List<StatusIconData> GetStatusIcons(EntityUid uid, MetaDataComponent? meta, List<StatusIconData> list)
     {
-        var list = new List<StatusIconData>();
+        list.Clear();
+        //DS-14 end
         if (!Resolve(uid, ref meta))
             return list;
 

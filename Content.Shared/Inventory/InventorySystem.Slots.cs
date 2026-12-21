@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.DisplacementMap;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Storage;
@@ -89,10 +90,29 @@ public partial class InventorySystem : EntitySystem
         if (!_prototypeManager.Resolve(ent.Comp.TemplateId, out var invTemplate))
             return;
 
+        //DS-14 start
+        var definitions = invTemplate.Slots;
+        if (ent.Comp.GeneticEquipment.Count > 0)
+        {
+            var extended = new List<SlotDefinition>(definitions);
+            var firstRow = definitions.Length == 0 ? 0 : definitions.Max(slot => slot.StrippingWindowPos.Y) + 1;
+            foreach (var extra in ent.Comp.GeneticEquipment)
+            {
+                if (definitions.FirstOrDefault(slot => slot.Name == extra.BaseSlot) is not { } baseSlot)
+                    continue;
+
+                var index = extended.Count - definitions.Length;
+                extended.Add(baseSlot.ForGeneticEquipment(extra, new Vector2i(index % 3, firstRow + index / 3)));
+            }
+
+            definitions = extended.ToArray();
+        }
+        //DS-14 end
+
         // Remove any containers that aren't in the new template.
         foreach (var container in ent.Comp.Containers)
         {
-            if (invTemplate.Slots.Any(s => s.Name == container.ID))
+            if (definitions.Any(s => s.Name == container.ID)) //DS-14
                 continue;
 
             // Empty container before deletion so the contents don't get deleted.
@@ -102,7 +122,7 @@ public partial class InventorySystem : EntitySystem
         }
 
         // Ensure the containers from the template.
-        ent.Comp.Slots = invTemplate.Slots;
+        ent.Comp.Slots = definitions; //DS-14
         ent.Comp.Containers = new ContainerSlot[ent.Comp.Slots.Length];
         for (var i = 0; i < ent.Comp.Containers.Length; i++)
         {
@@ -236,6 +256,18 @@ public partial class InventorySystem : EntitySystem
         UpdateInventoryTemplate(ent);
         Dirty(ent);
     }
+
+    //DS-14 start
+    public void SetGeneticEquipment(EntityUid uid, List<GeneticEquipmentSlot> equipment)
+    {
+        if (!TryComp<InventoryComponent>(uid, out var inventory) || inventory.GeneticEquipment.SequenceEqual(equipment))
+            return;
+
+        inventory.GeneticEquipment = equipment;
+        UpdateInventoryTemplate((uid, inventory));
+        Dirty(uid, inventory);
+    }
+    //DS-14 end
 
     /// <summary>
     /// Enumerator for iterating over an inventory's slot containers. Also has methods that skip empty containers.

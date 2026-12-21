@@ -40,6 +40,8 @@ public static class SurgeryXrayReport
 
         if (!machine)
         {
+            if (limbs.SwappedAbdominalOrgans)
+                card.Overview += "\n" + Loc.GetString("genetics-organs-shifted");
             var brain = SurgeryRot.Brain(limbs);
             if (brain >= 0.01f)
                 card.Overview += "\n" + Loc.GetString("surgery-xray-rot-brain", ("percent", MathF.Round(brain * 100f)));

@@ -56,3 +56,35 @@
   id: CardinalScreamTint
   kind: source
   path: "/Textures/_DeadSpace/Shaders/cardinal_scream_tint.swsl"
+
+- type: shader
+  id: GeneticEyeSheen
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/genetic_eye_sheen.swsl"
+
+- type: shader
+  id: GeneticMouseGrowth
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/genetic_mouse_growth.swsl"
+  params:
+    growth: 0.0
+
+- type: shader
+  id: GeneticsSampleTube
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/genetics_sample_tube.swsl"
+
+- type: shader
+  id: GeneticsSpecimenScan
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/genetics_specimen_scan.swsl"
+
+- type: shader
+  id: GeneticsIncubatorDiagram
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/genetics_incubator_diagram.swsl"
+
+- type: shader
+  id: ChangelingDiamond
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/changeling_diamond.swsl"

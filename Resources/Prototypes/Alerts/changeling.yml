@@ -3,10 +3,9 @@
   id: ChangelingFleshClothing
   clickEvent: !type:ToggleFleshClothingEvent
   icons:
-  - sprite: /Textures/Interface/Alerts/changeling.rsi
-    state: flesh-clothing-off
-  - sprite: /Textures/Interface/Alerts/changeling.rsi
-    state: flesh-clothing-on
+  - sprite: /Textures/_DeadSpace/Changeling/actions.rsi
+    state: flesh_clothing
+  dimIconAtMinSeverity: true
   name: changeling-flesh-clothing-alert-name
   description: changeling-flesh-clothing-alert-desc
   minSeverity: 0
@@ -17,10 +16,9 @@
   id: ChangelingCocoon
   clickEvent: !type:ToggleChangelingCocoonEvent
   icons:
-  - sprite: /Textures/Interface/Alerts/changeling_cocoon.rsi
-    state: cocoon-off
-  - sprite: /Textures/Interface/Alerts/changeling_cocoon.rsi
-    state: cocoon-on
+  - sprite: /Textures/_DeadSpace/Changeling/actions.rsi
+    state: cocoon
+  dimIconAtMinSeverity: true
   name: changeling-cocoon-alert-name
   description: changeling-cocoon-alert-desc
   minSeverity: 0

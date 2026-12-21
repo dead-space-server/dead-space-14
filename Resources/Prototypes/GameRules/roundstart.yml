@@ -396,61 +396,40 @@
         color: Red
         sound: /Audio/Ambience/Antag/changeling_start.ogg
       components:
-      - type: ChangelingDevour
       - type: ChangelingIdentity
-      - type: ChangelingTransform
+      - type: ChangelingEvolution
       - type: AddMetabolism
         addedMetabolizer: Changeling
       - type: DestructionResistance
       - type: RevolutionaryImmune
       - type: ZombieImmune
-      - type: ActionGrant
-        removeOnShutdown: false
-        actions:
-        - ActionChangelingStore
-        - ActionChangelingStasis
       - type: SatiationGrant
         removeOnShutdown: false
         satiation:
           Chemicals:
             prototype: ChemicalsChangeling
-      - type: Store
-        name: store-preset-name-changeling
-        categories:
-        - ChangelingStoreCombat
-        - ChangelingStoreStealth
-        - ChangelingStoreUtility
-        currencyWhitelist:
-        - ChangelingDNA
-        balance:
-          ChangelingDNA: 60
       - type: UserInterface
         interfaces:
           # DS14-start: dynamic antag components replace the inherited UI component.
           enum.StrippingUiKey.Key:
             type: StrippableBoundUserInterface
           # DS14-end
-          enum.StoreUiKey.Key:
-            type: StoreBoundUserInterface
-            requireInputValidation: false
           # DS14-start: register the transform menu for changelings created through role assignment.
           enum.ChangelingTransformUiKey.Key:
             type: ChangelingTransformBoundUserInterface
+          enum.ChangelingEvolutionUi.Key:
+            type: ChangelingGenomeBoundUserInterface
+          enum.ChangelingEvolutionUi.Quick:
+            type: ChangelingQuickFormBoundUserInterface
           # DS14-end
           enum.VoiceMaskUIKey.Key:
             type: VoiceMaskBoundUserInterface
       mindRoles:
       - MindRoleChangeling
       sponsorsPriority: true
-  - type: AntagRandomObjectives
-    sets:
-    - groups: ChangelingObjectiveGroupDevourDummy
-      maxPicks: 1
-    - groups: ChangelingObjectiveGroupEscapeDummy
-      maxPicks: 1
-    - groups: ChangelingObjectiveGroupKillDummy
-      maxPicks: 1
-    maxDifficulty: 8
+  - type: AntagObjectives
+    objectives:
+    - ChangelingUniteGenomeObjective
   # DS14-end
   - type: DynamicRuleCost
     cost: 75

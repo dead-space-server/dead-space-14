@@ -1,0 +1,390 @@
+- type: entity
+  parent: BaseAction
+  id: ActionVenusEvolve
+  name: Evolve
+  description: Gather water and nutrients in a tray with an empty pouch. Leaving the tray locks organ choices.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: evolve }
+    useDelay: 1
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Evolve
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusPollen
+  name: Subjugate
+  description: Direct pollen at an unmasked, unshielded crew member. Up to two allies retain control until you die or a mindshield is implanted.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: pollen }
+    useDelay: 70
+  - type: TargetAction
+    range: 3
+  - type: EntityTargetAction
+    event: !type:VenusTargetEvent
+      skill: Pollen
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusDrink
+  name: Drink
+  description: Draw up to 18 water from a nearby tray.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: drink }
+    useDelay: 8
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Drink
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusNectar
+  name: Secrete nectar
+  description: Leave a drink for an ally. Costs 8 nutrients.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: nectar }
+    useDelay: 10
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Nectar
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusThorn
+  name: Shoot thorn
+  description: Pierce a target for 10 damage.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: thorn }
+    useDelay: 4
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    event: !type:VenusTargetEvent
+      skill: Thorn
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusGrasp
+  name: Coil vine
+  description: Reel in an enemy and stun them for 1.4 seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: grasp }
+    useDelay: 14
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    event: !type:VenusTargetEvent
+      skill: Grasp
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusSwallow
+  name: Enclose prey
+  description: Trap a humanoid for 300 seconds. A sharp tool can cut them free from outside. Leaves a fragment for genetics.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: swallow }
+    useDelay: 35
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    event: !type:VenusTargetEvent
+      skill: Swallow
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusFold
+  name: Fold petals
+  description: Reduce incoming damage by 70% for 5 seconds. Abilities are locked while closed.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: fold }
+    useDelay: 28
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Fold
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusSnare
+  name: Plant snare
+  description: Arms in a second. For 35 seconds, catches the first enemy, stuns for 3 seconds and reports their name.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: snare }
+    useDelay: 15
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VenusGroundEvent
+      skill: Snare
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusFruit
+  name: Bear fruit
+  description: Grow edible fruit for the crew for 16 nutrients.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: fruit }
+    useDelay: 16
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Fruit
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusLash
+  name: Whip vines
+  description: Repel nearby enemies and deal 14 blunt damage.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: lash }
+    useDelay: 13
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Lash
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusLeap
+  name: Spring forward
+  description: Leap towards a location while unrooted.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: leap }
+    useDelay: 8
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:VenusGroundEvent
+      skill: Leap
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusAnchor
+  name: Take root
+  description: Stand still to conserve water and drink from adjacent trays. Press again to uproot.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: anchor }
+    useDelay: 2
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Anchor
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusSpray
+  name: Release soporific pollen
+  description: Stun breathing enemies for 2.5 seconds. Breathing masks and mindshields protect.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: spray }
+    useDelay: 34
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Spray
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusSeed
+  name: Produce seeds
+  description: Spend 45 nutrients to leave third-generation tomato seeds. They cannot create a second mother.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: seed }
+    useDelay: 75
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Seed
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusRoot
+  name: Adapt roots
+  description: Cycle root traits for the walking stage.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: root }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Root
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusCrown
+  name: Adapt corolla
+  description: Cycle flower traits.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: crown }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Crown
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusMaw
+  name: Adapt pouch
+  description: Cycle digestive pouch traits.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: maw }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Maw
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusVine
+  name: Adapt vines
+  description: Cycle vine traits.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: vine }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Vine
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusFlavour
+  name: Select pulp
+  description: Choose a property for the next fruit. It can replace a tomato in cooking.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: flavour }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Flavour
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusSeason
+  name: Choose season
+  description: Choose what happens after the next bloom.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: season }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Season
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusBloom
+  name: Bloom
+  description: An empty pouch, a floor and 25 nutrients are required. Damage interrupts the 60-second bloom.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: bloom }
+    useDelay: 240
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Bloom
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusGift
+  name: Select symbiosis
+  description: Select an adaptation to offer.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: gift }
+    useDelay: 0.5
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Gift
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusOffer
+  name: Offer symbiosis
+  description: A gardener may accept a single adaptation until the link breaks.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: offer }
+    useDelay: 3
+  - type: TargetAction
+    range: 3
+  - type: EntityTargetAction
+    event: !type:VenusTargetEvent
+      skill: Offer
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusAccept
+  name: Accept symbiosis
+  description: Accept the offered adaptation within 30 seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: accept }
+    useDelay: 1
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Accept
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusShare
+  name: Share water
+  description: Transfer up to 20 water to the adjacent mother. Starts with 60 units.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: share }
+    useDelay: 8
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Share
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusBurst
+  name: Defensive pollen
+  description: Stun unprotected enemies for 1.5 seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: burst }
+    useDelay: 35
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Burst
+
+- type: entity
+  parent: BaseMentalAction
+  id: ActionVenusKnock
+  name: Knock from within
+  description: Signal for help. You must be cut free from outside.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: knock }
+    useDelay: 6
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Knock
+
+- type: entity
+  parent: BaseAction
+  id: ActionVenusDisguise
+  name: Potted flower
+  description: Fold into a decorative pot for transport. You still need water. Damage or replanting reveals you.
+  components:
+  - type: Action
+    icon: { sprite: Structures/Furniture/potted_plants.rsi, state: plant-10 }
+    useDelay: 3
+  - type: InstantAction
+    event: !type:VenusInstantEvent
+      skill: Disguise

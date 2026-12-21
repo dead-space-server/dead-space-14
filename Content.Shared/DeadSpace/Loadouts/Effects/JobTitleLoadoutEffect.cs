@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared.Access;
 using Content.Shared.Preferences.Loadouts.Effects;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Preferences;
@@ -19,6 +20,9 @@ public sealed partial class JobTitleLoadoutEffect : LoadoutEffect
 
     [DataField]
     public ProtoId<JobIconPrototype>? Icon;
+
+    [DataField]
+    public ProtoId<AccessLevelPrototype>? AdditionalAccess;
 
     public override bool Validate(HumanoidCharacterProfile profile, RoleLoadout loadout, ICommonSession? session, IDependencyCollection collection, [NotNullWhen(false)] out FormattedMessage? reason)
     {

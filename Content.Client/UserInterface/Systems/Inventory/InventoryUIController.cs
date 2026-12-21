@@ -10,6 +10,7 @@ using Content.Client.UserInterface.Systems.Inventory.Controls;
 using Content.Client.UserInterface.Systems.Inventory.Widgets;
 using Content.Client.UserInterface.Systems.Inventory.Windows;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Inventory.VirtualItem;
@@ -42,6 +43,8 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
     private StrippingWindow? _strippingWindow;
     private ItemSlotButtonContainer? _inventoryHotbar;
     private SlotButton? _inventoryButton;
+    private ItemSlotButtonContainer? _geneticEquipmentBar; //DS-14
+    private Button? _geneticEquipmentButton; //DS-14
 
     private SlotControl? _lastHovered;
 
@@ -86,6 +89,8 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
         {
             _inventoryHotbar.Visible = false;
         }
+        if (_geneticEquipmentBar != null) //DS-14
+            _geneticEquipmentBar.Visible = false; //DS-14
 
         CommandBinds.Unregister<ClientInventorySystem>();
     }
@@ -93,6 +98,10 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
     private SlotButton CreateSlotButton(SlotData data)
     {
         var button = new SlotButton(data);
+        //DS-14 start
+        if (data.SlotDef.GeneticEquipment is { } extra)
+            button.ToolTip = Loc.GetString($"genetics-equipment-{extra.BaseSlot}", ("number", extra.Index + 2));
+        //DS-14 end
         button.Pressed += ItemPressed;
         button.StoragePressed += StoragePressed;
         button.Hover += SlotButtonHovered;
@@ -104,6 +113,40 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
     {
         _inventoryHotbar = inventoryHotbar;
     }
+
+    //DS-14 start
+    public void RegisterGeneticEquipment(Button button, ItemSlotButtonContainer bar)
+    {
+        if (_geneticEquipmentButton != null)
+            _geneticEquipmentButton.OnPressed -= OnGeneticEquipmentPressed;
+
+        _geneticEquipmentButton = button;
+        _geneticEquipmentBar = bar;
+        button.OnPressed += OnGeneticEquipmentPressed;
+        UpdateGeneticEquipment(_playerInventory);
+    }
+
+    private void OnGeneticEquipmentPressed(BaseButton.ButtonEventArgs args)
+    {
+        if (_geneticEquipmentBar == null)
+            return;
+
+        UpdateInventoryHotbar(_playerInventory);
+        _geneticEquipmentBar.Visible = !_geneticEquipmentBar.Visible;
+        if (_geneticEquipmentBar.Visible && _inventoryHotbar != null)
+            _inventoryHotbar.Visible = false;
+    }
+
+    private void UpdateGeneticEquipment(InventorySlotsComponent? inventory)
+    {
+        if (_geneticEquipmentButton == null || _geneticEquipmentBar == null)
+            return;
+
+        _geneticEquipmentButton.Parent!.Visible = inventory?.SlotData.Values.Any(slot => slot.SlotGroup == GeneticEquipmentSlot.Group) == true;
+        if (!_geneticEquipmentButton.Parent.Visible)
+            _geneticEquipmentBar.Visible = false;
+    }
+    //DS-14 end
 
     public void RegisterInventoryButton(SlotButton? button)
     {
@@ -129,6 +172,7 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
 
     private void UpdateInventoryHotbar(InventorySlotsComponent? clientInv)
     {
+        UpdateGeneticEquipment(clientInv); //DS-14
         if (clientInv == null)
         {
             _inventoryHotbar?.ClearButtons();
@@ -247,6 +291,8 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
         UpdateInventoryHotbar(_playerInventory);
         var shouldBeVisible = !_inventoryHotbar.Visible;
         _inventoryHotbar.Visible = shouldBeVisible;
+        if (shouldBeVisible && _geneticEquipmentBar != null) //DS-14
+            _geneticEquipmentBar.Visible = false; //DS-14
 
     }
 

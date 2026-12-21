@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 48,
+    "y": 48
+  },
+  "states": [
+    {
+      "name": "sprout",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    },
+    {
+      "name": "bloom",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    },
+    {
+      "name": "walking",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    },
+    {
+      "name": "loaded"
+    },
+    {
+      "name": "closed"
+    },
+    {
+      "name": "bud1",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    },
+    {
+      "name": "bud2",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    },
+    {
+      "name": "bud3",
+      "delays": [
+        [
+          0.7,
+          0.65
+        ]
+      ]
+    }
+  ]
+}

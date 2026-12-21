@@ -1,8 +1,7 @@
 - type: entity
-  id: OrganPrinter
+  id: BaseOrganPrinter
+  abstract: true
   parent: [ BaseMachinePowered, ConstructibleMachine ]
-  name: ОрганоМех-3000
-  description: Печатает свежие органы прямо из биомассы. Доставка тела не требуется, гарантия производителя не распространяется на мозг.
   placement:
     mode: SnapgridCenter
   components:
@@ -539,15 +538,6 @@
   - type: MaterialStorage
     materialWhiteList:
     - Biomass
-  - type: Machine
-    board: OrganPrinterMachineCircuitboard
-  - type: UserInterface
-    interfaces:
-      enum.OrganPrinterUiKey.Key:
-        type: OrganPrinterBoundUserInterface
-  - type: ActivatableUI
-    key: enum.OrganPrinterUiKey.Key
-  - type: ActivatableUIRequiresPower
   - type: PointLight
     radius: 1.5
     energy: 1.2
@@ -570,3 +560,19 @@
         acts: ["Destruction"]
   - type: StaticPrice
     price: 500
+
+- type: entity
+  id: OrganPrinter
+  parent: BaseOrganPrinter
+  name: ОрганоМех-3000
+  description: Печатает свежие органы прямо из биомассы. Доставка тела не требуется, гарантия производителя не распространяется на мозг.
+  components:
+  - type: Machine
+    board: OrganPrinterMachineCircuitboard
+  - type: UserInterface
+    interfaces:
+      enum.OrganPrinterUiKey.Key:
+        type: OrganPrinterBoundUserInterface
+  - type: ActivatableUI
+    key: enum.OrganPrinterUiKey.Key
+  - type: ActivatableUIRequiresPower

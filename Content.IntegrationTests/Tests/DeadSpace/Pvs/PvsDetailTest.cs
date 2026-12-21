@@ -16,6 +16,7 @@ using Content.Shared.Storage.EntitySystems;
 using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -26,6 +27,18 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Pvs;
 [NonParallelizable]
 public sealed class PvsDetailTest
 {
+    private const float ViewRange = 24f;
+    private const float DetailRange = 4f;
+
+    private static Vector2 ChunkCenter(Vector2 position) =>
+        ((position / ChunkEntitySystem.ChunkSize).Floored() + new Vector2(0.5f)) * ChunkEntitySystem.ChunkSize;
+
+    private static EntityCoordinates FarFromChunk(EntityUid grid, Vector2 center)
+    {
+        var offset = ChunkEntitySystem.ChunkSize / 2f + (DetailRange + ViewRange / 2f) / 2f;
+        return new EntityCoordinates(grid, center + new Vector2(offset, 0f));
+    }
+
     [Test]
     public async Task ClosedStorageContentsOnlyNearby()
     {
@@ -45,9 +58,9 @@ public sealed class PvsDetailTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(CVars.NetPVS, true);
-            server.CfgMan.SetCVar(CVars.NetMaxUpdateRange, 24f);
+            server.CfgMan.SetCVar(CVars.NetMaxUpdateRange, ViewRange);
             server.CfgMan.SetCVar(CVars.NetPvsPriorityRange, 30f);
-            server.CfgMan.SetCVar(CVars.NetPvsDetailRange, 4f);
+            server.CfgMan.SetCVar(CVars.NetPvsDetailRange, DetailRange);
             server.CfgMan.SetCVar(CCVars.GameDummyTicker, false);
             server.CfgMan.SetCVar(CCVars.GameMap, "Box");
             ticker.RestartRound();
@@ -77,11 +90,11 @@ public sealed class PvsDetailTest
 
                 locker = uid;
                 item = storage.Contents.ContainedEntities[0];
-                var chunk = new Vector2(MathF.Floor(xform.LocalPosition.X / 8f) + 0.5f, MathF.Floor(xform.LocalPosition.Y / 8f) + 0.5f) * 8f;
+                var chunk = ChunkCenter(xform.LocalPosition);
                 // Keep the nearby fixtures in the locker's chunk, even when it is on the chunk edge.
                 var nearOffset = MathF.CopySign(1f, chunk.X - xform.LocalPosition.X);
                 near = xform.Coordinates.Offset(new Vector2(nearOffset, 0f));
-                far = new EntityCoordinates(grid, chunk + new Vector2(12f, 0f));
+                far = FarFromChunk(grid, chunk);
                 break;
             }
 
@@ -193,9 +206,9 @@ public sealed class PvsDetailTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(CVars.NetPVS, true);
-            server.CfgMan.SetCVar(CVars.NetMaxUpdateRange, 24f);
+            server.CfgMan.SetCVar(CVars.NetMaxUpdateRange, ViewRange);
             server.CfgMan.SetCVar(CVars.NetPvsPriorityRange, 30f);
-            server.CfgMan.SetCVar(CVars.NetPvsDetailRange, 4f);
+            server.CfgMan.SetCVar(CVars.NetPvsDetailRange, DetailRange);
             server.CfgMan.SetCVar(CCVars.GameDummyTicker, false);
             server.CfgMan.SetCVar(CCVars.GameMap, "Box");
             ticker.RestartRound();
@@ -227,8 +240,8 @@ public sealed class PvsDetailTest
             var xformCable = sEntMan.GetComponent<TransformComponent>(cable);
             var gridComp = sEntMan.GetComponent<MapGridComponent>(grid);
             tile = maps.TileIndicesFor(grid, gridComp, xformCable.Coordinates);
-            var chunk = new Vector2(MathF.Floor(xformCable.LocalPosition.X / 8f) + 0.5f, MathF.Floor(xformCable.LocalPosition.Y / 8f) + 0.5f) * 8f;
-            var mob = sEntMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, chunk + new Vector2(12f, 0f)));
+            var chunk = ChunkCenter(xformCable.LocalPosition);
+            var mob = sEntMan.SpawnAttachedTo("MobHuman", FarFromChunk(grid, chunk));
             server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.First(), mob);
         });
 

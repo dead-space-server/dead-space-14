@@ -10,8 +10,15 @@ using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.CentComm;
+
+[ByRefEvent]
+public record struct StationEventRollAttempt(EntityPrototype Prototype, bool Cancelled = false);
+
+[ByRefEvent]
+public record struct StationEventTargetAttempt(EntityUid Station, bool Cancelled = false);
 
 /// <summary>Keeps station-event effects and announcements on the same station map.</summary>
 public sealed partial class GameRuleStationSystem : EntitySystem
@@ -34,7 +41,12 @@ public sealed partial class GameRuleStationSystem : EntitySystem
         var query = EntityQueryEnumerator<StationEventEligibleComponent, StationDataComponent>();
         while (query.MoveNext(out var station, out _, out _))
         {
-            if (GetStationMap(station) != null)
+            if (GetStationMap(station) == null)
+                continue;
+
+            var attempt = new StationEventTargetAttempt(station);
+            RaiseLocalEvent(rule, ref attempt);
+            if (!attempt.Cancelled)
                 stations.Add(station);
         }
         if (stations.Count > 0)

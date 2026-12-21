@@ -266,7 +266,8 @@ namespace Content.IntegrationTests.Tests
         [Test]
         public async Task SpawnAndDeleteEntityCountTest()
         {
-            var settings = new PoolSettings { Connected = true, Dirty = true };
+            // DS14: a recycled dummy ticker can still dispatch a delayed shuttle from a previous test.
+            var settings = new PoolSettings { Connected = true, Dirty = true, Fresh = true };
             await using var pair = await PoolManager.GetServerClient(settings);
             var mapSys = pair.Server.System<SharedMapSystem>();
             var server = pair.Server;

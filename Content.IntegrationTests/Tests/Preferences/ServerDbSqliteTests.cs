@@ -132,6 +132,32 @@ namespace Content.IntegrationTests.Tests.Preferences
             Assert.That(silero.TtsVoices[TTSVoices.Ntts], Is.EqualTo("NTTSKleiner"));
             await pair.CleanReturnAsync();
         }
+
+        [Test]
+        public async Task TestCharacterGenomeAndProportionsPersist()
+        {
+            await using var pair = await PoolManager.GetServerClient();
+            var db = GetDb(pair.Server);
+            var user = NewUserId();
+            var original = CharlieCharlieson();
+            original.BodyHeight = 91;
+            original.BodyBuild = 113;
+            await db.InitPrefsAsync(user, original);
+            await db.SaveCharacterSlotAsync(user, CharlieCharlieson(), 1);
+            var profiles = (await db.GetPlayerPreferencesAsync(user))!.Characters;
+            var first = (HumanoidCharacterProfile) profiles[0];
+            var second = (HumanoidCharacterProfile) profiles[1];
+            Assert.That(first.GenomeKey, Is.Not.Null.And.EqualTo(original.GenomeKey));
+            Assert.That(second.GenomeKey, Is.Not.EqualTo(first.GenomeKey));
+            Assert.That(first.BodyHeight, Is.EqualTo(91));
+            Assert.That(first.BodyBuild, Is.EqualTo(113));
+            Assert.That(second.BodyHeight, Is.EqualTo(100));
+            Assert.That(second.BodyBuild, Is.EqualTo(100));
+            await db.SaveCharacterSlotAsync(user, first.WithName("Renamed Character"), 0);
+            var renamed = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user))!.Characters[0];
+            Assert.That(renamed.GenomeKey, Is.EqualTo(first.GenomeKey));
+            await pair.CleanReturnAsync();
+        }
         // DS14-end
 
         [Test]

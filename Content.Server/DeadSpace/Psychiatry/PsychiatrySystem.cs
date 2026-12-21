@@ -359,6 +359,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
     {
         if (units <= 0f || IsPositronic(uid))
             return;
+        EntityManager.System<Content.Server.DeadSpace.Genetics.GeneticsSystem>().EaseWithdrawal(uid, true);
         if (!TryComp<SchizophreniaComponent>(uid, out var comp))
             return;
         if (comp.Kind != PsychiatryIllnessKind.Schizophrenia)

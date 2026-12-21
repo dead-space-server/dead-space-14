@@ -6,12 +6,13 @@ namespace Content.Shared.Changeling.Systems;
 /// Send when a player selects an identity to transform into in the radial menu.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class ChangelingTransformIdentitySelectMessage(NetEntity targetIdentity) : BoundUserInterfaceMessage
+public sealed class ChangelingTransformIdentitySelectMessage(NetEntity targetIdentity, bool? copyClothing = null) : BoundUserInterfaceMessage //DS-14
 {
     /// <summary>
     /// The uid of the stored identity.
     /// </summary>
     public readonly NetEntity TargetIdentity = targetIdentity;
+    public readonly bool? CopyClothing = copyClothing; //DS-14
 }
 
 /// <summary>

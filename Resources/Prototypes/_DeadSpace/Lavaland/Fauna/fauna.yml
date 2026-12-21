@@ -88,6 +88,8 @@
   description: A skittish ore-fed grub with a hoard of valuable minerals in its gut.
   suffix: Lavaland
   components:
+  - type: GeneticSampleSource
+    product: GeneticsGoldgrubSample
   - type: Sprite
     drawdepth: Mobs
     sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
@@ -121,6 +123,8 @@
   parent: [ MobHivelord, BaseMobLavalandFauna ]
   suffix: Lavaland
   components:
+  - type: GeneticSampleSource
+    product: GeneticsHivelordSample
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Mobs/lavaland_monsters.rsi
   - type: BasicEntityAmmoProvider
@@ -322,6 +326,8 @@
   description: A weathered block of basalt. Break it with a pickaxe to obtain building stone.
   suffix: Lavaland, мимик
   components:
+  - type: GeneticSampleSource
+    product: GeneticsMimicSample
   - type: Sprite
     drawdepth: Mobs
     sprite: _DeadSpace/Lavaland/Mobs/rock_mimic.rsi

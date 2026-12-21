@@ -1,0 +1,21 @@
+- type: geneticTrait
+  id: GeneticsPhaseSkin
+  name: genetics-trace-phase
+  description: genetics-trace-phase-desc
+  exposureOnly: true
+  lineage: Dermal
+  load: 12
+  radiation: 0.6
+  cold: 1.3
+  expressionTint: "#82BADE70"
+
+- type: geneticTrait
+  id: GeneticsResonantFibers
+  name: genetics-trace-resonance
+  description: genetics-trace-resonance-desc
+  exposureOnly: true
+  lineage: Motor
+  load: 14
+  stamina: 0.77
+  bleed: 1.4
+  expressionTint: "#CEA76F77"

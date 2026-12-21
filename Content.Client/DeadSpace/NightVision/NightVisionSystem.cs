@@ -3,6 +3,7 @@ using Robust.Client.Player;
 using Content.Shared.GameTicking;
 using Robust.Shared.Player;
 using Content.Shared.DeadSpace.NightVision;
+using Content.Shared.DeadSpace.Changeling;
 using Content.Client.DeadSpace.Components.NightVision;
 using Robust.Shared.GameStates;
 using Robust.Shared.Timing;
@@ -40,8 +41,25 @@ public sealed partial class NightVisionSystem : EntitySystem
         base.FrameUpdate(frameTime);
 
         var player = _player.LocalEntity;
-        if (player != null &&
-            TryComp<NightVisionComponent>(player, out var component))
+        var remote = TryComp<EyeComponent>(player, out var eye) && eye.Target is { } target &&
+            HasComp<ChangelingEyeMarkerComponent>(target) &&
+            TryComp<ChangelingVitalsComponent>(player, out var vitals) && vitals.Eye == GetNetEntity(target);
+        if (_overlay.ShadowEye != remote)
+        {
+            _overlay.ShadowEye = remote;
+            if (remote && !_overlayMan.HasOverlay<NightVisionOverlay>())
+                _overlayMan.AddOverlay(_overlay);
+            else if (!remote && !HasComp<NightVisionComponent>(player))
+                RemNightVision();
+        }
+
+        if (remote)
+        {
+            _lightManager.DrawLighting = false;
+            return;
+        }
+
+        if (TryComp<NightVisionComponent>(player, out var component))
         {
             // Свет выключен, если ПНВ активно и анимация (если есть) — завершена
             _lightManager.DrawLighting = !_overlay.IsRunning();
@@ -142,11 +160,12 @@ public sealed partial class NightVisionSystem : EntitySystem
         if (!component.Animation)
             _overlay.SetTransitionProgress(1f);
 
-        _overlayMan.AddOverlay(_overlay);
+        if (!_overlayMan.HasOverlay<NightVisionOverlay>())
+            _overlayMan.AddOverlay(_overlay);
     }
 
     private void RoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
-        _lightManager.DrawLighting = true;
+        RemNightVision();
     }
 }

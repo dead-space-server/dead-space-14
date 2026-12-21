@@ -49,5 +49,5 @@ changeling-sting-success = Мы незаметно жалим {THE($target)}!
 changeling-fake-mindshield-enabled = Мы излучаем ложные сигналы импланта защиты разума.
 changeling-fake-mindshield-disabled = Мы перестаём излучать ложные сигналы импланта защиты разума.
 
-changeling-not-enough-chemicals = Нам не хватает химикатов.
+changeling-not-enough-chemicals = Нам не хватает биомассы.
 changeling-paused-map-name = Хранилище личностей генокрада

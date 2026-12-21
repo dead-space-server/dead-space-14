@@ -108,5 +108,5 @@ alerts-revenant-corporeal-desc = You have manifested physically. People around y
 alerts-rooted-name = Rooted
 alerts-rooted-desc = You are attached to the ground. You can't slip, but you absorb fluids under you.
 
-alerts-changeling-chemicals-name = Chemicals
-alerts-changeling-chemicals-desc = The chemical reserve used by changeling abilities. It regenerates over time.
+alerts-changeling-chemicals-name = Biomass
+alerts-changeling-chemicals-desc = Powers and transformations share this reserve. Restores 1 unit every 2 seconds, up to 100.

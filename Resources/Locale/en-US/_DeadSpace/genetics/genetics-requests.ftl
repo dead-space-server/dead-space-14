@@ -1,0 +1,14 @@
+genetics-request-title = Department orders · { $n } / 12
+genetics-request-instruction = Apply a paper with “GEN Medical | right arm | surgery”. Omit patient data.
+genetics-request-label = genetics order #{ $number } · { $stage }
+genetics-request-cancel = Cancel order
+genetics-request-empty = No orders
+genetics-request-invalid = Check queue capacity and three order fields of up to 36 characters each.
+genetics-request-filed = Request recorded. Check the paper for number and status.
+genetics-request-changed = Request updated.
+genetics-request-stage-0 = Accepted
+genetics-request-stage-1 = Waiting for material
+genetics-request-stage-2 = In progress
+genetics-request-stage-3 = Ready
+genetics-request-stage-4 = Delivered
+genetics-request-stage-5 = Cancelled

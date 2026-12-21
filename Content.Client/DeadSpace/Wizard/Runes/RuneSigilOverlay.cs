@@ -28,7 +28,6 @@ public sealed partial class RuneSigilOverlay : Overlay
     private const float BaseRadius = 0.78f;
     private const float RadiusPerRune = 0.05f;
     private const float GlyphDraw = 0.35f;
-    private const float PixelsPerMeter = 32f;
 
     [Dependency] private IClyde _clyde = default!;
     [Dependency] private IEntityManager _entity = default!;
@@ -840,15 +839,7 @@ public sealed partial class RuneSigilOverlay : Overlay
     }
 
     private void Ring(DrawingHandleWorld handle, Vector2 center, float radius, float pixels, int dashes, float duty, float rotation, Color color)
-    {
-        var diameter = RuneCircleArt.RingDiameter(radius);
-        if (diameter <= 0.01f)
-            return;
-
-        var thickness = Math.Clamp(pixels * RuneCircleArt.RingSize / (diameter * PixelsPerMeter), 2f, 128f);
-        thickness = MathF.Pow(2f, MathF.Round(MathF.Log2(thickness) * 2f) / 2f);
-        Texture(handle, RuneCircleArt.Ring(_clyde, thickness, dashes, duty), center, diameter, rotation, color);
-    }
+        => RuneCircleArt.DrawRing(_clyde, handle, center, radius, pixels, dashes, duty, rotation, color);
 
     private void Band(DrawingHandleWorld handle, Vector2 center, float radius, float width, Color color)
     {
@@ -894,22 +885,7 @@ public sealed partial class RuneSigilOverlay : Overlay
     }
 
     private void Line(DrawingHandleWorld handle, Vector2 a, Vector2 b, float width, Color color)
-    {
-        var delta = b - a;
-        var length = delta.Length();
-        if (length < 0.0001f || color.A <= 0.004f)
-            return;
-
-        var normal = new Vector2(-delta.Y, delta.X) / length * (width / 2f);
-        _quad.Clear();
-        _quad.Add(a + normal);
-        _quad.Add(a - normal);
-        _quad.Add(b + normal);
-        _quad.Add(b + normal);
-        _quad.Add(a - normal);
-        _quad.Add(b - normal);
-        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _quad, color);
-    }
+        => RuneCircleArt.Line(_quad, handle, a, b, width, color);
 
     private static Vector2 Dir(float angle)
     {

@@ -25,7 +25,7 @@
   description: "Vomit acid over your restraints, setting yourself free. \n\nRequires 20 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: biodegrade }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: biodegrade }
     useDelay: 10
     raiseOnAction: true
     checkCanInteract: false
@@ -43,8 +43,7 @@
   description: Consume the essence of your victims and subsume their identity and mind into your own.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling.rsi, state: devour }
-    iconOn: { sprite: Interface/Actions/changeling.rsi, state: devour_on }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: devour }
     itemIconStyle: BigAction
     priority: 1
   - type: ActionRequireMouthUncovered
@@ -58,7 +57,7 @@
   description: Transform and assume the identities of those you have devoured.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling.rsi, state: transform }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: transform }
   - type: InstantAction
     event: !type:ChangelingTransformActionEvent
 
@@ -69,8 +68,7 @@
   description: Enter a regenerative stasis, faking death and allowing to regenerate all damage.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling.rsi, state: stasis_enter }
-    iconOn: { sprite: Interface/Actions/changeling.rsi, state: stasis_exit }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: stasis_enter }
     raiseOnAction: true
     useDelay: 2
     checkCanInteract: false # You can heal even if you are killed
@@ -102,7 +100,7 @@
   description: "Your body adapts, synthesizing a toxin that speeds you up. Use it to corner your prey. \n\nRequires 25 Chemicals."
   components:
   - type: Action
-    icon: { sprite: _DeadSpace/Actions/changeling_adrenaline.rsi, state: adrenaline }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: adrenaline }
     useDelay: 90
     raiseOnAction: true
     checkCanInteract: false
@@ -120,22 +118,13 @@
 # DS14-end
 
 - type: entity
-  parent: ActionIntrinsicStore
-  id: ActionChangelingStore
-  name: DNA Store
-  description: Opens the ability store.
-  components:
-  - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: shop }
-
-- type: entity
   parent: BaseAction
   id: ActionChangelingVoiceMimic
   name: Voice Mimicry
   description: Model your vocal cords to imitate the voice of someone else.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: mimicry }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: mimicry }
     itemIconStyle: BigAction
   - type: InstantAction
     event: !type:VoiceMaskSetNameEvent
@@ -147,8 +136,7 @@
   description: "Sneakily absorb the identity of unsuspecting victims. Does not grant DNA to your store or objective progress. \n\nRequires 50 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: extract_dna_off }
-    iconOn: { sprite: Interface/Actions/changeling2.rsi, state: extract_dna_on }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: extract_dna_off }
     itemIconStyle: BigAction
     priority: 1
     useDelay: 20
@@ -195,7 +183,7 @@
   description: "Silently sting a target and worsen their sight for a short duration. \n\nRequires 30 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: blind_sting }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: blind_sting }
     useDelay: 30
     raiseOnAction: true
     itemIconStyle: BigAction
@@ -212,7 +200,7 @@
   description: "Silently sting a target and slow down their movement drastically. \n\nRequires 30 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: cryogenic_sting }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: cryogenic_sting }
     useDelay: 10
     raiseOnAction: true
     itemIconStyle: BigAction
@@ -229,7 +217,7 @@
   description: "Silently sting a target and inject them with a lethal dose of a slow acting poison. \n\nRequires 50 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: lethal_sting }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: lethal_sting }
     useDelay: 60
     raiseOnAction: true
     itemIconStyle: BigAction
@@ -248,7 +236,7 @@
   description: "Silently sting a target and inject them with chemicals that slow down their higher brain functions. \n\nRequires 30 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: hallucination_sting }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: hallucination_sting }
     useDelay: 10
     raiseOnAction: true
     itemIconStyle: BigAction
@@ -268,7 +256,7 @@
   description: "Silently sting a target and inject them with chemicals that prevent them from speaking. \n\nRequires 30 Chemicals."
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: mute_sting }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: mute_sting }
     useDelay: 30
     raiseOnAction: true
     itemIconStyle: BigAction
@@ -287,7 +275,7 @@
   - type: ConfirmableAction
     popup: suicide-action-popup
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: last_resort }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: last_resort }
     raiseOnAction: true
     checkCanInteract: false # You can transform if you are killed
     checkConsciousness: false
@@ -303,7 +291,7 @@
   description: Infest a corpse to return to your true form.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: take_over_corpse }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: take_over_corpse }
     useDelay: 10
     itemIconStyle: BigAction
   - type: EntityTargetAction
@@ -317,7 +305,7 @@
   description: Turns our night vision on/off.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: nv_on }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: nv_on }
     itemIconStyle: BigAction
 
 - type: entity
@@ -327,7 +315,7 @@
   description: We produce a deafening screech that weakens those around us.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: screech }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: screech }
     useDelay: 60 # unbalanced :godo:
     raiseOnAction: true
   - type: ScreechAction
@@ -349,8 +337,9 @@
   description: Turn our mindshield visibility on or off.
   components:
   - type: Action
-    icon: { sprite: Interface/Actions/changeling2.rsi, state: mindshield_off }
-    iconOn: { sprite: Interface/Actions/changeling2.rsi, state: mindshield_on }
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: mindshield_off }
+    iconOn: { sprite: _DeadSpace/Changeling/actions.rsi, state: mindshield_off }
+    backgroundOn: { sprite: Interface/Actions/changeling.rsi, state: background } # DS-14
   - type: InstantAction
     event: !type:FakeMindShieldToggleEvent
   - type: Tag

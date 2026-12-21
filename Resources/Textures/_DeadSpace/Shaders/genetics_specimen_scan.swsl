@@ -1,0 +1,13 @@
+light_mode unshaded;
+
+uniform highp vec4 tint;
+
+void fragment() {
+    highp vec4 specimen = zTexture(UV);
+    highp vec3 spriteColor = specimen.rgb / max(specimen.a, 0.001);
+    highp float light = clamp(zGrayscale(spriteColor), 0.0, 1.0);
+    highp vec3 phosphor = mix(vec3(0.06, 0.09, 0.16), tint.rgb, 0.23 + 0.76 * light);
+    highp float row = floor(UV.y / TEXTURE_PIXEL_SIZE.y);
+    highp float scan = mix(0.84, 1.0, step(1.0, mod(row, 5.0)));
+    COLOR = vec4(mix(phosphor, spriteColor, 0.32) * scan, specimen.a);
+}

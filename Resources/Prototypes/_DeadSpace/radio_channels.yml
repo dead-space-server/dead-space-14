@@ -77,3 +77,10 @@
   frequency: 7777
   color: "#ff6600"
   longRange: true
+
+- type: radioChannel
+  id: GeneticCollective
+  name: chat-radio-genetic-collective
+  keycode: 'г'
+  frequency: 8389
+  color: "#78d2b0"

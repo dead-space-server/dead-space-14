@@ -1,0 +1,92 @@
+genetics-dep-title = Зависимость от усилений
+genetics-dep-button = Начать коррекцию
+genetics-dep-stage-1 = Привыкание
+genetics-dep-stage-2 = Зависимость
+genetics-dep-stage-3 = Выраженная зависимость
+genetics-dep-stage-4 = Критическая зависимость
+genetics-dep-disable = Сначала отключите усиление в редакторе ДНК.
+genetics-dep-wait = Дождитесь окончания дозы · { $seconds } с
+genetics-dep-mild = Эффект временных доз сокращён. Симптомов отмены нет.
+genetics-dep-relief = Симптомы подавлены ещё на { $seconds } с
+genetics-dep-progress = До снижения стадии { $seconds } с
+genetics-dep-start = Коррекция начата. Оставьте пациента в камере.
+genetics-dep-cured = Коррекция завершена.
+genetics-dep-unavailable = Проверьте пациента и отключите усиление. Одновременно можно корректировать только один признак.
+genetics-dep-alert = После отключения «{ $gene }» вы ощущаете симптомы отмены.
+genetics-dep-eyes = Отмена · расплывчатое зрение
+genetics-dep-muscle = Отмена · мышечная слабость и замедление
+genetics-dep-air = Отмена · нехватка воздуха и утомляемость
+genetics-dep-climate = Отмена · чувствительность к жаре и холоду
+genetics-dep-healing = Отмена · кровоточивость и замедленное заживление
+genetics-dep-skin = Отмена · уязвимость к травмам и ожогам
+genetics-dep-voices = Отмена · фантомные голоса и утомляемость
+genetics-dep-whispers = На мгновение вы слышите знакомый хор голосов. Затем снова тишина.
+genetics-dep-pigment = Отмена · непроизвольные изменения окраски и утомляемость
+genetics-dep-spasm = Отмена · мышечные спазмы и утомляемость
+genetics-dep-fatigue = Отмена · повышенная утомляемость
+
+ent-GeneticsReconstructor = голографический реконструктор
+    .desc = Показывает предполагаемую внешность по крови. Подключается мультитулом к генетической консоли.
+ent-GeneticsReconstructorFlatpack = упакованный голографический реконструктор
+    .desc = Упакованная проекционная площадка для лаборатории генетики.
+genetics-forensic-input = Приём реконструкции
+genetics-forensic-output = Реконструктор
+genetics-forensic-port-desc = Передаёт на площадку предполагаемую внешность по образцу крови.
+genetics-evidence-report = Сравнение двух образцов крови
+genetics-evidence-detail =
+    Качество { $quality }% · возраст { $age } · пигмент волос { $hair }
+    Рост и комплекция относительно нормы вида - { $size }
+genetics-evidence-match = совпадает
+genetics-evidence-different = отличается
+genetics-evidence-same = Вероятно, один источник.
+genetics-evidence-distinct = Вероятно, разные источники.
+genetics-evidence-inconclusive = Данных для вывода об источнике недостаточно.
+genetics-evidence-comparison =
+    { $result } Качество проб А { $a }% и Б { $b }%.
+    Вид - { $species }. Пол - { $sex }. Окраска - { $color }.
+    Набор признаков вмешательства - { $markers }. Личность не установлена.
+genetics-evidence-cleared = Образцы удалены из памяти реконструктора.
+genetics-evidence-offline = Подключите площадку мультитулом, закрепите её и проверьте питание.
+genetics-evidence-off = Проекция выключена.
+genetics-evidence-no-image = Восстановить облик по этой пробе нельзя.
+genetics-evidence-on = Проекция включена на две минуты.
+genetics-evidence-printed = Сравнение распечатано.
+genetics-evidence-missing = Загрузите две пробы крови.
+genetics-evidence-syringe = Возьмите шприц со смесью в активную руку.
+genetics-evidence-separate-error = Нужна смесь крови двух доноров или проба с водой.
+genetics-evidence-clear-first = Для разделения нужны две пустые ячейки.
+genetics-evidence-processed = Смесь разделена. Точность реконструкции снижена.
+
+genetics-evidence-title = Реконструкция по крови
+genetics-evidence-a = Проба А
+genetics-evidence-b = Проба Б
+genetics-evidence-view-a = А · предполагаемая внешность
+genetics-evidence-view-b = Б · предполагаемая внешность
+genetics-evidence-show-a = Проецировать А
+genetics-evidence-show-b = Проецировать Б
+genetics-evidence-stop = Погасить
+genetics-evidence-print = Печать сравнения
+genetics-evidence-clear = Очистить обе
+genetics-evidence-separate = Разделить смесь
+genetics-evidence-guide = Примените шприц с кровью к консоли. Для разделения смеси оставьте шприц в активной руке.
+genetics-evidence-next = А остаётся для сравнения. Следующая проба займёт ячейку Б.
+genetics-evidence-link = Для показа в комнате подключите реконструктор мультитулом.
+genetics-evidence-power = Проверьте питание, крепление и расстояние до реконструктора.
+genetics-evidence-live-a = На площадке показана проба А.
+genetics-evidence-live-b = На площадке показана проба Б.
+genetics-evidence-cooling = Принтер занят. Печать сравнения доступна раз в 10 секунд.
+
+genetics-align-next = Дальше
+genetics-align-fresh = Совместите обе полосы с центральной и нажмите «Дальше», чтобы уточнить возраст и пропорции.
+genetics-align-damaged = Совместите обе полосы с центральной и нажмите «Дальше», чтобы восстановить часть признаков.
+genetics-align-risk = При ошибке качество снизится с { $current }% до { $next }%.
+genetics-align-failed = Полосы не совпали. Качество снизилось. Сдвиньте фрагменты и повторите проверку.
+genetics-align-exhausted = Проба слишком повреждена для дальнейшего уточнения. Возьмите новую пробу.
+genetics-align-finished = Фрагменты совпали. Реконструкция уточнена, заключение распечатано.
+genetics-probe-title = Геном семян
+genetics-probe-count = Участок { $address } · { $n } / { $max }
+genetics-probe-help = Подберите вторую цепочку слева направо. Пары оснований - A-T и C-G. Каждое совпадение открывает признак.
+genetics-probe-mismatch = Позиция { $position } не совпала. Под { $top } нужна { $bottom }. Попробуйте другой фрагмент.
+genetics-probe-rejected = Фрагмент не подошёл. Семена целы.
+genetics-probe-found = Признак найден. Его можно выбрать и закрепить импульсом.
+genetics-probe-choose = Выберите один признак. Редактор наведёт луч на первую цифру. Для закрепления нужен импульс.

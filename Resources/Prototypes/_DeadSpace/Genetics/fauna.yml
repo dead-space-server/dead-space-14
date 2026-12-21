@@ -1,0 +1,260 @@
+- type: geneticForm
+  id: MobBat
+  animal: MobBat
+
+- type: geneticForm
+  id: MobBee
+  animal: MobBee
+
+- type: geneticForm
+  id: MobButterfly
+  animal: MobButterfly
+
+- type: geneticForm
+  id: MobChicken
+  animal: MobChicken
+
+- type: geneticForm
+  id: MobChicken1
+  animal: MobChicken1
+
+- type: geneticForm
+  id: MobChicken2
+  animal: MobChicken2
+
+- type: geneticForm
+  id: MobCockroach
+  animal: MobCockroach
+
+- type: geneticForm
+  id: MobMoproach
+  animal: MobMoproach
+
+- type: geneticForm
+  id: MobDuckMallard
+  animal: MobDuckMallard
+
+- type: geneticForm
+  id: MobDuckWhite
+  animal: MobDuckWhite
+
+- type: geneticForm
+  id: MobDuckBrown
+  animal: MobDuckBrown
+
+- type: geneticForm
+  id: MobCow
+  animal: MobCow
+
+- type: geneticForm
+  id: MobCrab
+  animal: MobCrab
+
+- type: geneticForm
+  id: MobGoat
+  animal: MobGoat
+
+- type: geneticForm
+  id: MobSheep
+  animal: MobSheep
+
+- type: geneticForm
+  id: MobSheepRainbow
+  animal: MobSheepRainbow
+
+- type: geneticForm
+  id: MobGoose
+  animal: MobGoose
+
+- type: geneticForm
+  id: MobGorilla
+  animal: MobGorilla
+
+- type: geneticForm
+  id: MobKangaroo
+  animal: MobKangaroo
+
+- type: geneticForm
+  id: MobMouse
+  animal: MobMouse
+
+- type: geneticForm
+  id: MobMouse1
+  animal: MobMouse1
+
+- type: geneticForm
+  id: MobMouse2
+  animal: MobMouse2
+
+- type: geneticForm
+  id: MobSlug
+  animal: MobSlug
+
+- type: geneticForm
+  id: MobFrog
+  animal: MobFrog
+
+- type: geneticForm
+  id: MobParrot
+  animal: MobParrot
+
+- type: geneticForm
+  id: MobPenguin
+  animal: MobPenguin
+
+- type: geneticForm
+  id: MobSnake
+  animal: MobSnake
+
+- type: geneticForm
+  id: MobGiantSpider
+  animal: MobGiantSpider
+
+- type: geneticForm
+  id: MobPossum
+  animal: MobPossum
+
+- type: geneticForm
+  id: MobRaccoon
+  animal: MobRaccoon
+
+- type: geneticForm
+  id: MobSloth
+  animal: MobSloth
+
+- type: geneticForm
+  id: MobFerret
+  animal: MobFerret
+
+- type: geneticForm
+  id: MobHamster
+  animal: MobHamster
+
+- type: geneticForm
+  id: MobPig
+  animal: MobPig
+
+- type: geneticForm
+  id: MobReindeerBuck
+  animal: MobReindeerBuck
+
+- type: geneticForm
+  id: MobReindeerDoe
+  animal: MobReindeerDoe
+
+- type: geneticForm
+  id: MobCarp
+  animal: MobCarp
+
+- type: geneticForm
+  id: MobCarpRainbow
+  animal: MobCarpRainbow
+
+- type: geneticForm
+  id: MobShark
+  animal: MobShark
+
+- type: geneticForm
+  id: MobSpiderSpace
+  animal: MobSpiderSpace
+
+- type: geneticForm
+  id: MobTick
+  animal: MobTick
+
+- type: geneticForm
+  id: MobBear
+  animal: MobBear
+
+- type: geneticForm
+  id: MobBearPolar
+  animal: MobBearPolar
+
+- type: geneticForm
+  id: MobBearSpace
+  animal: MobBearSpace
+
+- type: geneticForm
+  id: MobKangarooSpace
+  animal: MobKangarooSpace
+
+- type: geneticForm
+  id: MobSnail
+  animal: MobSnail
+
+- type: geneticForm
+  id: MobCrocodile
+  animal: MobCrocodile
+
+- type: geneticForm
+  id: MobDino
+  animal: MobDino
+
+- type: geneticForm
+  id: MobFenek
+  animal: MobFenek
+
+- type: geneticForm
+  id: MobTurtle
+  animal: MobTurtle
+
+- type: geneticForm
+  id: MobSeal
+  animal: MobSeal
+
+- type: geneticForm
+  id: MobSealPup
+  animal: MobSealPup
+
+- type: geneticForm
+  id: MobRak
+  animal: MobRak
+
+- type: geneticForm
+  id: MobRakBlue
+  animal: MobRakBlue
+
+- type: geneticForm
+  id: MobRakSmall
+  animal: MobRakSmall
+
+- type: geneticForm
+  id: MobRakSmallBlue
+  animal: MobRakSmallBlue
+
+- type: geneticForm
+  id: MobScurret
+  animal: MobScurret
+
+- type: geneticForm
+  id: MobBingus
+  animal: MobBingus
+
+- type: geneticForm
+  id: MobAdultSlimesBlue
+  animal: MobAdultSlimesBlue
+
+- type: geneticForm
+  id: MobAdultSlimesGreen
+  animal: MobAdultSlimesGreen
+
+- type: geneticForm
+  id: MobAdultSlimesYellow
+  animal: MobAdultSlimesYellow
+
+- type: geneticForm
+  id: MobCatCalico
+  animal: MobCatCalico
+  humanoid: Tajaran
+  variant: 1
+
+- type: geneticForm
+  id: MobCatKitten
+  animal: MobCatKitten
+  humanoid: Felinid
+
+- type: geneticForm
+  id: MobCatCaracal
+  animal: MobCatCaracal
+  humanoid: Tajaran
+  variant: 4

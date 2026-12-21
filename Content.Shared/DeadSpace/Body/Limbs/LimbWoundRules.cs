@@ -477,7 +477,7 @@ public static class LimbWoundRules
         return zone is LimbZone.Torso or LimbZone.Groin;
     }
 
-    public static bool DrainBleed(Span<LimbZoneState> zones, float torsoPool = TorsoHealth)
+    public static bool DrainBleed(Span<LimbZoneState> zones, float torsoPool = TorsoHealth, float bleedScale = 1f)
     {
         var count = Math.Min(zones.Length, BodyZoneCount);
         var any = false;
@@ -496,11 +496,11 @@ public static class LimbWoundRules
                 if (limb)
                     state.Bleed = 0f;
                 else
-                    overflow += state.Bleed * BleedLocal;
+                    overflow += state.Bleed * BleedLocal * bleedScale;
                 continue;
             }
 
-            state.Health = MathF.Max(0f, state.Health - state.Bleed * BleedLocal);
+            state.Health = MathF.Max(0f, state.Health - state.Bleed * BleedLocal * bleedScale);
             if (state.Health > 0f)
                 continue;
 
@@ -1372,7 +1372,8 @@ public readonly record struct LimbStrike(
     float RoundOrgan = 1f,
     float RoundBleed = 0f,
     float SeverChance = 1f,
-    float Harm = 0f);
+    float Harm = 0f,
+    Content.Shared.DeadSpace.Genetics.GeneticHitPart? Appendage = null);
 
 public readonly record struct LimbStrikeResult(
     bool Applied,

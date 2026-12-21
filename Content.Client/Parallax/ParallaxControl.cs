@@ -54,6 +54,9 @@ public sealed partial class ParallaxControl : Control
         foreach (var layer in _parallaxManager.GetParallaxLayers(_parallaxPrototype))
         {
             var tex = layer.Texture;
+            if (tex.Width == 1 && tex == Texture.Transparent) //DS-14
+                continue; //DS-14
+
             var texSize = new Vector2i(
                 (int)(tex.Size.X * Size.X * layer.Config.Scale.X / 1920 * ScaleX),
                 (int)(tex.Size.Y * Size.X * layer.Config.Scale.Y / 1920 * ScaleY)

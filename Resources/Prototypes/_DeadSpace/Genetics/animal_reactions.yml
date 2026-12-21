@@ -1,0 +1,73 @@
+- type: geneticInjectionMorph
+  id: GeneticsHulkMouse
+  forms: [MobMouse, MobMouse1, MobMouse2]
+  genes: [GeneticsHulk]
+  result: MobGeneticsHulkMouse
+
+- type: geneticInjectionMorph
+  id: GeneticsCircusCorgi
+  forms: [MobCorgiBase]
+  genes: [GeneticsHonkGland, GeneticsPeelShed]
+  result: MobCorgiMouse
+
+- type: geneticInjectionMorph
+  id: GeneticsVacuumCat
+  forms: [MobCat, MobCatCalico]
+  genes: [GeneticsVacuumAdaptation, GeneticsLanternGland]
+  result: MobCatSpace
+
+- type: geneticForm
+  id: MobGeneticsHulkMouse
+  animal: MobGeneticsHulkMouse
+
+- type: geneticForm
+  id: MobCorgiMouse
+  animal: MobCorgiMouse
+
+- type: geneticForm
+  id: MobCatSpace
+  animal: MobCatSpace
+
+- type: entity
+  id: MobGeneticsHulkMouse
+  parent: MobRatKingBuff
+  name: hulk mouse
+  description: A mouse that outgrew the maze and developed fists the size of its old body.
+  categories: [HideSpawnMenu]
+  components:
+  - type: GeneticHulkMouse
+  - type: Sprite
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base", "genetic-skin"]
+      state: regalrat
+    - map: ["enum.DamageStateVisualLayers.BaseUnshaded", "genetic-eyes"]
+      state: eyes
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      200: Dead
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 26
+  - type: SlowOnDamage
+    speedModifierThresholds:
+      110: 0.7
+      160: 0.5
+  - type: GhostRole
+    name: genetics-rogue-mouse-name
+    description: genetics-rogue-mouse-desc
+    rules: ghost-role-information-antagonist-rules
+    allowMovement: true
+    mindRoles:
+    - MindRoleGeneticsRogueMouse
+
+- type: entity
+  id: MindRoleGeneticsRogueMouse
+  parent: MindRoleGhostRoleSoloAntagonist
+  name: Rogue hulk mouse
+
+- type: entity
+  id: MindRoleGeneticsStationMouse
+  parent: MindRoleGhostRoleNeutral
+  name: Station hulk mouse

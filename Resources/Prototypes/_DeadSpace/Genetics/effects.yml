@@ -1,0 +1,80 @@
+- type: entity
+  id: GeneticsFormEffectBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GeneticFormEffect
+  - type: GeneticsAnimation
+  - type: TimedDespawn
+    lifetime: 2.2
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/form_transition.rsi
+    noRot: true
+    drawdepth: OverMobs
+  - type: Tag
+    tags: [HideContextMenu]
+
+- type: entity
+  id: GeneticsInfectorFragments
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GeneticsAnimation
+  - type: TimedDespawn
+    lifetime: 1.2
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/infector_fragments.rsi
+    state: burst
+    noRot: true
+    drawdepth: OverMobs
+  - type: Tag
+    tags: [HideContextMenu]
+
+- type: entity
+  id: GeneticsAnimalFormEffect
+  categories: [HideSpawnMenu]
+  parent: GeneticsFormEffectBase
+  components:
+  - type: Sprite
+    state: shift
+
+- type: entity
+  id: GeneticsHumanoidFormEffect
+  categories: [HideSpawnMenu]
+  parent: GeneticsFormEffectBase
+  components:
+  - type: Sprite
+    state: shift
+
+- type: entity
+  id: GeneticsMouseGrowthEffect
+  categories: [HideSpawnMenu]
+  parent: GeneticsFormEffectBase
+  components:
+  - type: GeneticMouseGrowth
+  - type: Sprite
+    sprite: Mobs/Animals/mouse.rsi
+    layers:
+    - state: mouse-0
+    - sprite: Mobs/Animals/buffrat.rsi
+      state: regalrat
+      visible: false
+    - sprite: Mobs/Animals/buffrat.rsi
+      state: eyes
+      shader: GeneticEyeSheen
+      visible: false
+
+- type: entity
+  id: GeneticsInfectorBurst
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GeneticFormEffect
+  - type: GeneticsAnimation
+  - type: TimedDespawn
+    lifetime: 1.2
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/infector_burst.rsi
+    state: burst
+    noRot: true
+    drawdepth: FloorObjects
+  - type: Tag
+    tags: [HideContextMenu]

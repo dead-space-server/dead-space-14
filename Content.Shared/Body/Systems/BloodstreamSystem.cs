@@ -521,6 +521,10 @@ public sealed partial class BloodstreamSystem : EntitySystem
 
         if (tempSolution.Volume > ent.Comp.BleedPuddleThreshold)
         {
+            //DS-14 start
+            var sample = new Content.Shared.DeadSpace.Genetics.GeneticBloodSampleDrawnEvent(tempSolution, true);
+            RaiseLocalEvent(ent.Owner, ref sample);
+            //DS-14 end
             _puddle.TrySpillAt(ent.Owner, tempSolution, out _, sound: false);
 
             tempSolution.RemoveAllSolution();
@@ -585,6 +589,10 @@ public sealed partial class BloodstreamSystem : EntitySystem
             _solutionContainer.RemoveAllSolution(ent.Comp.TemporarySolution.Value);
         }
 
+        //DS-14 start
+        var sample = new Content.Shared.DeadSpace.Genetics.GeneticBloodSampleDrawnEvent(tempSol, true);
+        RaiseLocalEvent(ent.Owner, ref sample);
+        //DS-14 end
         _puddle.TrySpillAt(ent, tempSol, out _);
     }
 

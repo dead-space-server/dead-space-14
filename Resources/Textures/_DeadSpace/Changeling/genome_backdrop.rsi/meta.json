@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "size": {
+    "x": 252,
+    "y": 194
+  },
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "states": [
+    {
+      "name": "membrane"
+    }
+  ]
+}

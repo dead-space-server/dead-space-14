@@ -2,8 +2,6 @@ using Content.Shared.Changeling.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
-using Content.Shared.FixedPoint;
-using Content.Shared.Store;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
@@ -70,6 +68,9 @@ public sealed partial class ChangelingDevourComponent : Component
     [DataField, AutoNetworkedField]
     public TimeSpan DevourWindupTime = TimeSpan.FromSeconds(2);
 
+    [DataField, AutoNetworkedField] //DS-14
+    public bool CanDevourLiving; //DS-14
+
     /// <summary>
     /// The time it takes to consume someones identity.
     /// Starts after the windup.
@@ -133,15 +134,6 @@ public sealed partial class ChangelingDevourComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float DevourPreventionPercentageThreshold = 0.1f;
-
-    /// <summary>
-    /// DNA awarded for successfully devouring a new identity.
-    /// </summary>
-    [DataField, AutoNetworkedField]
-    public Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> DevourDnaReward = new()
-    {
-        { "ChangelingDNA", 10 }
-    };
 
     public override bool SendOnlyToOwner => true;
 }

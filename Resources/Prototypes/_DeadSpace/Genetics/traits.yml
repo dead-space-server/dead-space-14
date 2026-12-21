@@ -1,0 +1,262 @@
+- type: geneticTrait
+  id: GeneticsDermalWeave
+  name: genetics-trait-weave
+  description: genetics-trait-weave-desc
+  lineage: Dermal
+  load: 15
+  brute: 0.78
+  burn: 1.13
+
+- type: geneticTrait
+  id: GeneticsThermalGraft
+  name: genetics-trait-thermal
+  description: genetics-trait-thermal-desc
+  lineage: Dermal
+  load: 16
+  burn: 0.73
+  stamina: 1.1
+
+- type: geneticTrait
+  id: GeneticsFastTwitch
+  name: genetics-trait-fast
+  description: genetics-trait-fast-desc
+  lineage: Motor
+  load: 17
+  sprint: 1.22
+  stamina: 1.14
+
+- type: geneticTrait
+  id: GeneticsStride
+  name: genetics-trait-stride
+  description: genetics-trait-stride-desc
+  lineage: Motor
+  load: 8
+  walk: 1.15
+  sprint: 0.96
+
+- type: geneticTrait
+  id: GeneticsInertialAnchors
+  name: genetics-trait-anchor
+  description: genetics-trait-anchor-desc
+  lineage: Motor
+  load: 11
+  stamina: 0.75
+  sprint: 0.94
+
+- type: geneticTrait
+  id: GeneticsRegrowth
+  needsBlood: true
+  name: genetics-trait-regrowth
+  description: genetics-trait-regrowth-desc
+  lineage: Visceral
+  manifestation: genetics-manifest-regrowth
+  load: 31
+  regrowth: 1.2
+  bleed: 1.1
+  clotting: 0.75
+
+- type: geneticTrait
+  id: GeneticsClotMesh
+  needsBlood: true
+  name: genetics-trait-clot
+  description: genetics-trait-clot-desc
+  lineage: Dermal
+  load: 13
+  bleed: 0.72
+  clotting: 1.45
+
+- type: geneticTrait
+  id: GeneticsSlowFibers
+  overloadDebuff: true
+  name: genetics-trait-slow
+  description: genetics-trait-slow-desc
+  load: -10
+  walk: 0.94
+  sprint: 0.82
+
+- type: geneticTrait
+  id: GeneticsThinDermis
+  overloadDebuff: true
+  name: genetics-trait-thin
+  description: genetics-trait-thin-desc
+  lineage: Dermal
+  load: -10
+  brute: 1.28
+
+- type: geneticTrait
+  id: GeneticsThermalLability
+  overloadDebuff: true
+  name: genetics-trait-labile
+  description: genetics-trait-labile-desc
+  load: -12
+  burn: 1.32
+
+- type: geneticTrait
+  id: GeneticsLooseClot
+  needsBlood: true
+  overloadDebuff: true
+  name: genetics-trait-loose
+  description: genetics-trait-loose-desc
+  lineage: Visceral
+  load: -9
+  bleed: 1.24
+  clotting: 0.55
+
+- type: geneticTrait
+  id: GeneticsDeadLetter
+  name: genetics-trait-letter
+  description: genetics-trait-letter-desc
+  manifestation: genetics-manifest-letter
+  load: 20
+  sprint: 0.66
+  walk: 0.8
+  trigger: Delayed
+
+- type: geneticTrait
+  id: GeneticsGlassSuture
+  needsBlood: true
+  name: genetics-trait-suture
+  description: genetics-trait-suture-desc
+  manifestation: genetics-manifest-suture
+  load: 24
+  bleed: 1.6
+  clotting: 0.42
+  brute: 1.16
+  trigger: Injury
+
+- type: geneticTrait
+  id: GeneticsFalseRecovery
+  name: genetics-trait-false
+  description: genetics-trait-false-desc
+  manifestation: genetics-manifest-false
+  load: 48
+  regrowth: 1.5
+  stamina: 1.25
+  trigger: Delayed
+
+
+
+- type: geneticTrait
+  id: GeneticsLanternGland
+  name: genetics-trait-lantern
+  description: genetics-trait-lantern-desc
+  lineage: Dermal
+  load: 13
+  action: ActionGeneticsLight
+  abilityStrain: 3
+
+- type: geneticTrait
+  id: GeneticsSutureLattice
+  needsBlood: true
+  name: genetics-trait-lattice
+  description: genetics-trait-lattice-desc
+  lineage: Visceral
+  load: 16
+  action: ActionGeneticsRepair
+  abilityStrain: 11
+
+- type: geneticTrait
+  id: GeneticsArcGland
+  name: genetics-trait-arc
+  description: genetics-trait-arc-desc
+  lineage: Motor
+  load: 19
+  action: ActionGeneticsDischarge
+  abilityStrain: 13
+
+- type: geneticTrait
+  id: GeneticsFilterGland
+  name: genetics-trait-filter
+  description: genetics-trait-filter-desc
+  lineage: Visceral
+  load: 14
+  action: ActionGeneticsFilter
+  abilityStrain: 8
+  poison: 0.82
+
+- type: geneticTrait
+  id: GeneticsMorphogenicScaffold
+  name: genetics-trait-scaffold
+  description: genetics-trait-scaffold-desc
+  lineage: Dermal
+  load: 12
+  brute: 0.92
+
+- type: geneticTrait
+  id: GeneticsRefractoryTissue
+  needsBlood: true
+  name: genetics-trait-refractory
+  description: genetics-trait-refractory-desc
+  lineage: Visceral
+  load: 26
+  regrowth: 2.4
+  bleed: 1.32
+
+- type: geneticTrait
+  id: GeneticsPressureDebt
+  name: genetics-trait-pressure
+  description: genetics-trait-pressure-desc
+  lineage: Visceral
+  load: 18
+  trigger: Hypoxia
+  poison: 1.35
+  stamina: 1.42
+  manifestation: genetics-manifest-pressure
+
+- type: geneticTrait
+  id: GeneticsArcEcho
+  name: genetics-trait-echo
+  description: genetics-trait-echo-desc
+  lineage: Motor
+  trigger: Shock
+  load: 23
+  burn: 1.52
+  sprint: 0.88
+  manifestation: genetics-manifest-echo
+
+- type: geneticTrait
+  id: GeneticsBlackSeal
+  name: genetics-trait-seal
+  description: genetics-trait-seal-desc
+  lineage: Motor
+  trigger: Signal
+  load: 27
+  walk: 0.68
+  sprint: 0.69
+  stamina: 1.3
+  manifestation: genetics-manifest-seal
+
+- type: geneticInteraction
+  id: GeneticsHemostasis
+  first: GeneticsClotMesh
+  second: GeneticsSutureLattice
+  name: genetics-interaction-hemostasis
+  load: -7
+
+- type: geneticInteraction
+  id: GeneticsArcThermal
+  first: GeneticsArcGland
+  second: GeneticsThermalGraft
+  name: genetics-interaction-arcthermal
+  load: -8
+
+- type: geneticInteraction
+  id: GeneticsDoubleGrowth
+  first: GeneticsRegrowth
+  second: GeneticsRefractoryTissue
+  name: genetics-interaction-doublegrowth
+  load: 18
+
+- type: geneticInteraction
+  id: GeneticsLumenStride
+  first: GeneticsLanternGland
+  second: GeneticsFastTwitch
+  name: genetics-interaction-lumenstride
+  load: 7
+
+- type: geneticInteraction
+  id: GeneticsScaffoldWeave
+  first: GeneticsMorphogenicScaffold
+  second: GeneticsDermalWeave
+  name: genetics-interaction-scaffoldweave
+  load: -6

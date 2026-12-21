@@ -22,8 +22,9 @@ public sealed class FireProtectionSystem : EntitySystem
     private void OnGetProtection(Entity<FireProtectionComponent> ent, ref InventoryRelayedEvent<GetFireProtectionEvent> args)
     {
         // DS14-start
-        if (TryComp<LimbBodyComponent>(args.Owner, out var body) && body.ArmorZone is { } zone
-            && !LimbCoverRules.Covers(ent, zone, EntityManager))
+        var body = CompOrNull<LimbBodyComponent>(args.Owner);
+        if (!LimbCoverRules.WornForHit(args.Owner, ent, body?.ArmorZone == null ? null : body.ArmorAppendage, EntityManager)
+            || body?.ArmorZone is { } zone && !LimbCoverRules.Covers(ent, zone, EntityManager))
             return;
         // DS14-end
 

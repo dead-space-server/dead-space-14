@@ -98,7 +98,8 @@ public sealed class RuneCastContext
     public readonly HashSet<EntityUid> FreshlyDisplaced = new();
     public RuneActiveSpell? Active;
 
-    public RuneCastContext(EntityUid caster, EntityCoordinates point, EntityUid? target, RuneComposition? composition, float powerScale = 1f)
+    public RuneCastContext(EntityUid caster, EntityCoordinates point, EntityUid? target, RuneComposition? composition,
+        float powerScale = 1f, float durationScale = 1f)
     {
         Composition = composition;
         PowerScale = powerScale;
@@ -111,7 +112,7 @@ public sealed class RuneCastContext
         Power = (composition?.Power ?? 1f) * powerScale;
         Extra = composition?.Extra ?? 0;
         RangeScale = composition?.RangeScale ?? 1f;
-        DurationScale = composition?.DurationScale ?? 1f;
+        DurationScale = (composition?.DurationScale ?? 1f) * durationScale;
         DamageScale = composition?.Spell?.DamageScale ?? 1f;
     }
 }

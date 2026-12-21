@@ -1,0 +1,17 @@
+- type: antag
+  id: GeneticsNecromorph
+  name: genetics-resonance-role
+  antagonist: true
+  setPreference: false
+  objective: genetics-resonance-role-objective
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleGeneticsNecromorph
+  name: experimental necromorph role
+  components:
+  - type: MindRole
+    roleType: TeamAntagonist
+    antagPrototype: GeneticsNecromorph
+    subtype: genetics-resonance-role
+  - type: GeneticsNecromorphRole

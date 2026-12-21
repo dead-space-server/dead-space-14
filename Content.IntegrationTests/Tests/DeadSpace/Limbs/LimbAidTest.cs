@@ -11,6 +11,7 @@ using Content.Shared.Body.Components;
 using Content.Shared.Changeling.Components;
 using Content.Shared.Changeling.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
@@ -172,6 +173,21 @@ public sealed class LimbAidTest
         await pair.CleanReturnAsync();
     }
 
+    private static EntityUid SpawnGreed(IEntityManager entities, MapCoordinates where)
+    {
+        var ling = entities.SpawnEntity("MobLing", where);
+        var minds = entities.System<SharedMindSystem>();
+        var mind = minds.CreateMind(null, "ling");
+        minds.TransferTo(mind, ling);
+        entities.EventBus.RaiseLocalEvent(ling,
+            new ChangelingGenomeMessage(ChangelingGenomeCommand.Select, ChangelingForm.Greed)
+            {
+                Actor = ling,
+                UiKey = ChangelingEvolutionUi.Key,
+            });
+        return ling;
+    }
+
     [Test]
     public async Task AChangelingRegrowsItsHeadFromStasis()
     {
@@ -182,7 +198,7 @@ public sealed class LimbAidTest
 
         await server.WaitPost(() =>
         {
-            ling = server.EntMan.SpawnEntity("MobLing", new MapCoordinates(Vector2.Zero, map.MapId));
+            ling = SpawnGreed(server.EntMan, new MapCoordinates(Vector2.Zero, map.MapId));
         });
         await server.WaitRunTicks(5);
 
@@ -190,7 +206,7 @@ public sealed class LimbAidTest
         {
             var entities = server.EntMan;
             var action = entities.GetComponent<ActionsComponent>(ling).Actions
-                .First(a => entities.HasComponent<RegenerativeStasisActionComponent>(a));
+                .Single(a => entities.HasComponent<RegenerativeStasisActionComponent>(a));
             var stasis = entities.GetComponent<RegenerativeStasisActionComponent>(action);
 
             Assert.That(entities.System<LimbWoundSystem>().Amputate(ling, LimbZone.Head), Is.True);
@@ -253,11 +269,7 @@ public sealed class LimbAidTest
 
         await server.WaitPost(() =>
         {
-            var entities = server.EntMan;
-            ling = entities.SpawnEntity("MobLing", new MapCoordinates(Vector2.Zero, map.MapId));
-            var minds = entities.System<SharedMindSystem>();
-            var mind = minds.CreateMind(null, "ling");
-            minds.TransferTo(mind, ling);
+            ling = SpawnGreed(server.EntMan, new MapCoordinates(Vector2.Zero, map.MapId));
         });
         await server.WaitRunTicks(5);
 
@@ -266,7 +278,7 @@ public sealed class LimbAidTest
             var entities = server.EntMan;
             var actions = entities.System<SharedActionsSystem>();
             action = entities.GetComponent<ActionsComponent>(ling).Actions
-                .First(a => entities.HasComponent<RegenerativeStasisActionComponent>(a));
+                .Single(a => entities.HasComponent<RegenerativeStasisActionComponent>(a));
             if (stasisFirst)
                 actions.PerformAction(ling, (action, entities.GetComponent<ActionComponent>(action)), predicted: false);
             else

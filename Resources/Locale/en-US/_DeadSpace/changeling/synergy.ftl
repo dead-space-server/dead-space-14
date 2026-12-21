@@ -1,0 +1,17 @@
+ling-pair-none = No synergy
+ling-pair-siren = Lust + Pride · Siren
+ling-pair-bastion = Sloth + Greed · Bastion
+ling-pair-feast = Wrath + Hunger · Feast
+ling-pair-masquerade = Envy + Lust · Masquerade
+ling-pair-pit = Pride + Hunger · Maw
+ling-pair-brawl = Honk + Wrath · Brawl
+ling-pair-siren-hint = Viewing the eye calls the nearest target within 5 tiles for up to 6 s. Cooldown 25 s.
+ling-pair-bastion-hint = Ramming grows a shell for 12 seconds.
+ling-pair-feast-hint = Recover 3 biomass on a melee hit against a living target, once per second.
+ling-pair-masquerade-hint = Choose a face to lend within 4 tiles.
+ling-pair-pit-hint = From darkness, use the snare to pull in and devour a target. Light can interrupt you.
+ling-pair-brawl-hint = Running doubles chase and fake attacks without dealing damage.
+ling-pair-current = My current appearance
+ling-pair-missing = This face is gone. Pick another face in the genome.
+ling-pair-invalid = You need a nearby living humanoid.
+ling-pair-mask = Your skin tightens. You have someone else's face!

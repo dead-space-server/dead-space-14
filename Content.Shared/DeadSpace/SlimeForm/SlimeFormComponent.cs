@@ -40,6 +40,9 @@ public readonly record struct SlimeFormLimb(EntityUid Part, EntityUid Parent, st
 
 public sealed partial class SlimeFormActionEvent : InstantActionEvent;
 
+[ByRefEvent]
+public record struct SlimeFormActivationEvent(bool Cancelled = false);
+
 [Serializable, NetSerializable]
 public sealed partial class SlimeFormEnterDoAfterEvent : SimpleDoAfterEvent;
 

@@ -1,0 +1,16 @@
+genetics-head-role-name = Вторая голова
+genetics-head-role-description = Вы делите одно тело с другим персонажем. Вы видите и говорите, а движениями распоряжается основная голова. Если она погибнет, вы сможете двигать телом.
+genetics-head-role-rules = Играйте как часть персонажа. Говорите с напарником и договаривайтесь о действиях.
+genetics-head-unison-name = Унисон
+genetics-head-unison = говорят в унисон
+genetics-head-equip-eyes = Надеть очки на голову №{ $number }
+genetics-head-remove-eyes-wear = Снять очки с головы №{ $number }
+genetics-head-extract-eyes = Извлечь глаза головы №{ $number }
+genetics-head-amputate = Ампутировать голову №{ $number }
+genetics-extra-equipment = Доп. экипировка
+genetics-equipment-head = Шлем · голова { $number }
+genetics-equipment-mask = Маска · голова { $number }
+genetics-equipment-eyes = Очки · голова { $number }
+genetics-equipment-ears = Гарнитура · голова { $number }
+genetics-equipment-gloves = Перчатки · пара рук { $number }
+genetics-equipment-shoes = Обувь · пара ног { $number }

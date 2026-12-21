@@ -1,0 +1,471 @@
+- type: entity
+  id: BaseChangelingVisual
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Tag
+    tags: [ HideContextMenu ]
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingEscapeCloud
+  name: colored smoke
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/smoke.rsi
+    state: escape
+  - type: TimedDespawn
+    lifetime: 5
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingHonkConfetti
+  name: confetti
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: honk_confetti
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingBeamCharge
+  name: devouring beam windup
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: beam_charge
+  - type: TimedDespawn
+    lifetime: 2.4
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingRushCharge
+  name: charge warning
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: rush_charge
+  - type: TimedDespawn
+    lifetime: 1.15
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingSpearCharge
+  name: bone spear warning
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: spear_charge
+  - type: TimedDespawn
+    lifetime: 0.9
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingBeamPulse
+  name: devouring beam
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: beam_pulse
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingHonkDoorTell
+  name: imaginary door
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: honk_door
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShadowEyeVisual
+  name: shadow eye
+  components:
+  - type: ChangelingEyeMarker
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      eye:
+        shape: !type:PhysShapeCircle
+          radius: 0.26
+        hard: false
+        layer: [ BulletImpassable ]
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 10
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_eye
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShadowWatcher
+  name: watchful shadow
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_watch
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShadowTell
+  name: moving shade
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_motion
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShadowSnareVisual
+  name: shadow snare
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_snare
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShadowRealmVisual
+  name: shadow realm
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_realm
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingSpearStrike
+  name: bone spear
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: spear_strike
+  - type: TimedDespawn
+    lifetime: 0.45
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingWallDebris
+  name: wall debris
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    layers:
+    - state: wall_debris
+      map: ["enum.EffectLayers.Unshaded"]
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingRushTrail
+  name: charging trail
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: rush_trail
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingBloodScent
+  name: blood scent
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: scent
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingSpitVisual
+  name: clinging spit
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: spit
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingInhaleVisual
+  name: air drawn in
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: inhale
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingJawsVisual
+  name: clamping jaws
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: jaws
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingCarapaceVisual
+  name: carbon plate
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: carapace
+    noRot: true
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingShieldVisual
+  name: absolute shield
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shield
+    noRot: true
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingSidestepVisual
+  name: sidestep trace
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: sidestep
+  - type: TimedDespawn
+    lifetime: 0.48
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingFaunaVisual
+  name: fauna change
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: fauna_morph
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingDragonVisual
+  name: draconic change
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: dragon_morph
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingRuneVisual
+  name: learned runes
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: rune_learn
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingSampleVisual
+  name: genome sample
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: sample
+  - type: TimedDespawn
+    lifetime: 0.6
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingHonkDecoyVisual
+  name: honk echo
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: honk_decoy
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingHonkPieVisual
+  name: cream splash
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: honk_pie
+  - type: TimedDespawn
+    lifetime: 0.65
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingMonsterVisual
+  name: rupturing shell
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: monster_morph
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingRegrowVisual
+  name: regrowing shell
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: regrow
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingDigestVisual
+  name: dissolving organic matter
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: digest
+  - type: TimedDespawn
+    lifetime: 0.65
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingMonsterBiteVisual
+  name: breaker jaws
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: monster_bite
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingMonsterGraspVisual
+  name: borrowed hands
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: monster_grasp
+  - type: TimedDespawn
+    lifetime: 0.55
+
+- type: entity
+  parent: BaseChangelingVisual
+  id: ChangelingMonsterSweepVisual
+  name: tail sweep
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: monster_sweep
+  - type: TimedDespawn
+    lifetime: 0.5
+
+- type: reagent
+  id: ChangelingResin
+  name: reagent-name-changeling-resin
+  group: Biological
+  desc: reagent-desc-changeling-resin
+  physicalDesc: reagent-physical-desc-sticky
+  flavor: slimy
+  color: "#97bc53"
+  evaporationSpeed: 3
+
+- type: entity
+  id: ChangelingDebrisProjectile
+  parent: BaseBullet
+  name: chunk of masonry
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChangelingDebris
+  - type: Sprite
+    sprite: Structures/Walls/rock.rsi
+    scale: 0.55, 0.55
+    layers:
+    - state: rock_wall
+  - type: Projectile
+    impactEffect: ChangelingWallDebris
+    damage:
+      types:
+        Blunt: 28
+    soundHit:
+      path: /Audio/Effects/metal_break1.ogg
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeCircle
+          radius: 0.24
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+  - type: TimedDespawn
+    lifetime: 0.8

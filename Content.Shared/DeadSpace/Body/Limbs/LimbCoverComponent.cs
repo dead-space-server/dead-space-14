@@ -60,6 +60,20 @@ public sealed partial class LimbCoverComponent : Component
 
 public static class LimbCoverRules
 {
+    public static bool WornForHit(EntityUid wearer, EntityUid item, Content.Shared.DeadSpace.Genetics.GeneticHitPart? hit,
+        IEntityManager entities)
+    {
+        var containers = entities.System<Robust.Shared.Containers.SharedContainerSystem>();
+        if (!containers.TryGetContainingContainer((item, null, null), out var container) || container.Owner != wearer)
+            return hit == null;
+
+        var slot = container.ID;
+        if (hit is { } extra)
+            return Content.Shared.DeadSpace.Genetics.GeneticEquipmentSlot.Covers(slot, extra);
+
+        return !slot.StartsWith(Content.Shared.DeadSpace.Genetics.GeneticEquipmentSlot.Prefix, StringComparison.Ordinal);
+    }
+
     public static readonly LimbZone[] ExamineOrder =
     {
         LimbZone.Head,
@@ -108,6 +122,9 @@ public static class LimbCoverRules
         var slots = inventory.GetSlotEnumerator(body);
         while (slots.NextItem(out var item, out var slot))
         {
+            if (slot.SlotGroup == Content.Shared.DeadSpace.Genetics.GeneticEquipmentSlot.Group)
+                continue;
+
             if (entities.HasComponent<BreathToolComponent>(item) || entities.HasComponent<MedicalGagComponent>(item))
             {
                 if (zone == LimbZone.Mouth)

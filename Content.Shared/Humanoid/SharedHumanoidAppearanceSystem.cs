@@ -10,6 +10,7 @@ using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
+using Content.Shared.Sprite; //DS-14
 using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
@@ -43,6 +44,7 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
     [Dependency] private MarkingManager _markingManager = default!;
     [Dependency] private GrammarSystem _grammarSystem = default!;
     [Dependency] private IdentitySystem _identity = default!;
+    [Dependency] private SharedScaleVisualsSystem _bodyScale = default!; //DS-14
 
     public static readonly ProtoId<SpeciesPrototype> DefaultSpecies = "Human";
 
@@ -170,6 +172,15 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         targetHumanoid.MarkingSet = new(sourceHumanoid.MarkingSet);
         SetTTSVoice(target, sourceHumanoid.Voice, targetHumanoid, sourceHumanoid.TtsVoices); // DS14
         targetHumanoid.SpeakerColor = sourceHumanoid.SpeakerColor; // Corvax-SpeakerColor
+        // DS-14 start
+        targetHumanoid.HairGradientEnabled = sourceHumanoid.HairGradientEnabled;
+        targetHumanoid.HairGradientColor = sourceHumanoid.HairGradientColor;
+        targetHumanoid.CachedHairColor = sourceHumanoid.CachedHairColor;
+        targetHumanoid.CachedFacialHairColor = sourceHumanoid.CachedFacialHairColor;
+        var sourceScale = _bodyScale.GetSpriteScale(source);
+        if (sourceScale != Vector2.One || HasComp<ScaleVisualsComponent>(target))
+            _bodyScale.SetSpriteScale(target, sourceScale);
+        // DS-14 end
 
         SetSex(target, sourceHumanoid.Sex, false, targetHumanoid);
         SetGender((target, targetHumanoid), sourceHumanoid.Gender);
@@ -508,6 +519,12 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         }
 
         humanoid.Age = profile.Age;
+        // DS-14 start
+        var bodyScale = new Vector2(Math.Clamp(profile.BodyBuild, 85, 115) / 100f,
+            Math.Clamp(profile.BodyHeight, 85, 115) / 100f);
+        if (bodyScale != Vector2.One || HasComp<ScaleVisualsComponent>(uid))
+            _bodyScale.SetSpriteScale(uid, bodyScale);
+        // DS-14 end
 
         Dirty(uid, humanoid);
     }

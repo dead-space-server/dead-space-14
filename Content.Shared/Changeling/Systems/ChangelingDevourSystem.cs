@@ -3,12 +3,17 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Armor;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Changeling.Components;
+using Content.Shared.DeadSpace.Changeling; //DS-14
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
+using Content.Shared.Hands.Components; //DS-14
+using Content.Shared.Hands.EntitySystems; //DS-14
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs; //DS-14
+using Content.Shared.Mobs.Components; //DS-14
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Store.Components;
@@ -65,11 +70,10 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
             || _whitelistSystem.IsWhitelistFailOrNull(ent.Comp.Whitelist, args.Target))
             return;
 
-        args.Handled = true;
         var target = args.Target;
-
         if (!CanDevour(ent.AsNullable(), target))
             return;
+        args.Handled = true; //DS-14
 
         if (_net.IsServer)
         {
@@ -79,11 +83,16 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium, $"{ent:player} started changeling devour windup against {target:player}");
 
-        _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, ent.Comp.DevourWindupTime, new ChangelingDevourWindupDoAfterEvent(), ent, target: target, used: ent)
+        //DS-14 start
+        var living = !_mobState.IsDead(target);
+        var windup = living ? ent.Comp.DevourWindupTime * 3 : ent.Comp.DevourWindupTime;
+        _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, windup,
+            new ChangelingDevourWindupDoAfterEvent { Living = living, Shadow = args.Shadow }, ent, target: target, used: ent)
+        //DS-14 end
         {
             BreakOnMove = true,
-            CancelDuplicate = true,
-            DuplicateCondition = DuplicateConditions.None,
+            CancelDuplicate = false, //DS-14
+            DuplicateCondition = DuplicateConditions.SameEvent, //DS-14
         });
 
         var selfMessage = Loc.GetString("changeling-devour-begin-windup-self", ("user", Identity.Entity(ent.Owner, EntityManager)));
@@ -109,7 +118,12 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
         if (args.Target is not { } target)
             return;
 
-        _damageable.ChangeDamage(target, ent.Comp.WindupDamage, true, true, ent.Owner);
+        //DS-14 start
+        if (!CanContinueDevour(ent, target, args.Living, args.Shadow)) //DS-14
+            return;
+        //DS-14 end
+        if (!_mobState.IsDead(target)) //DS-14
+            _damageable.ChangeDamage(target, ent.Comp.WindupDamage, true, true, ent.Owner);
 
         var selfMessage = Loc.GetString("changeling-devour-begin-consume-self", ("user", Identity.Entity(ent.Owner, EntityManager)));
         var othersMessage = Loc.GetString("changeling-devour-begin-consume-others", ("user", Identity.Entity(ent.Owner, EntityManager)));
@@ -127,15 +141,15 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
 
         _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager,
             ent,
-            ent.Comp.DevourConsumeTime,
-            new ChangelingDevourConsumeDoAfterEvent(),
+            args.Living ? ent.Comp.DevourConsumeTime * 3 : ent.Comp.DevourConsumeTime, //DS-14
+            new ChangelingDevourConsumeDoAfterEvent { Living = args.Living, Shadow = args.Shadow }, //DS-14
             ent,
             target: target,
             used: ent)
         {
             BreakOnMove = true,
-            CancelDuplicate = true,
-            DuplicateCondition = DuplicateConditions.None,
+            CancelDuplicate = false, //DS-14
+            DuplicateCondition = DuplicateConditions.SameEvent, //DS-14
         });
     }
 
@@ -152,11 +166,21 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
         if (args.Target is not { } target)
             return;
 
-        // Damage first before the CanDevour check to make sure they don't gib in-between and to kill them again in case they somehow revived.
-        _damageable.ChangeDamage(target, ent.Comp.DevourDamage, true, true, ent.Owner);
-
-        if (!CanDevour(ent.AsNullable(), target)) // Check again if the conditions are still met.
+        //DS-14 start
+        if (!CanContinueDevour(ent, target, args.Living, args.Shadow)) //DS-14
             return;
+
+        var consumeBody = HasComp<ChangelingEvolutionComponent>(ent);
+        if (!consumeBody)
+            _damageable.ChangeDamage(target, ent.Comp.DevourDamage, true, true, ent.Owner);
+        if (TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target))
+            return;
+
+        if (args.Living && _net.IsServer && !_mobState.IsDead(target))
+            _mobState.ChangeMobState(target, MobState.Dead, origin: ent.Owner);
+        if (_net.IsServer && !_mobState.IsDead(target))
+            return;
+        //DS-14 end
 
         var selfMessage = Loc.GetString("changeling-devour-consume-complete-self", ("user", Identity.Entity(ent.Owner, EntityManager)));
         var othersMessage = Loc.GetString("changeling-devour-consume-complete-others", ("user", Identity.Entity(ent.Owner, EntityManager)));
@@ -167,6 +191,31 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
             ent.Owner,
             PopupType.LargeCaution);
 
+        //DS-14 start
+        CompleteDevour(ent, target, consumeBody);
+    }
+
+    public bool DevourByBeam(EntityUid user, EntityUid target)
+    {
+        if (!_net.IsServer || user == target || ChangelingSkills.IsIpc(EntityManager, target) ||
+            !TryComp<ChangelingDevourComponent>(user, out var devour) ||
+            !HasComp<ChangelingEvolutionComponent>(user) || !HasComp<HumanoidAppearanceComponent>(target) ||
+            !HasComp<MobStateComponent>(target) || HasComp<RecentlyDevouredComponent>(target) ||
+            TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target))
+            return false;
+
+        if (!_mobState.IsDead(target))
+            _mobState.ChangeMobState(target, MobState.Dead, origin: user);
+        if (!_mobState.IsDead(target) || TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target))
+            return false;
+
+        CompleteDevour((user, devour), target, true);
+        return true;
+    }
+
+    private void CompleteDevour(Entity<ChangelingDevourComponent> ent, EntityUid target, bool consumeBody)
+    {
+        //DS-14 end
         _adminLogger.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} successfully devoured {ToPrettyString(target):player}'s identity");
 
         // A unique identity is separate from whether we have actually devoured this target before.
@@ -174,7 +223,8 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
         var willGrantDna = WillDevourGrantDna(ent.Owner, target);
 
         // Even if not unique, target is supposed to give us an identity if it is not currently in our identity list.
-        var becomesIdentity = !_changelingIdentity.HasIdentity(ent.Owner, target);
+        var becomesIdentity = !_changelingIdentity.HasIdentity(ent.Owner, target) &&
+            _changelingIdentity.HasFreeDisguiseSlot(ent.Owner); //DS-14
 
         var ev = new ChangelingDevouredEvent(ent.Owner, target, becomesIdentity, uniqueIdentity, willGrantDna);
         RaiseLocalEvent(ent, ref ev, true); // We broadcast the event to allow relevant objectives to update.
@@ -183,20 +233,53 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
         RaiseLocalEvent(target, ref devouredEv); // Don't broadcast this one, all neccessary data is in the previous event already. Just use that one if a broadcast is needed.
 
         EnsureComp<RecentlyDevouredComponent>(target);
+        if (consumeBody && _net.IsServer) //DS-14
+        { //DS-14 start
+            var inventory = EntityManager.System<InventorySystem>();
+            var slots = inventory.GetSlotEnumerator(target);
+            while (slots.NextItem(out _, out var slot))
+                inventory.TryUnequip(target, slot.Name, silent: true, force: true);
+            if (TryComp<HandsComponent>(target, out var hands))
+            {
+                var system = EntityManager.System<SharedHandsSystem>();
+                foreach (var hand in system.EnumerateHands((target, hands)))
+                    system.TryDrop((target, hands), hand, checkActionBlocker: false, doDropInteraction: false);
+            }
+            QueueDel(target);
+        } //DS-14 end
     }
+
+    //DS-14 start
+    private bool CanContinueDevour(Entity<ChangelingDevourComponent> ent, EntityUid target, bool living, bool shadow)
+    {
+        if (shadow && _net.IsServer)
+        {
+            var check = new ShadowMealCheck(target);
+            RaiseLocalEvent(ent.Owner, ref check);
+            if (!check.Allowed)
+                return false;
+        }
+
+        if (TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target) ||
+            (living ? !ent.Comp.CanDevourLiving : !_mobState.IsDead(target)))
+            return false;
+
+        return CanDevour(ent.AsNullable(), target);
+    }
+    //DS-14 end
 
     /// <summary>
     /// Can the given changeling devour the given victim?
     /// </summary>
     public bool CanDevour(Entity<ChangelingDevourComponent?> changeling, EntityUid victim, bool checkDead = true, bool checkProtected = true, bool showPopup = true)
     {
-        if (!Resolve(changeling, ref changeling.Comp))
+        if ((checkDead || checkProtected) && !Resolve(changeling, ref changeling.Comp)) //DS-14
             return false;
 
         if (changeling.Owner == victim)
             return false; // Can't devour yourself.
 
-        if (!HasComp<HumanoidAppearanceComponent>(victim))
+        if (!HasComp<HumanoidAppearanceComponent>(victim) || ChangelingSkills.IsIpc(EntityManager, victim)) //DS-14
         {
             if (showPopup)
                 _popupSystem.PopupPredicted(Loc.GetString("changeling-devour-attempt-failed-cannot-devour"), changeling.Owner, changeling.Owner, PopupType.Medium);
@@ -210,7 +293,8 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
             return false;
         }
 
-        if (checkDead && !_mobState.IsDead(victim))
+        if (checkDead && !_mobState.IsDead(victim) && //DS-14
+            (!changeling.Comp!.CanDevourLiving || !HasComp<MobStateComponent>(victim))) //DS-14
         {
             if (showPopup)
                 _popupSystem.PopupPredicted(Loc.GetString("changeling-devour-attempt-failed-not-dead"), changeling.Owner, changeling.Owner, PopupType.Medium);
@@ -231,7 +315,8 @@ public sealed partial class ChangelingDevourSystem : EntitySystem
             return false;
         }
 
-        if (!_changelingIdentity.HasIdentity(changeling.Owner, victim) && !_changelingIdentity.HasFreeDisguiseSlot(changeling.Owner))
+        if (!_changelingIdentity.HasIdentity(changeling.Owner, victim) && !_changelingIdentity.HasFreeDisguiseSlot(changeling.Owner) &&
+            (!HasComp<ChangelingEvolutionComponent>(changeling.Owner) || !checkDead)) //DS-14
         {
             if (showPopup)
                 _popupSystem.PopupPredicted(Loc.GetString("changeling-devour-attempt-failed-no-space"), changeling.Owner, changeling.Owner, PopupType.Medium);

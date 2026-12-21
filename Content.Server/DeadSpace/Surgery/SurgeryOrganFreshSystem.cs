@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Server.DeadSpace.Genetics;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
@@ -33,8 +34,25 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         SubscribeLocalEvent<OrganComponent, OrganAddedToBodyEvent>(OnAdded);
     }
 
+    private float AgeFactor(EntityUid organ, EntityUid patient)
+    {
+        if (TryComp<TissueAgeComponent>(organ, out var saved))
+            return saved.Lifetime;
+        if (TerminatingOrDeleted(patient) || !TryComp<HumanoidAppearanceComponent>(patient, out var appearance) ||
+            !_prototype.TryIndex(appearance.Species, out var species))
+            return 1f;
+
+        var age = CompOrNull<GenomeComponent>(patient)?.TissueAge ?? 0;
+        var tissue = AddComp<TissueAgeComponent>(organ);
+        tissue.Years = age > 0 ? age : appearance.Age;
+        tissue.Lifetime = tissue.Years >= species.OldAge ? 0.85f : tissue.Years <= species.MinAge + 5 ? 1.1f : 1f;
+        return tissue.Lifetime;
+    }
+
     private void OnRemoved(Entity<OrganComponent> ent, ref OrganRemovedFromBodyEvent args)
     {
+        if (!TerminatingOrDeleted(args.OldBody) && !TerminatingOrDeleted(ent))
+            EntityManager.System<GeneticsSystem>().CaptureOrganTrait(ent.Owner, args.OldBody);
         Lost(ent, args.OldBody, args.OldPart);
         if (TerminatingOrDeleted(ent))
             return;
@@ -46,7 +64,7 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
 
         var brain = HasComp<BrainComponent>(ent);
         var fresh = EnsureComp<LimbFreshComponent>(ent);
-        fresh.Total = brain ? rules.Brain : rules.Organ;
+        fresh.Total = brain ? rules.Brain : rules.Organ * AgeFactor(ent.Owner, args.OldBody);
         fresh.ColdKeeps = !brain;
         var gone = TryComp<LimbBodyComponent>(args.OldBody, out var limbs) && limbs.Died != null
             ? limbs.Decay
@@ -96,6 +114,8 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
     private void OnAdded(Entity<OrganComponent> ent, ref OrganAddedToBodyEvent args)
     {
         RemComp<LimbFreshComponent>(ent);
+        if (HasComp<GeneticGraftComponent>(ent))
+            EntityManager.System<GeneticsSystem>().TrackGraft(args.Body);
     }
 
     public float Spoil(EntityUid organ)
@@ -111,6 +131,8 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
             return;
 
         var brain = HasComp<BrainComponent>(organ);
+        if (!brain && !HasComp<TissueAgeComponent>(organ))
+            AddComp<TissueAgeComponent>(organ).Years = 1;
         var fresh = EnsureComp<LimbFreshComponent>(organ);
         fresh.Total = brain ? rules.Brain : rules.Organ;
         fresh.ColdKeeps = !brain;

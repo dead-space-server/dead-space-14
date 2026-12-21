@@ -58,7 +58,9 @@ public sealed partial class LimbFreshSystem : EntitySystem
 
         var ev = new GetRotMultiplierEvent();
         RaiseLocalEvent(current, ref ev);
-        return ev.Multiplier;
+        return HasComp<Content.Shared.DeadSpace.Genetics.GeneticPreservedLimbComponent>(uid)
+            ? Math.Min(ev.Multiplier, 0.5f)
+            : ev.Multiplier;
     }
 
     private void OnTableRot(Entity<BuckleComponent> ent, ref GetRotMultiplierEvent args)

@@ -1,3 +1,5 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
 using Content.Client.Eui;
 using Content.Shared.DeadSpace.UI;
 using Content.Shared.Eui;
@@ -10,12 +12,20 @@ public sealed class AshWalkerReturnEui : BaseEui
 {
     private readonly AshWalkerReturnWindow _window = new();
 
+    private YesNoUiButton _choice = YesNoUiButton.No;
+
     public AshWalkerReturnEui()
     {
-        _window.YesButton.OnPressed += _ => SendMessage(new YesNoChoiceMessage(YesNoUiButton.Yes));
-        _window.NoButton.OnPressed += _ => SendMessage(new YesNoChoiceMessage(YesNoUiButton.No));
-        _window.OnClose += () => SendMessage(new YesNoChoiceMessage(YesNoUiButton.No));
+        _window.OnClose += SendChoice;
+        _window.NoButton.OnPressed += _ => _window.Close();
+        _window.YesButton.OnPressed += _ =>
+        {
+            _choice = YesNoUiButton.Yes;
+            _window.Close();
+        };
     }
+
+    private void SendChoice() => SendMessage(new YesNoChoiceMessage(_choice));
 
     public override void Opened() => _window.OpenCentered();
 
@@ -27,5 +37,9 @@ public sealed class AshWalkerReturnEui : BaseEui
         _window.MessageLabel.SetMessage(prompt.Text);
     }
 
-    public override void Closed() => _window.Close();
+    public override void Closed()
+    {
+        _window.OnClose -= SendChoice;
+        _window.Close();
+    }
 }

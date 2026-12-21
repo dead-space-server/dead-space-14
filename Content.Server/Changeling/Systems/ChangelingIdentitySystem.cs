@@ -9,6 +9,8 @@ using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Server.Changeling.Systems;
 
 public sealed partial class ChangelingIdentitySystem : SharedChangelingIdentitySystem
@@ -40,6 +42,8 @@ public sealed partial class ChangelingIdentitySystem : SharedChangelingIdentityS
         }
 
         var clone = args.CloneUid;
+        if (ChangelingSkills.IsIpc(EntityManager, clone)) //DS-14
+            return; //DS-14
         EntityManager.AddComponents(clone, selection.Definitions[0].Components);
 
         var identity = Comp<ChangelingIdentityComponent>(clone);

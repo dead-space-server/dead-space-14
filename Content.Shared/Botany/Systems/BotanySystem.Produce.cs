@@ -18,6 +18,7 @@ public sealed partial class BotanySystem
 
     private void OnProduceExamined(Entity<ProduceComponent> ent, ref ExaminedEvent args)
     {
+        ShowLine(ent.Comp.PlantData, ref args); //DS-14
         if (!TryGetPlantComponent<PlantComponent>(ent.Comp.PlantData, ent.Comp.PlantProtoId, out var plant))
             return;
 
@@ -64,6 +65,13 @@ public sealed partial class BotanySystem
             solution.AddReagent(chem, amount);
             // DS14-end
         }
+        //DS-14 start
+        if (TryComp<Content.Shared.DeadSpace.Genetics.GeneticCropComponent>(ent.Comp.PlantData, out var crop))
+        {
+            EnsureComp<Content.Shared.DeadSpace.Genetics.CultivarFruitComponent>(ent.Owner);
+            Content.Shared.DeadSpace.Genetics.CropCuisine.AddHarvest(solution, crop);
+        }
+        //DS-14 end
     }
 
     /// <summary>
@@ -88,6 +96,10 @@ public sealed partial class BotanySystem
             produce.PlantData = ClonePlantSnapshotData(ent.Owner, parent: entity);
             Dirty(entity, produce);
             ProduceGrown((entity, produce));
+            //DS-14 start
+            if (_timing.IsFirstTimePredicted && TryComp<Content.Shared.DeadSpace.Genetics.GeneticCropComponent>(ent.Owner, out var crop))
+                ApplyFruitLight(entity, crop);
+            //DS-14 end
             _appearance.SetData(entity, ProduceVisuals.Potency, ent.Comp1.Potency);
         }
         // DS14-end

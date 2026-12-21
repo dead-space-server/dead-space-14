@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "nectar"
+    },
+    {
+      "name": "tissue"
+    },
+    {
+      "name": "fruit"
+    },
+    {
+      "name": "snare"
+    },
+    {
+      "name": "pollen",
+      "delays": [
+        [
+          0.22,
+          0.25,
+          0.28
+        ]
+      ]
+    },
+    {
+      "name": "briar",
+      "delays": [
+        [
+          0.22,
+          0.25,
+          0.28
+        ]
+      ]
+    },
+    {
+      "name": "petal"
+    },
+    {
+      "name": "splash",
+      "delays": [
+        [
+          0.22,
+          0.25,
+          0.28
+        ]
+      ]
+    }
+  ]
+}

@@ -7,29 +7,32 @@ namespace Content.Server.Cloning
 {
     public sealed class AcceptCloningEui : BaseEui
     {
-        private readonly EntityUid _mindId;
-        private readonly MindComponent _mind;
-        private readonly CloningPodSystem _cloningPodSystem;
+        //DS-14 start
+        private readonly Action _accept;
 
         public AcceptCloningEui(EntityUid mindId, MindComponent mind, CloningPodSystem cloningPodSys)
+            : this(() => cloningPodSys.TransferMindToClone(mindId, mind))
         {
-            _mindId = mindId;
-            _mind = mind;
-            _cloningPodSystem = cloningPodSys;
         }
+
+        internal AcceptCloningEui(Action accept)
+        {
+            _accept = accept;
+        }
+        //DS-14 end
 
         public override void HandleMessage(EuiMessageBase msg)
         {
             base.HandleMessage(msg);
 
             if (msg is not AcceptCloningChoiceMessage choice ||
-                choice.Button == AcceptCloningUiButton.Deny)
+                choice.Button != AcceptCloningUiButton.Accept || IsShutDown) //DS-14
             {
                 Close();
                 return;
             }
 
-            _cloningPodSystem.TransferMindToClone(_mindId, _mind);
+            _accept(); //DS-14
             Close();
         }
     }

@@ -54,6 +54,8 @@ using Content.DeadSpace.Interfaces.Server;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Roles.Components;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Server.Antag;
 
 public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelectionComponent>
@@ -459,6 +461,12 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
     /// </summary>
     public void MakeAntag(Entity<AntagSelectionComponent> ent, ICommonSession? session, AntagSelectionDefinition def, bool ignoreSpawner = false)
     {
+        //DS-14 start
+        if (session?.AttachedEntity is { } host && def.Components.ContainsKey("ChangelingEvolution") &&
+            ChangelingSkills.IsIpc(EntityManager, host))
+            return;
+        //DS-14 end
+
         if (session != null && _prison.IsUserPrisoner(session.UserId))
         {
             Log.Info($"Rejected prison-bound {session.Name} as antagonist: {ToPrettyString(ent)}");
@@ -1115,6 +1123,11 @@ public sealed partial class AntagSelectionSystem : GameRuleSystem<AntagSelection
         // If the player has not spawned in as any entity (e.g., in the lobby), they can be given an antag role/entity.
         if (entity == null)
             return true;
+
+        //DS-14 start
+        if (def.Components.ContainsKey("ChangelingEvolution") && ChangelingSkills.IsIpc(EntityManager, entity.Value))
+            return false;
+        //DS-14 end
 
         if (_arrivals.IsOnArrivals((entity.Value, null)))
             return false;

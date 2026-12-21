@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Botany.Components;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.EntityEffects;
@@ -54,7 +55,9 @@ public sealed partial class PlantTraySystem : EntitySystem
 
         using (args.PushGroup(nameof(PlantTrayComponent)))
         {
-            if (!TryGetPlant(ent.AsNullable(), out var plantUid))
+            //DS-14 start
+            if (!TryGetPlant(ent.AsNullable(), out var plantUid) && !HasComp<DeadSpace.Venus.VenusBedComponent>(ent))
+            //DS-14 end
             {
                 args.PushMarkup(Loc.GetString("tray-component-nothing-planted-message"));
                 if (_dataQuery.TryComp(plantUid, out var plantData)) // DS14
@@ -72,6 +75,20 @@ public sealed partial class PlantTraySystem : EntitySystem
             args.PushMarkup(GetTrayWarningsMarkup(ent.AsNullable()));
             if (plantUid != null && ent.Comp.DrawWarnings)
                 args.PushMarkup(_plant.GetPlantWarningsMarkup(plantUid.Value));
+            //DS-14 start
+            if (plantUid is { } plant && HasComp<GeneticPlantSenseComponent>(args.Examiner))
+            {
+                var tray = ent.AsNullable();
+                var name = _dataQuery.TryComp(plant, out var data) ? Loc.GetString(data.Name) : Name(plant);
+                args.PushText(TryGetAlivePlant(tray)
+                    ? Loc.GetString("genetics-plant-sense", ("plant", name),
+                        ("water", GetWaterThreshold(tray) ? 1 : 0),
+                        ("nutrient", GetNutrientThreshold(tray) ? 1 : 0),
+                        ("pest", GetPestThreshold(tray) || GetWeedThreshold(tray) ? 1 : 0),
+                        ("toxin", GetToxinThreshold(tray) ? 1 : 0))
+                    : Loc.GetString("genetics-plant-quiet"));
+            }
+            //DS-14 end
         }
     }
 
@@ -125,8 +142,10 @@ public sealed partial class PlantTraySystem : EntitySystem
         if (!_solutionContainer.ResolveSolution(trayUid, trayComp.SoilSolutionName, ref trayComp.SoilSolution, out var solution))
             return;
 
-        if (!TryGetPlant(ent, out var plantUid))
+        //DS-14 start
+        if (!TryGetPlant(ent, out var plantUid) && !HasComp<DeadSpace.Venus.VenusBedComponent>(trayUid))
             return;
+        //DS-14 end
 
         if (solution.Volume <= 0)
             return;
@@ -137,7 +156,10 @@ public sealed partial class PlantTraySystem : EntitySystem
         {
             var reagentProto = _prototypeManager.Index<ReagentPrototype>(entry.Reagent.Prototype); // DS14 - current engine has no EntitySystem.ProtoMan shortcut.
             _entityEffects.ApplyEffects(trayUid, [.. reagentProto.PlantMetabolisms], entry.Quantity.Float());
-            _entityEffects.ApplyEffects(plantUid.Value, [.. reagentProto.PlantMetabolisms], entry.Quantity.Float());
+            //DS-14 start
+            if (plantUid is { } plant)
+                _entityEffects.ApplyEffects(plant, [.. reagentProto.PlantMetabolisms], entry.Quantity.Float());
+            //DS-14 end
         }
 
         _solutionContainer.RemoveEachReagent(trayComp.SoilSolution.Value, FixedPoint2.New(1));

@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.Genetics;
 using Robust.Shared.GameStates;
 
 namespace Content.Shared.DeadSpace.Body.Limbs;
@@ -35,6 +36,9 @@ public sealed partial class LimbBodyComponent : Component
 
     [DataField, AutoNetworkedField]
     public LimbOrganMask Present = LimbOrganMask.Standard;
+
+    [DataField, AutoNetworkedField]
+    public bool SwappedAbdominalOrgans;
 
     [DataField]
     public List<LimbOrgan>? Vital;
@@ -91,6 +95,9 @@ public sealed partial class LimbBodyComponent : Component
     public LimbZone? LedgerZone;
 
     public LimbZone? ArmorZone;
+    public GeneticHitPart? ArmorAppendage;
+    public GeneticHitPart? LedgerAppendage;
+    public GeneticHitPart? FireAppendage;
 
     public LimbZone? FireOrigin;
 

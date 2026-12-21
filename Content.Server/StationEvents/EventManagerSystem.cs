@@ -348,6 +348,10 @@ public sealed partial class EventManagerSystem : EntitySystem
             return false;
         }
 
-        return true;
+        //DS-14 start
+        var attempt = new DeadSpace.CentComm.StationEventRollAttempt(prototype);
+        RaiseLocalEvent(ref attempt);
+        return !attempt.Cancelled;
+        //DS-14 end
     }
 }

@@ -1,0 +1,68 @@
+- type: geneticForm
+  id: MobMonkey
+  animal: MobMonkey
+  humanoid: Human
+
+- type: geneticForm
+  id: MobLizard
+  animal: MobLizard
+  humanoid: Reptilian
+
+- type: geneticForm
+  id: MobKobold
+  animal: MobKobold
+  humanoid: Kobolt
+
+- type: geneticForm
+  id: MobCat
+  animal: MobCat
+  humanoid: Tajaran
+
+- type: geneticForm
+  id: MobFox
+  animal: MobFox
+  humanoid: Vulpkanin
+
+- type: geneticForm
+  id: MobCorgiBase
+  animal: MobCorgi
+  humanoid: Vulpkanin
+  variant: 1
+  alternateBodies: [MobCorgi, MobCorgiIan, MobCorgiIanOld, MobCorgiLisa]
+
+- type: geneticForm
+  id: MobCorgiPuppy
+  animal: MobCorgiPuppy
+  humanoid: Vulpkanin
+  variant: 3
+
+- type: geneticForm
+  id: MobShepherd
+  animal: MobShepherd
+  humanoid: Vulpkanin
+  variant: 4
+  alternateBodies: [MobMukhtar]
+
+- type: geneticForm
+  id: MobHound
+  animal: MobHound
+  humanoid: Vulpkanin
+  variant: 5
+  alternateBodies: [MobMcGriff]
+
+- type: geneticForm
+  id: MobBullTerrier
+  animal: MobBullTerrier
+  humanoid: Vulpkanin
+  variant: 6
+  alternateBodies: [MobWalter]
+
+- type: geneticForm
+  id: MobMothroach
+  animal: MobMothroach
+  humanoid: Moth
+
+- type: geneticForm
+  id: MobDionaNymph
+  animal: MobDionaNymph
+  humanoid: Diona

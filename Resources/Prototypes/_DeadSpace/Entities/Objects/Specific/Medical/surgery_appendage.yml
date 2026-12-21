@@ -77,6 +77,9 @@
   id: SurgeryAppendageTailFelinid
   name: felinid tail
   components:
+  - type: Sprite
+    enableOverrideDir: true
+    overrideDir: East
   - type: SurgeryAppendage
     appendage: Tail
     markings:
@@ -101,6 +104,9 @@
   id: SurgeryAppendageTailVox
   name: vox tail
   components:
+  - type: Sprite
+    enableOverrideDir: true
+    overrideDir: East
   - type: SurgeryAppendage
     appendage: Tail
     markings:

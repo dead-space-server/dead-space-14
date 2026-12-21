@@ -1,0 +1,81 @@
+- type: geneticTrait
+  id: GeneticsArachnidChitin
+  name: genetics-native-chitin
+  description: genetics-native-chitin-desc
+  nativeSpecies: Arachnid
+  lineage: Dermal
+  load: 5
+  brute: 0.83
+  heat: 1.16
+  needsBones: true
+
+- type: geneticTrait
+  id: GeneticsFelineVestibule
+  name: genetics-native-vestibule
+  description: genetics-native-vestibule-desc
+  nativeSpecies: Felinid
+  lineage: Motor
+  load: 4
+  sprint: 1.12
+  stamina: 0.88
+
+- type: geneticTrait
+  id: GeneticsTajaranVestibule
+  name: genetics-native-vestibule
+  description: genetics-native-vestibule-desc
+  nativeSpecies: Tajaran
+  lineage: Motor
+  load: 4
+  sprint: 1.12
+  stamina: 0.88
+
+- type: geneticTrait
+  id: GeneticsCanineEndurance
+  name: genetics-native-endurance
+  description: genetics-native-endurance-desc
+  nativeSpecies: Vulpkanin
+  lineage: Motor
+  load: 5
+  walk: 1.08
+  stamina: 0.76
+  cold: 0.90
+
+- type: geneticTrait
+  id: GeneticsReptilianThermoregulation
+  name: genetics-native-thermoregulation
+  description: genetics-native-thermoregulation-desc
+  nativeSpecies: Reptilian
+  lineage: Dermal
+  load: 4
+  heat: 0.73
+  cold: 1.25
+
+- type: geneticTrait
+  id: GeneticsDionaCambium
+  name: genetics-native-cambium
+  description: genetics-native-cambium-desc
+  nativeSpecies: Diona
+  lineage: Visceral
+  load: 5
+  cellular: 0.82
+  asphyxiation: 0.85
+  heat: 1.13
+
+- type: geneticTrait
+  id: GeneticsSlimeHydrogel
+  name: genetics-native-hydrogel
+  description: genetics-native-hydrogel-desc
+  nativeSpecies: SlimePerson
+  lineage: Dermal
+  load: 4
+  brute: 0.84
+  cellular: 0.78
+  cold: 1.18
+
+- type: geneticTrait
+  id: GeneticsSlimeMorphogenesis
+  name: genetics-native-morphogenesis
+  description: genetics-native-morphogenesis-desc
+  nativeSpecies: SlimePerson
+  speciesBound: true
+  lineage: Visceral

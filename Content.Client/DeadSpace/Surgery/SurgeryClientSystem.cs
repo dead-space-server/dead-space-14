@@ -1117,7 +1117,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _map.Lodged = Lodged() ? ItemIcon(_board.LodgedItem) : null;
         _map.Shard = CavityShard() ? ShardIcon() : null;
         var species = _patient is { } shown && TryComp<HumanoidAppearanceComponent>(shown, out var shownLook) ? shownLook.Species.Id : "";
-        _map.Show(_board.Organs, _board.Empty, _board.Chosen, !pick && !insert, insert, (LimbZone) _board.Zone, species);
+        _map.Show(_board.Organs, _board.Empty, _board.Chosen, !pick && !insert, insert, (LimbZone) _board.Zone, species,
+            _patient is { } body && CompOrNull<LimbBodyComponent>(body)?.SwappedAbdominalOrgans == true);
     }
 
     private void OnOrganPicked(byte organ)

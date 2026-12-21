@@ -1,0 +1,535 @@
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingGenome
+  name: Genome
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: genome }
+  - type: InstantAction
+    event: !type:ChangelingGenomeActionEvent
+
+- type: entity
+  parent: ActionChangelingGenome
+  id: ActionChangelingWormGenome
+  components:
+  - type: Action
+    checkCanInteract: false
+    checkConsciousness: false
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingQuickForm
+  name: Reflexes
+  description: Use any ability of an implanted gene directly.
+  components:
+  - type: Action
+    checkCanInteract: false
+    checkConsciousness: false
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: reflexes }
+  - type: InstantAction
+    event: !type:ChangelingQuickFormActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingEscape
+  name: Last resort
+  components:
+  - type: Action
+    checkCanInteract: false
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: escape }
+    useDelay: 1
+  - type: InstantAction
+    event: !type:ChangelingEscapeActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingRecordFauna
+  name: Remember animal form
+  description: Record an animal’s appearance. The saved form can be selected in the genome.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: record_fauna }
+    useDelay: 2
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: RecordFauna
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingTrueBody
+  name: Monstrous body
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: true_body }
+    useDelay: 110
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Monster
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingCarapace
+  name: Carbon plate
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: carapace }
+    useDelay: 16
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 10
+    failReason: changeling-not-enough-chemicals
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Carapace
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingAbsoluteShield
+  name: Absolute shield
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: absolute_shield }
+    useDelay: 110
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Shield
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingAbsoluteEye
+  name: Absolute eye
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: absolute_eye }
+    useDelay: 110
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Eye
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSidestep
+  name: Sidestep
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: sidestep }
+    useDelay: 8
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 8
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 3
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: Sidestep
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSpear
+  name: Bone spear
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: spear }
+    useDelay: 7
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 8
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 3.8
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Spear
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSpearFan
+  name: Crown of spears
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: spear_fan }
+    useDelay: 1
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: SpearFan
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingBreach
+  name: Breach wall
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: breach }
+    useDelay: 16
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 12
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 1.7
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Breach
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingRush
+  name: Breaking charge
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: rush }
+    useDelay: 1
+  - type: TargetAction
+    range: 10.001
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: Rush
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingEatOrganic
+  name: Digest into biomass
+  description: Target nearby food, plant seeds, or an organic item to convert it into biomass. In Hunger form you can also target animal carcasses.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: eat_organic }
+    useDelay: 1
+  - type: TargetAction
+    range: 1.6
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Eat
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSniff
+  name: Blood scent
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: sniff }
+    useDelay: 11
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 5
+    failReason: changeling-not-enough-chemicals
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Sniff
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingWormBite
+  name: Bite holder
+  components:
+  - type: Action
+    checkCanInteract: false
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: worm_bite }
+    useDelay: 3
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Bite
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSpit
+  name: Clinging spit
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: spit }
+    useDelay: 10
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 10
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: Spit
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingInhale
+  name: Inhale
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: inhale }
+    useDelay: 12
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 12
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 6
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Inhale
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingJaws
+  name: Clamping jaws
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: jaws }
+    useDelay: 16
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 14
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 1.6
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Jaws
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingBeam
+  name: All-consuming beam
+  description: Recharges in 15 minutes. Stand still and unharmed for 2.4 s. The 8 by 1.7 tile beam devours victims permanently, keeping their minds and granting +0.5 biomass per second per character.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: beam }
+    useDelay: 1
+  - type: TargetAction
+    range: 8
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: Beam
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShadowEye
+  name: Eye in shadow
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shadow_eye }
+    useDelay: 12
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 10
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 7
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: ShadowEye
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShadowWatch
+  name: Watchful shadow
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shadow_watch }
+    useDelay: 14
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 8
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    checkCanAccess: false
+    range: 6
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: ShadowWatch
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShadowSnare
+  name: Shadow hold
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shadow_snare }
+    useDelay: 12
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 10
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 5
+    checkCanAccess: false
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: ShadowSnare
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShadowRealm
+  name: Realm of shadows
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shadow_realm }
+    useDelay: 110
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: ShadowRealm
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHonkDecoy
+  name: HONK around the corner
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: honk_decoy }
+    useDelay: 10
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 6
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 7
+    checkCanAccess: false
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: HonkDecoy
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHonkWall
+  name: Place an invisible wall
+  description: Create an invisible obstacle. It briefly looks like an airlock and honks on first contact.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: honk_wall }
+    useDelay: 15
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 10
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 2
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: HonkWall
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHonkPie
+  name: Pie to the face
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: honk_pie }
+    useDelay: 10
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 8
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: HonkPie
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHonkExit
+  name: Escape under cover of doubles
+  description: Briefly turn off nearby lights and send out two moving doubles.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: honk_exit }
+    useDelay: 110
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: HonkExit
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingMonsterBite
+  name: Bite and knock down
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: monster_bite }
+    useDelay: 8
+  - type: TargetAction
+    range: 1.65
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: MonsterBite
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingMonsterGrasp
+  name: Pull in with hands
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: monster_grasp }
+    useDelay: 12
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: MonsterGrasp
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingMonsterSweep
+  name: Strike with the tail
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: monster_sweep }
+    useDelay: 10
+  - type: TargetAction
+    range: 2
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: MonsterSweep
+
+- type: entity
+  id: MobAbsorbedVoice
+  name: absorbed consciousness
+  categories: [HideSpawnMenu]
+  save: false
+  components:
+  - type: MindContainer
+  - type: ContentEye
+  - type: Eye
+  - type: Actions
+  - type: Input
+    context: "human"
+  - type: BlockMovement
+
+- type: entity
+  parent: BaseMentalAction
+  id: ActionLeaveAbsorbedVoice
+  name: Become a ghost
+  components:
+  - type: Action
+    icon: { sprite: Mobs/Ghosts/ghost_human.rsi, state: icon }
+  - type: InstantAction
+    event: !type:LeaveAbsorbedVoiceEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingViewEye
+  name: Switch shadow eye
+  description: Look through the eye or return to your body.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: absolute_eye }
+    useDelay: 0.25
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: ViewEye
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingReturnBody
+  name: Return to your body
+  description: Return to your original body. Damage interrupts the change.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: transform }
+    priority: 1
+    useDelay: 1
+  - type: InstantAction
+    event: !type:ChangelingReturnBodyEvent

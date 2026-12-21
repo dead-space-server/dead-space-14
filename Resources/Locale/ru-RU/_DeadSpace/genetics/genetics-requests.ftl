@@ -1,0 +1,14 @@
+genetics-request-title = Заявки отделов · { $n } / 12
+genetics-request-instruction = Приложите лист с первой строкой вида «ГЕН Мед | правая рука | операционная». Без данных пациента.
+genetics-request-label = заявка генетики №{ $number } · { $stage }
+genetics-request-cancel = Отменить заявку
+genetics-request-empty = Нет заявок
+genetics-request-invalid = Проверьте очередь и три поля заявки. До 36 знаков в каждом поле.
+genetics-request-filed = Заявка принята. Номер и статус указаны на листе.
+genetics-request-changed = Статус заявки обновлён.
+genetics-request-stage-0 = Принято
+genetics-request-stage-1 = Ожидает материал
+genetics-request-stage-2 = В работе
+genetics-request-stage-3 = Готово
+genetics-request-stage-4 = Выдано
+genetics-request-stage-5 = Отменено

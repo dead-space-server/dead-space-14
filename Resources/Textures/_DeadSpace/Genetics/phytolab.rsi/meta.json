@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: hydrotray from tgstation, Structures/Hydroponics/containers.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "off"
+    },
+    {
+      "name": "on"
+    },
+    {
+      "name": "loaded"
+    },
+    {
+      "name": "scanner"
+    },
+    {
+      "name": "sampler"
+    }
+  ]
+}

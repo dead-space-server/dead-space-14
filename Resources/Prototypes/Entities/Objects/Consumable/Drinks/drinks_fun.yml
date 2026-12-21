@@ -87,6 +87,19 @@
   components:
   - type: Sprite
     sprite: Objects/Consumable/Drinks/jar_what.rsi
+    layers:
+    - state: icon
+    - sprite: _DeadSpace/Changeling/worm_contained.rsi
+      state: jar_what
+      map: [ "changeling_worm" ]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ChangelingWormJarVisuals.ContainsWorm:
+        changeling_worm:
+          True: { visible: true }
+          False: { visible: false }
   - type: FitsInDispenser
     solution: drink
 

@@ -13,6 +13,11 @@ using Content.Shared.Body.Part;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reaction;
+//DS-14 start
+using Content.Shared.Chemistry.Components;
+using Content.Shared.DeadSpace.Genetics;
+using Content.Shared.Nutrition.Components;
+//DS-14 end
 using Content.Shared.Construction.EntitySystems;
 using Content.Shared.Database;
 using Content.Shared.DeviceLinking.Events;
@@ -198,8 +203,9 @@ namespace Content.Server.Kitchen.EntitySystems
             }
         }
 
-        private void SubtractContents(MicrowaveComponent component, FoodRecipePrototype recipe)
+        internal Solution SubtractContents(MicrowaveComponent component, FoodRecipePrototype recipe) //DS-14
         {
+            var pulp = new Solution(); //DS-14
             // TODO Turn recipe.IngredientsReagents into a ReagentQuantity[]
 
             var totalReagentsToRemove = new Dictionary<string, FixedPoint2>(recipe.IngredientsReagents);
@@ -253,13 +259,19 @@ namespace Content.Server.Kitchen.EntitySystems
                             {
                                 continue;
                             }
-                            itemID = metaData.EntityPrototype.ID;
+                            itemID = FoodIngredient(item); //DS-14
                         }
 
                         if (itemID != recipeSolid.Key)
                         {
                             continue;
                         }
+
+                        //DS-14 start
+                        if (TryComp<EdibleComponent>(item, out var edible) && !_cropRot.IsRotten(item) &&
+                            _solutionContainer.TryGetSolution(item, edible.Solution, out _, out var food))
+                            CropCuisine.Collect(food, pulp, stackComp?.Count ?? 1);
+                        //DS-14 end
 
                         if (stackComp is not null)
                         {
@@ -279,6 +291,7 @@ namespace Content.Server.Kitchen.EntitySystems
                     }
                 }
             }
+            return pulp; //DS-14
         }
 
         private void OnInit(Entity<MicrowaveComponent> ent, ref ComponentInit args)
@@ -588,7 +601,7 @@ namespace Content.Server.Kitchen.EntitySystems
                 {
                     var metaData = MetaData(item); //this simply begs for cooking refactor
                     if (metaData.EntityPrototype is not null)
-                        solidID = metaData.EntityPrototype.ID;
+                        solidID = FoodIngredient(item); //DS-14
                 }
 
                 if (solidID is null)
@@ -707,8 +720,11 @@ namespace Content.Server.Kitchen.EntitySystems
                     var coords = Transform(uid).Coordinates;
                     for (var i = 0; i < active.PortionedRecipe.Item2; i++)
                     {
-                        SubtractContents(microwave, active.PortionedRecipe.Item1);
-                        Spawn(active.PortionedRecipe.Item1.Result, coords);
+                        //DS-14 start
+                        var pulp = SubtractContents(microwave, active.PortionedRecipe.Item1);
+                        var meal = SpawnAtPosition(active.PortionedRecipe.Item1.Result, coords);
+                        TransferCropPulp(meal, pulp);
+                        //DS-14 end
                     }
                 }
 

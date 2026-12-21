@@ -72,6 +72,7 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
                 Stretch = SpriteView.StretchMode.None,
                 HorizontalAlignment = HAlignment.Left
             };
+            UpdateToggleIcon(); // DS-14
 
             SetupIcon();
 
@@ -145,6 +146,7 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
             if (_severity == severity)
                 return;
             _severity = severity;
+            UpdateToggleIcon(); // DS-14
 
             if (!_entityManager.TryGetComponent<SpriteComponent>(_spriteViewEntity, out var sprite))
                 return;
@@ -152,6 +154,14 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
             if (_sprite.LayerMapTryGet((_spriteViewEntity, sprite), AlertVisualLayers.Base, out var layer, false))
                 _sprite.LayerSetSprite((_spriteViewEntity, sprite), layer, icon);
         }
+
+        // DS-14 start
+        private void UpdateToggleIcon()
+        {
+            if (Alert.DimIconAtMinSeverity)
+                _icon.Modulate = _severity == Alert.MinSeverity ? Color.FromHex("#999999") : Color.White;
+        }
+        // DS-14 end
 
         protected override void FrameUpdate(FrameEventArgs args)
         {

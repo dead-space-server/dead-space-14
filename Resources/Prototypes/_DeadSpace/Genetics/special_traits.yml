@@ -1,0 +1,81 @@
+- type: geneticTrait
+  id: GeneticsLivingBrewery
+  name: genetics-living-brewery
+  description: genetics-living-brewery-desc
+  lineage: Visceral
+  load: 16
+  sequenceExpansion: true
+  action: ActionGeneticsFireBreath
+  manifestComponents:
+  - type: GeneticBrewery
+
+- type: geneticTrait
+  id: GeneticsPlantSense
+  name: genetics-plant-communion
+  description: genetics-plant-communion-desc
+  lineage: Dermal
+  load: 7
+  sequenceExpansion: true
+  manifestComponents:
+  - type: GeneticPlantSense
+
+- type: geneticTrait
+  id: GeneticsLavalandPheromones
+  name: genetics-ash-pheromones
+  description: genetics-ash-pheromones-desc
+  lineage: Fauna
+  load: 13
+  sequenceExpansion: true
+  manifestComponents:
+  - type: GeneticFaunaPheromones
+
+- type: geneticTrait
+  id: GeneticsSpiritSense
+  name: genetics-spirit-sense
+  description: genetics-spirit-sense-desc
+  lineage: Visceral
+  load: 11
+  sequenceExpansion: true
+  manifestComponents:
+  - type: GeneticSpiritSense
+
+- type: geneticTrait
+  id: GeneticsSharpEye
+  name: genetics-sharp-eye
+  description: genetics-sharp-eye-desc
+  lineage: Motor
+  load: 13
+  sequenceExpansion: true
+  manifestComponents:
+  - type: GeneticSharpEye
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsFireBreath
+  name: Breathe fire
+  description: Ignite the vapour of the living brewery with a lit object in your hand.
+  components:
+  - type: Action
+    icon: { sprite: Effects/fire.rsi, state: fire }
+    useDelay: 28
+  - type: TargetAction
+    range: 4.5
+  - type: WorldTargetAction
+    event: !type:GeneticFireBreathActionEvent
+
+- type: entity
+  id: GeneticsBreweryFlame
+  name: flash of flame
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Effects/fire.rsi
+    state: fire
+    drawdepth: Effects
+    noRot: true
+  - type: TimedDespawn
+    lifetime: 0.35
+
+- type: entity
+  parent: StatusEffectDrunk
+  id: StatusEffectGeneticBrewery

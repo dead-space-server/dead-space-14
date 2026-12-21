@@ -6,6 +6,7 @@
   order:
     - category: Health
     - alertType: ChangelingCocoon
+    - alertType: ChemicalsChangeling
     - category: Stamina
     - alertType: SuitPower
     - category: Internals

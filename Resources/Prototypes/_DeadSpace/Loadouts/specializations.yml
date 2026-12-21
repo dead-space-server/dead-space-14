@@ -262,6 +262,7 @@
   - !type:JobTitleLoadoutEffect
     title: job-title-doctor-geneticist
     icon: JobIconGeneticist
+    additionalAccess: Genetics
   - !type:JobRequirementLoadoutEffect
     requirement:
       !type:RoleTimeRequirement
@@ -594,6 +595,7 @@
   - ScientistTitleXenoarchaeologist
   - ScientistTitleToxicologist
   - ScientistTitleRoboticist
+  - ScientistTitleGeneticist
 
 # Инженер
 - type: entity

@@ -6,6 +6,7 @@ using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Changeling.Components; //DS-14
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Movement.Components;
@@ -161,7 +162,7 @@ public partial class SharedBodySystem
         if (!Resolve(bodyEnt, ref bodyEnt.Comp, logMissing: false))
             return;
 
-        if (legEnt.Comp.PartType == BodyPartType.Leg)
+        if (legEnt.Comp.PartType == BodyPartType.Leg && !HasComp<GeneticAtrophyComponent>(legEnt.Owner)) //DS-14
         {
             bodyEnt.Comp.LegEntities.Add(legEnt);
             UpdateMovementSpeed(bodyEnt);
@@ -177,7 +178,8 @@ public partial class SharedBodySystem
         if (legEnt.Comp.PartType != BodyPartType.Leg)
             return;
 
-        bodyEnt.Comp.LegEntities.Remove(legEnt);
+        if (!bodyEnt.Comp.LegEntities.Remove(legEnt)) //DS-14
+            return; //DS-14
         UpdateMovementSpeed(bodyEnt);
         Dirty(bodyEnt, bodyEnt.Comp);
 

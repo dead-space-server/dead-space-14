@@ -239,6 +239,9 @@ namespace Content.Client.Inventory
 
         protected override void UpdateInventoryTemplate(Entity<InventoryComponent> ent)
         {
+            if (ent.Comp.TemplateId == "GeneticsSecondaryHead") // DS14
+                EnsureComp<InventorySlotsComponent>(ent); // DS14
+
             base.UpdateInventoryTemplate(ent);
 
             if (!TryComp<InventorySlotsComponent>(ent, out var inventorySlots))

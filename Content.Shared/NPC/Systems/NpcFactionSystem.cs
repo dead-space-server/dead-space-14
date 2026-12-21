@@ -1,4 +1,7 @@
 using Content.Shared.NPC.Components;
+using Content.Shared.DeadSpace.Genetics; //DS-14
+using Content.Shared.DeadSpace.Lavaland.Components; //DS-14
+using Content.Shared.DeadSpace.Weapons.Parry; //DS-14
 using Content.Shared.NPC.Prototypes;
 using Robust.Shared.Prototypes;
 using System.Collections.Frozen;
@@ -191,7 +194,7 @@ public sealed partial class NpcFactionSystem : EntitySystem
         var faction = (ent.Owner, ent.Comp2);
         return hostiles
             .Union(GetHostiles(faction))
-            .Where(target => !IsIgnored(faction, target));
+            .Where(target => !IsIgnored(faction, target) && !HasFaunaPheromones(ent.Owner, target)); //DS-14
     }
 
     public IEnumerable<EntityUid> GetNearbyFriendlies(Entity<NpcFactionMemberComponent?> ent, float range)
@@ -225,7 +228,10 @@ public sealed partial class NpcFactionSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp, false) || !Resolve(other, ref other.Comp, false))
             return false;
 
-        return ent.Comp.Factions.Overlaps(other.Comp.Factions) || ent.Comp.FriendlyFactions.Overlaps(other.Comp.Factions);
+        //DS-14 start
+        return HasFaunaPheromones(ent.Owner, other.Owner) || ent.Comp.Factions.Overlaps(other.Comp.Factions) ||
+               ent.Comp.FriendlyFactions.Overlaps(other.Comp.Factions);
+        //DS-14 end
     }
 
     // DS14-start
@@ -237,8 +243,12 @@ public sealed partial class NpcFactionSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp, false) || !Resolve(other, ref other.Comp, false))
             return false;
 
-        return ent.Comp.HostileFactions.Overlaps(other.Comp.Factions);
+        return !HasFaunaPheromones(ent.Owner, other.Owner) && ent.Comp.HostileFactions.Overlaps(other.Comp.Factions);
     }
+
+    private bool HasFaunaPheromones(EntityUid observer, EntityUid target) =>
+        HasComp<LavalandFaunaComponent>(observer) && !HasComp<ParryableBossComponent>(observer) &&
+        HasComp<GeneticFaunaPheromonesComponent>(target);
     // DS14-end
 
     public bool IsFactionFriendly([ForbidLiteral] string target, [ForbidLiteral] string with)

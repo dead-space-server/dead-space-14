@@ -26,10 +26,12 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
 
         var ent = Spawn(ev.Prototype, coords);
 
-        if (TryComp<SpriteComponent>(ent, out var sprite))
+        //DS-14 start
+        if (TryComp<SpriteComponent>(ent, out var sprite) &&
+            _sprite.LayerMapTryGet((ent, sprite), EffectLayers.Unshaded, out var layer, false))
         {
-            sprite[EffectLayers.Unshaded].AutoAnimated = false;
-            _sprite.LayerMapTryGet((ent, sprite), EffectLayers.Unshaded, out var layer, false);
+            _sprite.LayerSetAutoAnimated((ent, sprite), layer, false);
+            //DS-14 end
             var state = _sprite.LayerGetRsiState((ent, sprite), layer);
             var lifetime = 0.5f;
 

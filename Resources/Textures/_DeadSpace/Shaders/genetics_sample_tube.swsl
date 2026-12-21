@@ -1,0 +1,39 @@
+light_mode unshaded;
+
+uniform highp vec2 tubeSize;
+uniform highp float unit;
+uniform highp float frontLayer;
+uniform highp vec4 shadow;
+uniform highp vec4 glass;
+uniform highp vec4 rim;
+
+void fragment() {
+    highp vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y) * tubeSize;
+    highp float radius = tubeSize.x * 0.5 - 2.0 * unit;
+    highp float curve = min(tubeSize.y * 0.16, 23.0 * unit);
+    highp float bottom = tubeSize.y - 2.0 * unit - curve;
+    highp float q = max(p.y - bottom, 0.0) * radius / curve;
+    highp float distanceToWall = max(length(vec2(p.x, q)) - radius, unit - p.y);
+#ifdef HAS_DFDX
+    highp float aa = max(fwidth(distanceToWall) * 0.56, 0.48);
+#else
+    highp float aa = unit * 0.7;
+#endif
+    highp float wallMask = 1.0 - smoothstep(-aa, aa, distanceToWall);
+    highp float rimMask = smoothstep(-2.2 * unit - aa, -2.2 * unit + aa, distanceToWall);
+    highp float fluidLine = 6.0 * unit + 2.0 * unit * step(abs(p.x), radius * 0.70);
+    highp float fluid = step(fluidLine, p.y);
+    highp float meniscus = fluid * (1.0 - step(2.0 * unit, p.y - fluidLine));
+    highp float reflection = 1.0 - step(2.0 * unit, abs(p.x + radius - 5.0 * unit));
+    highp float reflectionEnd = 1.0 - smoothstep(bottom - 8.0 * unit, bottom, p.y);
+    if (frontLayer > 0.5) {
+        highp float innerWall = 1.0 - smoothstep(-unit - aa, -unit + aa, distanceToWall);
+        highp vec3 tint = mix(shadow.rgb, glass.rgb, 0.57);
+        COLOR = vec4(tint, innerWall * mix(0.06, 0.45, fluid));
+    } else {
+        highp float body = mix(0.42, 0.65, step(abs(p.x), radius * 0.66));
+        highp vec3 rgb = mix(shadow.rgb, glass.rgb, mix(0.14, body, fluid));
+        rgb = mix(rgb, rim.rgb, 0.26 * reflection * reflectionEnd + 0.22 * meniscus);
+        COLOR = vec4(mix(rgb, rim.rgb, rimMask * 0.60), wallMask);
+    }
+}

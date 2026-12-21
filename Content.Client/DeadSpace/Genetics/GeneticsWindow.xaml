@@ -1,0 +1,431 @@
+<!-- Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT -->
+<DefaultWindow xmlns="https://spacestation14.io" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:gen="clr-namespace:Content.Client.DeadSpace.Genetics"
+               xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+               x:Class="Content.Client.DeadSpace.Genetics.GeneticsWindow"
+               Title="{Loc genetics-title}" MinSize="980 650" SetSize="1160 840">
+    <PanelContainer>
+        <BoxContainer Margin="8" SeparationOverride="7">
+            <gen:GenomeConsolePlate Name="SplicerColumn" SetWidth="276" Accent="#7BA5EF" Surface="#202D48" Trim="#454E5C">
+                <BoxContainer Orientation="Vertical" Margin="12 9" SeparationOverride="6">
+                    <Label Text="{Loc genetics-anatomy-strands}" StyleClasses="ConsoleHeading" FontColorOverride="#DEE7FF" MinHeight="31" VerticalAlignment="Center"/>
+                    <gen:GenomeSpliceControl Name="GenomeSplicer" MinHeight="220" HorizontalExpand="True" VerticalExpand="True"/>
+                    <BoxContainer SeparationOverride="5">
+                        <gen:GenomeDeckButton Name="EarlierBank" Text="‹" Accent="#A9C6FF" MinWidth="42" MinHeight="32"/>
+                        <Label Name="BankLabel" HorizontalExpand="True" Align="Center" VerticalAlignment="Center" StyleClasses="ConsoleText" FontColorOverride="#DEE7FF" />
+                        <gen:GenomeDeckButton Name="LaterBank" Text="›" Accent="#A9C6FF" MinWidth="42" MinHeight="32"/>
+                    </BoxContainer>
+                </BoxContainer>
+            </gen:GenomeConsolePlate>
+            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="7">
+                <gen:GenomeConsolePlate Accent="#E2CD70" Surface="#202D48" Trim="#454E5C">
+                    <BoxContainer Orientation="Vertical" Margin="14 9" SeparationOverride="7">
+                        <BoxContainer SeparationOverride="10">
+                            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="2">
+                                <Label Name="SubjectLabel" StyleClasses="LabelHeading" FontColorOverride="#EDDFA6" ClipText="True" />
+                                <Label Name="BarcodeLabel" StyleClasses="LabelSubText" FontColorOverride="#DEE7FF" ClipText="True" />
+                            </BoxContainer>
+                            <Label Name="PatientConditionLabel" StyleClasses="LabelKeyText" VerticalAlignment="Center" />
+                            <Label Name="LoadLabel" StyleClasses="ConsoleText" VerticalAlignment="Center" Margin="4 0 6 0" />
+                            <gen:GenomeDeckButton Name="EjectButton" Text="{Loc genetics-eject}" Accent="#E2CD70" MinHeight="32" VerticalAlignment="Center" />
+                        </BoxContainer>
+                    </BoxContainer>
+                </gen:GenomeConsolePlate>
+                <gen:GenomeConsolePlate Name="WorkspacePanel" Surface="#202D48" Inset="True">
+                    <BoxContainer Name="WorkspaceRail" Margin="10 5" SeparationOverride="5" />
+                </gen:GenomeConsolePlate>
+                <gen:GenomeDeckButton Name="SeedToggle" Visible="False" Text="{Loc genetics-seed-toggle}" ToggleMode="True" MinHeight="32" Accent="#83E5AC"/>
+                <RichTextLabel Name="CropRequirement" Visible="False" HorizontalExpand="True"/>
+                <ScrollContainer Name="SeedPanel" Visible="False" HScrollEnabled="False" VerticalExpand="True">
+                    <BoxContainer Orientation="Vertical" SeparationOverride="8" Margin="10 5" HorizontalExpand="True">
+                        <RichTextLabel Text="{Loc genetics-seed-insert}" HorizontalExpand="True"/>
+                        <RichTextLabel Name="CropStats" HorizontalExpand="True"/>
+                        <Label Name="ContractTomatoes" />
+                        <Label Name="ContractWheat" />
+                        <Label Name="ContractMushroom" />
+                        <gen:GenomeDeckButton Name="CropAccept" Text="{Loc genetics-crop-accept}" MinHeight="32" />
+                        <BoxContainer SeparationOverride="6">
+                            <LineEdit Name="CropSearch" HorizontalExpand="True" MinHeight="32" PlaceHolder="{Loc crop-search}"/>
+                            <gen:GenomeDeckButton Name="ReadyCrops" Text="{Loc crop-ready-only}" MinHeight="32" ToggleMode="True" Accent="#83E5AC"/>
+                        </BoxContainer>
+                        <RichTextLabel Name="CropLibrary" HorizontalExpand="True" />
+                    </BoxContainer>
+                </ScrollContainer>
+                <BoxContainer Name="VoiceRow" Visible="False" SeparationOverride="6">
+                    <Label Name="VoiceLabel" VerticalAlignment="Center" HorizontalExpand="True" ClipText="True"/>
+                    <OptionButton Name="VoiceList" MinWidth="155"/>
+                    <gen:GenomeDeckButton Name="ExtractVoice" Text="{Loc genetics-voice-extract}" MinHeight="32" />
+                    <gen:GenomeDeckButton Name="ShowIncubator" Text="{Loc genetics-open-incubator}" Accent="#A9C6FF" MinHeight="32" />
+                </BoxContainer>
+                <BoxContainer Name="WorkspaceContents" Orientation="Vertical" SeparationOverride="8" VerticalExpand="True">
+                  <TabContainer Name="Views" TabsVisible="False" VerticalExpand="True" HorizontalExpand="True">
+                    <ScrollContainer HScrollEnabled="False">
+                        <PanelContainer HorizontalExpand="True" VerticalExpand="True">
+                            <gen:GeneticsIdleDisplay Name="SequenceBackdrop" MinHeight="230" />
+                            <Label Name="SequenceIdleLabel" Align="Center" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" />
+                            <gen:GenomeConsolePlate Name="PlantPanel" Visible="False" Accent="#83E5AC" Surface="#202D48" Trim="#454E5C">
+                                <BoxContainer Orientation="Vertical" Margin="14 12" SeparationOverride="8">
+                                    <BoxContainer SeparationOverride="8">
+                                        <Label Text="{Loc genetics-probe-title}" StyleClasses="ConsoleHeading" FontColorOverride="#83E5AC" HorizontalExpand="True"/>
+                                        <Label Name="ProbeCount" FontColorOverride="#EDDFA6" VerticalAlignment="Center"/>
+                                    </BoxContainer>
+                                    <RichTextLabel Name="ProbeHint" HorizontalExpand="True"/>
+                                    <BoxContainer Name="ProbePanel" Orientation="Vertical" SeparationOverride="6">
+                                        <gen:PlantStrandDisplay Name="PlantStrand" SetHeight="94" HorizontalExpand="True" />
+                                        <BoxContainer Name="ProbeOptions" SeparationOverride="6" />
+                                        <RichTextLabel Name="MismatchHint" HorizontalExpand="True" Visible="False"/>
+                                    </BoxContainer>
+                                    <BoxContainer Name="PlantResults" Orientation="Vertical" SeparationOverride="4"/>
+                                </BoxContainer>
+                            </gen:GenomeConsolePlate>
+                            <gen:GeneticsEditorReveal Name="EditorReveal">
+                                <gen:GenomeConsolePlate Accent="#7BA5EF" Surface="#202D48" Trim="#454E5C">
+                                    <BoxContainer Orientation="Vertical" Margin="12 7" SeparationOverride="5">
+                                        <BoxContainer SeparationOverride="10">
+                                            <Label Text="{Loc genetics-pulse-emitter}" StyleClasses="ConsoleHeading" FontColorOverride="#DEE7FF" HorizontalExpand="True" VerticalAlignment="Center" />
+                                            <gen:GenomeDeckButton Name="ResonanceButton" Accent="#F6A2A8" ToggleMode="True" MinHeight="31" MinWidth="110"/>
+                                        </BoxContainer>
+                                        <gen:GenomeConsolePlate Name="SegmentReadout" Surface="#202D48" Trim="#454E5C" Inset="True">
+                                            <BoxContainer Orientation="Vertical" Margin="11 7 11 8" SeparationOverride="5">
+                                                <BoxContainer SeparationOverride="8">
+                                                    <Label Name="SequenceHeading" Text="{Loc genetics-pulse-sequence}" ClipText="True" StyleClasses="ConsoleText" FontColorOverride="#DEE7FF" HorizontalExpand="True" VerticalAlignment="Center" />
+                                                    <Label Name="SegmentLabel" StyleClasses="ConsoleSubHeading" MinWidth="175" Align="Right" ClipText="True" VerticalAlignment="Center" />
+                                                </BoxContainer>
+                                                <BoxContainer Name="SequenceDigits" SeparationOverride="5"/>
+                                            </BoxContainer>
+                                        </gen:GenomeConsolePlate>
+                                        <gen:GenomeBeamControl Name="BeamPreview" MinHeight="128" HorizontalExpand="True" VerticalExpand="True"/>
+                                        <BoxContainer SeparationOverride="8">
+                                            <gen:GenomeConsolePlate HorizontalExpand="True" Surface="#202D48" Trim="#454E5C" Inset="True">
+                                                <BoxContainer Orientation="Vertical" Margin="8 6 8 7" SeparationOverride="4">
+                                                    <Label Text="{Loc genetics-pulse-strength}" StyleClasses="ConsoleText" FontColorOverride="#DEE7FF"/>
+                                                    <BoxContainer Name="BeamStrength" SeparationOverride="4"/>
+                                                </BoxContainer>
+                                            </gen:GenomeConsolePlate>
+                                            <gen:GenomeConsolePlate HorizontalExpand="True" Surface="#202D48" Trim="#454E5C" Inset="True">
+                                                <BoxContainer Orientation="Vertical" Margin="8 6 8 7" SeparationOverride="4">
+                                                    <Label Text="{Loc genetics-pulse-focus}" StyleClasses="ConsoleText" FontColorOverride="#DEE7FF"/>
+                                                    <BoxContainer Name="BeamFocus" SeparationOverride="4"/>
+                                                </BoxContainer>
+                                            </gen:GenomeConsolePlate>
+                                        </BoxContainer>
+                                        <gen:GenomeConsolePlate Name="BeamReadout" MinHeight="44" Surface="#202D48" Inset="True">
+                                            <RichTextLabel Name="SequenceNotice" HorizontalExpand="True" VerticalAlignment="Center" Margin="11 4"/>
+                                        </gen:GenomeConsolePlate>
+                                        <BoxContainer Name="SequenceCommands" SeparationOverride="6"/>
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                            </gen:GeneticsEditorReveal>
+                        </PanelContainer>
+                    </ScrollContainer>
+                    <ScrollContainer Name="TransferPage" HScrollEnabled="False">
+                        <BoxContainer Orientation="Vertical" Margin="14 12" SeparationOverride="14" HorizontalExpand="True">
+                            <BoxContainer Name="GeneticBank" Orientation="Vertical" SeparationOverride="6">
+                                <gen:GenomeDeckButton Name="EvidenceToggle" Text="{Loc genetics-evidence-title}" ToggleMode="True" MinHeight="30"/>
+                                <BoxContainer Name="EvidencePanel" Orientation="Vertical" Visible="False" SeparationOverride="6">
+                                    <BoxContainer SeparationOverride="6">
+                                        <gen:GenomeDeckButton Name="EvidenceA" Text="{Loc genetics-evidence-a}" MinHeight="30" HorizontalExpand="True"/>
+                                        <gen:GenomeDeckButton Name="EvidenceB" Text="{Loc genetics-evidence-b}" MinHeight="30" HorizontalExpand="True"/>
+                                        <gen:GenomeDeckButton Name="EvidenceProject" MinHeight="30" HorizontalExpand="True"/>
+                                        <gen:GenomeDeckButton Name="EvidenceStop" Text="{Loc genetics-evidence-stop}" Visible="False" MinHeight="30"/>
+                                    </BoxContainer>
+                                    <RichTextLabel Name="EvidenceGuide" HorizontalExpand="True"/>
+                                </BoxContainer>
+                                <BoxContainer Name="SpecimenRow" Visible="False" SeparationOverride="8">
+                                    <SpriteView Name="SpecimenView" SetWidth="72" SetHeight="72" Scale="2 2" />
+                                    <BoxContainer Orientation="Vertical" VerticalAlignment="Center">
+                                        <Label Name="EvidenceCaption" Text="{Loc genetics-forensics-preview}" />
+                                        <Label Name="SpecimenNotes" />
+                                    </BoxContainer>
+                                </BoxContainer>
+                                <BoxContainer Name="EvidenceFooter" Orientation="Vertical" Visible="False" SeparationOverride="6">
+                                    <RichTextLabel Name="EvidenceDetail" HorizontalExpand="True"/>
+                                    <RichTextLabel Name="AlignmentHint" HorizontalExpand="True" Visible="False"/>
+                                    <BoxContainer Name="AlignmentPanel" Visible="False" SeparationOverride="6">
+                                        <BoxContainer Orientation="Vertical" SeparationOverride="0">
+                                            <gen:GenomeDeckButton Name="TopLeft" SetWidth="42" SetHeight="34" Text="‹"/>
+                                            <Control SetHeight="34"/>
+                                            <gen:GenomeDeckButton Name="BottomLeft" SetWidth="42" SetHeight="34" Text="‹"/>
+                                        </BoxContainer>
+                                        <gen:FragmentDisplay Name="FragmentRows" HorizontalExpand="True" SetHeight="102"/>
+                                        <BoxContainer Orientation="Vertical" SeparationOverride="0">
+                                            <gen:GenomeDeckButton Name="TopRight" SetWidth="42" SetHeight="34" Text="›"/>
+                                            <Control SetHeight="34"/>
+                                            <gen:GenomeDeckButton Name="BottomRight" SetWidth="42" SetHeight="34" Text="›"/>
+                                        </BoxContainer>
+                                    </BoxContainer>
+                                    <BoxContainer Name="CheckRow" Visible="False" SeparationOverride="6">
+                                        <RichTextLabel Name="AlignmentCost" VerticalAlignment="Center" HorizontalExpand="True"/>
+                                        <gen:GenomeDeckButton Name="CheckAlignment" MinWidth="118" MinHeight="34" PrimaryAction="True" Text="{Loc genetics-align-next}"/>
+                                    </BoxContainer>
+                                    <RichTextLabel Name="EvidenceComparison" HorizontalExpand="True"/>
+                                    <BoxContainer SeparationOverride="6">
+                                        <gen:GenomeDeckButton Name="EvidenceSeparate" Text="{Loc genetics-evidence-separate}" HorizontalExpand="True" MinHeight="30"/>
+                                        <gen:GenomeDeckButton Name="EvidencePrint" Text="{Loc genetics-evidence-print}" HorizontalExpand="True" MinHeight="30"/>
+                                        <gen:GenomeDeckButton Name="EvidenceClear" Text="{Loc genetics-evidence-clear}" MinHeight="30"/>
+                                    </BoxContainer>
+                                </BoxContainer>
+                                <gen:GenomeDeckButton Name="PetRole" Text="{Loc genetics-pet-button}" Visible="False" MinHeight="30" />
+                                <BoxContainer Name="ShellRow" Visible="False" SeparationOverride="6">
+                                    <CheckBox Name="ShellConfirm" Text="{Loc genetics-shell-confirm}" HorizontalExpand="True"/>
+                                    <gen:GenomeDeckButton Name="ShellOrder" Text="{Loc genetics-shell-button}" MinHeight="32" />
+                                </BoxContainer>
+                                <RichTextLabel Name="MemorySummary" HorizontalExpand="True" Visible="False" />
+                                <BoxContainer Name="TraceRow" Visible="False" SeparationOverride="6">
+                                    <OptionButton Name="TraceList" HorizontalExpand="True" />
+                                    <gen:GenomeDeckButton Name="TracePrint" Text="{Loc genetics-trace-print}" MinHeight="32" />
+                                </BoxContainer>
+                                <Label Name="GeneLimit" Visible="False" />
+                                <gen:GenomeDeckButton Name="RequestToggle" ToggleMode="True" MinHeight="28" />
+                                <BoxContainer Name="RequestBox" Visible="False" Orientation="Vertical" SeparationOverride="6">
+                                    <RichTextLabel Text="{Loc genetics-request-instruction}" HorizontalExpand="True" />
+                                    <OptionButton Name="RequestList" HorizontalExpand="True"/>
+                                    <RichTextLabel Name="RequestDetails" HorizontalExpand="True"/>
+                                    <BoxContainer SeparationOverride="6">
+                                        <gen:GenomeDeckButton Name="RequestAdvance" HorizontalExpand="True" MinHeight="30"/>
+                                        <gen:GenomeDeckButton Name="RequestCancel" Text="{Loc genetics-request-cancel}" MinHeight="30"/>
+                                    </BoxContainer>
+                                </BoxContainer>
+                                <Label Name="BankSummary" StyleClasses="ConsoleHeading" />
+                                <RichTextLabel Name="VenusRecord" Visible="False" />
+                                <BoxContainer SeparationOverride="6">
+                                    <OptionButton Name="BankList" HorizontalExpand="True" MinHeight="32" />
+                                    <gen:GenomeDeckButton Name="BankRecall" Text="{Loc genetics-bank-recall}" MinHeight="32" />
+                                    <gen:GenomeDeckButton Name="BankDeposit" Text="{Loc genetics-bank-deposit}" MinHeight="32" />
+                                </BoxContainer>
+                            </BoxContainer>
+                            <Label Text="{Loc genetics-slots}" StyleClasses="ConsoleHeading" HorizontalExpand="True" />
+                            <BoxContainer Name="TransferSlots" SeparationOverride="6" />
+                            <BoxContainer SeparationOverride="6">
+                                <gen:GenomeDeckButton Name="ScanGenomeButton" Text="{Loc genetics-scan-genome}" MinHeight="34" HorizontalExpand="True" />
+                                <gen:GenomeDeckButton Name="ClearGenomeButton" Text="{Loc genetics-clear-genome}" MinHeight="34" />
+                            </BoxContainer>
+                            <gen:GenomeDeckButton Name="IsolateButton" MinHeight="34" Visible="False" />
+                            <gen:GenomeConsolePlate Inset="True">
+                                <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="10">
+                                    <Label Name="RecordInfo" ClipText="True" />
+                                    <RichTextLabel Name="RiskWarning" Text="{Loc genetics-morphogenic-warning}" Visible="False" HorizontalExpand="True" />
+                                    <BoxContainer Name="TransferModes" HorizontalExpand="True" SeparationOverride="4" />
+                                    <gen:GenomeDeckButton Name="RewriteGenomeButton" MinHeight="32" />
+                                    <BoxContainer SeparationOverride="6">
+                                        <gen:GenomeDeckButton Name="ExportGenomeButton" Text="{Loc genetics-export-genome}" HorizontalExpand="True" MinHeight="34" ToolTip="{Loc genetics-transfer-import-help}" />
+                                        <Label Name="DiskCount" StyleClasses="LabelSubText" VerticalAlignment="Center" FontColorOverride="#DEE7FF" />
+                                        <gen:GenomeDeckButton Name="PrintGenomeGraftButton" Text="{Loc genetics-print-graft}" HorizontalExpand="True" MinHeight="34" />
+                                        <Label Name="SyringeCount" StyleClasses="LabelSubText" VerticalAlignment="Center" FontColorOverride="#DEE7FF" />
+                                    </BoxContainer>
+                                    <BoxContainer Name="TemporaryRow" SeparationOverride="6">
+                                        <OptionButton Name="TrialList" HorizontalExpand="True" />
+                                        <gen:GenomeDeckButton Name="TrialShort" Text="{Loc genetics-trial-short}" MinHeight="32" />
+                                        <gen:GenomeDeckButton Name="TrialLong" Text="{Loc genetics-trial-long}" MinHeight="32" />
+                                    </BoxContainer>
+                                </BoxContainer>
+                            </gen:GenomeConsolePlate>
+                        </BoxContainer>
+                    </ScrollContainer>
+                    <ScrollContainer HScrollEnabled="False">
+                        <gen:GenomeConsolePlate HorizontalExpand="True" VerticalExpand="True" Accent="#7BA5EF" Surface="#202D48" Trim="#454E5C">
+                            <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="8">
+                                <Label Name="IncidentWarning" Visible="False" FontColorOverride="#FFCAA1" ClipText="True" />
+                                <BoxContainer Name="TrophyRow" Visible="False" SeparationOverride="6">
+                                    <OptionButton Name="TrophyList" HorizontalExpand="True" />
+                                    <gen:GenomeDeckButton Name="RemoveTrophyButton" Text="{Loc genetics-trophy-remove}" MinHeight="32" />
+                                </BoxContainer>
+                                <Label Text="{Loc genetics-patient-monitor-title}" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" />
+                                <BoxContainer HorizontalExpand="True" VerticalExpand="True" SeparationOverride="12">
+                                    <gen:GeneticsPatientDisplay Name="PatientDiagram" MinWidth="155" MinHeight="245" HorizontalExpand="True" VerticalExpand="True" />
+                                    <BoxContainer Orientation="Vertical" MinWidth="255" HorizontalExpand="True" SeparationOverride="8" VerticalAlignment="Center">
+                                        <Label Name="PatientMonitorEmpty" Text="{Loc genetics-anatomy-awaiting}" FontColorOverride="#DEE7FF" />
+                                        <PanelContainer Name="PatientVitalsPanel" Visible="False">
+                                            <BoxContainer Orientation="Vertical" Margin="12 10" SeparationOverride="8">
+                                                <Label Name="PatientMonitorState" StyleClasses="LabelHeading" />
+                                                <Label Name="PatientHealthLabel" StyleClasses="LabelKeyText" />
+                                                <ProgressBar Name="PatientHealthBar" MinHeight="8" MaxValue="1">
+                                                    <ProgressBar.BackgroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#27374F" /></ProgressBar.BackgroundStyleBoxOverride>
+                                                    <ProgressBar.ForegroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#A9C6FF" /></ProgressBar.ForegroundStyleBoxOverride>
+                                                </ProgressBar>
+                                                <Label Name="PatientBloodLabel" />
+                                                <ProgressBar Name="PatientBloodBar" MinHeight="8" MaxValue="1">
+                                                    <ProgressBar.BackgroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#27374F" /></ProgressBar.BackgroundStyleBoxOverride>
+                                                    <ProgressBar.ForegroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#7BA5EF" /></ProgressBar.ForegroundStyleBoxOverride>
+                                                </ProgressBar>
+                                                <Label Name="PatientLoadLabel" />
+                                                <ProgressBar Name="PatientLoadBar" MinHeight="8" MaxValue="1">
+                                                    <ProgressBar.BackgroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#27374F" /></ProgressBar.BackgroundStyleBoxOverride>
+                                                    <ProgressBar.ForegroundStyleBoxOverride><gfx:StyleBoxFlat BackgroundColor="#7BA5EF" /></ProgressBar.ForegroundStyleBoxOverride>
+                                                </ProgressBar>
+                                                <Label Name="PatientRadiationLabel" FontColorOverride="#EDDFA6" />
+                                                <Label Name="PatientCellularLabel" FontColorOverride="#DEE7FF" />
+                                                <Label Name="PatientBrainLabel" FontColorOverride="#DEE7FF" />
+                                                <Label Name="PatientResonanceLabel" Visible="False" FontColorOverride="#F6A2A8" />
+                                                <Label Name="PatientToleranceLabel" Visible="False" FontColorOverride="#EDDFA6" />
+                                            </BoxContainer>
+                                        </PanelContainer>
+                                    </BoxContainer>
+                                </BoxContainer>
+                                <gen:GenomeConsolePlate Name="RegulationPanel" Visible="False" Inset="True">
+                                    <BoxContainer Orientation="Vertical" Margin="12 8" SeparationOverride="6">
+                                        <BoxContainer SeparationOverride="6">
+                                            <Label Text="{Loc genetics-reg-heading}" StyleClasses="ConsoleSubHeading" VerticalAlignment="Center" HorizontalExpand="True"/>
+                                            <gen:GenomeDeckButton Name="RegScan" Text="{Loc genetics-reg-scan}" MinHeight="30"/>
+                                        </BoxContainer>
+                                        <BoxContainer Name="RegEditor" Orientation="Vertical" SeparationOverride="6">
+                                            <OptionButton Name="RegGene" HorizontalExpand="True" />
+                                            <BoxContainer SeparationOverride="6">
+                                                <OptionButton Name="RegDriver" HorizontalExpand="True" />
+                                                <OptionButton Name="RegDuration" MinWidth="94" />
+                                            </BoxContainer>
+                                            <BoxContainer SeparationOverride="6">
+                                                <CheckBox Name="RegHide" Text="{Loc genetics-reg-hide}" HorizontalExpand="True" />
+                                                <gen:GenomeDeckButton Name="RegApply" Text="{Loc genetics-reg-apply}" MinHeight="30"/>
+                                            </BoxContainer>
+                                        </BoxContainer>
+                                        <RichTextLabel Name="RegHint" HorizontalExpand="True"/>
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                                <gen:GenomeConsolePlate Name="DependencyPanel" Visible="False" Inset="True">
+                                    <BoxContainer Orientation="Vertical" Margin="12 8" SeparationOverride="6">
+                                        <Label Text="{Loc genetics-dep-title}" StyleClasses="ConsoleSubHeading"/>
+                                        <BoxContainer SeparationOverride="6">
+                                            <OptionButton Name="DependencySelect" HorizontalExpand="True"/>
+                                            <gen:GenomeDeckButton Name="CorrectionButton" Text="{Loc genetics-dep-button}" MinHeight="32"/>
+                                        </BoxContainer>
+                                        <RichTextLabel Name="DependencyText" HorizontalExpand="True"/>
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                                <gen:GenomeConsolePlate Name="MedicationPanel" Inset="True">
+                                    <BoxContainer Orientation="Vertical" Margin="12 8" SeparationOverride="6">
+                                        <Label Text="{Loc genetics-blood-chemicals}" StyleClasses="ConsoleSubHeading" />
+                                        <RichTextLabel Name="BloodContents" HorizontalExpand="True" />
+                                        <Label Name="ReservoirLabel" StyleClasses="ConsoleSubHeading" />
+                                        <RichTextLabel Name="ReservoirContents" HorizontalExpand="True" />
+                                        <BoxContainer SeparationOverride="8">
+                                            <Label Text="{Loc genetics-injection-dose}" VerticalAlignment="Center" />
+                                            <OptionButton Name="InjectionDose" MinWidth="100" />
+                                            <gen:GenomeDeckButton Name="InjectButton" Text="{Loc genetics-inject}" MinHeight="32" HorizontalExpand="True" />
+                                        </BoxContainer>
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                                <BoxContainer Name="GraftRow" SeparationOverride="6">
+                                    <OptionButton Name="GraftOption" HorizontalExpand="True"/>
+                                    <gen:GenomeDeckButton Name="GrowButton" Accent="#A9C6FF" MinHeight="33" Text="{Loc genetics-grow}"/>
+                                </BoxContainer>
+                            </BoxContainer>
+                        </gen:GenomeConsolePlate>
+                    </ScrollContainer>
+                    <BoxContainer Name="IncubatorPage" Orientation="Vertical" SeparationOverride="7" HorizontalExpand="True" VerticalExpand="True">
+                        <BoxContainer Name="IncubatorModes" SeparationOverride="4" Visible="False">
+                            <gen:GenomeDeckButton Name="BrowseTissues" Text="{Loc genetics-catalogue-title}" ToggleMode="True" MinHeight="32" HorizontalExpand="True" />
+                            <gen:GenomeDeckButton Name="BrowseVoices" ToggleMode="True" MinHeight="32" HorizontalExpand="True" />
+                        </BoxContainer>
+                        <BoxContainer SeparationOverride="9" VerticalExpand="True">
+                            <gen:GenomeConsolePlate Name="GrowthPanel" Surface="#202D48" HorizontalExpand="True" Visible="False">
+                                <BoxContainer Orientation="Vertical" Margin="12 10" SeparationOverride="9">
+                                    <BoxContainer SeparationOverride="10">
+                                        <Label Name="GrowthTitle" MinHeight="32" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" HorizontalExpand="True" VerticalAlignment="Center" ClipText="True" />
+                                        <Label Name="GrowthPercent" StyleClasses="LabelHeading" FontColorOverride="#91E5CD" VerticalAlignment="Center" />
+                                    </BoxContainer>
+                                    <gen:IncubatorGrowth Name="GrowingItem" VerticalExpand="True" HorizontalExpand="True" />
+                                </BoxContainer>
+                            </gen:GenomeConsolePlate>
+                            <gen:GenomeConsolePlate Name="CataloguePanel" Surface="#202D48" HorizontalExpand="True">
+                                <BoxContainer Orientation="Vertical" Margin="12 10" SeparationOverride="9">
+                                    <BoxContainer SeparationOverride="14">
+                                        <Label Text="{Loc genetics-catalogue-species}" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" VerticalAlignment="Center" />
+                                        <OptionButton Name="TissueSpecies" MinHeight="32" HorizontalExpand="True" />
+                                    </BoxContainer>
+                                    <PanelContainer VerticalExpand="True" HorizontalExpand="True">
+                                        <gen:IncubatorDiagram Name="TissueMap" />
+                                        <gen:GenomeConsolePlate Name="PatientRight" SetSize="48 36" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24 26" MouseFilter="Ignore">
+                                            <Label Text="R" Align="Center" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" MouseFilter="Ignore" />
+                                        </gen:GenomeConsolePlate>
+                                        <gen:GenomeConsolePlate Name="PatientLeft" SetSize="48 36" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24 26" MouseFilter="Ignore">
+                                            <Label Text="L" Align="Center" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" MouseFilter="Ignore" />
+                                        </gen:GenomeConsolePlate>
+                                    </PanelContainer>
+                                    <BoxContainer SeparationOverride="8">
+                                        <Label Name="MapCaption" HorizontalExpand="True" Align="Center" FontColorOverride="#A9C6FF" MinHeight="30" VerticalAlignment="Center" />
+                                        <gen:GenomeDeckButton Name="SelectTail" MinWidth="100" MinHeight="30" ToggleMode="True" Visible="False" Text="{Loc genetics-map-tail}" />
+                                    </BoxContainer>
+                                </BoxContainer>
+                            </gen:GenomeConsolePlate>
+                            <gen:GenomeConsolePlate Name="ConsciousnessPanel" HorizontalExpand="True" Surface="#202D48" VerticalExpand="True" Visible="False">
+                                <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="12">
+                                    <BoxContainer Orientation="Vertical" SeparationOverride="5">
+                                        <Label Text="{Loc genetics-voices-title}" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" HorizontalExpand="True" />
+                                        <Label Name="VoiceAddress" FontColorOverride="#A9C6FF" VerticalAlignment="Center" />
+                                    </BoxContainer>
+                                    <gen:GenomeConsolePlate Surface="#18263F" VerticalExpand="True">
+                                        <ScrollContainer HScrollEnabled="False" MinHeight="52" Margin="6">
+                                            <BoxContainer Name="VoiceButtons" Orientation="Vertical" SeparationOverride="4" />
+                                        </ScrollContainer>
+                                    </gen:GenomeConsolePlate>
+                                    <Label Name="VoiceDetail" StyleClasses="LabelHeading" FontColorOverride="#EDD589" />
+                                    <RichTextLabel Name="VoiceHelp" HorizontalAlignment="Left" MaxWidth="395" HorizontalExpand="True" />
+                                    <BoxContainer Name="ResonanceRow" SeparationOverride="8">
+                                        <Label Name="IncubatorCharges" HorizontalExpand="True" VerticalAlignment="Center" />
+                                        <Label Name="IncubatorHeat" VerticalAlignment="Center" />
+                                    </BoxContainer>
+                                    <gen:GenomeDeckButton Name="SeparateVoice" Text="{Loc genetics-voice-extract}" PrimaryAction="True" MinHeight="40" />
+                                </BoxContainer>
+                            </gen:GenomeConsolePlate>
+                            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6">
+                                <gen:GenomeConsolePlate Surface="#202D48">
+                                    <BoxContainer Margin="14 8" SeparationOverride="12">
+                                        <Label Text="{Loc genetics-stock-title}" StyleClasses="LabelHeading" FontColorOverride="#DEE7FF" VerticalAlignment="Center" />
+                                        <Label Name="IncubatorSupply" VerticalAlignment="Center" FontColorOverride="#91E5CD" HorizontalExpand="True" />
+                                        <gen:GenomeDeckButton Name="EjectBiomass" Text="{Loc organ-printer-eject-button}" MinHeight="32" />
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                                <gen:GenomeConsolePlate Name="RegionPanel" Surface="#202D48" VerticalExpand="True">
+                                    <BoxContainer Orientation="Vertical" Margin="10 10" SeparationOverride="6">
+                                        <BoxContainer SeparationOverride="5">
+                                            <LineEdit Name="TissueSearch" HorizontalExpand="True" MinHeight="32" PlaceHolder="{Loc genetics-map-search}" />
+                                            <gen:GenomeDeckButton Name="ClearSearch" Text="{Loc genetics-map-clear}" Visible="False" MinHeight="32" />
+                                        </BoxContainer>
+                                        <Label Name="NoTissues" Text="{Loc genetics-map-empty}" Align="Center" FontColorOverride="#B7CAE0" MinHeight="42" Visible="False" />
+                                        <ScrollContainer Name="TissueScroll" HScrollEnabled="False" VerticalExpand="True">
+                                            <BoxContainer VerticalAlignment="Top" HorizontalExpand="True" SeparationOverride="12">
+                                                <BoxContainer Name="RegionChoices" VerticalAlignment="Top" HorizontalExpand="True" SizeFlagsStretchRatio="1.12" Orientation="Vertical" SeparationOverride="3" />
+                                                <BoxContainer Name="LimbChoices" VerticalAlignment="Top" HorizontalExpand="True" Orientation="Vertical" SeparationOverride="3" />
+                                            </BoxContainer>
+                                        </ScrollContainer>
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                                <gen:GenomeConsolePlate Name="OrderCard" Surface="#202D48">
+                                    <BoxContainer Orientation="Vertical" Margin="14 12" SeparationOverride="12">
+                                        <BoxContainer SeparationOverride="8">
+                                            <BoxContainer Orientation="Vertical" VerticalAlignment="Center" HorizontalExpand="True" SeparationOverride="6">
+                                                <Label Name="TissueHint" StyleClasses="LabelHeading" FontColorOverride="#EDF4FF" ClipText="True" />
+                                                <BoxContainer Name="OrderFigures" SeparationOverride="7">
+                                                    <Label Name="StockForecastLabel" FontColorOverride="#B7CAE0" />
+                                                    <Label Name="StockForecast" />
+                                                    <Label Name="StockUnit" Text="{Loc genetics-stock-unit}" FontColorOverride="#B7CAE0" />
+                                                </BoxContainer>
+                                                <Label Name="IncubatorStatus" FontColorOverride="#91E5CD" ClipText="True" />
+                                            </BoxContainer>
+                                            <gen:GenomeDeckButton Name="GrowTissue" PrimaryAction="True" MinWidth="190" MinHeight="48" VerticalAlignment="Center" />
+                                        </BoxContainer>
+                                        <BoxContainer Name="BrainFigures" Visible="False" SeparationOverride="8">
+                                            <Label Text="{Loc genetics-order-duration}" FontColorOverride="#B7CAE0" />
+                                            <Label Name="OrderTime" FontColorOverride="#DEE7FF" HorizontalExpand="True" />
+                                            <Label Text="{Loc genetics-stock-cost}" FontColorOverride="#B7CAE0" />
+                                            <Label Name="ReservedStock" FontColorOverride="#F2D380" />
+                                        </BoxContainer>
+                                        <RichTextLabel Name="BrainHelp" HorizontalAlignment="Left" MaxWidth="423" HorizontalExpand="True" Visible="False" />
+                                        <gen:GenomeDeckButton Name="GrowVoiceBrain" Text="{Loc genetics-voice-grow}" PrimaryAction="True" MinHeight="40" Visible="False" />
+                                    </BoxContainer>
+                                </gen:GenomeConsolePlate>
+                            </BoxContainer>
+                        </BoxContainer>
+                    </BoxContainer>
+                  </TabContainer>
+                </BoxContainer>
+                <gen:GenomeConsolePlate Name="ConsoleStatus" Accent="#A9C6FF" Surface="#202D48" Inset="True">
+                    <Label Name="StatusLabel" Margin="14 6" MinHeight="22" StyleClasses="ConsoleText" FontColorOverride="#DEE7FF" ClipText="True" />
+                </gen:GenomeConsolePlate>
+            </BoxContainer>
+        </BoxContainer>
+        <gen:GeneticsSelectionRoute Name="SelectionRoute" />
+    </PanelContainer>
+</DefaultWindow>

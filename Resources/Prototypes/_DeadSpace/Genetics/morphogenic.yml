@@ -1,0 +1,55 @@
+- type: geneticTrait
+  id: GeneticsMorphogenicBlade
+  name: genetics-morphogenic-blade
+  description: genetics-morphogenic-blade-desc
+  morphogenic: true
+  load: 16
+  action: ActionRetractableItemArmBlade
+
+- type: geneticTrait
+  id: GeneticsMorphogenicScreech
+  name: genetics-morphogenic-screech
+  description: genetics-morphogenic-screech-desc
+  morphogenic: true
+  load: 16
+  action: ActionChangelingScreech
+
+- type: geneticTrait
+  id: GeneticsMorphogenicCarapace
+  name: genetics-morphogenic-carapace
+  description: genetics-morphogenic-carapace-desc
+  morphogenic: true
+  load: 18
+  action: ActionGeneticsCarapace
+  abilityStrain: 6
+
+- type: entity
+  id: ActionGeneticsCarapace
+  parent: BaseAction
+  name: Carbon plate
+  description: Grow a frontal carapace for 12 seconds at the cost of movement speed.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: carapace }
+    useDelay: 45
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Carapace
+
+- type: geneticTrait
+  id: GeneticsMorphogenicTendonThread
+  name: genetics-morphogenic-thread
+  description: genetics-morphogenic-thread-desc
+  morphogenic: true
+  load: 15
+  action: ActionChangelingTendonThread
+  abilityStrain: 4
+
+- type: geneticTrait
+  id: GeneticsMorphogenicStomp
+  name: genetics-morphogenic-stomp
+  description: genetics-morphogenic-stomp-desc
+  morphogenic: true
+  load: 16
+  action: ActionChangelingStomp
+  abilityStrain: 5

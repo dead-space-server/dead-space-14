@@ -9,25 +9,24 @@ namespace Content.Client.Cloning.UI
     public sealed class AcceptCloningEui : BaseEui
     {
         private readonly AcceptCloningWindow _window;
+        private AcceptCloningUiButton _choice = AcceptCloningUiButton.Deny; //DS-14
 
         public AcceptCloningEui()
         {
             _window = new AcceptCloningWindow();
 
-            _window.DenyButton.OnPressed += _ =>
-            {
-                SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Deny));
-                _window.Close();
-            };
-
-            _window.OnClose += () => SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Deny));
-
+            //DS-14 start
+            _window.OnClose += SendChoice;
+            _window.DenyButton.OnPressed += _ => _window.Close();
             _window.AcceptButton.OnPressed += _ =>
             {
-                SendMessage(new AcceptCloningChoiceMessage(AcceptCloningUiButton.Accept));
+                _choice = AcceptCloningUiButton.Accept;
                 _window.Close();
             };
+            //DS-14 end
         }
+
+        private void SendChoice() => SendMessage(new AcceptCloningChoiceMessage(_choice)); //DS-14
 
         public override void Opened()
         {
@@ -37,6 +36,7 @@ namespace Content.Client.Cloning.UI
 
         public override void Closed()
         {
+            _window.OnClose -= SendChoice; //DS-14
             _window.Close();
         }
 

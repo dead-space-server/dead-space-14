@@ -1,0 +1,14 @@
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingLendFace
+  name: Borrowed face
+  description: Give a nearby person your current appearance for 45 seconds. With Masquerade, select a stored face in the genome.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: lend_face }
+    useDelay: 60
+  - type: TargetAction
+    range: 4
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: LendFace

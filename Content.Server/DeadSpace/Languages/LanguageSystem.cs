@@ -48,6 +48,7 @@ public sealed partial class LanguageSystem : EntitySystem
             return;
 
         if (!TryComp<LanguageComponent>(player, out var language) ||
+            EntityManager.System<Genetics.GeneticsSystem>().LanguageBlocked(player.Value, msg.PrototypeId.Id) ||
             !language.KnownLanguages.Contains(msg.PrototypeId) ||
             language.CantSpeakLanguages.Contains(msg.PrototypeId) ||
             !_prototypeManager.HasIndex(msg.PrototypeId))
@@ -222,6 +223,8 @@ public sealed partial class LanguageSystem : EntitySystem
     {
         if (HasComp<AdminGhostVisibilityComponent>(receiver))
             return true;
+        if (EntityManager.System<Genetics.GeneticsSystem>().LanguageBlocked(receiver, senderLanguageId.Id))
+            return false;
 
         var languages = GetKnownLanguages(receiver);
 

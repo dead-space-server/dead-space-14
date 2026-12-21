@@ -62,6 +62,7 @@
 - type: latheRecipePack
   id: ServiceBoards
   recipes:
+  - GeneticsPlantStationMachineCircuitboard
   - FatExtractorMachineCircuitboard
   - HydroponicsTrayMachineCircuitboard # roundstart gear being unlocked roundstart when
   - SeedExtractorMachineCircuitboard # ^
@@ -70,3 +71,9 @@
   - JukeboxCircuitBoard
   - DawInstrumentMachineCircuitboard
   - AppHubConsoleCircuitboard # DS14
+
+- type: latheRecipePack
+  id: CultivarTools
+  recipes:
+  - CultivarScanner
+  - CultivarSampler

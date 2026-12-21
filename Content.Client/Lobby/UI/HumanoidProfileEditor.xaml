@@ -118,6 +118,16 @@
                                               HorizontalAlignment="Right" />
                             </BoxContainer>
                             <BoxContainer HorizontalExpand="True">
+                                <Label Text="{Loc genetics-profile-height}"/>
+                                <Control HorizontalExpand="True"/>
+                                <OptionButton Name="GenomeHeightButton" HorizontalAlignment="Right"/>
+                            </BoxContainer>
+                            <BoxContainer HorizontalExpand="True">
+                                <Label Text="{Loc genetics-profile-build}"/>
+                                <Control HorizontalExpand="True"/>
+                                <OptionButton Name="GenomeBuildButton" HorizontalAlignment="Right"/>
+                            </BoxContainer>
+                            <BoxContainer HorizontalExpand="True">
                                 <Label Text="{Loc 'humanoid-profile-editor-pronouns-label'}"/>
                                 <Control HorizontalExpand="True"/>
                                 <OptionButton Name="PronounsButton"

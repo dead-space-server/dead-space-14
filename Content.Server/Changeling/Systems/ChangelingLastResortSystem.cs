@@ -12,6 +12,8 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Server.Changeling.Systems;
 
 public sealed partial class ChangelingLastResortSystem : SharedChangelingLastResortSystem
@@ -68,7 +70,7 @@ public sealed partial class ChangelingLastResortSystem : SharedChangelingLastRes
     /// </summary>
     private bool CanTakeOver(EntityUid user, EntityUid target, bool showPopups = true)
     {
-        if (!HasComp<HumanoidAppearanceComponent>(target))
+        if (!HasComp<HumanoidAppearanceComponent>(target) || ChangelingSkills.IsIpc(EntityManager, target)) //DS-14
             return false;
 
         if (HasComp<ChangelingIdentityComponent>(target))

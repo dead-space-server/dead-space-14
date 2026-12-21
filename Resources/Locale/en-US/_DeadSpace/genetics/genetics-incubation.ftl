@@ -1,0 +1,11 @@
+genetics-pet-button = Offer pet role to ghosts · 12 biomass
+genetics-pet-name = Sapient pet
+genetics-pet-description = You understand Common. Your paws and voice are unchanged. You may help the crew.
+genetics-pet-ready = The pet understands Common. Offered to ghosts.
+genetics-pet-unavailable = Requires cooling and a healthy unoccupied pet without a role.
+genetics-shell-confirm = Human shell without a brain · 120 biomass · 3 min
+genetics-shell-button = Grow body
+genetics-shell-start = Body incubation started. A surgeon must install the brain.
+genetics-shell-name = artificial human body
+genetics-shell-bag = incubated body without a brain
+genetics-shell-needs = Install both upgrades and select an ordinary human profile.

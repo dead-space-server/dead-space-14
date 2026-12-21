@@ -57,6 +57,7 @@ namespace Content.Shared.Interaction
         [Dependency] private ISharedAdminLogManager _adminLogger = default!;
         [Dependency] private ISharedChatManager _chat = default!;
         [Dependency] private ActionBlockerSystem _actionBlockerSystem = default!;
+        [Dependency] private Content.Shared.Mobs.Systems.MobStateSystem _mobState = default!; //DS-14
         [Dependency] private EntityLookupSystem _lookup = default!;
         [Dependency] private SharedHandsSystem _hands = default!;
         [Dependency] private InventorySystem _inventory = default!;
@@ -164,6 +165,25 @@ namespace Content.Shared.Interaction
         /// </summary>
         private void OnBoundInterfaceInteractAttempt(Entity<UserInterfaceComponent> ent, ref BoundUserInterfaceMessageAttempt ev)
         {
+            //DS-14 start
+            if (ev.UiKey is Content.Shared.DeadSpace.Changeling.ChangelingEvolutionUi genome)
+            {
+                if (ev.Actor != ev.Target)
+                {
+                    ev.Cancel();
+                    return;
+                }
+                if (genome == Content.Shared.DeadSpace.Changeling.ChangelingEvolutionUi.Quick &&
+                    ev.Message is OpenBoundInterfaceMessage)
+                    return;
+                if (genome == Content.Shared.DeadSpace.Changeling.ChangelingEvolutionUi.Key &&
+                    ev.Message is (OpenBoundInterfaceMessage or Content.Shared.DeadSpace.Changeling.ChangelingGenomeMessage
+                        { Command: Content.Shared.DeadSpace.Changeling.ChangelingGenomeCommand.Select }) &&
+                    TryComp<Content.Shared.DeadSpace.Changeling.ChangelingEvolutionComponent>(ev.Actor, out var evolution) &&
+                    evolution.Worm && _mobState.IsCritical(ev.Actor))
+                    return;
+            }
+            //DS-14 end
             _uiQuery.TryComp(ev.Target, out var aUiComp);
             if (!_actionBlockerSystem.CanInteract(ev.Actor, ev.Target))
             {

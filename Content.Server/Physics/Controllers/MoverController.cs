@@ -443,7 +443,8 @@ public sealed partial class MoverController : SharedMoverController
     {
         var mover = entity.Comp;
 
-        if (mover.HasDirectionalMovement ||
+        if (HasComp<Content.Shared.DeadSpace.Changeling.ChangelingCompelledComponent>(entity) || //DS-14
+            mover.HasDirectionalMovement ||
             Timing.CurTick <= mover.LastInputTick ||
             _conveyedQuery.HasComp(entity) ||
             activeMover?.RelayedFrom != null ||

@@ -1239,6 +1239,20 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("age");
 
+                    // DS-14 start
+                    b.Property<int>("BodyBuild")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_build");
+
+                    b.Property<int>("BodyHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_height");
+
+                    b.Property<string>("GenomeKey")
+                        .HasColumnType("text")
+                        .HasColumnName("genome_key");
+                    // DS-14 end
+
                     // DS14-barks-start
                     b.Property<float>("BarkPitch")
                         .HasColumnType("real")

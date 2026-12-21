@@ -1,0 +1,131 @@
+- type: entity
+  id: GeneticsCoolingModule
+  parent: BaseItem
+  name: genetics cooling module
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: medical
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: GeneticsCoolingModule
+  result: GeneticsCoolingModule
+
+- type: technology
+  id: GeneticsCooling
+  name: genetics-study-cooling
+  icon:
+    sprite: Objects/Misc/module.rsi
+    state: medical
+  discipline: Experimental
+  tier: 1
+  cost: 5000
+  recipeUnlocks:
+  - GeneticsCoolingModule
+
+- type: entity
+  id: GeneticsFabricationModule
+  parent: BaseItem
+  name: genetics preparation module
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: medical
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: GeneticsFabricationModule
+  result: GeneticsFabricationModule
+
+- type: technology
+  id: GeneticsFabrication
+  name: genetics-study-fabrication
+  icon:
+    sprite: Objects/Misc/module.rsi
+    state: medical
+  discipline: Experimental
+  tier: 2
+  cost: 7500
+  technologyPrerequisites: [ GeneticsCooling ]
+  recipeUnlocks:
+  - GeneticsFabricationModule
+
+- type: entity
+  id: GeneticsOpticsModule
+  parent: BaseItem
+  name: emitter collimator
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/module.rsi
+    state: medical
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: GeneticsOpticsModule
+  result: GeneticsOpticsModule
+
+- type: technology
+  id: GeneticsOptics
+  name: genetics-study-optics
+  icon:
+    sprite: _DeadSpace/Genetics/console.rsi
+    state: on
+  discipline: Experimental
+  tier: 2
+  cost: 7500
+  technologyPrerequisites: [ GeneticsCooling ]
+  recipeUnlocks:
+  - GeneticsOpticsModule
+
+- type: technology
+  id: GeneticsTissueCulture
+  name: genetics-study-tissue
+  icon:
+    sprite: Objects/Misc/module.rsi
+    state: medical
+  discipline: Experimental
+  tier: 2
+  cost: 8500
+  technologyPrerequisites: [ GeneticsCooling ]
+  recipeUnlocks:
+  - GeneticIncubatorMachineCircuitboard
+
+- type: technology
+  id: GeneticsEvidence
+  name: genetics-study-evidence
+  icon:
+    sprite: Structures/Machines/holopad.rsi
+    state: base
+  discipline: Arsenal
+  tier: 1
+  cost: 6000
+  recipeUnlocks:
+  - GeneticsReconstructorMachineCircuitboard
+
+- type: technology
+  id: CultivarSelection
+  name: genetics-study-cultivar
+  icon:
+    sprite: _DeadSpace/Genetics/phytolab.rsi
+    state: scanner
+  discipline: CivilianServices
+  tier: 1
+  cost: 4000
+  technologyPrerequisites: [ Hydroponics ]
+  recipeUnlocks:
+  - CultivarScanner
+  - GeneticsPlantStationMachineCircuitboard
+
+- type: technology
+  id: CultivarExpeditions
+  name: genetics-study-expedition
+  icon:
+    sprite: _DeadSpace/Genetics/phytolab.rsi
+    state: sampler
+  discipline: CivilianServices
+  tier: 2
+  cost: 6500
+  technologyPrerequisites: [ CultivarSelection ]
+  recipeUnlocks:
+  - CultivarSampler

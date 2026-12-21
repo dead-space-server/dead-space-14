@@ -115,6 +115,17 @@ namespace Content.Shared.Preferences
         [DataField]
         public int Age { get; set; } = 20;
 
+        // DS-14 start
+        [DataField]
+        public string? GenomeKey { get; set; }
+
+        [DataField]
+        public int BodyHeight { get; set; } = 100;
+
+        [DataField]
+        public int BodyBuild { get; set; } = 100;
+        // DS-14 end
+
         [DataField]
         public Sex Sex { get; private set; } = Sex.Male;
 
@@ -235,6 +246,11 @@ namespace Content.Shared.Preferences
             BarkPitch = other.BarkPitch;
             BarkSpeed = other.BarkSpeed;
             // DS14-barks-end
+            // DS-14 start
+            GenomeKey = other.GenomeKey;
+            BodyHeight = other.BodyHeight;
+            BodyBuild = other.BodyBuild;
+            // DS-14 end
         }
 
         /// <summary>
@@ -564,6 +580,7 @@ namespace Content.Shared.Preferences
             if (maybeOther is not HumanoidCharacterProfile other) return false;
             if (Name != other.Name) return false;
             if (Age != other.Age) return false;
+            if (BodyHeight != other.BodyHeight || BodyBuild != other.BodyBuild) return false; //DS-14
             if (Sex != other.Sex) return false;
             if (Gender != other.Gender) return false;
             if (Species != other.Species) return false;
@@ -587,6 +604,10 @@ namespace Content.Shared.Preferences
         {
             var configManager = collection.Resolve<IConfigurationManager>();
             var prototypeManager = collection.Resolve<IPrototypeManager>();
+            // DS-14 start
+            BodyHeight = Math.Clamp(BodyHeight, 85, 115);
+            BodyBuild = Math.Clamp(BodyBuild, 85, 115);
+            // DS-14 end
 
             if (!prototypeManager.TryIndex(Species, out var speciesPrototype) || speciesPrototype.RoundStart == false)
             {
@@ -897,6 +918,8 @@ namespace Content.Shared.Preferences
             hashCode.Add(BarkSpeed);
             // DS14-barks-end
             hashCode.Add(Age);
+            hashCode.Add(BodyHeight); //DS-14
+            hashCode.Add(BodyBuild); //DS-14
             hashCode.Add((int)Sex);
             hashCode.Add((int)Gender);
             hashCode.Add(Appearance);

@@ -1,0 +1,78 @@
+- type: reagent
+  id: GeneticToleranceBuffer
+  name: reagent-name-genetic-tolerance-buffer
+  group: Medicine
+  desc: reagent-desc-genetic-tolerance-buffer
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: medicine
+  color: "#8663AE"
+  metabolisms:
+    Medicine:
+      effects:
+      - !type:GeneticBuffer
+
+- type: reaction
+  id: GeneticToleranceBuffer
+  reactants:
+    Cryoxadone:
+      amount: 1
+    DexalinPlus:
+      amount: 1
+  products:
+    GeneticToleranceBuffer: 2
+
+- type: entity
+  parent: PrefilledSyringe
+  id: SyringeGeneticToleranceBuffer
+  components:
+  - type: Label
+    currentLabel: reagent-name-genetic-tolerance-buffer
+  - type: SolutionContainerManager
+    solutions:
+      injector:
+        maxVol: 15
+        reagents:
+        - ReagentId: GeneticToleranceBuffer
+          Quantity: 5
+
+- type: reagent
+  id: GeneticStabilizer
+  name: reagent-name-genetic-stabilizer
+  group: Medicine
+  desc: reagent-desc-genetic-stabilizer
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: medicine
+  color: "#447860"
+  metabolisms:
+    Medicine:
+      effects:
+      - !type:GeneticStabilizer
+
+- type: reaction
+  id: GeneticStabilizer
+  reactants:
+    GeneticToleranceBuffer:
+      amount: 1
+    Inaprovaline:
+      amount: 1
+  products:
+    GeneticStabilizer: 2
+
+- type: reagent
+  id: GeneticCultureCatalyst
+  name: reagent-name-culture-catalyst
+  group: Medicine
+  desc: reagent-desc-culture-catalyst
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: medicine
+  color: "#917951"
+
+- type: reaction
+  id: GeneticCultureCatalyst
+  reactants:
+    GeneticStabilizer:
+      amount: 1
+    Protein:
+      amount: 1
+  products:
+    GeneticCultureCatalyst: 2

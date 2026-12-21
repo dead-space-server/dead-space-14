@@ -1,0 +1,16 @@
+genetics-head-role-name = Second Head
+genetics-head-role-description = You share a body with another character. You see and speak. The primary head controls movement. If they die, you can control the body.
+genetics-head-role-rules = Play as part of the character and coordinate with the other head.
+genetics-head-unison-name = Unison
+genetics-head-unison = say in unison
+genetics-head-equip-eyes = Put glasses on head { $number }
+genetics-head-remove-eyes-wear = Remove glasses from head { $number }
+genetics-head-extract-eyes = Remove the eyes of head { $number }
+genetics-head-amputate = Amputate head { $number }
+genetics-extra-equipment = Extra equipment
+genetics-equipment-head = Helmet · head { $number }
+genetics-equipment-mask = Mask · head { $number }
+genetics-equipment-eyes = Eyewear · head { $number }
+genetics-equipment-ears = Earpiece · head { $number }
+genetics-equipment-gloves = Gloves · arm pair { $number }
+genetics-equipment-shoes = Shoes · leg pair { $number }

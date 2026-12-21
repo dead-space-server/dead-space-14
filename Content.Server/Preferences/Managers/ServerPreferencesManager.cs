@@ -112,6 +112,11 @@ namespace Content.Server.Preferences.Managers
             // DS14-start
             var allowedMarkings = _sponsorsManager?.TryGetInfo(session.Channel.UserId, out var sponsor) == true ? sponsor.AllowedMarkings.ToArray() : [];
             profile.EnsureValid(session, _dependencies, allowedMarkings);
+            if (profile is HumanoidCharacterProfile humanoid)
+            {
+                var previous = curPrefs.Characters.GetValueOrDefault(slot) as HumanoidCharacterProfile;
+                humanoid.GenomeKey = previous?.GenomeKey ?? Guid.NewGuid().ToString("N");
+            }
             // DS14-end
 
             var profiles = new Dictionary<int, ICharacterProfile>(curPrefs.Characters)

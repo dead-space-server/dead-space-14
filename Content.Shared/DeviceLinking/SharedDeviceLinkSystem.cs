@@ -418,10 +418,7 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         if (!Resolve(sourceUid, ref sourceComponent) || !Resolve(sinkUid, ref sinkComponent))
             return false;
 
-        var outputs = sourceComponent.Outputs.GetOrNew(source);
-        var linkedPorts = sourceComponent.LinkedPorts.GetOrNew(sinkUid);
-
-        if (linkedPorts.Contains((source, sink)))
+        if (sourceComponent.LinkedPorts.TryGetValue(sinkUid, out var linkedPorts) && linkedPorts.Contains((source, sink))) //DS-14
         {
             if (userId != null)
                 _adminLogger.Add(LogType.DeviceLinking, LogImpact.Low, $"{ToPrettyString(userId.Value):actor} unlinked {ToPrettyString(sourceUid):source} {source} and {ToPrettyString(sinkUid):sink} {sink}");
@@ -431,7 +428,7 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
             RaiseLocalEvent(sourceUid, new PortDisconnectedEvent(source));
             RaiseLocalEvent(sinkUid, new PortDisconnectedEvent(sink));
 
-            outputs.Remove(sinkUid);
+            sourceComponent.Outputs.GetOrNew(source).Remove(sinkUid); //DS-14
             linkedPorts.Remove((source, sink));
 
             if (linkedPorts.Count != 0)
@@ -449,8 +446,8 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
             if (!CanLink(userId, sourceUid, sinkUid, source, sink, true, sourceComponent))
                 return false;
 
-            outputs.Add(sinkUid);
-            linkedPorts.Add((source, sink));
+            sourceComponent.Outputs.GetOrNew(source).Add(sinkUid); //DS-14
+            (linkedPorts ?? sourceComponent.LinkedPorts.GetOrNew(sinkUid)).Add((source, sink)); //DS-14
             sinkComponent.LinkedSources.Add(sourceUid);
 
             SendNewLinkEvent(userId, sourceUid, source, sinkUid, sink);

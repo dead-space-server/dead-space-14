@@ -26,6 +26,11 @@
     - id: VentClog
     # DS14-start
     - id: LowVirusPandemic
+    - id: GeneticRejuvenation
+    - id: GeneticInversion
+    - id: GeneticEcho
+    - id: GeneticPetEvolution
+    - id: GeneticDegradation
     # DS14-end
 
 - type: entityTable
