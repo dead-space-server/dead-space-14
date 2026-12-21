@@ -2,9 +2,9 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:ds="clr-namespace:Content.Client.DeadSpace.Administration.UI"
-    Margin="4"
+    Margin="0 6 0 0"
     MinSize="50 50">
-    <BoxContainer Orientation="Vertical">
+    <BoxContainer Orientation="Vertical" SeparationOverride="4"> <!-- DS14 -->
         <GridContainer
             Columns="2">
             <controls:ConfirmButton Name="StartRound" Text="{Loc administration-ui-round-tab-start-round}" />

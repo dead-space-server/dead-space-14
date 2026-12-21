@@ -84,8 +84,8 @@ namespace Content.Client.Construction.UI
 
         public ConstructionMenu()
         {
-            SetSize = new Vector2(560, 450);
-            MinSize = new Vector2(560, 320);
+            SetSize = new Vector2(610, 450);
+            MinSize = new Vector2(610, 320);
 
             IoCManager.InjectDependencies(this);
             RobustXamlLoader.Load(this);
@@ -113,6 +113,10 @@ namespace Content.Client.Construction.UI
                 {
                     Text = prototype.Name,
                     Margin = new(5, 0),
+                    // DS14-start: long names are cut instead of running over the list's edge
+                    ClipText = true,
+                    HorizontalExpand = true,
+                    // DS14-end
                 };
 
                 var box = new BoxContainer();

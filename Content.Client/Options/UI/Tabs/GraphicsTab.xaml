@@ -3,17 +3,17 @@
           xmlns:ui="clr-namespace:Content.Client.Options.UI">
     <BoxContainer Orientation="Vertical">
         <ScrollContainer VerticalExpand="True">
-            <BoxContainer Orientation="Vertical" Margin="8 8 8 8">
+            <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="8 8 8 8">
                 <!-- Display -->
                 <!-- DS14-start -->
-                <Label Text="{Loc 'ui-options-display-label'}" StyleClasses="DeadSpaceSectionTitle"/>
+                <Label Text="{Loc 'ui-options-display-label'}" StyleClasses="DeadSpaceSectionTitle" Margin="0 0 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="VSyncCheckBox" Text="{Loc 'ui-options-vsync'}" />
                 <CheckBox Name="FullscreenCheckBox" Text="{Loc 'ui-options-fullscreen'}" />
 
                 <!-- Quality -->
                 <!-- DS14-start -->
-                <Label Text="{Loc 'ui-options-quality-label'}" StyleClasses="DeadSpaceSectionTitle"/>
+                <Label Text="{Loc 'ui-options-quality-label'}" StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <ui:OptionDropDown Name="DropDownLightingQuality" Title="{Loc 'ui-options-lighting-label'}" />
                 <CheckBox Name="ViewportLowResCheckBox" Text="{Loc 'ui-options-vp-low-res'}" />
@@ -23,7 +23,7 @@
 
                 <!-- Interface -->
                 <!-- DS14-start -->
-                <Label Text="{Loc 'ui-options-interface-label'}" StyleClasses="DeadSpaceSectionTitle"/>
+                <Label Text="{Loc 'ui-options-interface-label'}" StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <ui:OptionDropDown Name="DropDownUIScale" Title="{Loc 'ui-options-scale-label'}" />
                 <CheckBox Name="ViewportStretchCheckBox" Text="{Loc 'ui-options-vp-stretch'}" />
@@ -39,7 +39,7 @@
 
                 <!-- Misc -->
                 <!-- DS14-start -->
-                <Label Text="{Loc 'ui-options-misc-label'}" StyleClasses="DeadSpaceSectionTitle"/>
+                <Label Text="{Loc 'ui-options-misc-label'}" StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="FpsCounterCheckBox" Text="{Loc 'ui-options-fps-counter'}" />
             </BoxContainer>

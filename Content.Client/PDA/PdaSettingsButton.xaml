@@ -2,8 +2,8 @@
                        xmlns:pda="clr-namespace:Content.Client.PDA"
                        HorizontalExpand="True"
                        MinHeight="48"
-                       Margin="5 4 6 0">
-<BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8 4 0 4">
+                       Margin="2 6 2 0">
+<BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center" Margin="8 4 8 4">
     <!-- DS14-start -->
     <Label Name="OptionName"/>
     <Label Name="OptionDescription" StyleClasses="DeadSpaceSubtitle"/>

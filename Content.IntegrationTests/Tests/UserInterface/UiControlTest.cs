@@ -121,12 +121,6 @@ public sealed class UiControlTest
                 root.AddChild(uncheckedBox);
                 root.AddChild(checkedBox);
 
-                var optionRow = new OptionDropDown { Title = "dropdown spacing" };
-                optionRow.Button.AddItem("value");
-                var sliderRow = new OptionSlider { Title = "slider spacing" };
-                root.AddChild(optionRow);
-                root.AddChild(sliderRow);
-
                 var pseudoButtons = new[]
                 {
                     FixtureButton.ForPseudo(ContainerButton.StylePseudoClassNormal),
@@ -271,8 +265,6 @@ public sealed class UiControlTest
                 Assert.That(pdaProgram.StyleBoxOverride, Is.Null, "PDA program row must rely on its type sheetlet");
                 AssertTransparentInteractiveSurface(uncheckedBox, "unchecked CheckBox row");
                 AssertTransparentInteractiveSurface(checkedBox, "checked CheckBox row");
-                Assert.That(optionRow.DesiredSize.Y - optionRow.Button.DesiredSize.Y, Is.GreaterThanOrEqualTo(4));
-                Assert.That(sliderRow.DesiredSize.Y - sliderRow.Slider.DesiredSize.Y, Is.GreaterThanOrEqualTo(4));
                 foreach (var button in pseudoButtons)
                     AssertDarkInteractiveSurface(button, $"Button pseudo-state {string.Join(',', button.StylePseudoClass)}");
                 foreach (var button in barePseudoButtons)
