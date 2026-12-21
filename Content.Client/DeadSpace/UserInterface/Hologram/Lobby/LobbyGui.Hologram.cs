@@ -1,9 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using System.Numerics;
 using Content.Client.DeadSpace.Stylesheets;
 using Content.Client.DeadSpace.UserInterface.Hologram.Lobby;
-using Content.Client.DeadSpace.UserInterface.Hologram.Options;
+using Content.Client.DeadSpace.UserInterface.Library;
 using Content.Client.Lobby;
 using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.Lobby;
@@ -32,16 +31,11 @@ public sealed partial class LobbyGui
     [Dependency] private IEntityManager _hologramEntities = default!;
     [Dependency] private IConfigurationManager _hologramCfg = default!;
 
-    /// <summary>Height of the secondary lobby actions in this layout; the main "ready" action keeps its own.</summary>
-    private const float HologramActionHeight = 34f;
-
-    private const float HologramSideWidth = 420f;
-
-    private readonly List<HologramMovedControl> _hologramMoved = [];
-    private HologramPage _hologramPage = default!;
+    private readonly ControlRelocator _hologramMoved = new();
+    private HoloPage _hologramPage = default!;
     private BoxContainer _hologramLayout = default!;
     private BoxContainer _hologramBody = default!;
-    private HologramShuttleCabin _hologramCabin = default!;
+    private HoloCharacterStage _hologramStage = default!;
     private HologramLobbyArt _hologramArt = default!;
 
     private Label _hologramRoundNumber = default!;
@@ -69,7 +63,7 @@ public sealed partial class LobbyGui
     private void InitializeHologram()
     {
         // A flat page in the projection's darkest tone: the cabin fades into exactly this colour.
-        _hologramPage = new HologramPage { Visible = false };
+        _hologramPage = new HoloPage { Visible = false };
         AddChild(_hologramPage);
         SetAnchorPreset(_hologramPage, LayoutPreset.Wide);
         _hologramPage.SetPositionInParent(MainContainer.GetPositionInParent());
@@ -156,34 +150,34 @@ public sealed partial class LobbyGui
     private void EnterHologramLayout()
     {
         // The toolbar keeps every link and admin button; vote popups stay under it.
-        Move(TopPanel, _hologramTop);
-        Move(VoteContainer, _hologramTop);
+        _hologramMoved.Move(TopPanel, _hologramTop);
+        _hologramMoved.Move(VoteContainer, _hologramTop);
 
-        Move(StationTime, _hologramRoundExtra);
-        Move(LobbySong, _hologramRoundExtra);
+        _hologramMoved.Move(StationTime, _hologramRoundExtra);
+        _hologramMoved.Move(LobbySong, _hologramRoundExtra);
 
-        Move(StripeBack, _hologramStatus, c => c.HorizontalAlignment = HAlignment.Stretch);
+        _hologramMoved.Move(StripeBack, _hologramStatus, c => c.HorizontalAlignment = HAlignment.Stretch);
         // The playtime note concerns joining, so it sits by the ready button.
-        Move(PlaytimeComment, _hologramNotice);
+        _hologramMoved.Move(PlaytimeComment, _hologramNotice);
 
-        Move(ReadyButton, _hologramReady);
-        Move(AshWalkerCancelButton, _hologramReady, Compact);
-        Move(ObserveButton, _hologramSecondary, c =>
+        _hologramMoved.Move(ReadyButton, _hologramReady);
+        _hologramMoved.Move(AshWalkerCancelButton, _hologramReady, HoloUi.Compact);
+        _hologramMoved.Move(ObserveButton, _hologramSecondary, c =>
         {
-            Compact(c);
+            HoloUi.Compact(c);
             c.HorizontalExpand = true;
         });
-        Move(CallVoteButton, _hologramSecondary, c =>
+        _hologramMoved.Move(CallVoteButton, _hologramSecondary, c =>
         {
-            Compact(c);
+            HoloUi.Compact(c);
             c.HorizontalExpand = true;
         });
-        Move(CharacterSetup, _hologramActions, Compact);
-        Move(DonateButton, _hologramActions, Compact);
-        Move(OptionsButton, _hologramActions, Compact);
-        Move(LeaveButton, _hologramActions, Compact);
+        _hologramMoved.Move(CharacterSetup, _hologramActions, HoloUi.Compact);
+        _hologramMoved.Move(DonateButton, _hologramActions, HoloUi.Compact);
+        _hologramMoved.Move(OptionsButton, _hologramActions, HoloUi.Compact);
+        _hologramMoved.Move(LeaveButton, _hologramActions, HoloUi.Compact);
 
-        Move(Chat, _hologramChat);
+        _hologramMoved.Move(Chat, _hologramChat);
         ApplyHologramChat();
 
         _hologramShownSnapshot = null;
@@ -191,7 +185,7 @@ public sealed partial class LobbyGui
         _hologramShownStart = null;
         _hologramShownPlayers = -1;
         RefreshHologramCharacter();
-        _hologramCabin.Refresh();
+        _hologramStage.Refresh();
     }
 
     private void LeaveHologramLayout()
@@ -199,23 +193,8 @@ public sealed partial class LobbyGui
         ResetHologramChat();
         LobbyLogo.Visible = true;
 
-        // Back in reverse order, so every recorded index is valid again.
-        for (var i = _hologramMoved.Count - 1; i >= 0; i--)
-        {
-            var moved = _hologramMoved[i];
-            var control = moved.Control;
-            control.Orphan();
-            moved.Parent.AddChild(control);
-            control.SetPositionInParent(Math.Min(moved.Index, moved.Parent.ChildCount - 1));
-            control.HorizontalAlignment = moved.HorizontalAlignment;
-            control.HorizontalExpand = moved.HorizontalExpand;
-            control.VerticalExpand = moved.VerticalExpand;
-            control.MinSize = moved.MinSize;
-        }
-
-        _hologramMoved.Clear();
-        _hologramCabin.SetSeated(null);
-        _hologramCabin.ReleaseDolls();
+        _hologramMoved.Restore();
+        _hologramStage.Release();
     }
 
     /// <summary>
@@ -247,19 +226,13 @@ public sealed partial class LobbyGui
         Chat.SetOutputBackground(null);
     }
 
-    /// <summary>A secondary action: full width of its slot, a lower fixed height.</summary>
-    private static void Compact(Control control)
-    {
-        control.MinSize = new Vector2(0, HologramActionHeight);
-    }
-
     /// <summary>The seated character, and the name with the job they want most.</summary>
     private void RefreshHologramCharacter()
     {
         if (!_hologramActive)
             return;
 
-        _hologramCabin.SetSeated(CharacterPreview.PreviewDummy);
+        _hologramStage.SetCharacter(CharacterPreview.PreviewDummy);
 
         if (_hologramPreferences.Preferences?.SelectedCharacter is not HumanoidCharacterProfile profile)
         {
@@ -306,248 +279,65 @@ public sealed partial class LobbyGui
 
     }
 
-    private void Move(Control control, Control slot, Action<Control>? setup = null)
-    {
-        if (control.Parent is not { } parent)
-            return;
-
-        _hologramMoved.Add(new HologramMovedControl(
-            control,
-            parent,
-            control.GetPositionInParent(),
-            control.HorizontalAlignment,
-            control.HorizontalExpand,
-            control.VerticalExpand,
-            control.MinSize));
-
-        control.Orphan();
-        slot.AddChild(control);
-        setup?.Invoke(control);
-    }
-
     private void BuildHologramLayout()
     {
-        _hologramTop = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        _hologramRoundExtra = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 6,
-        };
-        _hologramStatus = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        _hologramNotice = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        _hologramReady = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 10,
-        };
-        _hologramSecondary = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 10,
-        };
-        _hologramActions = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            SeparationOverride = 10,
-        };
-        _hologramChat = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-        };
+        _hologramTop = HoloUi.Column();
+        _hologramRoundExtra = HoloUi.Column(6);
+        _hologramStatus = HoloUi.Column();
+        _hologramNotice = HoloUi.Column();
+        _hologramReady = HoloUi.Column(10);
+        _hologramSecondary = HoloUi.Row(10);
+        _hologramActions = HoloUi.Column(10);
+        _hologramChat = HoloUi.Column();
+        _hologramChat.HorizontalExpand = true;
+        _hologramChat.VerticalExpand = true;
 
-        _hologramRoundNumber = Value();
-        _hologramMode = Value();
-        _hologramMap = Value();
-        _hologramPlayersValue = Value();
-        _hologramCharacter = new Label
-        {
-            StyleClasses = { HologramLobbyStyleClass.CharacterName },
-            HorizontalAlignment = HAlignment.Stretch,
-            Align = Label.AlignMode.Center,
-            ClipText = true,
-        };
+        _hologramRoundNumber = HoloUi.Value();
+        _hologramMode = HoloUi.Value();
+        _hologramMap = HoloUi.Value();
+        _hologramPlayersValue = HoloUi.Value();
+        _hologramCharacter = HoloUi.CenteredLine(HologramLobbyStyleClass.CharacterName);
 
         // Left: the round, then readiness.
-        var left = new PanelContainer
-        {
-            StyleClasses = { DeadSpaceStyleClass.Surface, HologramLobbyStyleClass.Panel },
-            VerticalExpand = true,
-            MinWidth = HologramSideWidth,
-            Children =
-            {
-                new BoxContainer
-                {
-                    Orientation = BoxContainer.LayoutOrientation.Vertical,
-                    SeparationOverride = 10,
-                    Children =
-                    {
-                        Header("hologram-lobby-round-panel"),
-                        Row("hologram-lobby-round-number", _hologramRoundNumber),
-                        Row("hologram-lobby-round-mode", _hologramMode),
-                        Row("hologram-lobby-round-map", _hologramMap),
-                        Row("hologram-lobby-round-players", _hologramPlayersValue),
-                        _hologramRoundExtra,
-                        Header("hologram-lobby-ready-panel"),
-                        _hologramStatus,
-                        _hologramCharacter,
-                        _hologramNotice,
-                        _hologramReady,
-                        _hologramSecondary,
-                        _hologramActions,
-                    },
-                },
-            },
-        };
+        var leftColumn = HoloUi.Column(HoloUi.PanelSeparation);
+        leftColumn.AddChild(HoloUi.Header(Loc.GetString("hologram-lobby-round-panel")));
+        leftColumn.AddChild(HoloUi.StatRow(Loc.GetString("hologram-lobby-round-number"), _hologramRoundNumber));
+        leftColumn.AddChild(HoloUi.StatRow(Loc.GetString("hologram-lobby-round-mode"), _hologramMode));
+        leftColumn.AddChild(HoloUi.StatRow(Loc.GetString("hologram-lobby-round-map"), _hologramMap));
+        leftColumn.AddChild(HoloUi.StatRow(Loc.GetString("hologram-lobby-round-players"), _hologramPlayersValue));
+        leftColumn.AddChild(_hologramRoundExtra);
+        leftColumn.AddChild(HoloUi.Header(Loc.GetString("hologram-lobby-ready-panel")));
+        leftColumn.AddChild(_hologramStatus);
+        leftColumn.AddChild(_hologramCharacter);
+        leftColumn.AddChild(_hologramNotice);
+        leftColumn.AddChild(_hologramReady);
+        leftColumn.AddChild(_hologramSecondary);
+        leftColumn.AddChild(_hologramActions);
+        var left = HoloUi.Panel(leftColumn);
+        left.MinWidth = HoloUi.SideWidth;
+        left.VerticalExpand = true;
 
         // Right: the lobby chat.
-        var tabs = new TabContainer
-        {
-            StyleClasses = { HologramMenuStyleClass.Tabs },
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            Children = { _hologramChat },
-        };
-        TabContainer.SetTabTitle(_hologramChat, Loc.GetString("hologram-lobby-chat-panel").ToUpperInvariant());
-        var right = new PanelContainer
-        {
-            StyleClasses = { DeadSpaceStyleClass.Surface, HologramLobbyStyleClass.Panel },
-            MinWidth = HologramSideWidth,
-            VerticalExpand = true,
-            Children = { tabs },
-        };
+        var right = HoloUi.Panel(HoloUi.Tabs(Loc.GetString("hologram-lobby-chat-panel"), _hologramChat));
+        right.MinWidth = HoloUi.SideWidth;
+        right.VerticalExpand = true;
 
         // Centre: the title and the cabin, the focus of the page.
-        _hologramCabin = new HologramShuttleCabin
-        {
-            HorizontalExpand = true,
-            VerticalExpand = true,
-        };
-        var centre = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            SeparationOverride = 2,
-            Children =
-            {
-                new Label
-                {
-                    Text = Spaced(Loc.GetString("hologram-lobby-title").ToUpperInvariant()),
-                    StyleClasses = { HologramLobbyStyleClass.BigTitle },
-                    HorizontalAlignment = HAlignment.Center,
-                },
-                _hologramCabin,
-            },
-        };
+        _hologramStage = new HoloCharacterStage(Loc.GetString("hologram-lobby-title"));
 
-        _hologramBody = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            SeparationOverride = 12,
-            Margin = new Thickness(12, 14, 12, 12),
-            Children =
-            {
-                left,
-                centre,
-                right,
-            },
-        };
+        _hologramBody = HoloUi.Row(12);
+        _hologramBody.HorizontalExpand = true;
+        _hologramBody.VerticalExpand = true;
+        _hologramBody.Margin = new Thickness(12, 14, 12, 12);
+        _hologramBody.AddChild(left);
+        _hologramBody.AddChild(_hologramStage);
+        _hologramBody.AddChild(right);
 
-        _hologramLayout = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            Visible = false,
-            Children = { _hologramTop, _hologramBody },
-        };
-    }
-
-    private static Label Value()
-    {
-        return new Label
-        {
-            StyleClasses = { HologramLobbyStyleClass.Value },
-            HorizontalAlignment = HAlignment.Right,
-        };
-    }
-
-    private static BoxContainer Row(string caption, Label value)
-    {
-        return new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 10,
-            Children =
-            {
-                new Label
-                {
-                    Text = Loc.GetString(caption),
-                    StyleClasses = { HologramLobbyStyleClass.Caption },
-                    HorizontalExpand = true,
-                    VerticalAlignment = VAlignment.Center,
-                },
-                value,
-            },
-        };
-    }
-
-    private static PanelContainer Header(string title)
-    {
-        return new PanelContainer
-        {
-            StyleClasses = { DeadSpaceStyleClass.SectionHeader, HologramLobbyStyleClass.Header },
-            Children =
-            {
-                new Label
-                {
-                    Text = Loc.GetString(title).ToUpperInvariant(),
-                    StyleClasses = { DeadSpaceStyleClass.Title, HologramLobbyStyleClass.Title },
-                    VerticalAlignment = VAlignment.Center,
-                },
-            },
-        };
-    }
-
-    /// <summary>Wide tracking for the big title: the engine has no letter spacing, so letters get spaces between them.</summary>
-    private static string Spaced(string text)
-    {
-        var builder = new System.Text.StringBuilder(text.Length * 2);
-        foreach (var letter in text)
-        {
-            if (builder.Length > 0)
-                builder.Append(' ');
-
-            builder.Append(letter);
-        }
-
-        return builder.ToString();
-    }
-
-    private readonly record struct HologramMovedControl(
-        Control Control,
-        Control Parent,
-        int Index,
-        Control.HAlignment HorizontalAlignment,
-        bool HorizontalExpand,
-        bool VerticalExpand,
-        Vector2 MinSize);
-
-    /// <summary>The page behind the "Dead Space" lobby: one flat colour, the one the cabin fades into.</summary>
-    private sealed class HologramPage : Control
-    {
-        public HologramPage()
-        {
-            MouseFilter = MouseFilterMode.Ignore;
-        }
-
-        protected override void Draw(DrawingHandleScreen handle)
-        {
-            handle.DrawRect(PixelSizeBox, DeadSpaceStylePalette.SurfaceDark.WithAlpha(1f));
-        }
+        _hologramLayout = HoloUi.Column();
+        _hologramLayout.HorizontalExpand = true;
+        _hologramLayout.VerticalExpand = true;
+        _hologramLayout.Visible = false;
+        _hologramLayout.AddChild(_hologramTop);
+        _hologramLayout.AddChild(_hologramBody);
     }
 }

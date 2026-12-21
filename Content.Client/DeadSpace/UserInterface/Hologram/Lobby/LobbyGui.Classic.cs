@@ -1,9 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using System.Numerics;
 using Content.Client.DeadSpace.Stylesheets;
 using Content.Client.DeadSpace.UserInterface.Hologram.Lobby;
-using Content.Client.DeadSpace.UserInterface.Hologram.Options;
+using Content.Client.DeadSpace.UserInterface.Library;
 using Content.Shared.Preferences;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -21,22 +20,16 @@ namespace Content.Client.Lobby.UI;
 /// </summary>
 public sealed partial class LobbyGui
 {
-
-    /// <summary>Height of the secondary lobby actions in this layout; the main "ready" action keeps its own.</summary>
-    private const float ClassicActionHeight = 34f;
-
-    private readonly List<ClassicMovedControl> _classicMoved = [];
+    private readonly ControlRelocator _classicMoved = new();
     private HologramLobbyBackground _classicBackground = default!;
     private BoxContainer _classicLayout = default!;
     private BoxContainer _classicBody = default!;
     private Label _classicPlayersCount = default!;
-    private readonly Label _classicRoundNumber = Value();
-    private readonly Label _classicMode = Value();
-    private readonly Label _classicMap = Value();
-    private readonly Label _classicRoundPlayers = Value();
-    private HologramLobbyPortrait _classicPortrait = default!;
-    private Label _classicName = default!;
-    private Label _classicJob = default!;
+    private readonly Label _classicRoundNumber = HoloUi.Value();
+    private readonly Label _classicMode = HoloUi.Value();
+    private readonly Label _classicMap = HoloUi.Value();
+    private readonly Label _classicRoundPlayers = HoloUi.Value();
+    private readonly HoloPortraitCard _classicPortrait = new();
 
     // Slots of the hologram layout the existing controls move into.
     private BoxContainer _classicTop = default!;
@@ -96,37 +89,37 @@ public sealed partial class LobbyGui
     private void EnterClassicLayout()
     {
         // The toolbar keeps every link and admin button; vote popups stay under it.
-        ClassicMove(TopPanel, _classicTop);
-        ClassicMove(VoteContainer, _classicTop);
-        ClassicMove(StationTime, _classicSubtitle);
+        _classicMoved.Move(TopPanel, _classicTop);
+        _classicMoved.Move(VoteContainer, _classicTop);
+        _classicMoved.Move(StationTime, _classicSubtitle);
 
         // The stock preview (full figure and description) stays behind; the portrait takes its place.
         RefreshClassicCharacter();
-        ClassicMove(CharacterSetup, _classicCharacterActions, ClassicCompact);
-        ClassicMove(DonateButton, _classicCharacterActions, ClassicCompact);
-        ClassicMove(OptionsButton, _classicCharacterActions, ClassicCompact);
+        _classicMoved.Move(CharacterSetup, _classicCharacterActions, HoloUi.Compact);
+        _classicMoved.Move(DonateButton, _classicCharacterActions, HoloUi.Compact);
+        _classicMoved.Move(OptionsButton, _classicCharacterActions, HoloUi.Compact);
 
-        ClassicMove(StripeBack, _classicStatus, c => c.HorizontalAlignment = HAlignment.Stretch);
+        _classicMoved.Move(StripeBack, _classicStatus, c => c.HorizontalAlignment = HAlignment.Stretch);
 
-        ClassicMove(ReadyButton, _classicReady);
-        ClassicMove(AshWalkerCancelButton, _classicReady, ClassicCompact);
-        ClassicMove(ObserveButton, _classicSecondary, c =>
+        _classicMoved.Move(ReadyButton, _classicReady);
+        _classicMoved.Move(AshWalkerCancelButton, _classicReady, HoloUi.Compact);
+        _classicMoved.Move(ObserveButton, _classicSecondary, c =>
         {
-            ClassicCompact(c);
+            HoloUi.Compact(c);
             c.HorizontalExpand = true;
         });
-        ClassicMove(CallVoteButton, _classicSecondary, c =>
+        _classicMoved.Move(CallVoteButton, _classicSecondary, c =>
         {
-            ClassicCompact(c);
+            HoloUi.Compact(c);
             c.HorizontalExpand = true;
         });
-        ClassicMove(LeaveButton, _classicLeave, ClassicCompact);
+        _classicMoved.Move(LeaveButton, _classicLeave, HoloUi.Compact);
 
         // The playtime note concerns joining, so it sits by the ready button; the song goes under the title.
-        ClassicMove(PlaytimeComment, _classicNotice);
-        ClassicMove(LobbySong, _classicSong);
+        _classicMoved.Move(PlaytimeComment, _classicNotice);
+        _classicMoved.Move(LobbySong, _classicSong);
 
-        ClassicMove(Chat, _classicChat);
+        _classicMoved.Move(Chat, _classicChat);
         ApplyHologramChat();
     }
 
@@ -143,28 +136,8 @@ public sealed partial class LobbyGui
     {
         ResetHologramChat();
 
-        // Back in reverse order, so every recorded index is valid again.
-        for (var i = _classicMoved.Count - 1; i >= 0; i--)
-        {
-            var moved = _classicMoved[i];
-            var control = moved.Control;
-            control.Orphan();
-            moved.Parent.AddChild(control);
-            control.SetPositionInParent(Math.Min(moved.Index, moved.Parent.ChildCount - 1));
-            control.HorizontalAlignment = moved.HorizontalAlignment;
-            control.HorizontalExpand = moved.HorizontalExpand;
-            control.VerticalExpand = moved.VerticalExpand;
-            control.MinSize = moved.MinSize;
-        }
-
-        _classicMoved.Clear();
+        _classicMoved.Restore();
         _classicPortrait.SetEntity(null);
-    }
-
-    /// <summary>A secondary action: full width of its slot, a lower fixed height.</summary>
-    private static void ClassicCompact(Control control)
-    {
-        control.MinSize = new Vector2(0, ClassicActionHeight);
     }
 
     /// <summary>Portrait, name and the job the selected character wants most.</summary>
@@ -177,59 +150,23 @@ public sealed partial class LobbyGui
 
         if (_hologramPreferences.Preferences?.SelectedCharacter is not HumanoidCharacterProfile profile)
         {
-            _classicName.Text = _hologramPreferences.ServerDataLoaded
-                ? string.Empty
-                : Loc.GetString("lobby-character-preview-panel-unloaded-preferences-label");
-            _classicJob.Text = string.Empty;
+            _classicPortrait.SetText(
+                _hologramPreferences.ServerDataLoaded
+                    ? string.Empty
+                    : Loc.GetString("lobby-character-preview-panel-unloaded-preferences-label"),
+                string.Empty);
             return;
         }
 
-        _classicName.Text = profile.Name;
-        _classicJob.Text = (HologramLobbyJob.TryGetTopJob(profile, _hologramPrototypes, out var job)
-                ? job.LocalizedName
-                : Loc.GetString("hologram-lobby-no-job"))
-            .ToUpperInvariant();
-    }
-
-    private void ClassicMove(Control control, Control slot, Action<Control>? setup = null)
-    {
-        if (control.Parent is not { } parent)
-            return;
-
-        _classicMoved.Add(new ClassicMovedControl(
-            control,
-            parent,
-            control.GetPositionInParent(),
-            control.HorizontalAlignment,
-            control.HorizontalExpand,
-            control.VerticalExpand,
-            control.MinSize));
-
-        control.Orphan();
-        slot.AddChild(control);
-        setup?.Invoke(control);
+        _classicPortrait.SetText(profile.Name, HologramLobbyJob.TryGetTopJob(profile, _hologramPrototypes, out var job)
+            ? job.LocalizedName
+            : Loc.GetString("hologram-lobby-no-job"));
     }
 
     private void BuildClassicLayout()
     {
         _classicTop = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
         _classicSubtitle = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
-        _classicPortrait = new HologramLobbyPortrait();
-        // A clipped label measures zero wide: it has to stretch over the column and centre its own text.
-        _classicName = new Label
-        {
-            StyleClasses = { HologramLobbyStyleClass.CharacterName },
-            HorizontalAlignment = HAlignment.Stretch,
-            Align = Label.AlignMode.Center,
-            ClipText = true,
-        };
-        _classicJob = new Label
-        {
-            StyleClasses = { HologramLobbyStyleClass.Caption },
-            HorizontalAlignment = HAlignment.Stretch,
-            Align = Label.AlignMode.Center,
-            ClipText = true,
-        };
         _classicCharacterActions = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
@@ -244,24 +181,7 @@ public sealed partial class LobbyGui
             Children =
             {
                 // Portrait in a projected frame, the name and the wanted job under it.
-                new BoxContainer
-                {
-                    Orientation = BoxContainer.LayoutOrientation.Vertical,
-                    SeparationOverride = 4,
-                    MinWidth = 180,
-                    MaxWidth = 200,
-                    Children =
-                    {
-                        new PanelContainer
-                        {
-                            StyleClasses = { DeadSpaceStyleClass.Inset, HologramLobbyStyleClass.Inset },
-                            HorizontalAlignment = HAlignment.Center,
-                            Children = { _classicPortrait },
-                        },
-                        _classicName,
-                        _classicJob,
-                    },
-                },
+                _classicPortrait,
                 _classicCharacterActions,
             },
         };
@@ -292,21 +212,11 @@ public sealed partial class LobbyGui
             VerticalExpand = true,
         };
 
-        _classicPlayersCount = new Label
-        {
-            StyleClasses = { HologramLobbyStyleClass.Value },
-            HorizontalAlignment = HAlignment.Right,
-        };
+        _classicPlayersCount = HoloUi.Value();
 
-        var title = new Label
-        {
-            Text = ClassicSpaced(Loc.GetString("hologram-lobby-title").ToUpperInvariant()),
-            StyleClasses = { HologramLobbyStyleClass.BigTitle },
-        };
+        var title = HoloUi.BigTitle(Loc.GetString("hologram-lobby-title"));
 
-        var ready = ClassicPanel(
-            Loc.GetString("hologram-lobby-ready-panel"),
-            null,
+        var ready = HoloUi.Panel(
             new BoxContainer
             {
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
@@ -314,35 +224,27 @@ public sealed partial class LobbyGui
                 Children =
                 {
                     _classicPreviewRow,
-                    ClassicDivider(),
+                    HoloUi.Divider(),
                     _classicStatus,
                     // The round, as in the cabin layout.
-                    Row("hologram-lobby-round-number", _classicRoundNumber),
-                    Row("hologram-lobby-round-mode", _classicMode),
-                    Row("hologram-lobby-round-map", _classicMap),
-                    Row("hologram-lobby-round-players", _classicRoundPlayers),
-                    ClassicDivider(),
+                    HoloUi.StatRow(Loc.GetString("hologram-lobby-round-number"), _classicRoundNumber),
+                    HoloUi.StatRow(Loc.GetString("hologram-lobby-round-mode"), _classicMode),
+                    HoloUi.StatRow(Loc.GetString("hologram-lobby-round-map"), _classicMap),
+                    HoloUi.StatRow(Loc.GetString("hologram-lobby-round-players"), _classicRoundPlayers),
+                    HoloUi.Divider(),
                     _classicNotice,
                     _classicReady,
                     _classicSecondary,
                     _classicLeave,
                 },
-            });
+            },
+            Loc.GetString("hologram-lobby-ready-panel"));
         ready.MinWidth = 520;
 
         // The big panel: the lobby chat.
-        var tabs = new TabContainer
-        {
-            StyleClasses = { HologramMenuStyleClass.Tabs },
-            HorizontalExpand = true,
-            VerticalExpand = true,
-            Children = { _classicChat },
-        };
-        TabContainer.SetTabTitle(_classicChat, Loc.GetString("hologram-lobby-chat-panel").ToUpperInvariant());
-
-        var chat = ClassicPanel(null, null, tabs);
+        var chat = HoloUi.Panel(HoloUi.Tabs(Loc.GetString("hologram-lobby-chat-panel"), _classicChat));
         // The same width as the chat of the cabin layout; the page shows between the columns.
-        chat.MinWidth = HologramSideWidth;
+        chat.MinWidth = HoloUi.SideWidth;
         chat.VerticalExpand = true;
 
         _classicBody = new BoxContainer
@@ -402,96 +304,4 @@ public sealed partial class LobbyGui
             Children = { _classicTop, _classicBody },
         };
     }
-
-    /// <summary>A projected panel with a header bar (title, optional muted tag) over its content; no title, no bar.</summary>
-    private static PanelContainer ClassicPanel(string? title, string? tag, Control content)
-    {
-        if (title == null)
-        {
-            content.VerticalExpand = true;
-            return new PanelContainer
-            {
-                StyleClasses = { DeadSpaceStyleClass.Surface, HologramLobbyStyleClass.Panel },
-                Children = { content },
-            };
-        }
-
-        var header = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            SeparationOverride = 12,
-            Children =
-            {
-                new Label
-                {
-                    Text = title.ToUpperInvariant(),
-                    StyleClasses = { DeadSpaceStyleClass.Title, HologramLobbyStyleClass.Title },
-                    VerticalAlignment = VAlignment.Center,
-                },
-            },
-        };
-
-        if (tag != null)
-        {
-            header.AddChild(new Label
-            {
-                Text = tag,
-                StyleClasses = { HologramLobbyStyleClass.Caption },
-                VerticalAlignment = VAlignment.Center,
-            });
-        }
-
-        content.VerticalExpand = true;
-
-        return new PanelContainer
-        {
-            StyleClasses = { DeadSpaceStyleClass.Surface, HologramLobbyStyleClass.Panel },
-            Children =
-            {
-                new BoxContainer
-                {
-                    Orientation = BoxContainer.LayoutOrientation.Vertical,
-                    SeparationOverride = 10,
-                    Children =
-                    {
-                        new PanelContainer
-                        {
-                            StyleClasses = { DeadSpaceStyleClass.SectionHeader, HologramLobbyStyleClass.Header },
-                            Children = { header },
-                        },
-                        content,
-                    },
-                },
-            },
-        };
-    }
-
-    private static PanelContainer ClassicDivider()
-    {
-        return new PanelContainer { StyleClasses = { DeadSpaceStyleClass.AccentDim } };
-    }
-
-    /// <summary>Wide tracking for the big title: the engine has no letter spacing, so letters get spaces between them.</summary>
-    private static string ClassicSpaced(string text)
-    {
-        var builder = new System.Text.StringBuilder(text.Length * 2);
-        foreach (var letter in text)
-        {
-            if (builder.Length > 0)
-                builder.Append(' ');
-
-            builder.Append(letter);
-        }
-
-        return builder.ToString();
-    }
-
-    private readonly record struct ClassicMovedControl(
-        Control Control,
-        Control Parent,
-        int Index,
-        Control.HAlignment HorizontalAlignment,
-        bool HorizontalExpand,
-        bool VerticalExpand,
-        Vector2 MinSize);
 }
