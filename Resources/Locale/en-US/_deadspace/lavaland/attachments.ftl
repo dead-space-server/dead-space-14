@@ -49,3 +49,4 @@ attachment-light-no-power = The flashlight battery is dead.
 lavaland-machete-recharging = The machete is not ready to fire yet: { $seconds } s.
 lavaland-machete-overcharge = { CAPITALIZE(THE($weapon)) } overcharges and blows up in the hand!
 attachment-desc-trophy-wendigo = two-handed hits deal one and a half times the damage.
+attachment-slot-blocked = A crusher capsule does not fit here: the kinetic marker is built in.

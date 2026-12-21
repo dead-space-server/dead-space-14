@@ -1461,6 +1461,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
     /// <summary>Everyone fell: bring the bodies back to the pit and let them try again.</summary>
     private void Fail(Entity<LavalandSecretBossComponent> ent, LavalandSecretBossConfig config)
     {
+        // Testers report a stall here: the log tells whether it is the server's work or the clients' loading.
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var comp = ent.Comp;
         StopHud(comp);
         RaiseNetworkEvent(new CelestialCutsceneEndEvent(), FightersFilter(comp));
@@ -1470,9 +1472,11 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         var now = _timing.CurTime;
         EndDream(comp);
+        var dreamMs = watch.ElapsedMilliseconds;
         // The way down moves first, so whoever is carried to the pit wakes by the new one.
         if (config.RelocatePitOnLoss)
             RelocatePit(ent, config);
+        var pitMs = watch.ElapsedMilliseconds - dreamMs;
 
         foreach (var fighter in comp.Participants)
         {
@@ -1508,6 +1512,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         {
             BuildZone(ent, config);
         }
+
+        Log.Info($"Celestial loss handled in {watch.ElapsedMilliseconds} ms (dream end {dreamMs} ms, new pit {pitMs} ms).");
         comp.Stage = LavalandSecretBossStage.PitOpen;
         comp.NextCheck = now + config.PromptCooldown;
     }

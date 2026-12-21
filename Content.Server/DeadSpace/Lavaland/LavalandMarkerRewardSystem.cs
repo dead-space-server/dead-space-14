@@ -5,6 +5,7 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Attachments;
+using Content.Shared.Mobs.Systems;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
@@ -13,6 +14,7 @@ public sealed partial class LavalandMarkerRewardSystem : EntitySystem
 {
     [Dependency] private BloodstreamSystem _bloodstream = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
 
     public override void Initialize()
     {
@@ -22,6 +24,10 @@ public sealed partial class LavalandMarkerRewardSystem : EntitySystem
 
     private void OnDetonated(Entity<LavalandMarkerRewardComponent> ent, ref DamageMarkerDetonatedEvent args)
     {
+        // A mark on a corpse gives nothing.
+        if (_mobState.IsDead(args.Target))
+            return;
+
         if (ent.Comp.Heal > 0)
             _damageable.HealEvenly(args.User, -ent.Comp.Heal, origin: ent);
 

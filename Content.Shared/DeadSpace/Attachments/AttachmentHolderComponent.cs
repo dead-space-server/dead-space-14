@@ -21,6 +21,10 @@ public sealed partial class AttachmentHolderComponent : Component
     [DataField]
     public List<string> BlockedSlots = new();
 
+    /// <summary>Shown to whoever tries to put something into a <see cref="BlockedSlots"/> slot.</summary>
+    [DataField]
+    public LocId BlockedMessage = "attachment-slot-blocked";
+
     /// <summary>
     /// RSI for attachment layers that don't name their own sprite. Defaults to the weapon's own RSI;
     /// set it when the weapon art lives elsewhere (e.g. upstream crusher + Goob upgrade overlays).

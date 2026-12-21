@@ -205,8 +205,9 @@
   productEntity: WeaponPlasmaCutter
   categories:
   - LavalandMiningTools
+  # A weapon as well as a digging tool.
   cost:
-    LavalandMiningPoint: 500
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningMagmiteAccelerator
@@ -286,8 +287,9 @@
   productEntity: WeaponCrusher
   categories:
   - LavalandMiningTools
+  # The kinetic marker capsule is built in.
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 2250
 
 - type: listing
   id: LavalandMiningWeaponCrusherGlaive
@@ -295,7 +297,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 600
+    LavalandMiningPoint: 2100
 
 - type: listing
   id: LavalandMiningWeaponCrusherHammer

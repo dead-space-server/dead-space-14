@@ -1,5 +1,7 @@
 using Content.Shared.Weapons.Marker;
 using Robust.Client.GameObjects;
+using Robust.Client.Graphics; // DS14
+using Robust.Shared.Prototypes; // DS14
 using Robust.Shared.Timing;
 
 namespace Content.Client.Weapons.Marker;
@@ -8,6 +10,9 @@ public sealed partial class DamageMarkerSystem : SharedDamageMarkerSystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private IPrototypeManager _prototype = default!; // DS14
+
+    private static readonly ProtoId<ShaderPrototype> GreyscaleShader = "Greyscale"; // DS14
 
     public override void Initialize()
     {
@@ -39,7 +44,10 @@ public sealed partial class DamageMarkerSystem : SharedDamageMarkerSystem
 
         var layer = _sprite.LayerMapReserve((uid, sprite), DamageMarkerKey.Key);
         _sprite.LayerSetRsi((uid, sprite), layer, component.Effect.RsiPath, component.Effect.RsiState);
-        _sprite.LayerSetColor((uid, sprite), layer, component.Color); // DS14
+        // DS14-start: a tinted mark is greyed first - the tint alone only darkens the blue sprite
+        sprite.LayerSetShader(layer, component.Color == Color.White ? null : _prototype.Index(GreyscaleShader).Instance());
+        _sprite.LayerSetColor((uid, sprite), layer, component.Color);
+        // DS14-end
     }
 
     private void OnMarkerShutdown(EntityUid uid, DamageMarkerComponent component, ComponentShutdown args)
