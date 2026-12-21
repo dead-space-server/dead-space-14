@@ -84,11 +84,13 @@ public sealed partial class CargoSystem
         }
 
         // A crate holding just a restock box: the lines are the goods the box brings.
-        var restockProto = crate.HasComponent<VendingMachineRestockComponent>(Factory)
-            ? crate
-            : fixedLines is [{ Amount: 1 } only] && _protoMan.TryIndex(only.Id, out var box) && box.HasComponent<VendingMachineRestockComponent>(Factory)
-                ? box
-                : null;
+        EntityPrototype? restockProto = null;
+        if (crate.TryGetComponent<VendingMachineRestockComponent>(out _, Factory))
+            restockProto = crate;
+        else if (fixedLines is [{ Amount: 1 } only]
+                 && _protoMan.TryIndex(only.Id, out EntityPrototype? box)
+                 && box.TryGetComponent<VendingMachineRestockComponent>(out _, Factory))
+            restockProto = box;
 
         var restockMode = false;
         if (restockProto != null &&
