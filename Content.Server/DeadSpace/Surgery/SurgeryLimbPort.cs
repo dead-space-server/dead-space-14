@@ -88,14 +88,19 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         if (!TryComp<SurgerySiteComponent>(uid, out var site))
             return;
 
-        site.SpringBone = 0f;
+        site.BoneRelapses.Clear();
+        site.Kept.Clear();
+        site.Germs = 0f;
+        site.Revision++;
         site.Done = true;
         site.Part = "";
         site.Queued = "";
         site.Step = 0;
         site.CloseStep = 0;
         site.Clamped = false;
+        site.ConsumedOrgan = false;
         site.Chosen = 255;
+        site.Examined.Clear();
         site.Cut = 0f;
         for (var i = 0; i < site.Layers.Count; i++)
         {
@@ -223,26 +228,6 @@ public sealed partial class SurgeryLimbPort : EntitySystem
 
         if (organ is { } picked)
         {
-            if (result.RemoveOrgan)
-                Take(patient, picked, result, user);
-
-            if (result.PlaceOrgan && picked == LimbOrgan.Eyes
-                && TryComp<LimbBodyComponent>(patient, out var seeing) && seeing.EyesGone > 0
-                && (uint) LimbOrgan.Eyes < (uint) seeing.Organs.Count && !seeing.Organs[(int) LimbOrgan.Eyes].Missing
-                && held is { } spare)
-            {
-                if (_graft.Accepts(patient, spare))
-                {
-                    _graft.Grafted(patient, spare, LimbOrganHomes.Home(picked), picked.ToString(), null);
-                    _limbs.ApplyOrganEdit(patient, picked, new LimbOrganEdit { EyesGone = -seeing.EyesGone });
-                    if (user is { } inserter)
-                        _adminLog.Add(LogType.Surgery, LogImpact.Medium, $"{ToPrettyString(inserter):user} inserted {ToPrettyString(spare):entity} as {picked} into {ToPrettyString(patient):target}");
-                    Del(spare);
-                }
-            }
-            else if (result.PlaceOrgan && held is { } item)
-                Place(patient, picked, item, result, user);
-
             if (!result.RemoveOrgan && !result.PlaceOrgan && (result.OrganDamage > 0f || result.Rupture || result.Eyes != 0))
             {
                 _limbs.ApplyOrganEdit(patient, picked, new LimbOrganEdit
@@ -255,9 +240,6 @@ public sealed partial class SurgeryLimbPort : EntitySystem
             }
         }
 
-        if (organ != null && (result.RemoveOrgan || result.PlaceOrgan))
-            _organs.Refresh(patient);
-
         if (result.Sever && _limbs.Amputate(patient, zone, CutAt(patient, zone)) && user is { } cutter)
             _adminLog.Add(LogType.Surgery, LogImpact.High, $"{ToPrettyString(cutter):user} amputated {zone} of {ToPrettyString(patient):target}");
 
@@ -269,7 +251,7 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         }
     }
 
-    private void Take(EntityUid patient, LimbOrgan organ, in SurgeryResult result, EntityUid? user)
+    public bool TryTakeOrgan(EntityUid patient, LimbOrgan organ, in SurgeryResult result, EntityUid? user)
     {
         var edit = new LimbOrganEdit
         {
@@ -282,13 +264,13 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         };
 
         if (!TryOrgan(patient, organ, out var entity))
-            return;
+            return false;
 
         EnsureComp<SurgeryKeepOrganComponent>(entity);
         var removed = _body.RemoveOrgan(entity);
         RemComp<SurgeryKeepOrganComponent>(entity);
         if (!removed)
-            return;
+            return false;
 
         Stamp(entity, patient, organ, result);
         if (user is { } taker)
@@ -301,28 +283,46 @@ public sealed partial class SurgeryLimbPort : EntitySystem
             _limbs.ApplyEdit(patient, zone, new LimbEdit { SetHealth = true, Health = 0f });
             _limbs.KillByLimbs(patient);
         }
+
+        _organs.Refresh(patient);
+        return true;
     }
 
-    private void Place(EntityUid patient, LimbOrgan organ, EntityUid item, in SurgeryResult result, EntityUid? user)
+    public bool TryPlaceOrgan(EntityUid patient, LimbOrgan organ, EntityUid item, in SurgeryResult result, EntityUid? user, out bool consumed)
     {
+        consumed = false;
         if (!TryComp<OrganComponent>(item, out _))
-            return;
+            return false;
 
         if (!SurgeryOrganKindComponent.Matches(EntityManager, item, organ.ToString(), Machine(patient)))
-            return;
+            return false;
 
         if (!_prototype.TryIndex<SurgeryOrganPrototype>(organ.ToString(), out var slot))
-            return;
+            return false;
 
         if (!TryPart(patient, slot.Slot, out var part))
-            return;
+            return false;
 
         if (!_graft.Accepts(patient, item))
-            return;
+            return false;
+
+        if (organ == LimbOrgan.Eyes
+            && TryComp<LimbBodyComponent>(patient, out var seeing) && seeing.EyesGone > 0
+            && (uint) LimbOrgan.Eyes < (uint) seeing.Organs.Count && !seeing.Organs[(int) LimbOrgan.Eyes].Missing)
+        {
+            _graft.Grafted(patient, item, LimbOrganHomes.Home(organ), organ.ToString(), null);
+            _limbs.ApplyOrganEdit(patient, organ, new LimbOrganEdit { EyesGone = -seeing.EyesGone });
+            if (user is { } inserter)
+                _adminLog.Add(LogType.Surgery, LogImpact.Medium, $"{ToPrettyString(inserter):user} inserted {ToPrettyString(item):entity} as {organ} into {ToPrettyString(patient):target}");
+            Del(item);
+            _organs.Refresh(patient);
+            consumed = true;
+            return true;
+        }
 
         var decay = _fresh.Spoil(item);
         if (!_body.InsertOrgan(part, item, slot.Slot))
-            return;
+            return false;
 
         _graft.Grafted(patient, item, LimbOrganHomes.Home(organ), organ.ToString(), null);
         if (user is { } placer)
@@ -352,6 +352,9 @@ public sealed partial class SurgeryLimbPort : EntitySystem
 
         if (!rotten && !brought.Ruptured && organ is LimbOrgan.Kidneys or LimbOrgan.Liver)
             Cleanse(patient, 1f - decay);
+
+        _organs.Refresh(patient);
+        return true;
     }
 
     private void Cleanse(EntityUid patient, float share)
@@ -389,14 +392,11 @@ public sealed partial class SurgeryLimbPort : EntitySystem
             return false;
 
         var item = Spawn(grown, Transform(patient).Coordinates);
-        Place(patient, organ, item, new SurgeryResult(), null);
-        if (!TerminatingOrDeleted(item) && !_containers.IsEntityInContainer(item))
-        {
-            QueueDel(item);
-            return false;
-        }
+        if (TryPlaceOrgan(patient, organ, item, new SurgeryResult(), null, out _))
+            return true;
 
-        return true;
+        QueueDel(item);
+        return false;
     }
 
     private void Stamp(EntityUid organ, EntityUid patient, LimbOrgan kind, in SurgeryResult result)

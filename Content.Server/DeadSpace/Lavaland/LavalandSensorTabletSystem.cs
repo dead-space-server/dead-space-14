@@ -18,6 +18,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Inventory;
 using Robust.Shared.Player;
+using Content.Shared.Tiles;
 using Content.Shared.Wall;
 using Robust.Shared.Containers;
 using Robust.Server.GameObjects;
@@ -596,7 +597,7 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 size = tablet.TerrainPointSize;
                 kind = LavalandRadarPointKind.Rock;
             }
-            else if (MetaData(candidate).EntityPrototype?.ID == "FloorLavaEntity")
+            else if (HasComp<LavaComponent>(candidate))
             {
                 color = tablet.LavaColor;
                 size = tablet.TerrainPointSize;

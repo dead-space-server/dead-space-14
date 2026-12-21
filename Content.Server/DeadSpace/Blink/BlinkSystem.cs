@@ -2,6 +2,7 @@
 
 using Content.Shared.Mobs.Systems;
 using System.Numerics;
+using Content.Server.DeadSpace.Lavaland;
 using Content.Server.Destructible;
 using Content.Server.Physics.Controllers;
 using Content.Shared.Alert;
@@ -46,6 +47,7 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private LavalandBossArenaSystem _arenas = default!;
 
     private static readonly ProtoId<TagPrototype> WindowTag = "Window";
 
@@ -110,7 +112,7 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
             origin.MapId != targetMap.MapId || !_transform.IsValid(target))
             return;
 
-        if (Vector2.Distance(origin.Position, targetMap.Position) > blink.Range)
+        if (Vector2.Distance(origin.Position, targetMap.Position) > blink.Range || _arenas.IsJumpBlockedByEdge(user, targetMap))
             return;
 
         if (style is { Style: BlinkStyle.Teleport })

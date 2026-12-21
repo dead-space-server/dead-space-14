@@ -32,7 +32,7 @@ lavaland-mining-voucher-radial-tooltip = {$name}
 lavaland-mining-voucher-radial-item = {$amount}x {$item}
 lavaland-mining-voucher-reward-survival = спасательная капсула и разгрузка исследователя
 lavaland-mining-voucher-reward-resonator = резонатор и продвинутый сканер
-lavaland-mining-voucher-reward-crusher = набор крушителя
+lavaland-mining-voucher-reward-crusher = набор кинетического мачете
 lavaland-mining-voucher-reward-extraction = набор эвакуации и спасения
 lavaland-mining-voucher-reward-drill = шахтерский бур и продвинутый сканер
 lavaland-resonator-delay-set = Поля резонатора взорвутся через {$seconds} секунд.
@@ -41,12 +41,12 @@ lavaland-resonator-needs-rock = Резонатору нужна твёрдая �
 lavaland-resonator-toggle-delay-verb = Установить задержку поля: {$seconds} сек.
 lavaland-resonator-place-field-verb = Поставить резонансное поле
 
-lavaland-jaunter-no-anchor = Джаунтер не находит якорь посадки Лаваленда.
+lavaland-jaunter-no-anchor = Джаунтер не находит якорь посадки Сноуярда.
 lavaland-jaunter-activate = Джаунтер на мгновение разрывает пространство.
 lavaland-jaunter-chasm-activate = Джаунтер срабатывает и вытаскивает вас из пропасти.
 
-lavaland-shelter-grid-name = убежище Лаваленда
-lavaland-shelter-capsule-not-lavaland = Капсула раскрывается только на чистой поверхности Лаваленда.
+lavaland-shelter-grid-name = убежище Сноуярда
+lavaland-shelter-capsule-not-lavaland = Капсула раскрывается только на чистой поверхности Сноуярда.
 lavaland-shelter-capsule-bad-area = Капсула не раскрывается так близко к другой постройке.
 lavaland-shelter-capsule-blocked = Для раскрытия капсуле нужна свободная область 5x5.
 lavaland-shelter-capsule-failed = Капсула не смогла раскрыться.

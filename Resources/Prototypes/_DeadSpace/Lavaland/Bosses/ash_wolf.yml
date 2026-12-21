@@ -66,7 +66,7 @@
       100000: Dead
   - type: ParryableBoss
   - type: LavalandAshWolf
-    maxHealth: 3500
+    maxHealth: 4000
     music:
     - /Audio/_DeadSpace/Lavaland/Bosses/ash_wolf_fight.ogg
     - /Audio/_DeadSpace/Lavaland/Bosses/ash_wolf_fight_2.ogg
@@ -367,6 +367,7 @@
     soundSwing:
       path: /Audio/Weapons/punchmiss.ogg
   - type: TTS
+    voice: null #DS14
     voices:
       silero: Soundwave
   - type: FootstepModifier
@@ -376,8 +377,8 @@
 - type: entity
   parent: BaseAction
   id: ActionAshWolfLavalandMap
-  name: карта Лаваленда
-  description: Открыть встроенную карту разведки Лаваленда.
+  name: карта Сноуярда
+  description: Открыть встроенную карту разведки Сноуярда.
   categories: [ HideSpawnMenu ]
   components:
   - type: Action

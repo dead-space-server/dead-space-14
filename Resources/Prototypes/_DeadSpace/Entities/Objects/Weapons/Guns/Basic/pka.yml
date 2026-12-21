@@ -244,6 +244,7 @@
     deconstructionTarget: null
   # Built for the thin lavaland air like any proto-kinetic gun: half damage anywhere else.
   - type: LavalandPressureDamage
+    applyToMelee: false # the bayonet is an ordinary knife
   - type: UpgradeableGun
     blacklist:
       components:
@@ -326,7 +327,7 @@
           True: { visible: False }
           False: { visible: True }
         #todo: add other 'empty' animations
-  # A bolt holds two charges, as the repeater; the spread one, as the shotgun, and it comes back half as fast.
+  # A bolt holds two charges, as the repeater; the spread one, as the shotgun, and it comes back slower.
   - type: BasicEntityAmmoProvider
     proto: BulletKinetic
     capacity: 2
@@ -339,7 +340,7 @@
     - name: gun-ammo-mode-kinetic-spread
       proto: BulletKineticSeniorSpread
       capacity: 1
-      rechargeMultiplier: 2
+      rechargeMultiplier: 1.5
   - type: Gun
     fireRate: 1
     # As fast as the other proto-kinetic guns: its bolts fly as far as theirs and do not skip through fauna or walls.
@@ -375,11 +376,13 @@
     - suitStorage
     - Belt
   - type: UpgradeableGun
+    capacity: 140
     whitelist:
       tags:
       - PKAUpgrade
   # Built for the thin lavaland air like any proto-kinetic gun: half damage anywhere else.
   - type: LavalandPressureDamage
+    applyToMelee: false # the bayonet is an ordinary knife
   - type: ContainerContainer
     containers:
       upgrades: !type:Container
@@ -464,7 +467,7 @@
     maxAngle: -43
   - type: Wieldable
   - type: Gun
-    fireRate: 0.3
+    fireRate: 0.5
     projectileSpeed: 40
     selectedMode: SemiAuto
     angleDecay: 45
@@ -496,6 +499,15 @@
     slots:
     - suitStorage
     - Belt
+  - type: UpgradeableGun
+    capacity: 200
+    whitelist:
+      tags:
+      - PKAUpgrade
+  # Built for the thin lavaland air like any proto-kinetic gun, but hits much harder: 3.5 times weaker anywhere else.
+  - type: LavalandPressureDamage
+    applyToMelee: false # the bayonet is an ordinary knife
+    outOfRangeModifier: 0.2857
   - type: ContainerContainer
     containers:
       upgrades: !type:Container

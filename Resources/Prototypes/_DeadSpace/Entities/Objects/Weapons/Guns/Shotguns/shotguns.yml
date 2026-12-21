@@ -110,7 +110,7 @@
 
 - type: entity
   name: SWC-432-5 "Арес"
-  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponShotgunAresSWC
   description: Автоматический дробовик. Совершенно новый аналог нашумевшей "Сайге". Обладает барабанным магазином и общей мобильностью для тактических действий. Создано по предварительному договору NanoTrasen с SWC.
   suffix: Дробовик
@@ -167,10 +167,21 @@
   - type: Appearance
   - type: StaticPrice
     price: 500
+  #DS14-Start
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/rifle/rifle_drop.ogg
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/gun/ballistics/shotgun/shotgun_drop.ogg
+  #DS14-End
 
 - type: entity
   name: одноствольный багет
-  parent: [BaseWeaponShotgun, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseWeaponShotgun, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponShotgunBreadBaguette
   description: Содержит в себе - 550 грамм муки, 0.5 литра воды и 1 патрон. Использует патроны калибра 12х70.
   suffix: Дробовик

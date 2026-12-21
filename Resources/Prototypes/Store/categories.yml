@@ -134,6 +134,16 @@
   priority: 1
 
 - type: storeCategory
+  id: LavalandMiningKineticModules
+  name: store-category-lavaland-mining-kinetic-modules
+  priority: 1
+
+- type: storeCategory
+  id: LavalandMiningCrusherModules
+  name: store-category-lavaland-mining-crusher-modules
+  priority: 1
+
+- type: storeCategory
   id: LavalandMiningUtility
   name: store-category-lavaland-mining-utility
   priority: 2
@@ -147,11 +157,6 @@
   id: LavalandMiningDetails
   name: store-category-lavaland-mining-details
   priority: 6
-
-- type: storeCategory
-  id: LavalandMiningCash
-  name: store-category-lavaland-mining-cash
-  priority: 7
 
 - type: storeCategory
   id: LavalandMiningContraband

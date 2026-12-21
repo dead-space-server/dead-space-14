@@ -284,7 +284,8 @@ public sealed partial class LavalandBluespaceWellSystem : EntitySystem
                 if (percent < threshold || !well.RaidsTriggered.Add(threshold))
                     continue;
 
-                _raids.ForceRaid(map);
+                if (_raids.HasEnoughSalvagers(map))
+                    _raids.ForceRaid(map);
             }
         }
     }

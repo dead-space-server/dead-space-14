@@ -21,6 +21,8 @@ using Content.Shared.Weather;
 using Content.Client.Communications.UI.Widgets;
 using Content.Client.DeadSpace.Photocopier.UI;
 using Content.Client.DeadSpace.Stylesheets;
+using Content.Client.DeadSpace.Vampire;
+using Content.Shared.DeadSpace.Vampire;
 using Content.Client.DeadSpace.UserInterface.Controls;
 using Content.Client.Fax.UI;
 using Content.Client.LateJoin;
@@ -80,7 +82,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|changeling-genes|changeling-reflexes|changeling-shield|genetics-organs|genetics-growth|genetics-growing-hand|genetics-growing-tail|genetics-growing-brain|genetics-head|genetics-stock|genetics-belly|genetics-vulp|genetics-lizard|genetics-xeno|genetics-vox|genetics-search|genetics-felinid|genetics-kobolt|genetics-shark|genetics-demon|genetics-moth|genetics-arachnid|genetics-minds|genetics-brain|chat> [output-name]";
+    public string Help => "ds14_ui_render <palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|changeling-genes|changeling-reflexes|changeling-shield|genetics-organs|genetics-growth|genetics-growing-hand|genetics-growing-tail|genetics-growing-brain|genetics-head|genetics-stock|genetics-belly|genetics-vulp|genetics-lizard|genetics-xeno|genetics-vox|genetics-search|genetics-felinid|genetics-kobolt|genetics-shark|genetics-demon|genetics-moth|genetics-arachnid|genetics-minds|genetics-brain|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-dominion|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -167,6 +169,12 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             "genetics-minds" => CreateIncubatorFixture(false),
             "genetics-brain" => CreateIncubatorFixture(true),
             "chat" => CreateChatFixture(),
+            "vampire-clans" => CreateVampireFixture(null),
+            "vampire-grimoire" => CreateVampireFixture("Tremere", VampireBranch.Thaumaturgy, "VampireBloodTithe"),
+            "vampire-grimoire-wards" => CreateVampireFixture("Tremere", VampireBranch.Wards, "VampireWard"),
+            "vampire-grimoire-dominion" => CreateVampireFixture("Nosferatu", VampireBranch.Dominion, "VampireKeeperMend", insight: 0),
+            "vampire-grimoire-brujah" => CreateVampireFixture("Brujah", VampireBranch.Potence, "VampireFrenzy"),
+            "vampire-grimoire-nosferatu" => CreateVampireFixture("Nosferatu", VampireBranch.Obfuscation, "VampireShadowStep"),
             _ => throw new ArgumentException($"Unknown fixture '{fixture}'.", nameof(fixture)),
         };
     }
@@ -318,6 +326,21 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         }
         if (lowStock)
             window.SetSize = new Vector2(980, 650);
+        return window;
+    }
+
+    private static VampireCodexWindow CreateVampireFixture(ProtoId<VampireClanPrototype>? clan,
+        VampireBranch branch = VampireBranch.Vitality, ProtoId<VampireLessonPrototype>? selection = null, int insight = 42)
+    {
+        var window = new VampireCodexWindow();
+        window.Present(clan.HasValue
+            ? new VampireCodexState(clan, 51, 65, insight,
+                new List<ProtoId<VampireLessonPrototype>> { "VampireRiteBind", "VampireBloodHex", "VampireEruption",
+                    "VampireStrike", "VampireObfuscate" },
+                false, 3, clanThralls: 8, clanFollowers: 2, personalThralls: 3)
+            : new VampireCodexState(null, 35, 0, 0, new List<ProtoId<VampireLessonPrototype>>(), false));
+        if (clan.HasValue)
+            window.SelectBranch(branch, selection);
         return window;
     }
 

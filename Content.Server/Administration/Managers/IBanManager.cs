@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Content.Server.Database; //DS-14
 using Content.Shared.Database;
 using Content.Shared.Roles;
 using Robust.Shared.Network;
@@ -122,6 +123,9 @@ public interface IBanManager
 [Access(typeof(BanManager), Other = AccessPermissions.Execute)]
 public abstract class CreateBanInfo
 {
+    /// <summary>DS14: the longest a timed ban can last.</summary>
+    public static readonly TimeSpan MaxDuration = TimeSpan.FromDays(365 * 100);
+
     [Access(Other = AccessPermissions.Read)]
     public const int DefaultMaskIpv4 = 32;
     [Access(Other = AccessPermissions.Read)]
@@ -289,7 +293,9 @@ public abstract class CreateBanInfo
         if (duration <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(duration), "Duration must be greater than zero.");
 
-        Duration = duration;
+        // DS14: a huge duration (minutes up to uint.MaxValue come straight from commands and the ban panel) would push the
+        // expiration time past DateTime.MaxValue; anything that long is as good as permanent anyway.
+        Duration = duration > MaxDuration ? MaxDuration : duration;
         return this;
     }
 
@@ -339,11 +345,20 @@ public abstract class CreateBanInfo
 public sealed class CreateServerBanInfo : CreateBanInfo
 {
     internal bool SendToPrison = true;
+    internal ServerBanExemptFlags ExemptFlags; //DS-14
 
     /// <param name="reason">The reason for the server ban.</param>
     public CreateServerBanInfo(string reason) : base(reason)
     {
     }
+
+    //DS-14 start
+    internal CreateServerBanInfo WithLinkedBanExemption()
+    {
+        ExemptFlags |= ServerBanExemptFlags.LinkedBan;
+        return this;
+    }
+    //DS-14 end
 
     /// <summary>
     /// Controls whether this ban sends matching players to the prison area.

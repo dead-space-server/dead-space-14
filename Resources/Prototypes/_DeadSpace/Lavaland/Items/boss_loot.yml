@@ -21,10 +21,24 @@
     price: 3000
 
 - type: entity
+  parent: BaseObjective
+  id: LavalandMayhemObjective
+  name: РВАТЬ И РВАТЬ
+  description: Вокруг одни демоны. Убейте их всех. Это важнее любой верности.
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: objective-issuer-lavaland-mayhem
+    icon:
+      sprite: _DeadSpace/Demons/demon_simple.rsi
+      state: slaughter_demon
+  - type: LavalandMayhemObjective
+
+- type: entity
   parent: ClothingOuterBaseToggleable
   id: ClothingOuterLavalandHeckSuit
   name: костюм H.E.C.K.
-  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Лаваленда. Последнему владельцу его не хватило.
+  description: Hostile Environment Cross-Kinetic Suit — костюм, созданный выдерживать любые опасности Сноуярда. Последнему владельцу его не хватило.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_suit.rsi
@@ -78,7 +92,7 @@
   id: ClothingHeadLavalandHeckHelmet
   categories: [ HideSpawnMenu ]
   name: шлем H.E.C.K.
-  description: Шлем, созданный выдерживать любые опасности Лаваленда.
+  description: Шлем, созданный выдерживать любые опасности Сноуярда.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Clothing/heck_helmet.rsi
@@ -294,9 +308,14 @@
     uniqueGroup: BroodmotherTongue
     description: attachment-desc-trophy-broodmother
     markDetonationEffects:
-    - !type:AttachmentSpawnAtTarget
-      chance: 0.1
-      prototype: EffectGoliathTentacleSpawn
+    # The tentacles lash at once: one that had to rise from the ground first never caught anybody.
+    - !type:AttachmentAreaBlast
+      radius: 2
+      push: 0
+      effect: EffectLavalandGoliathTentacleRetract
+      damage:
+        types:
+          Blunt: 20
   - type: Tag
     tags:
     - CrusherTrophy
@@ -360,3 +379,104 @@
   - type: Tag
     tags:
     - CrusherTrophy
+
+- type: entity
+  parent: BaseItem
+  id: LavalandWendigoBlood
+  name: бутыль с кровью вендиго
+  description: Бутыль с вязкой красной жидкостью. Вы ведь не собираетесь это пить?
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: blood
+  - type: Item
+    size: Tiny
+  - type: LavalandShapeshiftBlood
+    polymorph: LavalandPolarBear
+  - type: StaticPrice
+    price: 4000
+
+- type: entity
+  parent: BaseItem
+  id: LavalandWendigoSkull
+  name: череп вендиго
+  description: Окровавленный череп, сорванный с кровожадной твари. Пустые глазницы будто следят за каждым вашим движением.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Specific/wendigo_loot.rsi
+    state: skull
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 75000
+
+- type: polymorph
+  id: LavalandPolarBear
+  configuration:
+    entity: MobLavalandPolarBear
+    forced: false
+    inventory: None
+    transferDamage: true
+    revertOnCrit: true
+    revertOnDeath: true
+    cooldown: 10
+
+- type: entity
+  parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
+  id: MobLavalandPolarBear
+  name: полярный медведь
+  description: Полярный медведь, крупнее и опаснее обычного. Точно ли его стоит гладить?
+  suffix: Lavaland, Player
+  components:
+  - type: LavalandBeastForm
+  # Unlike the fauna it burns in lava.
+  - type: LavalandFauna
+    lavaImmune: false
+  - type: Flammable
+    maximumFireStacks: 10
+    firestacksOnIgnite: 2
+    fireSpread: true
+    canResistFire: true
+    damage:
+      types:
+        Heat: 1.5
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Mobs/Animals/bear_polar.rsi
+    layers:
+    - state: bear
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: bear
+      Dead:
+        Base: bear_dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Dead
+  - type: MeleeWeapon
+    angle: 0
+    attackRate: 1
+    animation: WeaponArcClaw
+    soundHit:
+      path: /Audio/Weapons/Xeno/alien_claw_flesh3.ogg
+    damage:
+      types:
+        Slash: 25
+        Structural: 40
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 4.5
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.4
+        density: 200
+        mask:
+        - MobMask
+        layer:
+        - MobLayer

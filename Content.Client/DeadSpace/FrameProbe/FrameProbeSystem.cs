@@ -3,10 +3,12 @@
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Client.Viewport;
 using Content.Shared.DeadSpace.FrameProbe;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Client.Utility;
 using Robust.Shared.Asynchronous;
 using Robust.Shared.Timing;
 using SixLabors.ImageSharp;
@@ -20,9 +22,6 @@ namespace Content.Client.DeadSpace.FrameProbe;
 /// </summary>
 public sealed partial class FrameProbeSystem : EntitySystem
 {
-    /// <summary>Parts sent per frame.</summary>
-    private const int PartsPerFrame = 2;
-
     private const float MaxDelay = 5f;
 
     /// <summary>A frame that never comes back (e.g. a client without a window) stops blocking new ones after this.</summary>
@@ -30,12 +29,14 @@ public sealed partial class FrameProbeSystem : EntitySystem
     private static readonly Vector2 WindowSize = new(960, 600);
 
     [Dependency] private IClyde _clyde = default!;
+    [Dependency] private IEyeManager _eye = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ITaskManager _tasks = default!;
 
     private (int Token, TimeSpan Due)? _scheduled;
     private TimeSpan? _samplingSince;
     private readonly Queue<FrameProbePartEvent> _outgoing = new();
+    private TimeSpan _nextPart;
 
     private int _incomingToken;
     private string _incomingTitle = string.Empty;
@@ -81,9 +82,10 @@ public sealed partial class FrameProbeSystem : EntitySystem
             Sample(scheduled.Token);
         }
 
-        for (var i = 0; i < PartsPerFrame && _outgoing.TryDequeue(out var part); i++)
+        if (_outgoing.Count > 0 && _timing.RealTime >= _nextPart && _outgoing.TryDequeue(out var part))
         {
             RaiseNetworkEvent(part);
+            _nextPart = _timing.RealTime + TimeSpan.FromSeconds(FrameProbeLimits.PartInterval);
         }
     }
 
@@ -92,46 +94,86 @@ public sealed partial class FrameProbeSystem : EntitySystem
         _samplingSince = _timing.RealTime;
         _clyde.Screenshot(ScreenshotType.Final, image =>
         {
-            // The encoding runs on the thread pool; only the sending goes back to the main thread.
-            Task.Run(() =>
+            // Reading the window back gives black on some drivers, overlays and swap chains; the world's own
+            // render target does not depend on any of them, so it is taken instead, without the UI.
+            if (IsBlack(image) && (_eye.MainViewport as ScalingViewport)?.Viewport is { } viewport)
             {
-                byte[]? data = null;
-                try
-                {
-                    data = Encode(image);
-                }
-                catch (Exception)
-                {
-                    data = null;
-                }
-                finally
-                {
-                    image.Dispose();
-                }
+                image.Dispose();
+                viewport.RenderTarget.CopyPixelsToMemory<Rgb24>(world => EncodeAndSend(token, world));
+                return;
+            }
 
-                _tasks.RunOnMainThread(() => Send(token, data));
-            });
+            EncodeAndSend(token, image);
         });
     }
 
-    private static byte[] Encode(Image<Rgb24> image)
+    /// <summary>Whether no sampled pixel is brighter than near-black.</summary>
+    private static bool IsBlack(Image<Rgb24> image)
     {
-        var longest = Math.Max(image.Width, image.Height);
-        using var stream = new MemoryStream();
-        if (longest > FrameProbeLimits.MaxSide)
+        // The client sandbox does not allow the image's indexer, only its pixel span.
+        var pixels = image.GetPixelSpan();
+        // A prime step spreads the samples over all rows and columns whatever the frame size.
+        for (var i = 0; i < pixels.Length; i += 97)
         {
-            var scale = (float) FrameProbeLimits.MaxSide / longest;
-            var width = Math.Max(1, (int) (image.Width * scale));
-            var height = Math.Max(1, (int) (image.Height * scale));
-            using var scaled = image.Clone(context => context.Resize(width, height));
-            scaled.SaveAsJpeg(stream);
-        }
-        else
-        {
-            image.SaveAsJpeg(stream);
+            var pixel = pixels[i];
+            if (Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) > 8)
+                return false;
         }
 
-        return stream.ToArray();
+        return true;
+    }
+
+    private void EncodeAndSend(int token, Image<Rgb24> image)
+    {
+        // The encoding runs on the thread pool; only the sending goes back to the main thread.
+        Task.Run(() =>
+        {
+            byte[]? data = null;
+            try
+            {
+                data = Encode(image);
+            }
+            catch (Exception)
+            {
+                data = null;
+            }
+            finally
+            {
+                image.Dispose();
+            }
+
+            _tasks.RunOnMainThread(() => Send(token, data));
+        });
+    }
+
+    /// <summary>
+    /// Encodes the frame, scaling it down further while it is too big to send: a busy, noisy frame can be.
+    /// </summary>
+    private static byte[]? Encode(Image<Rgb24> image)
+    {
+        var longest = Math.Max(image.Width, image.Height);
+        var side = Math.Min(longest, FrameProbeLimits.MaxSide);
+        for (var attempt = 0; attempt < 4; attempt++, side = side * 3 / 4)
+        {
+            using var stream = new MemoryStream();
+            if (side < longest)
+            {
+                var scale = (float) side / longest;
+                var width = Math.Max(1, (int) (image.Width * scale));
+                var height = Math.Max(1, (int) (image.Height * scale));
+                using var scaled = image.Clone(context => context.Resize(width, height));
+                scaled.SaveAsJpeg(stream);
+            }
+            else
+            {
+                image.SaveAsJpeg(stream);
+            }
+
+            if (stream.Length <= FrameProbeLimits.MaxBytes)
+                return stream.ToArray();
+        }
+
+        return null;
     }
 
     private void Send(int token, byte[]? data)

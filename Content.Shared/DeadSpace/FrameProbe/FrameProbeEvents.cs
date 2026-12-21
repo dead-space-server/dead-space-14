@@ -10,15 +10,21 @@ namespace Content.Shared.DeadSpace.FrameProbe;
 public static class FrameProbeLimits
 {
     /// <summary>The longest side of a sampled frame, in pixels.</summary>
-    public const int MaxSide = 1280;
+    public const int MaxSide = 1024;
 
     /// <summary>Bytes in one part.</summary>
-    public const int PartSize = 24 * 1024;
+    public const int PartSize = 8 * 1024;
 
     /// <summary>The most bytes one frame may take.</summary>
-    public const int MaxBytes = 1024 * 1024;
+    public const int MaxBytes = 512 * 1024;
 
     public const int MaxParts = (MaxBytes + PartSize - 1) / PartSize;
+
+    /// <summary>
+    /// Seconds between parts, both ways (about 100 KB/s). Sent all at once, a frame floods the reliable channel with
+    /// hundreds of small fragments and a slow connection times out.
+    /// </summary>
+    public const float PartInterval = 0.08f;
 }
 
 /// <summary>

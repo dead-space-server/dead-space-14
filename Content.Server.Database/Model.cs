@@ -731,6 +731,8 @@ namespace Content.Server.Database
         /// </remarks>
         BlacklistedRange = 1 << 2,
 
+        LinkedBan = 1 << 3, //DS-14
+
         /// <summary>
         /// Represents having all possible exemption flags.
         /// </summary>

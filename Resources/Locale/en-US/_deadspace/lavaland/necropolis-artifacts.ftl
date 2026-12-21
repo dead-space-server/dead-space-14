@@ -57,12 +57,16 @@ lavaland-asclepius-oath-4 = If I do not violate this oath, may I enjoy life, res
 lavaland-memento-draining = You feel your life being drained by the pendant...
 lavaland-memento-linked = Your life is now linked to the pendant. While you wear it you won't die, but removing it would kill you.
 lavaland-memento-mori = Life rapidly slips away from { THE($user) }!
+lavaland-memento-clings = The memento mori digs into the flesh and won't let go!
+lavaland-memento-leaving = Life drains out of { THE($user) } along with the pendant!
 
 lavaland-berserker-charge = Berserk charge: { $charge }%.
 lavaland-berserker-not-charged = The armour has not gathered enough rage yet.
 lavaland-berserker-charged = The berserker armour is fully charged!
 lavaland-berserker-on = { CAPITALIZE(THE($user)) } flies into a berserker rage!
 lavaland-berserker-off = { CAPITALIZE(THE($user)) }'s rage fades.
+alerts-lavaland-berserker-name = Berserker rage
+alerts-lavaland-berserker-desc = The armour's charge. When full, you can go berserk.
 lavaland-marker-beacon-message-title = Beacon message
 lavaland-marker-beacon-message-prompt = You leave on the marker:
 lavaland-marker-beacon-message-set = You scratch a message onto the beacon.
@@ -74,7 +78,7 @@ lavaland-tamed-order-follow = Your tamed creatures follow you.
 lavaland-tamed-order-stay = Your tamed creatures stay put.
 lavaland-tamed-order-attack = Your tamed creatures join the fight! Point at a target and they will go for it.
 lavaland-tamed-emp = { CAPITALIZE(THE($target)) } twitches - the nanomachines fail, it is wild again!
-lavaland-warp-cube-not-lavaland = The cube only works on Lavaland or in the caves, with its twin in the same place.
+lavaland-warp-cube-not-lavaland = The cube only works on Snowyard or in the caves, with its twin in the same place.
 lavaland-mad-miner-risen-name = necromorph miner
 lavaland-mad-miner-risen = { CAPITALIZE(THE($miner)) } jerks back up - claws burst from its hands!
 lavaland-lazarus-too-strong = The nanomachines are powerless - this creature is far too mighty.
@@ -86,3 +90,7 @@ lavaland-memento-released = The memento mori lets go of you and slips off.
 lavaland-talisman-recharging = [color=gray]The talisman is recharging: { $seconds } s left.[/color]
 lavaland-talisman-ready = [color=#b48cff]The talisman is ready.[/color]
 lavaland-warp-cube-start = The cube starts to flicker...
+# Short phrases said aloud that order the tamed creatures (comma separated, lowercase).
+lavaland-tamed-phrases-follow = follow me, come here, heel
+lavaland-tamed-phrases-stay = stay, wait, stand still
+lavaland-tamed-phrases-attack = attack, sic, get them

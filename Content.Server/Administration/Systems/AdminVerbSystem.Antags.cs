@@ -1,6 +1,7 @@
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.DeadSpace.Traitor;
+using Content.Server.DeadSpace.Vampire; //DS-14
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Zombies;
@@ -35,6 +36,7 @@ public sealed partial class AdminVerbSystem
     // DS14-start
     [Dependency] private TraitorUltraRuleSystem _traitorUltra = default!;
     [Dependency] private UnitologyRuleSystem _unitologyRule = default!;
+    [Dependency] private VampireRuleSystem _vampireRule = default!;
     // DS14-end
 
     private static readonly EntProtoId DefaultTraitorRule = "Traitor";
@@ -393,6 +395,21 @@ public sealed partial class AdminVerbSystem
             Message = string.Join(": ", wizardName, Loc.GetString("admin-verb-make-wizard")),
         };
         args.Verbs.Add(wizard);
+
+        //DS-14 start
+        if (_vampireRule.CanAssignAdminVampire(args.Target))
+        {
+            args.Verbs.Add(new Verb
+            {
+                Text = Loc.GetString("admin-verb-text-make-vampire"),
+                Category = VerbCategory.Antag,
+                Icon = new SpriteSpecifier.Rsi(new("/Textures/_DeadSpace/Vampire/discipline.rsi"), "feed"),
+                Act = () => _vampireRule.AssignAdminVampire(args.Target, targetPlayer),
+                Impact = LogImpact.High,
+                Message = Loc.GetString("admin-verb-make-vampire"),
+            });
+        }
+        //DS-14 end
 
         var ninjaName = Loc.GetString("admin-verb-text-make-space-ninja");
         Verb ninja = new()

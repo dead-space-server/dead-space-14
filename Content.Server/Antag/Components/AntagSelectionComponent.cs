@@ -148,6 +148,9 @@ public partial struct AntagSelectionDefinition()
     [DataField]
     public bool PickPlayer = true;
 
+    [DataField] public bool PickFromAllEligible; //DS-14
+    [DataField] public bool RequireFullSelection; //DS-14
+
     /// <summary>
     /// If true, players that latejoin into a round have a chance of being converted into antagonists.
     /// </summary>

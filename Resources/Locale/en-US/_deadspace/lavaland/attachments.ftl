@@ -6,8 +6,8 @@ attachment-slot-crusher-blade = Blade
 attachment-slot-crusher-handle = Handle
 attachment-slot-crusher-trophy = Trophy
 
-attachment-desc-crusher-marker = replaces the crusher shot with a kinetic marker (1 s recharge).
-attachment-desc-crusher-rude-buster = fires a powerful rude buster (10 blunt, 10 heat, 8 s recharge).
+attachment-desc-crusher-marker = replaces the crusher shot with a kinetic marker (1 s recharge); mark detonation: +12 blunt damage.
+attachment-desc-crusher-rude-buster = fires a powerful rude buster (20 blunt, 20 heat, 6 s recharge).
 attachment-desc-crusher-lava = +5 heat damage, ignites and heats the target.
 attachment-desc-crusher-ice = +4 cold damage, chills the target.
 attachment-desc-crusher-sharpness = +7 slash damage.
@@ -22,7 +22,7 @@ attachment-desc-trophy-tail-spike = mark detonation deals 5 heat damage to nearb
 attachment-desc-trophy-demon-claws = +2 wielded damage, hits heal 1; mark detonation: +8 damage and heals 4.
 attachment-desc-trophy-blaster-tubes = marker shots can be fired between swings.
 attachment-desc-trophy-vortex = mark detonation sends a hierophant chaser at the target.
-attachment-desc-trophy-broodmother = mark detonation has a 10% chance to summon a goliath tentacle under the target.
+attachment-desc-trophy-broodmother = mark detonation lashes the target and everyone within two metres of it with tentacles for 20 blunt damage.
 attachment-desc-trophy-legionnaire = mark detonation has a 20% chance to summon a loyal legion skull for 20 s.
 attachment-desc-trophy-pandora = mark detonation has a 20% chance to blast a cross of tiles around the target with Pandora's magic.
 
@@ -31,14 +31,20 @@ attachment-slot-light = Flashlight
 attachment-light-on = Turn the flashlight on
 attachment-light-off = Turn the flashlight off
 
+lavaland-crusher-mode-mark = Fire marks
+lavaland-crusher-mode-swing = Swing wide
+lavaland-crusher-mode-mark-set = Mode: mark shot
+lavaland-crusher-mode-swing-set = Mode: wide swing
+
 attachment-menu-verb = Attachments
 attachment-menu-title = Attachments
 attachment-menu-empty = - empty -
 attachment-menu-insert = Attach from hand
 attachment-menu-eject = Remove
 attachment-light-missing = There is no flashlight on the weapon.
-lavaland-pressure-damage-examine = [color=orange]Made for the thin lavaland air:[/color] outside { $min }-{ $max } kPa it deals only { $percent }% damage.
+lavaland-pressure-damage-examine = [color=orange]Made for the thin Snowyard air:[/color] outside { $min }-{ $max } kPa it deals only { $percent }% damage.
 attachment-light-no-power = The flashlight battery is dead.
 
 lavaland-machete-recharging = The machete is not ready to fire yet: { $seconds } s.
 lavaland-machete-overcharge = { CAPITALIZE(THE($weapon)) } overcharges and blows up in the hand!
+attachment-desc-trophy-wendigo = two-handed hits deal twice the damage.
