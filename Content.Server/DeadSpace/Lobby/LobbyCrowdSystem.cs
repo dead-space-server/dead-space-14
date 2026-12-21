@@ -22,7 +22,7 @@ namespace Content.Server.DeadSpace.Lobby;
 /// sent only when something changed; a player who just entered the lobby gets it within half a second. Everything comes
 /// from server state and saved profiles; the client sends nothing for this.
 /// </summary>
-public sealed class LobbyCrowdSystem : EntitySystem
+public sealed partial class LobbyCrowdSystem : EntitySystem
 {
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IPlayerManager _players = default!;
