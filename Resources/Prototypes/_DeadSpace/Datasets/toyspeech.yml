@@ -562,3 +562,21 @@
   values:
     prefix: plushies-fyrmoralt-
     count: 10
+
+- type: localizedDataset
+  id: PlushieLoniVanceSpeech
+  values:
+    prefix: plushies-lonivance-
+    count: 10
+
+- type: localizedDataset
+  id: PlushieMarkThompsonSpeech
+  values:
+    prefix: plushies-markthompson-
+    count: 10
+
+- type: localizedDataset
+  id: PlushieDoraHolmesSpeech
+  values:
+    prefix: plushies-doraholmes-
+    count: 8
