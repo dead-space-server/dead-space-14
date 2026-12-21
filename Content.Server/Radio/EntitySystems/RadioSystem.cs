@@ -218,7 +218,7 @@ public sealed partial class RadioSystem : EntitySystem
             : $"{job}{name}";
 
         if (_relay.IsOnLavaland(messageSource))
-            headsetName = $"[color=white]\\[S\\][/color] {headsetName}";
+            headsetName = $"[color=white]\\[T\\][/color] {headsetName}";
 
         ProtoId<LanguagePrototype>? languageId = null;
 
