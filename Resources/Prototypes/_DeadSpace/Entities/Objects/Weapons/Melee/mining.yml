@@ -2,7 +2,7 @@
   parent: WeaponCrusher
   id: WeaponMagmiteCrusher
   name: магмитовый крушитель
-  description: Поздний прототип протокинетического ускорителя из магмитовой стали. Бьёт слабее крашеров, зато кинетический маркер встроен прямо в него, поэтому капсулы крашера в него не встают. Удар по его оранжевой метке залечивает владельцу 10 единиц любого урона и впрыскивает в кровь 1 единицу эфедрина.
+  description: Поздний прототип протокинетического ускорителя из магмитовой стали. Бьёт слабее крашеров, зато кинетический маркер встроен прямо в него, поэтому капсулы крашера в него не встают. Удар по его оранжевой метке залечивает владельцу 10 единиц любого урона и впрыскивает в кровь 1,5 единицы эфедрина.
   components:
   # Own art: overlays are drawn only if this RSI ever gets upgrade-* states.
   - type: AttachmentOverlaySprite
@@ -26,7 +26,7 @@
   - type: LavalandMarkerReward
     heal: 10
     reagents:
-      Ephedrine: 1
+      Ephedrine: 1.5
   - type: PointLight
     color: "#df7126"
   - type: BasicEntityAmmoProvider
