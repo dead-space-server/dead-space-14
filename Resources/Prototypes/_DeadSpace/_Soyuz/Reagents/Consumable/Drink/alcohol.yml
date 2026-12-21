@@ -1,0 +1,23 @@
+- type: reagent
+  id: Jagermeister
+  name: reagent-name-jager
+  parent: BaseAlcohol
+  desc: reagent-desc-jager
+  physicalDesc: reagent-physical-desc-jager
+  flavor: jagermeister
+  color: "#2B170A"
+  metamorphicSprite:
+    sprite: _DeadSpace/_Soyuz/Objects/Consumable/Drinks/jager.rsi
+    state: icon_empty
+  metamorphicMaxFillLevels: 4
+  metamorphicFillBaseName: fill-
+  metamorphicChangeColor: false
+  metabolisms:
+  Drink:
+    effects:
+    - !type:Satiate
+      satiationType: Thirst
+      factor: 2
+    - !type:AdjustReagent
+      reagent: Ethanol
+      amount: 0.5

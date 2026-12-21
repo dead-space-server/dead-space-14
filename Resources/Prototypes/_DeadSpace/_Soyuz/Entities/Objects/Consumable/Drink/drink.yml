@@ -1,0 +1,16 @@
+- type: entity
+  id: JagermeisterBottleFull
+  parent: DrinkBase
+  name: бутылка "Jägermeister"
+  description: Немецкий крепкий травяной ликёр крепостью 35%, созданный Куртом Мастом в 1934 году на основе настоя из 56 ингредиентов и выдерживаемый в дубовых бочках.
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 30
+        reagents:
+        - ReagentId: Jagermeister
+          Quantity: 30
+  - type: Sprite
+    sprite: _DeadSpace/_Soyuz/Objects/Consumable/Drinks/jager.rsi
+    state: bottle
