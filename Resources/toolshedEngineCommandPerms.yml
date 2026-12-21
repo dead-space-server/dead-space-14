@@ -30,6 +30,7 @@
 
 - Flags: DEBUG
   Commands:
+    - explain # DS14: open to players it allowed crashing the server with deep nesting
     - delete
     - with
     - prototyped
@@ -178,7 +179,6 @@
     - vars
     - val
     - help
-    - explain
     - cmd
     - buildinfo
     - loc
