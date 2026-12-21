@@ -76,6 +76,22 @@
     playerCooldown: 300
     requireOre: true
     prototype: MobLavalandGoldgrub
+  # Necromorphs dig out from under the snow by those far out on the land (LavalandNecromorphAmbushSystem).
+  necromorphAmbush:
+    enabled: true
+    minAxisDistance: 100
+    playerCooldown: 300
+    chance: 0.5
+    settings: [ LavalandAmbushNecromorf ]
+    minCount: 1
+    maxCount: 1
+    spawnDistanceMin: 4
+    spawnDistanceMax: 7
+    emergeDelay: 1.5
+    emergeEffect: LavalandNecromorphEmerge
+    emergeSound:
+      path: /Audio/_DeadSpace/Necromorfs/necro-scream-other-1.ogg
+    faction: LavalandNecromorfs
   wildWhelps:
     enabled: true
     prototype: MobLavalandWildAshWhelp

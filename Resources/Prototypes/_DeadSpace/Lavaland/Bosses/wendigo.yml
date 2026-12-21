@@ -353,6 +353,18 @@
   - type: TimedDespawn
     lifetime: 0.5
 
+# Where the wendigo is about to come out of nowhere: half a second to get out of the line of its shots.
+- type: entity
+  parent: LavalandWendigoStomp
+  id: LavalandWendigoTeleportMarker
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 1.3, 1.3
+    color: "#ff2a2ad8"
+  - type: TimedDespawn
+    lifetime: 0.6
+
 - type: entity
   parent: LavalandWendigoStomp
   id: LavalandWendigoSlamDust

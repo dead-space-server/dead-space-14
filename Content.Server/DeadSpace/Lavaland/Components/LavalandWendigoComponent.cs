@@ -75,6 +75,13 @@ public sealed partial class LavalandWendigoComponent : Component
     [DataField]
     public int TeleportRadius = 6;
 
+    /// <summary>Where it comes out of nowhere is marked this long before: a moment to get out of the line of fire.</summary>
+    [DataField]
+    public TimeSpan TeleportWarning = TimeSpan.FromSeconds(0.5);
+
+    [DataField]
+    public EntProtoId TeleportMarker = "LavalandWendigoTeleportMarker";
+
     /// <summary>From the jump to the middle to the scream, and from the scream to the first shockwave.</summary>
     [DataField]
     public TimeSpan ScreamDelay = TimeSpan.FromSeconds(0.5);
@@ -85,8 +92,13 @@ public sealed partial class LavalandWendigoComponent : Component
     [DataField]
     public float ScreamRange = 7f;
 
+    /// <summary>Emote (its animation) those who hear the scream up close play.</summary>
     [DataField]
-    public TimeSpan ScreamShake = TimeSpan.FromSeconds(6);
+    public string ScreamEmote = "EmoteShiver";
+
+    /// <summary>Chance for each of them to drop what is in the active hand.</summary>
+    [DataField]
+    public float ScreamDropChance = 0.1f;
 
     [DataField]
     public EntProtoId Shockwave = "LavalandWendigoShockwave";
@@ -137,6 +149,9 @@ public sealed partial class LavalandWendigoComponent : Component
     public TimeSpan? ScreamAt;
 
     [ViewVariables]
+    public LavalandWendigoPendingTeleport? PendingTeleport;
+
+    [ViewVariables]
     public bool Fighting;
 
     [ViewVariables]
@@ -164,6 +179,9 @@ public sealed class LavalandWendigoSlam
     public TimeSpan NextRing;
     public readonly HashSet<EntityUid> Hit = new();
 }
+
+/// <summary>A jump to <see cref="Tile"/> next to <see cref="Target"/>, marked on the floor until then.</summary>
+public readonly record struct LavalandWendigoPendingTeleport(TimeSpan At, Vector2i Tile, EntityUid Target);
 
 public readonly record struct LavalandWendigoPendingShot(
     TimeSpan FireAt,

@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.NPC.Prototypes;
+using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -63,6 +66,58 @@ public sealed partial class LavalandWildWhelpConfig
 
     [DataField]
     public float SpawnDistanceMax = 5f;
+}
+
+/// <summary>
+/// Necromorphs digging out from under the snow next to a player far out on the land. The fauna and they leave each
+/// other be (<see cref="Faction"/>).
+/// </summary>
+[DataDefinition]
+public sealed partial class LavalandNecromorphAmbushConfig
+{
+    [DataField]
+    public bool Enabled;
+
+    /// <summary>Only for players at least this far from the middle of the map along X or along Y.</summary>
+    [DataField]
+    public float MinAxisDistance = 100f;
+
+    /// <summary>A player out there is rolled for once in this long.</summary>
+    [DataField]
+    public TimeSpan PlayerCooldown = TimeSpan.FromMinutes(5);
+
+    [DataField]
+    public float Chance = 0.5f;
+
+    /// <summary>Random humanoid settings of the necromorphs (with InitialNecrofication), one picked for each.</summary>
+    [DataField]
+    public List<ProtoId<RandomHumanoidSettingsPrototype>> Settings = new() { "LavalandAmbushNecromorf" };
+
+    [DataField]
+    public int MinCount = 1;
+
+    [DataField]
+    public int MaxCount = 1;
+
+    [DataField]
+    public float SpawnDistanceMin = 4f;
+
+    [DataField]
+    public float SpawnDistanceMax = 7f;
+
+    /// <summary>The snow bursts first: the necromorph comes out this much later.</summary>
+    [DataField]
+    public TimeSpan EmergeDelay = TimeSpan.FromSeconds(1.5);
+
+    [DataField]
+    public EntProtoId? EmergeEffect;
+
+    [DataField]
+    public SoundSpecifier? EmergeSound;
+
+    /// <summary>Takes the place of their usual faction, which fights the fauna.</summary>
+    [DataField]
+    public ProtoId<NpcFactionPrototype> Faction = "LavalandNecromorfs";
 }
 
 /// <summary>Drops the sprite from the sky (or lifts it up when <see cref="Rising"/>), drawn by the client.</summary>

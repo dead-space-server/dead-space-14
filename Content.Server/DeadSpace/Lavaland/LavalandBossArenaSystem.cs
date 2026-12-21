@@ -249,15 +249,18 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             height = layout.Count | 1;
         }
 
-        // A cave arena takes the fight square plus its rock ring. If there is no room for the full cave,
-        // try a thinner rock ring and at last a plain arena, so the boss is never left out.
+        // A cave arena takes the fight square plus its rock ring. If there is no room for the full cave, try a thinner
+        // ring down to the boss's own wall, a few times over. Never a thicker one: the rock inside the wall is mined
+        // out and the arena grows past its fight square. Never the plain arena with four entrances either.
         var cave = layout == null && loadedGrid == null ? arenaPrototype.Cave : null;
         var caveThickness = 0;
         var footprint = width;
         Vector2i center = default;
         var placed = false;
+        var fullRing = cave != null ? Math.Max(3, cave.Thickness) : 0;
+        var thinRing = cave != null ? Math.Clamp(cave.Shell, 3, fullRing) : 0;
         var tries = cave != null
-            ? new[] { Math.Max(3, cave.Thickness), Math.Max(5, cave.Thickness * 2 / 3), Math.Max(4, cave.Shell + 2), 0 }
+            ? new[] { fullRing, thinRing, thinRing, thinRing }
             : new[] { 0 };
         foreach (var thickness in tries)
         {

@@ -1497,7 +1497,17 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         comp.Participants.Clear();
         comp.Snapshots.Clear();
-        BuildZone(ent, config);
+        // The maze stays as it is: rebuilding its hundreds of walls after every loss is a long stall.
+        if (comp.MazeMap is { } maze && !TerminatingOrDeleted(maze) && comp.Flower is { } flower && !TerminatingOrDeleted(flower))
+        {
+            if (comp.ArenaMap is { } arena && !TerminatingOrDeleted(arena))
+                QueueDel(arena);
+            BuildArena(comp, config);
+        }
+        else
+        {
+            BuildZone(ent, config);
+        }
         comp.Stage = LavalandSecretBossStage.PitOpen;
         comp.NextCheck = now + config.PromptCooldown;
     }

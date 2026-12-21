@@ -120,14 +120,6 @@
     LavalandMiningPoint: 80
 
 - type: listing
-  id: LavalandMiningSilverPickaxe
-  productEntity: LavalandSilverPickaxe
-  categories:
-  - LavalandMiningTools
-  cost:
-    LavalandMiningPoint: 759
-
-- type: listing
   id: LavalandMiningDiamondPickaxe
   productEntity: LavalandDiamondPickaxe
   categories:
@@ -222,7 +214,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 15000
+    LavalandMiningPoint: 12500
 
 - type: listing
   id: LavalandMiningWeaponMagmiteCrusher
