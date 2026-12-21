@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: SS14 taipan_virology.rsi by murouxlul and andrew_fenriz, rune_scroll.rsi by Sargon_00",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "beam_charge",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "rush_charge",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "spear_charge",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "beam_pulse",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "wall_debris",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "rush_trail",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "spear_strike",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "scent",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "spit",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "inhale",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "jaws",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shadow_eye",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shadow_watch",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shadow_motion",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shadow_snare",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shadow_realm",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "honk_confetti",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "honk_door",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "carapace",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "shield",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "sidestep",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "fauna_morph",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "dragon_morph",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "rune_learn",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "honk_decoy",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "honk_pie",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "monster_morph",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "regrow",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "digest",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "sample",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "monster_bite",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "monster_grasp",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "monster_sweep",
+      "delays": [
+        [
+          0.14,
+          0.15,
+          0.18,
+          0.22
+        ]
+      ]
+    }
+  ]
+}

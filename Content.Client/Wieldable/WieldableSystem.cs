@@ -116,7 +116,7 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
         }
     }
 
-    private bool IsAimInputDown()
+    public bool IsAimInputDown() //DS-14
     {
         return _combat.IsInCombatMode() &&
                _input.CmdStates.GetState(EngineKeyFunctions.UseSecondary) == BoundKeyState.Down;

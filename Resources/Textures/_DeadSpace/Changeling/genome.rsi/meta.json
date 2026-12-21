@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: SS14 Mobs/Species/Human, Mobs/Customization and Clothing, based on tgstation sprites",
+  "size": {
+    "x": 64,
+    "y": 46
+  },
+  "states": [
+    {
+      "name": "dormant"
+    },
+    {
+      "name": "envy"
+    },
+    {
+      "name": "greed"
+    },
+    {
+      "name": "wrath"
+    },
+    {
+      "name": "lust"
+    },
+    {
+      "name": "sloth"
+    },
+    {
+      "name": "hunger"
+    },
+    {
+      "name": "pride"
+    },
+    {
+      "name": "honk"
+    },
+    {
+      "name": "worm"
+    },
+    {
+      "name": "monster"
+    }
+  ]
+}

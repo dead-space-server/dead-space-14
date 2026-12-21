@@ -1,0 +1,419 @@
+- type: entity
+  id: GeneticsWorkbench
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: morphogenetics chamber
+  description: Holds a specimen for analysis and tissue editing. A linked console controls the chamber; the specimen can be ejected manually.
+  components:
+  - type: Machine
+    board: GeneticsWorkbenchMachineCircuitboard
+  - type: Sprite
+    noRot: true
+    sprite: _DeadSpace/Genetics/chamber.rsi
+    layers:
+    - state: open
+      map: [chamber]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.GeneticsVisuals.Occupied:
+        chamber:
+          True: { state: occupied }
+          False: { state: open }
+  - type: GeneticsChamber
+  - type: SolutionContainerManager
+    solutions:
+      medication:
+        maxVol: 100
+  - type: RefillableSolution
+    solution: medication
+  - type: DrainableSolution
+    solution: medication
+  - type: DrawableSolution
+    solution: medication
+  - type: InjectableSolution
+    solution: medication
+  - type: ExaminableSolution
+    solution: medication
+  - type: DeviceLinkSink
+    ports: [ GeneticsChamberReceiver ]
+  - type: DragInsertContainer
+    containerId: subject
+    entryDelay: 2
+  - type: ExitContainerOnMove
+    containerId: subject
+  - type: ContainerContainer
+    containers:
+      subject: !type:ContainerSlot
+      machine_board: !type:Container
+      machine_parts: !type:Container
+  - type: ApcPowerReceiver
+    powerLoad: 750
+
+- type: entity
+  id: GeneticsConsole
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: morphogenetics console
+  description: Controls a linked morphogenetics chamber and prints genetic doses.
+  components:
+  - type: Machine
+    board: GeneticsConsoleMachineCircuitboard
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/console.rsi
+    noRot: true
+    layers:
+    - state: off
+      map: [console]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        console:
+          True: { state: on }
+          False: { state: off }
+  - type: GeneticsWorkbench
+  - type: DeviceLinkSource
+    range: 4
+    ports: [ GeneticsChamberSender, GeneticsIncubatorSender, GeneticsForensicsSender ]
+  - type: ActivatableUI
+    key: enum.GeneticsUiKey.Laboratory
+    blockSpectators: true
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUIRequiresAnchor
+  - type: ActivatableUIRequiresAccess
+  - type: AccessReader
+    access: [[Medical], [Research]]
+    breakOnAccessBreaker: false
+  - type: UserInterface
+    interfaces:
+      enum.GeneticsUiKey.Laboratory:
+        type: GeneticsBoundUserInterface
+      enum.GeneticsUiKey.Covert:
+        type: GeneticsBoundUserInterface
+  - type: ApcPowerReceiver
+    powerLoad: 350
+
+- type: sourcePort
+  id: GeneticsIncubatorSender
+  name: genetics-port-incubator-output
+  description: genetics-port-incubator-desc
+  defaultLinks: [ GeneticsIncubatorReceiver ]
+
+- type: sinkPort
+  id: GeneticsIncubatorReceiver
+  name: genetics-port-incubator
+  description: genetics-port-incubator-desc
+
+- type: sourcePort
+  id: GeneticsChamberSender
+  name: genetics-port-console
+  description: genetics-port-console-desc
+  defaultLinks: [ GeneticsChamberReceiver ]
+
+- type: sinkPort
+  id: GeneticsChamberReceiver
+  name: genetics-port-chamber
+  description: genetics-port-chamber-desc
+
+- type: entity
+  id: GeneticsWorkbenchFlatpack
+  parent: BaseFlatpack
+  name: morphogenetics chamber flatpack
+  description: A portable kit for assembling a morphogenetics chamber.
+  components:
+  - type: Flatpack
+    entity: GeneticsWorkbench
+
+- type: entity
+  id: GeneticsConsoleFlatpack
+  parent: BaseFlatpack
+  name: morphogenetics console flatpack
+  description: A portable kit for assembling a morphogenetics console.
+  components:
+  - type: Flatpack
+    entity: GeneticsConsole
+
+- type: entity
+  id: GeneticsInjector
+  parent: BaseItem
+  name: morphogenetics dose
+  description: A disposable applicator containing a morphogenetic dose.
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/medipen.rsi
+    state: medipen
+  - type: Item
+    size: Tiny
+  - type: GeneticDose
+
+- type: entity
+  id: GeneticsFormSyringe
+  parent: BaseItem
+  name: morphogenetics syringe
+  description: A disposable syringe holding a single block that controls the subject's form.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Chemistry/syringe.rsi
+    layers:
+    - state: syringe2
+      color: "#68b7a9"
+    - state: syringe_base0
+  - type: Item
+    size: Tiny
+    sprite: Objects/Specific/Chemistry/syringe.rsi
+  - type: GeneticDose
+
+- type: entity
+  id: GeneticsDebugGenomeSyringe
+  parent: GeneticsFormSyringe
+  name: debug genome syringe
+  description: Sets the subject's DNA segment addresses to the reference layout documented in the genetics guide.
+  categories: [HideSpawnMenu]
+  components:
+  - type: GeneticDose
+    guideSequence: true
+
+- type: entity
+  id: GeneticsCovertInjector
+  parent: BaseItem
+  name: brute auto-injector
+  description: A single-dose, non-refillable medipen containing bicaridine and tranexamic acid, used to quickly and easily treat simple physical injuries. Commonly used as a combat medicine.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/medipen.rsi
+    state: bicpen
+  - type: Item
+    size: Tiny
+    inhandVisuals:
+      left:
+      - state: base-needle-inhand-left
+      - state: base-colorA-inhand-left
+        color: "#c73333"
+      - state: base-colorB-inhand-left
+      right:
+      - state: base-needle-inhand-right
+      - state: base-colorA-inhand-right
+        color: "#c73333"
+      - state: base-colorB-inhand-right
+  - type: GeneticDose
+
+- type: entity
+  id: CrateGeneticsLaboratory
+  parent: CrateScience
+  name: morphogenetics laboratory crate
+  description: A chamber and console kit, primate specimens and a field reference for establishing a morphogenetics laboratory.
+  components:
+  - type: StorageFill
+    contents:
+    - id: GeneticsWorkbenchFlatpack
+    - id: GeneticsConsoleFlatpack
+    - id: MonkeyCubeBox
+    - id: GeneticsFieldReference
+    - id: Syringe
+      amount: 2
+
+- type: cargoProduct
+  id: GeneticsLaboratory
+  icon:
+    sprite: _DeadSpace/Genetics/chamber.rsi
+    state: open
+  product: CrateGeneticsLaboratory
+  cost: 4500
+  category: cargoproduct-category-name-science
+  group: science
+
+- type: entity
+  id: GeneticsFieldReference
+  parent: Paper
+  name: morphogenetics field reference
+  description: A guide to the DNA pulse emitter and printing genetic doses.
+  components:
+  - type: Paper
+    content: genetics-field-reference
+
+- type: entity
+  id: LoadoutScientistGeneticist
+  categories: [HideSpawnMenu]
+  parent: BaseLoadoutScientistSpecialization
+  components:
+  - type: Sprite
+    sprite: Interface/Misc/job_icons.rsi
+    state: Geneticist
+
+- type: loadout
+  id: ScientistTitleGeneticist
+  dummyEntity: LoadoutScientistGeneticist
+  effects:
+  - !type:JobTitleLoadoutEffect
+    title: job-title-scientist-geneticist
+    icon: JobIconGeneticist
+    additionalAccess: Genetics
+
+- type: entity
+  id: GeneticsSignalTransmitter
+  parent: BaseItem
+  name: pocket activator
+  description: Paired to the dose printed alongside it. Use after the recipient has carried the dormant graft for fifteen seconds.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/activator.rsi
+    state: activator
+  - type: Item
+    size: Tiny
+    sprite: _DeadSpace/Genetics/activator.rsi
+  - type: GeneticsTransmitter
+
+- type: entity
+  id: GeneticsGlandGlow
+  name: lantern gland light
+  categories: [HideSpawnMenu]
+  components:
+  - type: PointLight
+    color: "#91e5be"
+    radius: 4
+    energy: 1
+    castShadows: true
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsLight
+  name: Lantern gland
+  description: Switch on living light. Continued illumination builds graft strain.
+  components:
+  - type: Action
+    useDelay: 1
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: light }
+  - type: InstantAction
+    event: !type:GeneticLightActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsRepair
+  name: Suture contraction
+  description: Contract your suture lattice to close bleeding and repair some physical damage.
+  components:
+  - type: Action
+    useDelay: 24
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: repair }
+  - type: InstantAction
+    event: !type:GeneticRepairActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsDischarge
+  name: Arc discharge
+  description: Deliver a short-range discharge from your arc gland.
+  components:
+  - type: Action
+    useDelay: 14
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: discharge }
+  - type: TargetAction
+    range: 1.65
+  - type: EntityTargetAction
+    whitelist:
+      components: [MobState]
+    event: !type:GeneticDischargeActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsFilter
+  name: Scavenger filtration
+  description: Flush some poison and radiation damage through the graft.
+  components:
+  - type: Action
+    useDelay: 22
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: filter }
+  - type: InstantAction
+    event: !type:GeneticFilterActionEvent
+
+- type: entity
+  id: GeneticsGenomeCassette
+  parent: BaseItem
+  name: genome cassette
+  description: Stores a captured phenotype and structural loci for transfer between morphogenetics chambers.
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Research/researchdisk.rsi
+    state: icon
+  - type: Item
+    size: Tiny
+  - type: GenomeCassette
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsKinesis
+  name: Kinetic pull
+  description: Pull a loose item toward yourself.
+  components:
+  - type: Action
+    useDelay: 14
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: kinesis }
+  - type: TargetAction
+    range: 5
+  - type: EntityTargetAction
+    whitelist:
+      components: [Item]
+    event: !type:GeneticKinesisActionEvent
+
+- type: sourcePort
+  id: GeneticsForensicsSender
+  name: genetics-forensic-output
+  description: genetics-forensic-port-desc
+  defaultLinks: [ GeneticsForensicsReceiver ]
+
+- type: sinkPort
+  id: GeneticsForensicsReceiver
+  name: genetics-forensic-input
+  description: genetics-forensic-port-desc
+
+- type: entity
+  id: GeneticsReconstructor
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: genetic hologram projector
+  description: Reconstructs an anonymous silhouette from a blood sample.
+  components:
+  - type: Machine
+    board: GeneticsReconstructorMachineCircuitboard
+  - type: Transform
+    anchored: true
+  - type: GeneticReconstructor
+  - type: DeviceLinkSink
+    ports: [ GeneticsForensicsReceiver ]
+  - type: ApcPowerReceiver
+    powerLoad: 75
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        hard: false
+        mask:
+        - Impassable
+  - type: Sprite
+    sprite: Structures/Machines/holopad.rsi
+    drawdepth: HighFloorObjects
+    snapCardinals: true
+    layers:
+    - state: base
+    - state: blank
+      map: [ "lights" ]
+      shader: unshaded
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        lights:
+          True: { state: lights_calling }
+          False: { state: blank }
+
+- type: entity
+  id: GeneticsReconstructorFlatpack
+  parent: BaseFlatpack
+  name: genetic hologram projector flatpack
+  components:
+  - type: Flatpack
+    entity: GeneticsReconstructor

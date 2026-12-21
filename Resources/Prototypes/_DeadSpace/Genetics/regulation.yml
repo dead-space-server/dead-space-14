@@ -1,0 +1,23 @@
+- type: entity
+  parent: BaseMentalAction
+  id: ActionGeneSwitch
+  name: Toggle mutation
+  description: Enable or suppress the selected trait. Enabling it restores its load.
+  components:
+  - type: Action
+    useDelay: 2
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: switch }
+  - type: InstantAction
+    event: !type:GeneticSwitchEvent
+
+- type: entity
+  parent: BaseMentalAction
+  id: ActionGeneEyelids
+  name: Second eyelids
+  description: Protect your eyes against welding and temporary blindness. Colours fade while the lids are shut.
+  components:
+  - type: Action
+    useDelay: 1
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: eyelids }
+  - type: InstantAction
+    event: !type:GeneticEyelidEvent

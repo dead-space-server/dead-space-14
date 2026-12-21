@@ -39,7 +39,7 @@ public sealed partial class SimpleRadialMenu : RadialMenu
     {
         ClearExistingChildrenRadialButtons();
 
-        var sprites = _entManager.System<SpriteSystem>();
+        Func<SpriteSpecifier, Texture> sprites = settings?.TextureResolver ?? _entManager.System<SpriteSystem>().Frame0; //DS-14
         Fill(models, sprites, Children, settings ?? new SimpleRadialMenuSettings());
     }
 
@@ -51,7 +51,7 @@ public sealed partial class SimpleRadialMenu : RadialMenu
 
     private void Fill(
         IEnumerable<RadialMenuOptionBase> models,
-        SpriteSystem sprites,
+        Func<SpriteSpecifier, Texture> sprites, //DS-14
         ICollection<Control> rootControlChildren,
         SimpleRadialMenuSettings settings
     )
@@ -100,7 +100,7 @@ public sealed partial class SimpleRadialMenu : RadialMenu
     // DS14-end
 
     private RadialMenuButton RecursiveContainerExtraction(
-        SpriteSystem sprites,
+        Func<SpriteSpecifier, Texture> sprites, //DS-14
         ICollection<Control> rootControlChildren,
         RadialMenuNestedLayerOption model,
         SimpleRadialMenuSettings settings
@@ -136,7 +136,7 @@ public sealed partial class SimpleRadialMenu : RadialMenu
 
     private RadialMenuButton ConvertToButton(
         RadialMenuOptionBase model,
-        SpriteSystem sprites,
+        Func<SpriteSpecifier, Texture> sprites, //DS-14
         SimpleRadialMenuSettings settings,
         bool haveNested
     )
@@ -146,8 +146,15 @@ public sealed partial class SimpleRadialMenu : RadialMenu
             : new RadialMenuButton();
         button.SetSize = new Vector2(64f, 64f);
         button.ToolTip = model.ToolTip;
+        if (model.CreateTooltip != null) //DS-14
+            button.TooltipSupplier = _ => model.CreateTooltip(); //DS-14
         var imageControl = model.IconSpecifier switch
         {
+            RadialMenuTextureIconSpecifier spec when settings.NativeIconSize => new TextureRect //DS-14 start
+            {
+                Texture = sprites(spec.Sprite),
+                Stretch = TextureRect.StretchMode.KeepCentered,
+            }, //DS-14 end
             RadialMenuTextureIconSpecifier textureSpecifier => CreateTexture(textureSpecifier.Sprite, sprites),
             RadialMenuEntityIconSpecifier entitySpecifier => CreateSpriteView(entitySpecifier.Entity),
             RadialMenuEntityPrototypeIconSpecifier entProtoSpecifier => CreateEntityPrototypeView(entProtoSpecifier.ProtoId),
@@ -167,6 +174,9 @@ public sealed partial class SimpleRadialMenu : RadialMenu
             });
         }
         // DS14-end
+
+        if (model.Overlay != null) //DS-14
+            button.AddChild(model.Overlay); //DS-14
 
         if (model is RadialMenuActionOptionBase actionOption)
         {
@@ -207,11 +217,11 @@ public sealed partial class SimpleRadialMenu : RadialMenu
         return entView;
     }
 
-    private static Control CreateTexture(SpriteSpecifier spriteSpecifier, SpriteSystem sprites)
+    private static Control CreateTexture(SpriteSpecifier spriteSpecifier, Func<SpriteSpecifier, Texture> sprites) //DS-14
     {
         var scale = Vector2.One;
 
-        var texture = sprites.Frame0(spriteSpecifier);
+        var texture = sprites(spriteSpecifier); //DS-14
         if (texture.Width <= 32)
         {
             scale *= 2;
@@ -352,6 +362,7 @@ public abstract partial class RadialMenuOptionBase
     /// Tooltip to display when the button is hovered and to sort by when no order is given.
     /// </summary>
     public string? ToolTip { get; init; }
+    public Func<Control>? CreateTooltip { get; init; } //DS-14
 
     /// <summary>
     /// Relative menu order. Lower values appear first, followed by options without an explicit order.
@@ -374,6 +385,7 @@ public abstract partial class RadialMenuOptionBase
     /// Specifier that describes icon to be used for radial menu button.
     /// </summary>
     public RadialMenuIconSpecifier? IconSpecifier { get; set; }
+    public Control? Overlay { get; init; } //DS-14
 }
 
 /// <summary> Base type for model of radial menu button with some action on button pressed. </summary>
@@ -410,6 +422,8 @@ public sealed partial class SimpleRadialMenuSettings
     /// Default container draw radius. Is going to be further affected by per sector increment.
     /// </summary>
     public int DefaultContainerRadius = 100;
+    public bool NativeIconSize; //DS-14
+    public Func<SpriteSpecifier, Texture>? TextureResolver; //DS-14
 
     /// <summary>
     /// Marker, if sector-buttons should be used.

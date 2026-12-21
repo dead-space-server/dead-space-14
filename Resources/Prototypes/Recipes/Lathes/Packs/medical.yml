@@ -83,6 +83,8 @@
 - type: latheRecipePack
   id: MedicalBoardsStatic
   recipes:
+  - GeneticsConsoleMachineCircuitboard
+  - GeneticsWorkbenchMachineCircuitboard
   - ElectrolysisUnitMachineCircuitboard
   - CentrifugeMachineCircuitboard
   - ChemDispenserMachineCircuitboard
@@ -112,3 +114,8 @@
   - CryoPodMachineCircuitboard
   - BiomassReclaimerMachineCircuitboard
   - OrganPrinterMachineCircuitboard
+  - GeneticIncubatorMachineCircuitboard
+  - GeneticsCoolingModule
+  - GeneticsFabricationModule
+  - GeneticsOpticsModule
+  - GeneticsReconstructorMachineCircuitboard

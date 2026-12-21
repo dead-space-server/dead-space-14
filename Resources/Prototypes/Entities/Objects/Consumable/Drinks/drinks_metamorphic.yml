@@ -11,6 +11,25 @@
   components:
   - type: Sprite
     sprite: Objects/Consumable/Drinks/glass_clear.rsi
+    layers:
+    - state: icon
+      map: [ "enum.SolutionContainerLayers.Base" ]
+    - state: fill-1
+      map: [ "enum.SolutionContainerLayers.Fill" ]
+      visible: false
+    - sprite: _DeadSpace/Changeling/worm_contained.rsi
+      state: glass
+      map: [ "changeling_worm" ]
+      visible: false
+    - state: icon-front
+      map: [ "enum.SolutionContainerLayers.Overlay" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ChangelingWormJarVisuals.ContainsWorm:
+        changeling_worm:
+          True: { visible: true }
+          False: { visible: false }
   - type: SolutionContainerManager
     solutions:
       drink:
@@ -31,6 +50,18 @@
   components:
   - type: Sprite
     sprite: Objects/Consumable/Drinks/jar.rsi
+    layers:
+    - state: icon
+      map: [ "enum.SolutionContainerLayers.Base" ]
+    - state: fill-1
+      map: [ "enum.SolutionContainerLayers.Fill" ]
+      visible: false
+    - sprite: _DeadSpace/Changeling/worm_contained.rsi
+      state: jar
+      map: [ "changeling_worm" ]
+      visible: false
+    - state: icon-front
+      map: [ "enum.SolutionContainerLayers.Overlay" ]
   - type: SolutionContainerManager
     solutions:
       drink:

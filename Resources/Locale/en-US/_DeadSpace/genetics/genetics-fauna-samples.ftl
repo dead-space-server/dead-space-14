@@ -1,0 +1,9 @@
+ent-GeneticsGoldgrubSample = goldgrub gland
+ent-GeneticsHivelordSample = hivelord muscle
+ent-GeneticsMimicSample = rock mimic dermis
+genetics-grub-filter = Goldgrub filter
+genetics-grub-filter-desc = Moderate poison resistance at the cost of thirst. Conflicts with the filter gland.
+genetics-hive-sprint = Hivelord dash
+genetics-hive-sprint-desc = Brief acceleration from rest at the cost of stamina. Conflicts with fast twitch.
+genetics-basalt-skin = Rock mimic skin
+genetics-basalt-skin-desc = Partial camouflage while resting on stone. Increases thirst. Conflicts with chromatophores.

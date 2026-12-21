@@ -2732,6 +2732,11 @@ public sealed partial class SurgerySystem : EntitySystem
         return delta.LengthSquared() <= 6.25f;
     }
 
+    internal bool CanOperateOnGeneticHead(EntityUid user, EntityUid patient)
+    {
+        return user != patient && CanOperate(patient) && Asleep(patient) && Near(user, patient);
+    }
+
     private EntityUid? Held(EntityUid user)
     {
         return _hands.TryGetActiveItem(user, out var item) ? item : null;

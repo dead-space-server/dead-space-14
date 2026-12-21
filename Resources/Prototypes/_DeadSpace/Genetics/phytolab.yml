@@ -1,0 +1,403 @@
+- type: entity
+  id: GeneticsPlantStation
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: plant genetics station
+  description: Processes one seed packet at a time. Accepts no patients.
+  components:
+  - type: Machine
+    board: GeneticsPlantStationMachineCircuitboard
+  - type: Sprite
+    noRot: true
+    sprite: _DeadSpace/Genetics/phytolab.rsi
+    layers:
+    - state: off
+    - state: on
+      map: [power]
+      visible: false
+    - state: loaded
+      map: [seed]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        power:
+          True: { visible: true }
+          False: { visible: false }
+      enum.GeneticsVisuals.Occupied:
+        seed:
+          True: { visible: true }
+          False: { visible: false }
+  - type: GeneticsWorkbench
+    botanical: true
+    syringes: 0
+    disks: 0
+  - type: GeneticsChamber
+  - type: ContainerContainer
+    containers:
+      subject: !type:ContainerSlot
+      machine_board: !type:Container
+      machine_parts: !type:Container
+  - type: ActivatableUI
+    key: enum.GeneticsUiKey.Laboratory
+    blockSpectators: true
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUIRequiresAnchor
+  - type: ActivatableUIRequiresAccess
+    popupMessage: genetics-plant-access
+  - type: AccessReader
+    access: [[Genetics]]
+    breakOnAccessBreaker: false
+  - type: UserInterface
+    interfaces:
+      enum.GeneticsUiKey.Laboratory:
+        type: GeneticsBoundUserInterface
+  - type: ApcPowerReceiver
+    powerLoad: 450
+
+- type: entity
+  parent: BaseItem
+  id: CultivarScanner
+  name: cultivar scanner
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/phytolab.rsi
+    state: scanner
+  - type: CultivarScanner
+  - type: Item
+    size: Small
+
+- type: latheRecipe
+  id: CultivarScanner
+  parent: BaseHydroToolRecipe
+  result: CultivarScanner
+  materials:
+    Steel: 350
+    Glass: 200
+    Plastic: 200
+    Gold: 50
+
+- type: entity
+  parent: BaseItem
+  id: CultivarSampler
+  name: cultivar sampler
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Genetics/phytolab.rsi
+    state: sampler
+  - type: CultivarSampler
+  - type: Item
+    size: Small
+
+- type: latheRecipe
+  id: CultivarSampler
+  parent: BaseHydroToolRecipe
+  result: CultivarSampler
+  materials:
+    Steel: 350
+    Glass: 200
+    Plastic: 200
+    Gold: 50
+
+- type: entity
+  id: GeneticsWorkbenchMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: GeneticsWorkbench machine board
+  components:
+  - type: Sprite
+    state: medical
+  - type: MachineBoard
+    prototype: GeneticsWorkbench
+    stackRequirements:
+      Manipulator: 3
+      Glass: 2
+      Cable: 2
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: GeneticsWorkbenchMachineCircuitboard
+  result: GeneticsWorkbenchMachineCircuitboard
+
+- type: entity
+  id: GeneticsConsoleMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: GeneticsConsole machine board
+  components:
+  - type: Sprite
+    state: medical
+  - type: MachineBoard
+    prototype: GeneticsConsole
+    stackRequirements:
+      Manipulator: 2
+      Glass: 2
+      Cable: 2
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseResearchMachineRecipeCategory ]
+  id: GeneticsConsoleMachineCircuitboard
+  result: GeneticsConsoleMachineCircuitboard
+
+- type: entity
+  id: GeneticsPlantStationMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: GeneticsPlantStation machine board
+  components:
+  - type: Sprite
+    state: medical
+  - type: MachineBoard
+    prototype: GeneticsPlantStation
+    stackRequirements:
+      Manipulator: 3
+      Glass: 2
+      Cable: 2
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseServiceMachineRecipeCategory ]
+  id: GeneticsPlantStationMachineCircuitboard
+  result: GeneticsPlantStationMachineCircuitboard
+
+- type: entity
+  id: GeneticsReconstructorMachineCircuitboard
+  parent: BaseMachineCircuitboard
+  name: GeneticsReconstructor machine board
+  components:
+  - type: Sprite
+    state: medical
+  - type: MachineBoard
+    prototype: GeneticsReconstructor
+    stackRequirements:
+      Manipulator: 2
+      Glass: 2
+      Cable: 2
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseSecurityMachineRecipeCategory ]
+  id: GeneticsReconstructorMachineCircuitboard
+  result: GeneticsReconstructorMachineCircuitboard
+
+- type: reagent
+  id: CropPulp1
+  name: crop-pulp-1
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B5C14A"
+
+- type: reagent
+  id: CropPulp2
+  name: crop-pulp-2
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B54060"
+
+- type: reagent
+  id: CropPulp3
+  name: crop-pulp-3
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#68C3BD"
+
+- type: reagent
+  id: CropPulp4
+  name: crop-pulp-4
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8AB2F5"
+
+- type: reagent
+  id: CropPulp5
+  name: crop-pulp-5
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#E37841"
+
+- type: reagent
+  id: CropPulp6
+  name: crop-pulp-6
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8ABD61"
+
+- type: reagent
+  id: CropPulp7
+  name: crop-pulp-7
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B5C14A"
+
+- type: reagent
+  id: CropPulp8
+  name: crop-pulp-8
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B54060"
+
+- type: reagent
+  id: CropPulp9
+  name: crop-pulp-9
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#68C3BD"
+
+- type: reagent
+  id: CropPulp10
+  name: crop-pulp-10
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8AB2F5"
+
+- type: reagent
+  id: CropPulp11
+  name: crop-pulp-11
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#E37841"
+
+- type: reagent
+  id: CropPulp12
+  name: crop-pulp-12
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8ABD61"
+
+- type: reagent
+  id: CropPulp13
+  name: crop-pulp-13
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B5C14A"
+
+- type: reagent
+  id: CropPulp14
+  name: crop-pulp-14
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B54060"
+
+- type: reagent
+  id: CropPulp15
+  name: crop-pulp-15
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#68C3BD"
+
+- type: reagent
+  id: CropPulp16
+  name: crop-pulp-16
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8AB2F5"
+
+- type: reagent
+  id: CropPulp17
+  name: crop-pulp-17
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#E37841"
+
+- type: reagent
+  id: CropPulp18
+  name: crop-pulp-18
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8ABD61"
+
+- type: reagent
+  id: CropPulp19
+  name: crop-pulp-19
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B5C14A"
+
+- type: reagent
+  id: CropPulp20
+  name: crop-pulp-20
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#B54060"
+
+- type: reagent
+  id: CropPulp21
+  name: crop-pulp-21
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#68C3BD"
+
+- type: reagent
+  id: CropPulp22
+  name: crop-pulp-22
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8AB2F5"
+
+- type: reagent
+  id: CropPulp23
+  name: crop-pulp-23
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#E37841"
+
+- type: reagent
+  id: CropPulp24
+  name: crop-pulp-24
+  group: Foods
+  desc: crop-essence-desc
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#8ABD61"
+
+- type: entity
+  id: CultivarAlarmLight
+  parent: GeneticsGlandGlow
+  categories: [HideSpawnMenu]
+  components:
+  - type: PointLight
+    color: "#ff6136"
+    radius: 2.5
+    energy: 0.75
+    castShadows: false

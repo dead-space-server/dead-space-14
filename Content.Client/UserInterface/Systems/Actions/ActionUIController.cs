@@ -256,17 +256,27 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void TriggerAction(int index)
     {
-        if (!_actions.TryGetValue(index, out var actionId) ||
-            _actionsSystem?.GetAction(actionId) is not {} action)
-        {
-            return;
-        }
+        //DS-14 start
+        if (_actions.TryGetValue(index, out var actionId) && actionId is { } uid)
+            TriggerActionById(uid);
+    }
 
-        // TODO: probably should have a clientside event raised for flexibility
+    internal void TriggerOwnedAction(EntityUid actionId)
+    {
+        if (_actionsSystem?.GetAction(actionId) is { } action && action.Comp.AttachedEntity == _playerManager.LocalEntity)
+            TriggerActionById(actionId);
+    }
+
+    private void TriggerActionById(EntityUid actionId)
+    {
+        if (_actionsSystem?.GetAction(actionId) is not {} action)
+            return;
+        //DS-14 end
+
         if (EntityManager.TryGetComponent<TargetActionComponent>(action, out var target))
             ToggleTargeting((action, action, target));
         else
-            _actionsSystem?.TriggerAction(action);
+            _actionsSystem.TriggerAction(action);
     }
 
     private void OnActionAdded(EntityUid actionId)

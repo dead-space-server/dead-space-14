@@ -10,6 +10,7 @@ namespace Content.Shared.Mindshield.FakeMindShield;
 
 public sealed partial class FakeMindShieldSystem : EntitySystem
 {
+    [Dependency] private Content.Shared.Popups.SharedPopupSystem _popup = default!; //DS-14
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private TagSystem _tag = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -27,6 +28,13 @@ public sealed partial class FakeMindShieldSystem : EntitySystem
     private void OnToggleMindshield(EntityUid uid, FakeMindShieldComponent comp, FakeMindShieldToggleEvent args)
     {
         comp.IsEnabled = !comp.IsEnabled;
+        //DS-14 start
+        if (HasComp<Content.Shared.DeadSpace.Changeling.ChangelingEvolutionComponent>(uid))
+        {
+            var message = comp.IsEnabled ? "changeling-fake-mindshield-enabled" : "changeling-fake-mindshield-disabled";
+            _popup.PopupClient(Loc.GetString(message), uid, uid);
+        }
+        //DS-14 end
         args.Toggle = true;
         args.Handled = true;
         Dirty(uid, comp);

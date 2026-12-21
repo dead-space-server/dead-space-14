@@ -40,7 +40,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
             component.CurrentThresholdState,
             component.StateAlertDict,
             component.ShowOverlays,
-            component.AllowRevives);
+            component.AllowRevives, component.GeneticReserve); //DS-14
     }
 
     private void OnHandleState(EntityUid uid, MobThresholdsComponent component, ref ComponentHandleState args)
@@ -51,6 +51,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
         component.TriggersAlerts = state.TriggersAlerts;
         component.CurrentThresholdState = state.CurrentThresholdState;
         component.AllowRevives = state.AllowRevives;
+        component.GeneticReserve = state.GeneticReserve; //DS-14
     }
 
     #region Public API
@@ -104,7 +105,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
         {
             if (pair.Value == mobState)
             {
-                return pair.Key;
+                return WithGeneticReserve(pair.Key, thresholdComponent); //DS-14
             }
         }
 
@@ -131,7 +132,7 @@ public sealed partial class MobThresholdSystem : EntitySystem
         {
             if (pair.Value == mobState)
             {
-                threshold = pair.Key;
+                threshold = WithGeneticReserve(pair.Key, thresholdComponent); //DS-14
                 return true;
             }
         }
@@ -364,12 +365,29 @@ public sealed partial class MobThresholdSystem : EntitySystem
 
     #region Private Implementation
 
+    //DS-14 start
+    public void SetGeneticReserve(EntityUid target, FixedPoint2 reserve)
+    {
+        if (!TryComp<MobThresholdsComponent>(target, out var threshold) || threshold.GeneticReserve == reserve)
+            return;
+
+        threshold.GeneticReserve = reserve;
+        Dirty(target, threshold);
+        VerifyThresholds(target, threshold);
+    }
+
+    private static FixedPoint2 WithGeneticReserve(FixedPoint2 threshold, MobThresholdsComponent component)
+    {
+        return threshold > 0 ? threshold + component.GeneticReserve : threshold;
+    }
+    //DS-14 end
+
     private void CheckThresholds(EntityUid target, MobStateComponent mobStateComponent,
         MobThresholdsComponent thresholdsComponent, DamageableComponent damageableComponent, EntityUid? origin = null)
     {
         foreach (var (threshold, mobState) in thresholdsComponent.Thresholds.Reverse())
         {
-            if (damageableComponent.TotalDamage < threshold)
+            if (damageableComponent.TotalDamage < WithGeneticReserve(threshold, thresholdsComponent)) //DS-14
                 continue;
 
             TriggerThreshold(target, mobState, mobStateComponent, thresholdsComponent, origin);

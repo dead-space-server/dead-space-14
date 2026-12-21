@@ -60,6 +60,7 @@ public sealed class ActionButton : Control, IEntityControl
     private readonly TextureRect _smallActionIcon;
     public readonly Label Label;
     public readonly CooldownGraphic Cooldown;
+    private Content.Client.DeadSpace.Changeling.ChangelingClock? _ultimateClock; //DS-14
     private readonly SpriteView _smallItemSpriteView;
     private readonly SpriteView _bigItemSpriteView;
 
@@ -208,6 +209,15 @@ public sealed class ActionButton : Control, IEntityControl
 
         var name = FormattedMessage.FromMarkupPermissive(metadata.EntityName);
         var desc = FormattedMessage.FromMarkupPermissive(metadata.EntityDescription);
+        //DS-14 start
+        var isSkill = Content.Client.DeadSpace.AbilityPreview.AbilityReadout.IsSkill(metadata.EntityPrototype?.ID);
+        if (isSkill)
+        {
+            var hint = Content.Client.DeadSpace.AbilityPreview.AbilityReadout.Hint(_entities, Action.Value.Owner);
+            if (!string.IsNullOrEmpty(hint))
+                desc.AddText("\n" + hint);
+        }
+        //DS-14 end
 
         if (_player.LocalEntity is null)
             return null;
@@ -224,6 +234,9 @@ public sealed class ActionButton : Control, IEntityControl
             newDesc.PushNewline();
             newDesc.AddText(Loc.GetString("vampire-hotbar-cost", ("cost", blood.BloodCost), ("reserve", vitals.Blood)));
         }
+
+        if (isSkill)
+            return Content.Client.DeadSpace.AbilityPreview.AbilityReadout.Card(name, newDesc);
         //DS-14 end
         return new ActionAlertTooltip(name, newDesc);
     }
@@ -352,6 +365,20 @@ public sealed class ActionButton : Control, IEntityControl
     public void UpdateData(EntityUid? actionId, ActionsSystem system)
     {
         Action = system.GetAction(actionId);
+        //DS-14 start
+        if (Action is { } current && _entities.TryGetComponent(current.Owner, out MetaDataComponent? meta) &&
+            Content.Shared.DeadSpace.Changeling.ChangelingSkills.UltimateCost(meta.EntityPrototype?.ID) > 0)
+        {
+            if (_ultimateClock == null)
+            {
+                _ultimateClock = new Content.Client.DeadSpace.Changeling.ChangelingClock(default, compact: true);
+                AddChild(_ultimateClock);
+            }
+            _ultimateClock.Action = current.Comp;
+        }
+        else if (_ultimateClock != null)
+            _ultimateClock.Action = null;
+        //DS-14 end
 
         Label.Visible = Action != null;
         UpdateIcons();
@@ -360,6 +387,10 @@ public sealed class ActionButton : Control, IEntityControl
     public void ClearData()
     {
         Action = null;
+        //DS-14 start
+        if (_ultimateClock != null)
+            _ultimateClock.Action = null;
+        //DS-14 end
         Cooldown.Visible = false;
         Cooldown.Progress = 1;
         Label.Visible = false;
@@ -380,8 +411,13 @@ public sealed class ActionButton : Control, IEntityControl
         if (action.Cooldown is {} cooldown)
             Cooldown.FromTime(cooldown.Start, cooldown.End);
 
+        //DS-14 start
         if (_toggled != action.Toggled)
+        {
             _toggled = action.Toggled;
+            UpdateIcons();
+        }
+        //DS-14 end
     }
 
     //DS-14 start

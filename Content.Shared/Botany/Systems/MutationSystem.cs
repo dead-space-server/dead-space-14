@@ -61,6 +61,15 @@ public sealed partial class PlantMutationSystem : EntitySystem
         {
             if (Random(Math.Min(mutation.BaseOdds * severity, 1.0f))) // DS14
             {
+                //DS-14 start
+                if (mutation.AppliesToPlant && mutation.Name == "Sentient")
+                {
+                    var awake = new Content.Shared.DeadSpace.Venus.PlantAwakenedEvent { Plant = ent.Owner };
+                    RaiseLocalEvent(ent.Owner, ref awake, broadcast: true);
+                    if (awake.Handled)
+                        return;
+                }
+                //DS-14 end
                 if (mutation.AppliesToPlant)
                     _entityEffects.TryApplyEffect(ent, mutation.Effect);
 

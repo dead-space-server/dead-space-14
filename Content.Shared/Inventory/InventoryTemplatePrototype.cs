@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Strip;
 using Content.Shared.Whitelist;
 using Robust.Shared.Prototypes;
@@ -16,6 +17,19 @@ public sealed partial class InventoryTemplatePrototype : IPrototype
 [DataDefinition]
 public sealed partial class SlotDefinition
 {
+    //DS-14 start
+    public GeneticEquipmentSlot? GeneticEquipment { get; private set; }
+
+    internal SlotDefinition ForGeneticEquipment(GeneticEquipmentSlot extra, Vector2i stripPosition)
+    {
+        var copy = (SlotDefinition) MemberwiseClone();
+        copy.Name = extra.Name;
+        copy.SlotGroup = GeneticEquipmentSlot.Group;
+        copy.StrippingWindowPos = stripPosition;
+        copy.GeneticEquipment = extra;
+        return copy;
+    }
+    //DS-14 end
     [DataField("name", required: true)] public string Name { get; private set; } = string.Empty;
     [DataField("slotTexture")] public string TextureName { get; private set; } = "pocket";
     /// <summary>

@@ -1,4 +1,5 @@
 using Content.Shared.Clothing.Components;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Robust.Shared.Timing;
@@ -44,6 +45,9 @@ public sealed partial class HideLayerClothingSystem : EntitySystem
 
         if (!Resolve(clothing.Owner, ref clothing.Comp1, ref clothing.Comp2))
             return;
+
+        if (clothing.Comp2.InSlot?.StartsWith(GeneticEquipmentSlot.Prefix, StringComparison.Ordinal) == true) //DS-14
+            return; //DS-14
 
         // logMissing: false, as this clothing might be getting equipped by a non-human.
         if (!Resolve(user.Owner, ref user.Comp, false))

@@ -29,4 +29,17 @@
             HorizontalAlignment="Center"
         />
     </Control>
+    <!-- DS14-start -->
+    <BoxContainer Orientation="Vertical" Visible="False" VerticalAlignment="Bottom">
+        <inventory:ItemSlotButtonContainer
+            Name="GeneticEquipmentHotbar"
+            Visible="False"
+            MaxColumns="4"
+            SlotGroup="GeneticEquipment"
+            ExpandBackwards="True"
+            HorizontalAlignment="Center"
+        />
+        <Button Name="GeneticEquipmentButton" HorizontalAlignment="Center" Text="{Loc genetics-extra-equipment}" />
+    </BoxContainer>
+    <!-- DS14-end -->
 </widgets:InventoryGui>

@@ -78,10 +78,12 @@ public abstract partial class SharedArmorSystem : EntitySystem
     // DS14-start
     private bool CoversHit(EntityUid clothing, EntityUid wearer)
     {
-        if (!TryComp<LimbBodyComponent>(wearer, out var body) || body.ArmorZone is not { } zone)
-            return true;
+        var body = CompOrNull<LimbBodyComponent>(wearer);
+        if (body?.ArmorZone is not { } zone)
+            return LimbCoverRules.WornForHit(wearer, clothing, null, EntityManager);
 
-        return LimbCoverRules.Covers(clothing, zone, EntityManager);
+        return LimbCoverRules.WornForHit(wearer, clothing, body.ArmorAppendage, EntityManager)
+            && LimbCoverRules.Covers(clothing, zone, EntityManager);
     }
     // DS14-end
 

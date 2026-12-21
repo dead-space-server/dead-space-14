@@ -1,0 +1,9 @@
+genetics-extension-nerves = Distributed nervous system
+genetics-extension-nerves-desc = Retain some mobility while limping if both legs are present.
+genetics-extension-far = Farsightedness
+genetics-extension-far-desc = Aim with an empty hand to see a little farther.
+genetics-extension-emotion = Emotional pigmentation
+genetics-extension-emotion-desc = Your skin briefly changes colour when you emote.
+genetics-extension-organs = Floating organs
+genetics-extension-organs-desc = In humans the stomach and liver can change places. Buckling to a table fixes their positions.
+genetics-organs-shifted = Abnormal layout. The stomach is on the left of the diagram, the liver on the right.

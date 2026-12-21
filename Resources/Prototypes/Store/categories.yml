@@ -117,19 +117,6 @@
   id: PAIAbilities
   name: store-category-abilities
 
-# Changeling
-- type: storeCategory
-  id: ChangelingStoreCombat
-  name: store-category-combat
-
-- type: storeCategory
-  id: ChangelingStoreUtility
-  name: store-category-utility
-
-- type: storeCategory
-  id: ChangelingStoreStealth
-  name: store-category-stealth
-
 - type: storeCategory
   id: DiscountedItems
   name: store-discounted-items

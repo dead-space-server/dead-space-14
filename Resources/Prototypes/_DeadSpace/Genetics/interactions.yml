@@ -1,0 +1,125 @@
+- type: geneticInteraction
+  id: GeneticsThermalAuraCryoAura
+  first: GeneticsThermalAura
+  second: GeneticsCryoAura
+  name: genetics-pair-thermalaura-cryoaura
+  load: 12
+
+- type: geneticInteraction
+  id: GeneticsLanternGlandChameleon
+  first: GeneticsLanternGland
+  second: GeneticsChameleon
+  name: genetics-pair-lanterngland-chameleon
+  load: 5
+
+- type: geneticInteraction
+  id: GeneticsEmotionChameleon
+  first: GeneticsEmotion
+  second: GeneticsChameleon
+  name: genetics-pair-emotion-chameleon
+  load: 4
+
+- type: geneticInteraction
+  id: GeneticsDarksightPhotophobia
+  first: GeneticsDarksight
+  second: GeneticsPhotophobia
+  name: genetics-pair-darksight-photophobia
+  load: 4
+
+- type: geneticInteraction
+  id: GeneticsFlashShieldPhotophobia
+  first: GeneticsFlashShield
+  second: GeneticsPhotophobia
+  name: genetics-pair-flashshield-photophobia
+  load: 2
+
+- type: geneticInteraction
+  id: GeneticsSonarBlindness
+  first: GeneticsSonar
+  second: GeneticsBlindness
+  name: genetics-pair-sonar-blindness
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsSharpEyeDistanceVision
+  first: GeneticsSharpEye
+  second: GeneticsDistanceVision
+  name: genetics-pair-sharpeye-distancevision
+  load: 5
+
+- type: geneticInteraction
+  id: GeneticsFatCryoAura
+  first: GeneticsFat
+  second: GeneticsCryoAura
+  name: genetics-pair-fat-cryoaura
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsFatThermalAura
+  first: GeneticsFat
+  second: GeneticsThermalAura
+  name: genetics-pair-fat-thermalaura
+  load: 6
+
+- type: geneticInteraction
+  id: GeneticsLivingBreweryAquaphobia
+  first: GeneticsLivingBrewery
+  second: GeneticsAquaphobia
+  name: genetics-pair-livingbrewery-aquaphobia
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsLivingBreweryFilterGland
+  first: GeneticsLivingBrewery
+  second: GeneticsFilterGland
+  name: genetics-pair-livingbrewery-filtergland
+  load: 4
+
+- type: geneticInteraction
+  id: GeneticsStickyHandsAlienHand
+  first: GeneticsStickyHands
+  second: GeneticsAlienHand
+  name: genetics-pair-stickyhands-alienhand
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsVesselsClotMesh
+  first: GeneticsVessels
+  second: GeneticsClotMesh
+  name: genetics-pair-vessels-clotmesh
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsMonophageReverseDigestion
+  first: GeneticsMonophage
+  second: GeneticsReverseDigestion
+  name: genetics-pair-monophage-reversedigestion
+  load: 5
+
+- type: geneticInteraction
+  id: GeneticsHungerBurstMetabolism
+  first: GeneticsHunger
+  second: GeneticsBurstMetabolism
+  name: genetics-pair-hunger-burstmetabolism
+  load: 6
+
+- type: geneticInteraction
+  id: GeneticsEcholaliaMirrorSpeech
+  first: GeneticsEcholalia
+  second: GeneticsMirrorSpeech
+  name: genetics-pair-echolalia-mirrorspeech
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsLanguageLossMixedSpeech
+  first: GeneticsLanguageLoss
+  second: GeneticsMixedSpeech
+  name: genetics-pair-languageloss-mixedspeech
+  load: 3
+
+- type: geneticInteraction
+  id: GeneticsCollectiveEcholalia
+  first: GeneticsCollective
+  second: GeneticsEcholalia
+  name: genetics-pair-collective-echolalia
+  load: 3

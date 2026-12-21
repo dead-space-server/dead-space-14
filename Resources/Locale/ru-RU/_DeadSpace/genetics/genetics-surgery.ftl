@@ -1,0 +1,9 @@
+genetics-extension-nerves = Распределённая нервная система
+genetics-extension-nerves-desc = Сохраняет часть подвижности при хромоте, пока обе ноги на месте.
+genetics-extension-far = Дальнозоркость
+genetics-extension-far-desc = Удерживайте прицеливание с пустой активной рукой, чтобы заглянуть чуть дальше.
+genetics-extension-emotion = Эмоциональная окраска
+genetics-extension-emotion-desc = Оттенок кожи на несколько секунд выдаёт эмоции.
+genetics-extension-organs = Плавающие органы
+genetics-extension-organs-desc = У людей печень и желудок могут поменяться местами. На столе положение фиксируется.
+genetics-organs-shifted = Расположение изменено. На схеме желудок слева, печень справа.

@@ -1,0 +1,280 @@
+- type: changelingForm
+  id: ChangelingFormEnvy
+  form: Envy
+  actions: [ActionChangelingStingDna, ActionChangelingVoiceMimic, ActionChangelingRecordFauna, ActionChangelingTrueBody, ActionChangelingInspectLocus, ActionChangelingLendFace, ActionChangelingFakeMindshieldToggle]
+  grants: [ChangelingEnvyGrant, ChangelingFleshClothingAbilityStoreDummy, ChangelingVoiceMimicDummy]
+
+- type: changelingForm
+  id: ChangelingFormGreed
+  form: Greed
+  actions: [ActionChangelingStasis, ActionChangelingCarapace, ActionChangelingAbsoluteShield, ActionChangelingBiodegrade, ActionChangelingSealWounds, ActionChangelingShedShell, ActionChangelingShieldShove]
+  grants: [ChangelingCocoonDummy]
+
+- type: changelingForm
+  id: ChangelingFormWrath
+  form: Wrath
+  actions: [ActionRetractableItemArmBlade, ActionChangelingAdrenaline, ActionChangelingSidestep, ActionChangelingAbsoluteEye, ActionChangelingHamstring, ActionChangelingFeint, ActionChangelingFollowThrough]
+
+- type: changelingForm
+  id: ChangelingFormLust
+  form: Lust
+  actions: [ActionChangelingCompel, ActionChangelingDisarmMind, ActionChangelingStingMute, ActionChangelingSpear, ActionChangelingSpearFan, ActionChangelingHookSpear, ActionChangelingTendonThread]
+
+- type: changelingForm
+  id: ChangelingFormSloth
+  form: Sloth
+  actions: [ActionChangelingScreech, ActionChangelingBreach, ActionChangelingRush, ActionChangelingStomp, ActionChangelingShoulder, ActionChangelingBrace, ActionChangelingHurlDebris]
+
+- type: changelingForm
+  id: ChangelingFormHunger
+  form: Hunger
+  actions: [ActionChangelingEatOrganic, ActionChangelingSniff, ActionChangelingSpit, ActionChangelingInhale, ActionChangelingJaws, ActionChangelingBeam]
+  grants: [ChangelingHungerGrant]
+
+- type: changelingForm
+  id: ChangelingFormPride
+  form: Pride
+  actions: [ActionChangelingStingBlind, ActionChangelingStingHallucinogenic, ActionChangelingShadowEye, ActionChangelingShadowWatch, ActionChangelingShadowSnare, ActionChangelingShadowRealm]
+  grants: [ChangelingNightVisionDummy]
+
+- type: changelingForm
+  id: ChangelingFormHonk
+  form: Honk
+  actions: [ActionChangelingHonkDecoy, ActionChangelingHonkWall, ActionChangelingHonkPie, ActionChangelingHonkExit, ActionChangelingPeelTrap, ActionChangelingConfettiBurst, ActionChangelingMimeDouble]
+
+- type: entity
+  id: ChangelingEnvyGrant
+  name: changeling envy form
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChangelingTransform
+  - type: FakeMindShield
+
+- type: entity
+  id: ChangelingHungerGrant
+  name: changeling hunger form
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChangelingDevour
+    canDevourLiving: true
+
+- type: entity
+  parent: BaseItem
+  id: ChangelingLocusDose
+  name: isolated genome
+  description: A sealed morphogenetic dose with an isolated locus.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Changeling/locus_dose.rsi
+    state: dose
+  - type: Item
+    size: Tiny
+    sprite: _DeadSpace/Changeling/locus_dose.rsi
+  - type: ChangelingLocusDose
+  - type: Tag
+    tags: [ Trash ]
+
+- type: entity
+  parent: SimpleSpaceMobBase
+  id: MobChangelingWorm
+  name: changeling worm
+  description: The small core of a much larger organism.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Tag
+    tags: [ StunImmune ]
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [ GeneralLanguage ]
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.13
+        density: 15
+        mask: [ SmallMobMask ]
+        layer: [ SmallMobLayer ]
+  - type: Item
+    size: Tiny
+    sprite: _DeadSpace/Changeling/worm.rsi
+  - type: Speech
+    speechVerb: SmallMob
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 5
+  - type: Sprite
+    drawdepth: SmallMobs
+    scale: 0.65, 0.65
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: worm
+      sprite: _DeadSpace/Changeling/worm.rsi
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: worm
+      Critical:
+        Base: dead
+      Dead:
+        Base: dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      25: Critical
+      50: Dead
+  - type: NightVision
+    isNightVision: true
+    color: "#FFFFFF15"
+
+- type: entity
+  parent: WallInvisible
+  id: ChangelingHonkWall
+  name: imaginary door
+  components:
+  - type: ChangelingHonkWall
+  - type: TimedDespawn
+    lifetime: 7
+
+- type: entity
+  parent: MobHuman
+  id: ChangelingHonkDouble
+  name: silent actor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChangelingHonkDouble
+  - type: TimedDespawn
+    lifetime: 4.5
+
+- type: entity
+  parent: MobFleshGolem
+  id: MobChangelingMonstrosity
+  name: changeling monstrosity
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Damageable
+    damageModifierSet: ChangelingMonstrosity
+  - type: Sprite
+    sprite: _DeadSpace/Changeling/monster.rsi
+    layers:
+    - state: body
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: body
+      Critical:
+        Base: dead
+      Dead:
+        Base: dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.2
+    baseSprintSpeed: 3.2
+  - type: Prying
+    pryPowered: true
+    force: false
+    speedModifier: 2
+  - type: Stamina
+    baseCritThreshold: 145
+    animationThreshold: 75
+  - type: MobState
+    allowedStates: [ Alive, Critical, Dead ]
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Critical
+      365: Dead
+  - type: MeleeWeapon
+    damage:
+      types:
+        Slash: 19
+        Blunt: 9
+
+- type: damageModifierSet
+  id: ChangelingMonstrosity
+  coefficients:
+    Piercing: 0.46
+    Slash: 0.75
+    Blunt: 0.8
+    Heat: 1.25
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneEnvy
+  name: changeling gene - Envy
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Envy ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneGreed
+  name: changeling gene - Greed
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Greed ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneWrath
+  name: changeling gene - Wrath
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Wrath ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneLust
+  name: changeling gene - Lust
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Lust ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneSloth
+  name: changeling gene - Sloth
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Sloth ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneHunger
+  name: changeling gene - Hunger
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Hunger ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGenePride
+  name: changeling gene - Pride
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Pride ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneHonk
+  name: changeling gene - Honk
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Honk ]
+
+- type: entity
+  parent: ChangelingLocusDose
+  id: ChangelingTestGeneAll
+  name: changeling gene - All
+  suffix: Test
+  components:
+  - type: ChangelingLocusDose
+    testGenes: [ Envy, Greed, Wrath, Lust, Sloth, Hunger, Pride, Honk ]

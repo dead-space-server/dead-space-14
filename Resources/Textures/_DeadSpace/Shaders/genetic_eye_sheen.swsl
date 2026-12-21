@@ -1,0 +1,4 @@
+void fragment() {
+    COLOR = zTexture(UV);
+    lightSample *= vec3(1.0) + 0.55 * (vec3(1.0) - clamp(lightSample, 0.0, 1.0));
+}

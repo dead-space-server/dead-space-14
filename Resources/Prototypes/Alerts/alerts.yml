@@ -10,6 +10,7 @@
     - alertType: VampireStudy
     # DS14-end
     - alertType: ChangelingCocoon
+    - alertType: ChemicalsChangeling
     - category: Stamina
     - alertType: SuitPower
     - category: Internals

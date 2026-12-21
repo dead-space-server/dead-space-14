@@ -1,0 +1,101 @@
+- type: geneticTrait
+  id: GeneticsGoliathHide
+  name: genetics-trophy-goliath
+  description: genetics-trophy-goliath-desc
+  trophyAnalog: GeneticsDermalWeave
+  lineage: Fauna
+  load: 15
+  brute: 0.815
+  hunger: 1.25
+  burn: 1.13
+
+- type: geneticTrait
+  id: GeneticsWatcherCoat
+  name: genetics-trophy-watcher
+  description: genetics-trophy-watcher-desc
+  trophyAnalog: GeneticsColdStorage
+  lineage: Fauna
+  load: 12
+  cold: 0.67
+  heat: 1.36
+
+- type: geneticTrait
+  id: GeneticsLegionRepair
+  name: genetics-trophy-legion
+  description: genetics-trophy-legion-desc
+  trophyAnalog: GeneticsRegrowth
+  lineage: Fauna
+  needsBlood: true
+  load: 31
+  regrowth: 1.0
+  hunger: 1.42
+  bleed: 1.1
+  clotting: 0.75
+
+- type: geneticTrait
+  id: GeneticsGoldgrubFilter
+  name: genetics-grub-filter
+  description: genetics-grub-filter-desc
+  trophyAnalog: GeneticsFilterGland
+  lineage: Fauna
+  load: 12
+  poison: 0.88
+  thirst: 1.32
+
+- type: geneticTrait
+  id: GeneticsHiveSprint
+  name: genetics-hive-sprint
+  description: genetics-hive-sprint-desc
+  trophyAnalog: GeneticsFastTwitch
+  lineage: Fauna
+  load: 14
+  stamina: 1.16
+
+- type: geneticTrait
+  id: GeneticsBasaltSkin
+  name: genetics-basalt-skin
+  description: genetics-basalt-skin-desc
+  trophyAnalog: GeneticsChameleon
+  lineage: Fauna
+  load: 13
+  thirst: 1.14
+  manifestComponents:
+  - type: Stealth
+    minVisibility: 0.15
+    maxVisibility: 1
+  - type: StealthOnMove
+    passiveVisibilityRate: -0.16
+    movementVisibilityRate: 2
+
+- type: entity
+  id: GeneticsGoldgrubSample
+  name: goldgrub gland
+  parent: BaseItem
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Materials/fauna_rewards.rsi
+    state: sinew_2
+    color: "#F4D568"
+
+- type: entity
+  id: GeneticsHivelordSample
+  name: hivelord muscle
+  parent: BaseItem
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Materials/fauna_rewards.rsi
+    state: sinew
+    color: "#D9949E"
+
+- type: entity
+  id: GeneticsMimicSample
+  name: mimic dermis
+  parent: BaseItem
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    sprite: Objects/Materials/materials.rsi
+    state: alienhide
+    color: "#9D99AD"

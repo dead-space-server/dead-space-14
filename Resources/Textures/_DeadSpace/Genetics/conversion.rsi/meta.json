@@ -1,0 +1,2627 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-4.0",
+  "copyright": "Edited by Blue Dog Doc. Original: Slasher claws by chuiomoio, _DeadSpace/Necromorfs/claws.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "arachnid-1",
+      "directions": 4
+    },
+    {
+      "name": "arachnid-2",
+      "directions": 4
+    },
+    {
+      "name": "arachnid-3",
+      "directions": 4
+    },
+    {
+      "name": "arachnid-4",
+      "directions": 4
+    },
+    {
+      "name": "arachnid-5",
+      "directions": 4
+    },
+    {
+      "name": "arachnid-rupture",
+      "directions": 4
+    },
+    {
+      "name": "demon-1",
+      "directions": 4
+    },
+    {
+      "name": "demon-2",
+      "directions": 4
+    },
+    {
+      "name": "demon-3",
+      "directions": 4
+    },
+    {
+      "name": "demon-4",
+      "directions": 4
+    },
+    {
+      "name": "demon-5",
+      "directions": 4
+    },
+    {
+      "name": "demon-rupture",
+      "directions": 4
+    },
+    {
+      "name": "diona-1",
+      "directions": 4
+    },
+    {
+      "name": "diona-2",
+      "directions": 4
+    },
+    {
+      "name": "diona-3",
+      "directions": 4
+    },
+    {
+      "name": "diona-4",
+      "directions": 4
+    },
+    {
+      "name": "diona-5",
+      "directions": 4
+    },
+    {
+      "name": "diona-rupture",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-1",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-2",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-3",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-4",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-5",
+      "directions": 4
+    },
+    {
+      "name": "dwarf-rupture",
+      "directions": 4
+    },
+    {
+      "name": "felinid-1",
+      "directions": 4
+    },
+    {
+      "name": "felinid-2",
+      "directions": 4
+    },
+    {
+      "name": "felinid-3",
+      "directions": 4
+    },
+    {
+      "name": "felinid-4",
+      "directions": 4
+    },
+    {
+      "name": "felinid-5",
+      "directions": 4
+    },
+    {
+      "name": "felinid-rupture",
+      "directions": 4
+    },
+    {
+      "name": "human-1",
+      "directions": 4
+    },
+    {
+      "name": "human-2",
+      "directions": 4
+    },
+    {
+      "name": "human-3",
+      "directions": 4
+    },
+    {
+      "name": "human-4",
+      "directions": 4
+    },
+    {
+      "name": "human-5",
+      "directions": 4
+    },
+    {
+      "name": "human-rupture",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-1",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-2",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-3",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-4",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-5",
+      "directions": 4
+    },
+    {
+      "name": "kobolt-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-1",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-2",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-3",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-4",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-5",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesblue-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-1",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-2",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-3",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-4",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-5",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesgreen-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-1",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-2",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-3",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-4",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-5",
+      "directions": 4
+    },
+    {
+      "name": "mobadultslimesyellow-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbat-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbear-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbearpolar-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbearspace-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbee-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbingus-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbullterrier-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-1",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-2",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-3",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-4",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-5",
+      "directions": 4
+    },
+    {
+      "name": "mobbutterfly-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcarp-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcarprainbow-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcat-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcalico-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcatcaracal-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcatkitten-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcatspace-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-1",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-2",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-3",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-4",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-5",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-1",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-2",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-3",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-4",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-5",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken1-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-1",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-2",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-3",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-4",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-5",
+      "directions": 4
+    },
+    {
+      "name": "mobchicken2-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcockroach-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgibase-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgicerberus-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiian-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgiianold-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgilisa-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgimouse-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcorgipuppy-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcow-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcrab-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-1",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-2",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-3",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-4",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-5",
+      "directions": 4
+    },
+    {
+      "name": "mobcrocodile-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-1",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-2",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-3",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-4",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-5",
+      "directions": 4
+    },
+    {
+      "name": "mobdino-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-1",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-2",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-3",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-4",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-5",
+      "directions": 4
+    },
+    {
+      "name": "mobdionanymph-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-1",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-2",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-3",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-4",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-5",
+      "directions": 4
+    },
+    {
+      "name": "mobduckbrown-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-1",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-2",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-3",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-4",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-5",
+      "directions": 4
+    },
+    {
+      "name": "mobduckmallard-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-1",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-2",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-3",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-4",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-5",
+      "directions": 4
+    },
+    {
+      "name": "mobduckwhite-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-1",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-2",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-3",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-4",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-5",
+      "directions": 4
+    },
+    {
+      "name": "mobfenek-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-1",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-2",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-3",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-4",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-5",
+      "directions": 4
+    },
+    {
+      "name": "mobferret-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-1",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-2",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-3",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-4",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-5",
+      "directions": 4
+    },
+    {
+      "name": "mobfox-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-1",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-2",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-3",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-4",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-5",
+      "directions": 4
+    },
+    {
+      "name": "mobfrog-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-1",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-2",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-3",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-4",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-5",
+      "directions": 4
+    },
+    {
+      "name": "mobgiantspider-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-1",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-2",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-3",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-4",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-5",
+      "directions": 4
+    },
+    {
+      "name": "mobglockroach-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-1",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-2",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-3",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-4",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-5",
+      "directions": 4
+    },
+    {
+      "name": "mobgoat-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-1",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-2",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-3",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-4",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-5",
+      "directions": 4
+    },
+    {
+      "name": "mobgoose-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-1",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-2",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-3",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-4",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-5",
+      "directions": 4
+    },
+    {
+      "name": "mobgorilla-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-1",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-2",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-3",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-4",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-5",
+      "directions": 4
+    },
+    {
+      "name": "mobgrenadepenguin-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-1",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-2",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-3",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-4",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-5",
+      "directions": 4
+    },
+    {
+      "name": "mobhamster-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-1",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-2",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-3",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-4",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-5",
+      "directions": 4
+    },
+    {
+      "name": "mobhamsterhamlet-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-1",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-2",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-3",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-4",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-5",
+      "directions": 4
+    },
+    {
+      "name": "mobhound-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-1",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-2",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-3",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-4",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-5",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroo-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-1",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-2",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-3",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-4",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-5",
+      "directions": 4
+    },
+    {
+      "name": "mobkangaroospace-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-1",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-2",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-3",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-4",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-5",
+      "directions": 4
+    },
+    {
+      "name": "mobkobold-rupture",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-1",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-2",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-3",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-4",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-5",
+      "directions": 4
+    },
+    {
+      "name": "moblizard-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmonkey-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmoproach-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmothroach-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse1-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-1",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-2",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-3",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-4",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-5",
+      "directions": 4
+    },
+    {
+      "name": "mobmouse2-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpaperwork-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-1",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-2",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-3",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-4",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-5",
+      "directions": 4
+    },
+    {
+      "name": "mobparrot-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpenguin-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpig-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpossum-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpossummortyold-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-1",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-2",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-3",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-4",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-5",
+      "directions": 4
+    },
+    {
+      "name": "mobpossumpoppy-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-1",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-2",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-3",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-4",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-5",
+      "directions": 4
+    },
+    {
+      "name": "mobraccoon-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-1",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-2",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-3",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-4",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-5",
+      "directions": 4
+    },
+    {
+      "name": "mobrak-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-1",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-2",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-3",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-4",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-5",
+      "directions": 4
+    },
+    {
+      "name": "mobrakblue-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-1",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-2",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-3",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-4",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-5",
+      "directions": 4
+    },
+    {
+      "name": "mobrakbucket-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-1",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-2",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-3",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-4",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-5",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmall-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-1",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-2",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-3",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-4",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-5",
+      "directions": 4
+    },
+    {
+      "name": "mobraksmallblue-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-1",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-2",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-3",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-4",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-5",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerbuck-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-1",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-2",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-3",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-4",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-5",
+      "directions": 4
+    },
+    {
+      "name": "mobreindeerdoe-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-1",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-2",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-3",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-4",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-5",
+      "directions": 4
+    },
+    {
+      "name": "mobscurret-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-1",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-2",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-3",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-4",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-5",
+      "directions": 4
+    },
+    {
+      "name": "mobseal-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsealpup-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-1",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-2",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-3",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-4",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-5",
+      "directions": 4
+    },
+    {
+      "name": "mobshark-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsharkdragon-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsheep-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsheeprainbow-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-1",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-2",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-3",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-4",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-5",
+      "directions": 4
+    },
+    {
+      "name": "mobshepherd-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsloth-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-1",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-2",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-3",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-4",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-5",
+      "directions": 4
+    },
+    {
+      "name": "mobslug-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsnail-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailmoth-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsnailspeed-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsnake-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-1",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-2",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-3",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-4",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-5",
+      "directions": 4
+    },
+    {
+      "name": "mobsnakesyndicate-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-1",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-2",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-3",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-4",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-5",
+      "directions": 4
+    },
+    {
+      "name": "mobspidershiva-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-1",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-2",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-3",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-4",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-5",
+      "directions": 4
+    },
+    {
+      "name": "mobspiderspace-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-1",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-2",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-3",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-4",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-5",
+      "directions": 4
+    },
+    {
+      "name": "mobtick-rupture",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-1",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-2",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-3",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-4",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-5",
+      "directions": 4
+    },
+    {
+      "name": "mobturtle-rupture",
+      "directions": 4
+    },
+    {
+      "name": "moth-1",
+      "directions": 4
+    },
+    {
+      "name": "moth-2",
+      "directions": 4
+    },
+    {
+      "name": "moth-3",
+      "directions": 4
+    },
+    {
+      "name": "moth-4",
+      "directions": 4
+    },
+    {
+      "name": "moth-5",
+      "directions": 4
+    },
+    {
+      "name": "moth-rupture",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-1",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-2",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-3",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-4",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-5",
+      "directions": 4
+    },
+    {
+      "name": "reptilian-rupture",
+      "directions": 4
+    },
+    {
+      "name": "shark-1",
+      "directions": 4
+    },
+    {
+      "name": "shark-2",
+      "directions": 4
+    },
+    {
+      "name": "shark-3",
+      "directions": 4
+    },
+    {
+      "name": "shark-4",
+      "directions": 4
+    },
+    {
+      "name": "shark-5",
+      "directions": 4
+    },
+    {
+      "name": "shark-rupture",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-1",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-2",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-3",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-4",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-5",
+      "directions": 4
+    },
+    {
+      "name": "slimeperson-rupture",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-1",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-2",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-3",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-4",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-5",
+      "directions": 4
+    },
+    {
+      "name": "tajaran-rupture",
+      "directions": 4
+    },
+    {
+      "name": "vox-1",
+      "directions": 4
+    },
+    {
+      "name": "vox-2",
+      "directions": 4
+    },
+    {
+      "name": "vox-3",
+      "directions": 4
+    },
+    {
+      "name": "vox-4",
+      "directions": 4
+    },
+    {
+      "name": "vox-5",
+      "directions": 4
+    },
+    {
+      "name": "vox-rupture",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-1",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-2",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-3",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-4",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-5",
+      "directions": 4
+    },
+    {
+      "name": "vulpkanin-rupture",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-1",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-2",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-3",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-4",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-5",
+      "directions": 4
+    },
+    {
+      "name": "xenomorph-rupture",
+      "directions": 4
+    }
+  ]
+}

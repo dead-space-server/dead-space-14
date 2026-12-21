@@ -10,12 +10,10 @@ ent-ActionChangelingStasis = [color=red]Enter Stasis[/color]
     .desc = Fake your death and regenerate all damage while in stasis.
 ent-ActionChangelingStasisWeak = [color=red]Enter Stasis[/color]
     .desc = Fake your death and regenerate all damage while in stasis.
-ent-ActionChangelingStore = DNA Store
-    .desc = Opens the evolution ability store.
 ent-ActionChangelingVoiceMimic = Voice Mimicry
     .desc = Reshape your vocal cords to imitate another voice.
 ent-ActionChangelingStingDna = Extract DNA
-    .desc = Secretly copy a target's identity. Requires 50 chemicals and grants no store DNA or devour progress.
+    .desc = Secretly copy a target's identity. Requires 50 chemicals and grants no devour progress.
 ent-ActionChangelingStingBlind = Blind Sting
     .desc = Temporarily worsen a target's sight. Requires 30 chemicals.
 ent-ActionChangelingStingCryogenic = Cryogenic Sting

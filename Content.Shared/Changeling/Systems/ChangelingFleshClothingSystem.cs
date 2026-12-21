@@ -20,6 +20,7 @@ public sealed partial class ChangelingFleshClothingSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<ChangelingFleshClothingAbilityComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<ChangelingFleshClothingAbilityComponent, ComponentShutdown>(OnShutdown); //DS-14
         SubscribeLocalEvent<ChangelingFleshClothingAbilityComponent, ToggleFleshClothingEvent>(OnToggle);
         SubscribeLocalEvent<ChangelingFleshClothingAbilityComponent, BeforeChangelingTransformEvent>(OnBeforeChangelingTransform);
         SubscribeLocalEvent<ChangelingFleshClothingAbilityComponent, AfterChangelingTransformEvent>(OnAfterChangelingTransform);
@@ -29,6 +30,13 @@ public sealed partial class ChangelingFleshClothingSystem : EntitySystem
     {
         _alerts.ShowAlert(ent.Owner, ent.Comp.AlertId, 1);
     }
+
+    //DS-14 start
+    private void OnShutdown(Entity<ChangelingFleshClothingAbilityComponent> ent, ref ComponentShutdown args)
+    {
+        _alerts.ClearAlert(ent.Owner, ent.Comp.AlertId);
+    }
+    //DS-14 end
 
     private void OnToggle(Entity<ChangelingFleshClothingAbilityComponent> ent, ref ToggleFleshClothingEvent args)
     {
@@ -47,13 +55,38 @@ public sealed partial class ChangelingFleshClothingSystem : EntitySystem
     // so we have to delete any flesh clothing slots that would drop before transforming.
     private void OnBeforeChangelingTransform(Entity<ChangelingFleshClothingAbilityComponent> ent, ref BeforeChangelingTransformEvent args)
     {
+        //DS-14 start
+        if (args.CopyClothing == false && !_net.IsClient)
+        {
+            var slots = _inventory.GetSlotEnumerator(ent.Owner, SlotFlags.WITHOUT_POCKET);
+            while (slots.NextItem(out var item, out var slot))
+            {
+                if (!HasComp<ChangelingFleshClothingComponent>(item))
+                    continue;
+                _inventory.TryUnequip(ent.Owner, slot.Name, silent: true, force: true);
+                QueueDel(item);
+            }
+            return;
+        }
+        if (args.CopyClothing == true && !_net.IsClient && TryComp<InventoryComponent>(args.StoredIdentity, out var original))
+        {
+            var slots = _inventory.GetSlotEnumerator(ent.Owner, SlotFlags.WITHOUT_POCKET);
+            while (slots.NextItem(out var item, out var slot))
+            {
+                if (!ent.Comp.ClothingPrototypes.ContainsKey(slot.Name) || HasComp<ChangelingFleshClothingComponent>(item) ||
+                    !_inventory.TryGetSlotEntity(args.StoredIdentity, slot.Name, out _, inventoryComponent: original))
+                    continue;
+                _inventory.TryUnequip(ent.Owner, slot.Name, silent: true);
+            }
+        }
+        //DS-14 end
         // We always remove slots that are no longer supported by the transformation, even if the component is disabled.
         RemoveRedundantFleshClothing(ent.Owner, args.StoredIdentity);
     }
 
     private void OnAfterChangelingTransform(Entity<ChangelingFleshClothingAbilityComponent> ent, ref AfterChangelingTransformEvent args)
     {
-        if (ent.Comp.Enabled)
+        if (args.CopyClothing ?? ent.Comp.Enabled) //DS-14
             SpawnAndTransformClothing(ent.Owner, args.StoredIdentity, ent.Comp.ClothingPrototypes);
     }
 

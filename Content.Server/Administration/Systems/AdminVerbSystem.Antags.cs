@@ -23,6 +23,8 @@ using Content.Server.DeadSpace.Hooligan.Components;
 using Content.Shared.GameTicking.Components;
 using Content.Server.GameTicking.Rules;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Server.Administration.Systems;
 
 public sealed partial class AdminVerbSystem
@@ -352,7 +354,10 @@ public sealed partial class AdminVerbSystem
             Impact = LogImpact.High,
             Message = string.Join(": ", changelingName, Loc.GetString("admin-verb-make-changeling")),
         };
-        args.Verbs.Add(changeling);
+        //DS-14 start
+        if (!ChangelingSkills.IsIpc(EntityManager, args.Target))
+            args.Verbs.Add(changeling);
+        //DS-14 end
 
         var paradoxCloneName = Loc.GetString("admin-verb-text-make-paradox-clone");
         Verb paradox = new()

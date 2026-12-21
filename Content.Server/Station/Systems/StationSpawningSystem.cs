@@ -204,7 +204,8 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
             _cardSystem.TryChangeJobIcon(cardId, jobIcon, card);
 
         // DS14-start
-        if (loadout != null && TryGetLoadoutTitleEffect(loadout, out var titleEffect))
+        JobTitleLoadoutEffect? titleEffect = null; //DS-14
+        if (loadout != null && TryGetLoadoutTitleEffect(loadout, out titleEffect)) //DS-14
         {
             _cardSystem.TryChangeJobTitle(cardId, Loc.GetString(titleEffect.Title), card);
             if (titleEffect.Icon is { } specIcon && _prototypeManager.Resolve(specIcon, out var specIconProto))
@@ -220,6 +221,10 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         }
 
         _accessSystem.SetAccessToJob(cardId, jobPrototype, extendedAccess);
+        //DS-14 start
+        if (titleEffect?.AdditionalAccess is { } access && _accessSystem.TryGetTags(cardId) is { } tags)
+            _accessSystem.TrySetTags(cardId, [.. tags, access]);
+        //DS-14 end
 
         if (pdaComponent != null)
             _pdaSystem.SetOwner(idUid.Value, pdaComponent, entity, characterName);

@@ -77,16 +77,25 @@ public sealed class SatiationTest : InteractionTest // DS14 - current branch use
         "Verifies the basic operations of 'SatiationSystem.SetValue', 'SatiationSystem.ModifyValue', and 'SatiationSystem.GetValueOrNull'")]
     public async Task SatiationBasicTest()
     {
-        var entity = await SpawnSatiationEntity();
-
-        // Verify the starting value is in the starting range.
-        using (Assert.EnterMultipleScope())
+        //DS-14 start
+        Entity<SatiationComponent> entity = default;
+        float? initial = null;
+        await Server.WaitAssertion(() =>
         {
-            Assert.That(_satiation.GetValueOrNull(entity, TestSatiationType),
-                Is.LessThanOrEqualTo(StartingMax).And.GreaterThanOrEqualTo(StartingMin));
-            Assert.That(_satiation.IsValueInRange(entity, TestSatiationType, above: StartingMin, below: StartingMax),
-                Is.True);
-        }
+            var uid = SEntMan.SpawnAtPosition(TestProto, SEntMan.GetCoordinates(TargetCoords));
+            entity = new Entity<SatiationComponent>(uid, SEntMan.GetComponent<SatiationComponent>(uid));
+            initial = _satiation.GetValueOrNull(entity, TestSatiationType);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(initial, Is.LessThanOrEqualTo(StartingMax).And.GreaterThanOrEqualTo(StartingMin));
+                Assert.That(_satiation.IsValueInRange(entity, TestSatiationType, above: StartingMin, below: StartingMax),
+                    Is.True);
+            }
+        });
+        await RunTicks(5);
+        AssertPrototype(TestProto, SEntMan.GetNetEntity(entity.Owner));
+        Assert.That(_satiation.GetValueOrNull(entity, TestSatiationType), Is.LessThan(initial));
+        //DS-14 end
 
         // The rest of this modifies the value and verifies the numeric value is what's expected
 

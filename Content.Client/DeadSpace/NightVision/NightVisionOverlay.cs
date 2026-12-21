@@ -13,6 +13,8 @@ public sealed partial class NightVisionOverlay : Overlay
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IEntityManager _entityManager = default!;
     [Dependency] private IGameTiming _timing = default!;
+    internal bool ShadowEye { get; set; }
+    private static readonly Color EyeTint = Color.FromHex("#50dc461a");
     public override bool RequestScreenTexture => true;
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
     private readonly ShaderInstance _greyscaleShader;
@@ -39,6 +41,7 @@ public sealed partial class NightVisionOverlay : Overlay
 
     public void Reset()
     {
+        ShadowEye = false;
         _transitionProgress = 0f;
         _readyForPlayback = true;
         _nightVisionComponent = null;
@@ -51,9 +54,7 @@ public sealed partial class NightVisionOverlay : Overlay
     public bool SoundBeenPlayed() => _readyForPlayback;
     public bool IsRunning()
     {
-        return _nightVisionComponent != null
-            && _nightVisionComponent.IsNightVision
-            && _transitionProgress >= 1f;
+        return ShadowEye || _nightVisionComponent is { IsNightVision: true } && _transitionProgress >= 1f;
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
@@ -66,21 +67,13 @@ public sealed partial class NightVisionOverlay : Overlay
         if (args.Viewport.Eye != eyeComp.Eye)
             return false;
 
-        var playerEntity = _playerManager.LocalSession?.AttachedEntity;
-        if (playerEntity == null)
-            return false;
-
-        if (!_entityManager.TryGetComponent<NightVisionComponent>(playerEntity, out var nvComp))
-            return false;
-
-        _nightVisionComponent = nvComp;
-
-        return _nightVisionComponent.IsNightVision;
+        _entityManager.TryGetComponent(_playerManager.LocalSession?.AttachedEntity, out _nightVisionComponent);
+        return ShadowEye || _nightVisionComponent?.IsNightVision == true;
     }
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        if (ScreenTexture == null || _nightVisionComponent == null)
+        if (ScreenTexture == null || !ShadowEye && _nightVisionComponent?.IsNightVision != true)
             return;
 
         var playerEntity = _playerManager.LocalSession?.AttachedEntity;
@@ -89,16 +82,8 @@ public sealed partial class NightVisionOverlay : Overlay
 
         var delta = (float) _timing.FrameTime.TotalSeconds;
 
-        if (_nightVisionComponent.Animation)
-        {
-            if (_nightVisionComponent.IsNightVision)
-                _transitionProgress = MathF.Min(1f, _transitionProgress + _nightVisionComponent.TransitionSpeed * delta);
-            else
-                _transitionProgress = MathF.Max(0f, _transitionProgress - _nightVisionComponent.TransitionSpeed * delta);
-        }
-
-        if (!_nightVisionComponent.IsNightVision)
-            return;
+        if (!ShadowEye && _nightVisionComponent is { Animation: true } nightVision)
+            _transitionProgress = MathF.Min(1f, _transitionProgress + nightVision.TransitionSpeed * delta);
 
         var worldHandle = args.WorldHandle;
         var viewport = args.WorldBounds;
@@ -108,10 +93,10 @@ public sealed partial class NightVisionOverlay : Overlay
 
         if (IsRunning())
         {
-            if (_nightVisionComponent.Desaturation.HasValue)
+            if (!ShadowEye && _nightVisionComponent?.Desaturation is { } desaturation)
             {
                 _desaturateShader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
-                _desaturateShader.SetParameter("Desaturation", _nightVisionComponent.Desaturation.Value);
+                _desaturateShader.SetParameter("Desaturation", desaturation);
                 worldHandle.UseShader(_desaturateShader);
             }
             else
@@ -123,10 +108,8 @@ public sealed partial class NightVisionOverlay : Overlay
         }
 
         _circleMaskShader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
-        _circleMaskShader.SetParameter("Color", IsRunning()
-            ? _nightVisionComponent.Color
-            : Color.Transparent);
-        _circleMaskShader.SetParameter("TransitionProgress", 1f - _transitionProgress);
+        _circleMaskShader.SetParameter("Color", IsRunning() ? _nightVisionComponent?.Color ?? EyeTint : Color.Transparent);
+        _circleMaskShader.SetParameter("TransitionProgress", ShadowEye ? 0f : 1f - _transitionProgress);
 
         worldHandle.UseShader(_circleMaskShader);
         worldHandle.DrawRect(viewport, Color.White);

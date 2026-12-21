@@ -1,0 +1,10 @@
+genetics-trace-phase = Фазовый покров
+genetics-trace-phase-desc = На пять минут снижает урон от радиации, но усиливает урон от холода.
+genetics-trace-resonance = Резонансные волокна
+genetics-trace-resonance-desc = На пять минут повышает выносливость, но усиливает кровотечение.
+genetics-trace-new = Обнаружен след воздействия. Для расшифровки нужен точный импульс в редакторе ДНК.
+genetics-trace-print = Выделить в шприц · 5 мин
+genetics-memory = Возраст тканей { $age } · поколение { $generation } · аппетит { $drift } % · следов без анализа { $unknown } · открытий станции { $awards }
+genetics-lumen-empty = Фотожелеза истощена. Съешьте светящийся плод из гидропоники.
+genetics-lumen-full = Запас пигмента фотожелезы восстановлен.
+genetics-lumen-low = Пигмента осталось на две минуты. Нужен светящийся плод.

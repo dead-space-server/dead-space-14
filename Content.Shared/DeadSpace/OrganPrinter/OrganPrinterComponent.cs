@@ -35,7 +35,7 @@ public enum OrganSpeciesGroup : byte
 }
 
 /// <summary>
-/// Орган, доступный для печати на ОрганоМехе, и его стоимость в биомассе.
+/// Трансплантат и его стоимость в биомассе.
 /// </summary>
 [DataDefinition]
 public sealed partial class OrganPrinterEntry
@@ -69,7 +69,7 @@ public sealed partial class OrganPrinterComponent : Component
     /// <summary>
     /// Список органов, которые можно напечатать.
     /// </summary>
-    [DataField]
+    [DataField, AlwaysPushInheritance]
     public List<OrganPrinterEntry> Entries = new();
 
     /// <summary>
@@ -84,6 +84,16 @@ public sealed partial class OrganPrinterComponent : Component
     [DataField]
     public TimeSpan PrintDuration = TimeSpan.FromSeconds(3);
 
+    public TimeSpan Duration(EntProtoId product)
+    {
+        var id = product.Id;
+        return id.Contains("Arm") || id.Contains("Leg") ? TimeSpan.FromSeconds(20) :
+            id.Contains("Hand") || id.Contains("Foot") || id.StartsWith("SurgeryAppendageTail", StringComparison.Ordinal)
+                ? TimeSpan.FromSeconds(12) : PrintDuration;
+    }
+
+    public const double CatalystMultiplier = 0.75;
+
     /// <summary>
     /// Орган, печатаемый прямо сейчас. null, если принтер свободен.
     /// </summary>
@@ -95,6 +105,9 @@ public sealed partial class OrganPrinterComponent : Component
     /// </summary>
     [ViewVariables]
     public TimeSpan PrintEndTime;
+
+    [ViewVariables]
+    public TimeSpan CycleDuration;
 
     [ViewVariables]
     public OrganSpeciesGroup PrintGroup;

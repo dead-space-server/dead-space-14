@@ -56,6 +56,9 @@ public sealed partial class ParallaxOverlay : Overlay
 
         foreach (var layer in layers)
         {
+            if (layer.Texture.Width == 1 && layer.Texture == Texture.Transparent) //DS-14
+                continue; //DS-14
+
             ShaderInstance? shader;
 
             if (!string.IsNullOrEmpty(layer.Config.Shader))

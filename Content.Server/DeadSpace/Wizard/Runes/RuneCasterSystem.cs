@@ -116,8 +116,11 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
     private void OnMapInit(Entity<RuneCasterComponent> ent, ref MapInitEvent args)
     {
         _actions.AddAction(ent, ref ent.Comp.CircleActionEntity, ent.Comp.CircleAction);
-        _actions.AddAction(ent, ref ent.Comp.AstralActionEntity, ent.Comp.AstralAction);
-        ent.Comp.Home ??= Transform(ent).Coordinates;
+        if (!HasComp<Content.Server.DeadSpace.Changeling.ChangelingRunePowerComponent>(ent))
+        {
+            _actions.AddAction(ent, ref ent.Comp.AstralActionEntity, ent.Comp.AstralAction);
+            ent.Comp.Home ??= Transform(ent).Coordinates;
+        }
 
         var pool = ent.Comp.AffinityPool.ToList();
         if (pool.Count >= 2)
@@ -433,7 +436,8 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
         var active = spell.HoldCooldown ? BeginActive(caster, composition, spell) : null;
         var casterAt = _transform.GetMapCoordinates(caster);
-        var context = new RuneCastContext(caster, target, entity, composition) { Active = active };
+        var ether = HasComp<Content.Server.DeadSpace.Changeling.ChangelingRunePowerComponent>(caster) ? 0.5f : 1f;
+        var context = new RuneCastContext(caster, target, entity, composition, ether, ether) { Active = active };
         foreach (var effect in spell.Effects)
             Apply(context, effect);
 
@@ -450,7 +454,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
 
         if (composition.Echo)
         {
-            var power = caster.Comp.EchoPower;
+            var power = caster.Comp.EchoPower * ether;
             Robust.Shared.Timing.Timer.Spawn(TimeSpan.FromSeconds(caster.Comp.EchoDelay), () =>
             {
                 if (TerminatingOrDeleted(caster))
@@ -460,7 +464,7 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
                 if (composition.Form.AutoPattern == RuneSpawnPattern.LineAtPoint)
                     point = EchoWallPoint(caster, casterAt, target);
 
-                var echo = new RuneCastContext(caster, point, entity, composition, power) { Active = active };
+                var echo = new RuneCastContext(caster, point, entity, composition, power, ether) { Active = active };
                 foreach (var effect in spell.Effects)
                     Apply(echo, effect);
                 RaiseImpact(caster, composition, spell, point, entity);

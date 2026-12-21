@@ -1,38 +1,30 @@
 - type: entity
-  parent: [ MobHuman, StorePresetChangeling ]
+  parent: MobHuman
   id: MobLing
   name: Urist McLing
   suffix: Non-Antag
   components:
-  - type: ChangelingDevour
   - type: ChangelingIdentity
-  - type: ChangelingTransform
+  - type: ChangelingEvolution
   - type: AddMetabolism
     addedMetabolizer: Changeling
   - type: DestructionResistance
   - type: RevolutionaryImmune
   - type: ZombieImmune
-  - type: ActionGrant
-    removeOnShutdown: false
-    actions:
-    - ActionChangelingStore
-    - ActionChangelingStasis
   - type: SatiationGrant
     removeOnShutdown: false
     satiation:
       Chemicals:
         prototype: ChemicalsChangeling
-  - type: Store
-    balance:
-      ChangelingDNA: 60
-  - type: UserInterface # DS14 - this engine does not create the store BUI automatically.
+  - type: UserInterface
     interfaces:
-      enum.StoreUiKey.Key:
-        type: StoreBoundUserInterface
-        requireInputValidation: false
       # DS14-start: role-assigned changelings need this BUI before the transform component starts.
       enum.ChangelingTransformUiKey.Key:
         type: ChangelingTransformBoundUserInterface
+      enum.ChangelingEvolutionUi.Key:
+        type: ChangelingGenomeBoundUserInterface
+      enum.ChangelingEvolutionUi.Quick:
+        type: ChangelingQuickFormBoundUserInterface
       # DS14-end
       enum.VoiceMaskUIKey.Key:
         type: VoiceMaskBoundUserInterface

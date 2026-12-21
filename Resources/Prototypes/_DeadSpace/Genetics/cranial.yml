@@ -1,0 +1,16 @@
+- type: inventoryTemplate
+  id: GeneticsSecondaryHead
+  slots:
+  - name: eyes
+    slotTexture: glasses
+    slotFlags: EYES
+    stripTime: 3
+    uiWindowPos: 0,0
+    strippingWindowPos: 0,0
+    displayName: Eyes
+
+- type: speechVerb
+  id: GeneticsUnison
+  name: genetics-head-unison-name
+  speechVerbStrings:
+  - genetics-head-unison

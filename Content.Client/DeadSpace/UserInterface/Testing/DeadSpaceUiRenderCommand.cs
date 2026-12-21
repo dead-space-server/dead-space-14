@@ -11,6 +11,11 @@ using Content.Client.Cargo.UI;
 using Content.Client.Chemistry.UI;
 using Content.Client.Communications.UI;
 using Content.Client.DeadSpace.CentComm;
+using Content.Client.DeadSpace.Genetics;
+using Content.Client.DeadSpace.Changeling;
+using Content.Shared.DeadSpace.Changeling;
+using Content.Shared.DeadSpace.Genetics;
+using Content.Shared.DeadSpace.OrganPrinter;
 using Content.Shared.DeadSpace.CentComm;
 using Content.Shared.Weather;
 using Content.Client.Communications.UI.Widgets;
@@ -77,7 +82,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
+    public string Help => "ds14_ui_render <palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|changeling-genes|changeling-reflexes|changeling-shield|genetics-organs|genetics-growth|genetics-growing-hand|genetics-growing-tail|genetics-growing-brain|genetics-head|genetics-stock|genetics-belly|genetics-vulp|genetics-lizard|genetics-xeno|genetics-vox|genetics-search|genetics-felinid|genetics-kobolt|genetics-shark|genetics-demon|genetics-moth|genetics-arachnid|genetics-minds|genetics-brain|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-dominion|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -139,6 +144,30 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             "fax" => CreateFaxFixture(),
             "communications" => CreateCommunicationsFixture(),
             "centcomm-transfer" => CreateCentCommTransferFixture(),
+            "changeling-genes" => CreateGenesFixture(),
+            "changeling-reflexes" => CreateReflexFixture(),
+            "changeling-shield" => CreateShieldFixture(),
+            "genetics-organs" => CreateIncubatorFixture(false, "OrganHumanHeart"),
+            "genetics-growth" => CreateIncubatorFixture(false, "OrganHumanHeart", growth: 0.55),
+            "genetics-growing-hand" => CreateIncubatorFixture(false, "LeftHandHuman", growth: 0.32, lowStock: true),
+            "genetics-growing-tail" => CreateIncubatorFixture(false, "SurgeryAppendageTailVulp", OrganSpeciesGroup.Canine, growth: 0.78),
+            "genetics-growing-brain" => CreateIncubatorFixture(true, growth: 0.65),
+            "genetics-stock" => CreateIncubatorFixture(false, "RightArmHuman", lowStock: true),
+            "genetics-head" => CreateIncubatorFixture(false, "OrganHumanEyes"),
+            "genetics-belly" => CreateIncubatorFixture(false, "OrganHumanKidneys"),
+            "genetics-vulp" => CreateIncubatorFixture(false, "SurgeryAppendageTailVulp", OrganSpeciesGroup.Canine),
+            "genetics-lizard" => CreateIncubatorFixture(false, "OrganReptilianStomach", OrganSpeciesGroup.Reptilian),
+            "genetics-xeno" => CreateIncubatorFixture(false, "SurgeryAppendageTailXeno", OrganSpeciesGroup.Xenomorph),
+            "genetics-vox" => CreateIncubatorFixture(false, "SurgeryAppendageTailVox", OrganSpeciesGroup.Vox),
+            "genetics-felinid" => CreateIncubatorFixture(false, "SurgeryAppendageTailFelinid", OrganSpeciesGroup.Felinid),
+            "genetics-kobolt" => CreateIncubatorFixture(false, "SurgeryAppendageTailKobolt", OrganSpeciesGroup.Kobolt),
+            "genetics-shark" => CreateIncubatorFixture(false, "SurgeryAppendageTailShark", OrganSpeciesGroup.Shark),
+            "genetics-demon" => CreateIncubatorFixture(false, "SurgeryAppendageTailArkan", OrganSpeciesGroup.Demon),
+            "genetics-moth" => CreateIncubatorFixture(false, "OrganMothStomach", OrganSpeciesGroup.Moth),
+            "genetics-arachnid" => CreateIncubatorFixture(false, "OrganArachnidEyes", OrganSpeciesGroup.Arachnid),
+            "genetics-search" => CreateIncubatorFixture(false, "LeftHandTajaran", OrganSpeciesGroup.Feline, "кисть"),
+            "genetics-minds" => CreateIncubatorFixture(false),
+            "genetics-brain" => CreateIncubatorFixture(true),
             "chat" => CreateChatFixture(),
             "vampire-clans" => CreateVampireFixture(null),
             "vampire-grimoire" => CreateVampireFixture("Tremere", VampireBranch.Thaumaturgy, "VampireBloodTithe"),
@@ -148,6 +177,156 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             "vampire-grimoire-nosferatu" => CreateVampireFixture("Nosferatu", VampireBranch.Obfuscation, "VampireShadowStep"),
             _ => throw new ArgumentException($"Unknown fixture '{fixture}'.", nameof(fixture)),
         };
+    }
+
+    private static BaseWindow CreateReflexFixture()
+    {
+        var ui = IoCManager.Resolve<IUserInterfaceManager>();
+        var backdrop = new PanelContainer
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            PanelOverride = new StyleBoxFlat(Robust.Shared.Maths.Color.FromHex("#121921")),
+            MouseFilter = Control.MouseFilterMode.Ignore,
+        };
+        LayoutContainer.SetAnchorPreset(backdrop, LayoutContainer.LayoutPreset.Wide);
+        ui.WindowRoot.AddChild(backdrop);
+        var wheel = new SimpleRadialMenu();
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        var components = IoCManager.Resolve<IComponentFactory>();
+        var gene = prototypes.EnumeratePrototypes<ChangelingFormPrototype>().Single(g => g.Form == ChangelingForm.Lust);
+        var actions = new Dictionary<string, Entity<Content.Shared.Actions.Components.ActionComponent>>();
+        var now = IoCManager.Resolve<Robust.Shared.Timing.IGameTiming>().CurTime;
+        foreach (var id in ChangelingSkills.Abilities(gene))
+        {
+            if (!prototypes.Index(id).TryComp<Content.Shared.Actions.Components.ActionComponent>(out var action, components))
+                continue;
+            actions[id.Id] = (EntityUid.Invalid, action);
+        }
+        var cache = IoCManager.Resolve<IResourceCache>();
+        var textures = new ResPath("/Textures");
+        ChangelingQuickFormBoundUserInterface.Populate(wheel, [gene.Form], actions, _ => { }, now + TimeSpan.FromSeconds(79),
+            icon => icon switch
+            {
+                SpriteSpecifier.Rsi rsi => cache.GetResource<RSIResource>(textures / rsi.RsiPath).RSI[rsi.RsiState].Frame0,
+                SpriteSpecifier.Texture file => cache.GetResource<TextureResource>(textures / file.TexturePath).Texture,
+                _ => throw new InvalidOperationException(),
+            });
+        return wheel;
+    }
+
+    private static BaseWindow CreateShieldFixture()
+    {
+        var window = FixtureWindow("Алчность", new Vector2(414, 254));
+        window.Contents.AddChild(new ShieldPreview { HorizontalExpand = true, VerticalExpand = true });
+        return window;
+    }
+
+    private sealed class ShieldPreview : Control
+    {
+        private static readonly ProtoId<ShaderPrototype> Shader = "ChangelingDiamond";
+        private IRenderTexture? _pawn;
+
+        protected override void PreRenderChildren(ref ControlRenderArguments args)
+        {
+            var cache = IoCManager.Resolve<IResourceCache>();
+            Texture Front(string id, string state) =>
+                cache.GetResource<RSIResource>(new ResPath($"/Textures/{id}.rsi")).RSI[state].Frame0;
+            var render = args.Handle;
+            var screen = render.DrawingHandleScreen;
+            var old = screen.GetTransform();
+            _pawn ??= IoCManager.Resolve<IClyde>().CreateRenderTarget(new Vector2i(68, 68),
+                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb),
+                new Robust.Shared.Graphics.TextureSampleParameters { Filter = false }, name: "Changeling shield preview");
+            render.SetScissor(null);
+            render.RenderInRenderTarget(_pawn, () =>
+            {
+                screen.SetTransform(Matrix3x2.Identity);
+                var box = UIBox2.FromDimensions(new Vector2(2), new Vector2(64));
+                screen.DrawTextureRect(Front("Mobs/Species/Human/parts", "full"), box);
+                screen.DrawTextureRect(Front("Clothing/Uniforms/Scrubs/blue", "equipped-INNERCLOTHING"), box);
+                screen.DrawTextureRect(Front("_Corvax/Clothing/Shoes/Specific/schoolblackshoes", "equipped-FEET"), box);
+                screen.DrawTextureRect(Front("Mobs/Customization/human_hair", "bedhead"), box, Robust.Shared.Maths.Color.FromHex("#5c3940"));
+            }, Robust.Shared.Maths.Color.Transparent);
+            render.SetScissor(args.ScissorBox);
+            screen.SetTransform(old);
+            var position = GlobalPixelPosition + PixelSize * 0.5f;
+            var size = new Vector2(204 * UIScale);
+            var prev = screen.GetShader();
+            screen.DrawTextureRect(_pawn.Texture, UIBox2.FromDimensions(position - size * new Vector2(1, 0.5f), size));
+            screen.UseShader(IoCManager.Resolve<IPrototypeManager>().Index(Shader).Instance());
+            screen.DrawTextureRect(_pawn.Texture, UIBox2.FromDimensions(position - size * new Vector2(0, 0.5f), size));
+            screen.UseShader(prev);
+        }
+
+        protected override void ExitedTree()
+        {
+            _pawn?.Dispose();
+            _pawn = null;
+            base.ExitedTree();
+        }
+    }
+
+    private static BaseWindow CreateGenesFixture()
+    {
+        var window = new ChangelingGenomeWindow();
+        var body = ChangelingGenomeBoundUserInterface.FillWindow(window);
+        var genes = new List<ChangelingGeneEntry>();
+        foreach (var form in Enum.GetValues<ChangelingForm>())
+        {
+            if (form == ChangelingForm.Honk)
+                continue;
+            genes.Add(new ChangelingGeneEntry(form, form is ChangelingForm.Wrath or ChangelingForm.Lust or ChangelingForm.Greed,
+                form == ChangelingForm.Envy, form == ChangelingForm.Sloth ? "Урист МакЧеловек" : null));
+        }
+        var state = new ChangelingGenomeState(ChangelingForm.Wrath, genes.ToArray(), [], 3, 32, 0, false,
+            ultimateReady: IoCManager.Resolve<Robust.Shared.Timing.IGameTiming>().CurTime + TimeSpan.FromSeconds(79));
+        window.SetForm("wrath");
+        ChangelingGenomeBoundUserInterface.DrawGenome(body, state, _ => { });
+        return window;
+    }
+
+    private static BaseWindow CreateIncubatorFixture(bool extracted, string? product = null,
+        OrganSpeciesGroup group = OrganSpeciesGroup.Humanoid, string search = "", bool lowStock = false, double? growth = null)
+    {
+        var catalogue = product != null;
+        const string gene = "GeneticsMorphogenicScreech";
+        var window = new GeneticsWindow();
+        window.Initialize(false);
+        var voices = extracted ? new GeneticsVoiceInfo(-1, [1], growth != null) : new GeneticsVoiceInfo(11, [1, 2, 3], false);
+        var incubator = new GeneticsIncubatorInfo(lowStock ? 5 : 60, true, false, 0, "GeneticIncubator");
+        if (growth is { } fraction)
+        {
+            var duration = TimeSpan.FromSeconds(extracted ? GeneticsIncubatorInfo.BrainSeconds : product == "OrganHumanHeart" ? 6 : 12);
+            var remaining = duration * (1 - fraction);
+            incubator = incubator with
+            {
+                Product = product ?? "OrganHumanBrain",
+                Busy = true,
+                Duration = duration,
+                PausedRemaining = remaining,
+                Seconds = (int) Math.Ceiling(remaining.TotalSeconds),
+            };
+        }
+        window.UpdateState(new GeneticsState(1, "Урист МакЧеловек", 8, 34,
+            catalogue ? "genetics-ready" : extracted ? "genetics-voice-buffered" : "genetics-isolated", false, true,
+            GeneticLineage.None, GeneticLineage.None, [], 0, 0,
+            records: [null, null, null], barcode: "A71C57D3",
+            segments: Enumerable.Range(0, 128).Select(i => i == 11 ? "82000019" : "02000000").ToArray(),
+            resonanceCharges: extracted ? 2 : 3, canResonate: true,
+            pulse: new GeneticsPulseFeedback(Guid.Empty, false, 0, 1, gene),
+            pulseHeat: extracted ? 39 : 24, syringes: 3, disks: 1, isolated: gene,
+            voices: catalogue ? null : voices, incubator: incubator));
+        window.FindControl<TabContainer>("Views").CurrentTab = 3;
+        if (product != null)
+        {
+            window.SelectSpecies(group);
+            window.FindControl<LineEdit>("TissueSearch").SetText(search, true);
+            window.SelectTissue(product);
+        }
+        if (lowStock)
+            window.SetSize = new Vector2(980, 650);
+        return window;
     }
 
     private static VampireCodexWindow CreateVampireFixture(ProtoId<VampireClanPrototype>? clan,

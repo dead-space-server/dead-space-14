@@ -1174,6 +1174,20 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("age");
 
+                    // DS-14 start
+                    b.Property<int>("BodyBuild")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("body_build");
+
+                    b.Property<int>("BodyHeight")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("body_height");
+
+                    b.Property<string>("GenomeKey")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("genome_key");
+                    // DS-14 end
+
                     // DS14-barks-start
                     b.Property<float>("BarkPitch")
                         .HasColumnType("REAL")

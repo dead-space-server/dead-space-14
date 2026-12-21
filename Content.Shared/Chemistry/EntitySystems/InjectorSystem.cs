@@ -5,6 +5,7 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Events;
 using Content.Shared.Chemistry.Prototypes;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Forensics.Systems;
@@ -680,6 +681,10 @@ public sealed partial class InjectorSystem : EntitySystem
         if (_solutionContainer.ResolveSolution(target.Owner, target.Comp.BloodSolutionName, ref target.Comp.BloodSolution))
         {
             var bloodTemp = _solutionContainer.SplitSolution(target.Comp.BloodSolution.Value, transferAmount);
+            //DS-14 start
+            var sample = new GeneticBloodSampleDrawnEvent(bloodTemp);
+            RaiseLocalEvent(target.Owner, ref sample);
+            //DS-14 end
             _solutionContainer.TryAddSolution(injectorSolution, bloodTemp);
         }
 

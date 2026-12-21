@@ -1,0 +1,54 @@
+- type: entity
+  id: GeneticIncubator
+  parent: BaseOrganPrinter
+  name: генетический инкубатор
+  description: Выращивает органы и конечности из биомассы. Подключите к консоли морфогенетики мультитулом. Заказы оформляются на вкладке «Инкубатор».
+  components:
+  - type: GeneticsIncubatorLink
+  - type: DeviceLinkSink
+    ports: [ GeneticsIncubatorReceiver ]
+  - type: OrganPrinter
+    entries:
+    - product: SurgeryAppendageTailLizard
+      cost: 5
+      group: Reptilian
+    - product: SurgeryAppendageTailKobolt
+      cost: 5
+      group: Kobolt
+    - product: SurgeryAppendageTailVulp
+      cost: 5
+      group: Canine
+    - product: SurgeryAppendageTailFelinid
+      cost: 5
+      group: Felinid
+    - product: SurgeryAppendageTailTajaran
+      cost: 5
+      group: Feline
+    - product: SurgeryAppendageTailVox
+      cost: 5
+      group: Vox
+    - product: SurgeryAppendageTailShark
+      cost: 5
+      group: Shark
+    - product: SurgeryAppendageTailArkan
+      cost: 5
+      group: Demon
+    - product: SurgeryAppendageTailXeno
+      cost: 5
+      group: Xenomorph
+  - type: Machine
+    board: GeneticIncubatorMachineCircuitboard
+
+- type: entity
+  id: GeneticIncubatorMachineCircuitboard
+  parent: OrganPrinterMachineCircuitboard
+  name: плата генетического инкубатора
+  description: Плата для выращивания органов и конечностей из биомассы.
+  components:
+  - type: MachineBoard
+    prototype: GeneticIncubator
+
+- type: latheRecipe
+  parent: [ BaseGoldCircuitboardRecipe, BaseMedicalMachineRecipeCategory ]
+  id: GeneticIncubatorMachineCircuitboard
+  result: GeneticIncubatorMachineCircuitboard

@@ -1328,7 +1328,9 @@ namespace Content.Server.Database
         {
             return await WithUserIdMigrationWriteLockAsync(userId.UserId, async (db, _) =>
             {
-                var profile = ConvertProfiles((HumanoidCharacterProfile) defaultProfile, 0);
+                var humanoid = (HumanoidCharacterProfile) defaultProfile; // DS-14
+                humanoid.GenomeKey ??= Guid.NewGuid().ToString("N"); // DS-14
+                var profile = ConvertProfiles(humanoid, 0);
                 var prefs = new Preference
                 {
                     UserId = userId.UserId,
@@ -1505,6 +1507,11 @@ namespace Content.Server.Database
                 BarkPitch = profile.BarkPitch,
                 BarkSpeed = profile.BarkSpeed,
                 // DS14-barks-end
+                // DS-14 start
+                GenomeKey = profile.GenomeKey ?? $"legacy-{profile.Id}",
+                BodyHeight = profile.BodyHeight,
+                BodyBuild = profile.BodyBuild,
+                // DS-14 end
             };
         }
 
@@ -1530,6 +1537,11 @@ namespace Content.Server.Database
             profile.BarkSpeed = humanoid.BarkSpeed;
             // DS14-barks-end
             profile.Age = humanoid.Age;
+            // DS-14 start
+            profile.GenomeKey = humanoid.GenomeKey ?? profile.GenomeKey ?? Guid.NewGuid().ToString("N");
+            profile.BodyHeight = humanoid.BodyHeight;
+            profile.BodyBuild = humanoid.BodyBuild;
+            // DS-14 end
             profile.Sex = humanoid.Sex.ToString();
             profile.Gender = humanoid.Gender.ToString();
             profile.HairName = appearance.HairStyleId;

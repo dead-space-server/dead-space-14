@@ -1,0 +1,92 @@
+genetics-dep-title = Enhancement dependence
+genetics-dep-button = Start treatment
+genetics-dep-stage-1 = Tolerance
+genetics-dep-stage-2 = Dependence
+genetics-dep-stage-3 = Severe dependence
+genetics-dep-stage-4 = Critical dependence
+genetics-dep-disable = Disable the enhancement in the DNA editor first.
+genetics-dep-wait = Wait for the dose to wear off · { $seconds } s
+genetics-dep-mild = Temporary doses wear off sooner. No withdrawal symptoms.
+genetics-dep-relief = Symptoms suppressed for { $seconds } s
+genetics-dep-progress = Next stage reduction in { $seconds } s
+genetics-dep-start = Treatment started. Keep the patient in the chamber.
+genetics-dep-cured = Treatment complete.
+genetics-dep-unavailable = Check the patient and disable the enhancement. Only one trait can be treated at a time.
+genetics-dep-alert = You feel withdrawal symptoms as { $gene } wears off.
+genetics-dep-eyes = Withdrawal · blurry vision
+genetics-dep-muscle = Withdrawal · muscle weakness and reduced speed
+genetics-dep-air = Withdrawal · breathlessness and fatigue
+genetics-dep-climate = Withdrawal · increased sensitivity to heat and cold
+genetics-dep-healing = Withdrawal · bleeding and slower healing
+genetics-dep-skin = Withdrawal · vulnerability to injuries and burns
+genetics-dep-voices = Withdrawal · phantom voices and fatigue
+genetics-dep-whispers = For an instant you hear a familiar chorus of voices. Then silence returns.
+genetics-dep-pigment = Withdrawal · involuntary changes in pigmentation and fatigue
+genetics-dep-spasm = Withdrawal · muscle spasms and fatigue
+genetics-dep-fatigue = Withdrawal · increased fatigue
+
+ent-GeneticsReconstructor = genetic hologram projector
+    .desc = Estimates appearance from blood. Link it to a genetics console with a multitool.
+ent-GeneticsReconstructorFlatpack = genetic hologram projector flatpack
+    .desc = A packed hologram projector for the genetics lab.
+genetics-forensic-input = Reconstruction input
+genetics-forensic-output = Hologram projector
+genetics-forensic-port-desc = Sends a reconstruction based on a blood sample to a hologram projector.
+genetics-evidence-report = Blood sample comparison
+genetics-evidence-detail =
+    Quality { $quality }% · age { $age } · hair pigment { $hair }
+    Height and build relative to the species average - { $size }
+genetics-evidence-match = match
+genetics-evidence-different = different
+genetics-evidence-same = Likely the same source.
+genetics-evidence-distinct = Likely different sources.
+genetics-evidence-inconclusive = Insufficient data to compare sources.
+genetics-evidence-comparison =
+    { $result } Sample quality A { $a }% and B { $b }%.
+    Species - { $species }. Sex - { $sex }. Pigmentation - { $color }.
+    Signs of modification - { $markers }. Identity unknown.
+genetics-evidence-cleared = Samples cleared from the reconstruction buffer.
+genetics-evidence-offline = Link the projector with a multitool, anchor it and check the power supply.
+genetics-evidence-off = Projection off.
+genetics-evidence-no-image = This sample cannot be reconstructed.
+genetics-evidence-on = Projection active for two minutes.
+genetics-evidence-printed = Comparison printed.
+genetics-evidence-missing = Load two blood samples.
+genetics-evidence-syringe = Hold a syringe with the mixture in your active hand.
+genetics-evidence-separate-error = Use blood from two donors or a sample diluted with water.
+genetics-evidence-clear-first = Both slots must be empty to separate a mixture.
+genetics-evidence-processed = Mixture separated. Reconstruction accuracy reduced.
+
+genetics-evidence-title = Blood reconstruction
+genetics-evidence-a = Sample A
+genetics-evidence-b = Sample B
+genetics-evidence-view-a = A · estimated appearance
+genetics-evidence-view-b = B · estimated appearance
+genetics-evidence-show-a = Project A
+genetics-evidence-show-b = Project B
+genetics-evidence-stop = Turn off
+genetics-evidence-print = Print comparison
+genetics-evidence-clear = Clear both
+genetics-evidence-separate = Separate mixture
+genetics-evidence-guide = Use a blood sample syringe on the console. To separate a mixture, keep the syringe in your active hand.
+genetics-evidence-next = A stays for comparison. The next sample goes into slot B.
+genetics-evidence-link = Link a projector with a multitool to display the image in the room.
+genetics-evidence-power = Check projector power, anchoring and range.
+genetics-evidence-live-a = The projector is showing sample A.
+genetics-evidence-live-b = The projector is showing sample B.
+genetics-evidence-cooling = Printer busy. Comparisons can be printed every 10 seconds.
+
+genetics-align-next = Next
+genetics-align-fresh = Align both strips with the middle row and press Next to refine age and proportions.
+genetics-align-damaged = Align both strips with the middle row and press Next to recover missing traits.
+genetics-align-risk = A mismatch reduces quality from { $current }% to { $next }%.
+genetics-align-failed = The strips did not match. Sample quality dropped. Move the fragments before trying again.
+genetics-align-exhausted = This sample is too damaged for further analysis. Collect a new sample.
+genetics-align-finished = Fragments aligned. Reconstruction refined and report printed.
+genetics-probe-title = Seed genome
+genetics-probe-count = Segment { $address } · { $n } / { $max }
+genetics-probe-help = Match the second strand from left to right. A pairs with T and C pairs with G. Each match reveals a trait.
+genetics-probe-mismatch = Mismatch at position { $position }. Pair { $top } with { $bottom }. Try another fragment.
+genetics-probe-rejected = The fragment did not match. The seeds are intact.
+genetics-probe-found = Trait identified. Select it to apply it with a pulse.
+genetics-probe-choose = Choose one trait. The beam will target its first digit. Use a pulse to apply it.

@@ -124,6 +124,10 @@ public sealed partial class SliceableFoodSystem : EntitySystem
             return EntityUid.Invalid;
 
         var sliceUid = Spawn(entity.Comp2.Slice, _transform.GetMapCoordinates((entity, entity.Comp1)));
+        //DS-14 start
+        if (HasComp<Content.Server.DeadSpace.Venus.VenusMealComponent>(entity.Owner))
+            EnsureComp<Content.Server.DeadSpace.Venus.VenusMealComponent>(sliceUid);
+        //DS-14 end
 
         // try putting the slice into the container if the food being sliced is in a container!
         // this lets you do things like slice a pizza up inside of a hot food cart without making a food-everywhere mess
@@ -164,6 +168,13 @@ public sealed partial class SliceableFoodSystem : EntitySystem
 
         _solutionContainer.RemoveAllSolution(itsSoln.Value);
 
+        //DS-14 start
+        foreach (var portion in solution.Contents)
+        {
+            if (Content.Shared.DeadSpace.Genetics.CropCuisine.IsPulp(portion.Reagent.Prototype))
+                itsSolution.MaxVolume += portion.Quantity;
+        }
+        //DS-14 end
         var lostSolutionPart = solution.SplitSolution(itsSolution.AvailableVolume);
         _solutionContainer.TryAddSolution(itsSoln.Value, lostSolutionPart);
     }

@@ -1,0 +1,9 @@
+ent-GeneticsGoldgrubSample = железа золотого червя
+ent-GeneticsHivelordSample = мышечные волокна ульевладыки
+ent-GeneticsMimicSample = покров каменного мимика
+genetics-grub-filter = Фильтр золотого червя
+genetics-grub-filter-desc = Умеренная защита от яда повышает жажду. Конфликтует с фильтрующей тканью.
+genetics-hive-sprint = Рывок ульевладыки
+genetics-hive-sprint-desc = Короткое ускорение с места ценой выносливости. Конфликтует с быстрыми миопучками.
+genetics-basalt-skin = Покров каменного мимика
+genetics-basalt-skin-desc = Частичная маскировка в покое на камне. Усиливает жажду. Конфликтует с хроматофорами.

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "evolve"
+    },
+    {
+      "name": "pollen"
+    },
+    {
+      "name": "drink"
+    },
+    {
+      "name": "nectar"
+    },
+    {
+      "name": "thorn"
+    },
+    {
+      "name": "grasp"
+    },
+    {
+      "name": "swallow"
+    },
+    {
+      "name": "fold"
+    },
+    {
+      "name": "snare"
+    },
+    {
+      "name": "fruit"
+    },
+    {
+      "name": "lash"
+    },
+    {
+      "name": "leap"
+    },
+    {
+      "name": "anchor"
+    },
+    {
+      "name": "spray"
+    },
+    {
+      "name": "seed"
+    },
+    {
+      "name": "root"
+    },
+    {
+      "name": "crown"
+    },
+    {
+      "name": "maw"
+    },
+    {
+      "name": "vine"
+    },
+    {
+      "name": "flavour"
+    },
+    {
+      "name": "season"
+    },
+    {
+      "name": "bloom"
+    },
+    {
+      "name": "gift"
+    },
+    {
+      "name": "offer"
+    },
+    {
+      "name": "accept"
+    },
+    {
+      "name": "share"
+    },
+    {
+      "name": "burst"
+    },
+    {
+      "name": "knock"
+    }
+  ]
+}

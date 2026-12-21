@@ -1,0 +1,22 @@
+light_mode unshaded;
+
+void fragment() {
+    highp vec4 pixel = zTexture(UV);
+    if (pixel.a < 0.02) {
+        discard;
+    }
+    highp vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x * 2.0, 0.0);
+    highp vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y * 2.0);
+    highp float west = zTexture(UV - dx).a;
+    highp float east = zTexture(UV + dx).a;
+    highp float lower = zTexture(UV - dy).a;
+    highp float upper = zTexture(UV + dy).a;
+    highp float light = zGrayscale(pixel.rgb);
+    highp vec3 carbon = vec3(0.014, 0.024, 0.048);
+    carbon = mix(carbon, vec3(0.048, 0.091, 0.161), step(0.045, light));
+    carbon = mix(carbon, vec3(0.113, 0.218, 0.308), step(0.18, light));
+    carbon = mix(carbon, vec3(0.30, 0.49, 0.59), step(0.49, light));
+    carbon = mix(carbon, vec3(0.22, 0.39, 0.55), 1.0 - step(0.4, min(east, lower)));
+    carbon = mix(carbon, vec3(0.59, 0.89, 0.98), 1.0 - step(0.4, min(west, upper)));
+    COLOR = vec4(carbon * pixel.a, pixel.a);
+}

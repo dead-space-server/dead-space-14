@@ -1,0 +1,116 @@
+- type: traitCategory
+  id: GeneticConditions
+  name: genetics-disease-category
+  maxTraitPoints: 2
+
+- type: trait
+  id: InheritedGeneticsAlienHand
+  name: genetics-extension-alienhand
+  description: genetics-extension-alienhand-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsPhotophobia
+  name: genetics-extension-photophobia
+  description: genetics-extension-photophobia-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsHunger
+  name: genetics-extension-hunger
+  description: genetics-extension-hunger-desc
+  category: GeneticConditions
+  cost: 2
+
+- type: trait
+  id: InheritedGeneticsVessels
+  name: genetics-extension-vessels
+  description: genetics-extension-vessels-desc
+  category: GeneticConditions
+  cost: 2
+
+- type: trait
+  id: InheritedGeneticsEcholalia
+  name: genetics-extension-echolalia
+  description: genetics-extension-echolalia-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsMirrorSpeech
+  name: genetics-extension-mirrorspeech
+  description: genetics-extension-mirrorspeech-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsNarcolepsy
+  name: genetics-extension-narcolepsy
+  description: genetics-extension-narcolepsy-desc
+  category: GeneticConditions
+  cost: 2
+
+- type: trait
+  id: InheritedGeneticsFurAllergy
+  name: genetics-extension-furallergy
+  description: genetics-extension-furallergy-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsMonophage
+  name: genetics-extension-monophage
+  description: genetics-extension-monophage-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsReverseDigestion
+  name: genetics-extension-reversedigestion
+  description: genetics-extension-reversedigestion-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsAquaphobia
+  name: genetics-extension-aquaphobia
+  description: genetics-extension-aquaphobia-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsLanguageLoss
+  name: genetics-extension-languageloss
+  description: genetics-extension-languageloss-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsMixedSpeech
+  name: genetics-extension-mixedspeech
+  description: genetics-extension-mixedspeech-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsDyspnea
+  name: genetics-adaptation-dyspnea
+  description: genetics-adaptation-dyspnea-desc
+  category: GeneticConditions
+  cost: 2
+
+- type: trait
+  id: InheritedGeneticsOsteosclerosis
+  name: genetics-adaptation-osteosclerosis
+  description: genetics-adaptation-osteosclerosis-desc
+  category: GeneticConditions
+  cost: 2
+
+- type: trait
+  id: InheritedGeneticsMobileOrgans
+  name: genetics-extension-organs
+  description: genetics-extension-organs-desc
+  category: GeneticConditions
+  cost: 2

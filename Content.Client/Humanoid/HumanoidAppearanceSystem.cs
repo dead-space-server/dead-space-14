@@ -1,4 +1,5 @@
 using Content.Client.DisplacementMap;
+using Content.Client.DeadSpace.Genetics; //DS-14
 using Content.Shared.DeadSpace.RoundEnd;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -17,6 +18,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
     [Dependency] private MarkingManager _markingManager = default!;
     [Dependency] private DisplacementMapSystem _displacement = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private GeneticAnatomySystem _geneticAnatomy = default!; //DS-14
 
     public override void Initialize()
     {
@@ -39,6 +41,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         var sprite = entity.Comp2;
 
         sprite[_sprite.LayerMapReserve((entity.Owner, sprite), HumanoidVisualLayers.Eyes)].Color = humanoidAppearance.EyeColor;
+        _geneticAnatomy.UpdateLayers(entity.Owner); //DS-14
     }
 
     private static bool IsHidden(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)

@@ -5,6 +5,7 @@ using Content.Client.DisplacementMap;
 using Content.Client.Inventory;
 using Content.Shared.Clothing;
 using Content.Shared.Clothing.Components;
+using Content.Shared.DeadSpace.Genetics; //DS-14
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.DeadSpace.Clothing;
 using Content.Shared.Humanoid;
@@ -237,6 +238,9 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         InventoryComponent? inventory = null, SpriteComponent? sprite = null, ClothingComponent? clothingComponent = null,
         InventorySlotsComponent? inventorySlots = null, Vector2? slotOffset = null)
     {
+        if (slot.StartsWith(GeneticEquipmentSlot.Prefix, StringComparison.Ordinal))
+            return;
+
         if (!Resolve(equipee, ref inventory, ref sprite, ref inventorySlots) ||
            !Resolve(equipment, ref clothingComponent, false))
         {

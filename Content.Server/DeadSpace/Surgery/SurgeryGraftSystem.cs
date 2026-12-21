@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Server.DeadSpace.Genetics;
 using Content.Shared.Body.Components;
 using Content.Shared.Changeling.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -18,6 +19,12 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Surgery;
+
+[RegisterComponent]
+public sealed partial class TissueAdaptationComponent : Component
+{
+    public Guid Recipient;
+}
 
 public sealed partial class SurgeryGraftSystem : EntitySystem
 {
@@ -54,6 +61,20 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
         origin.Dna = CompOrNull<DnaComponent>(body)?.DNA ?? string.Empty;
         origin.Gelatin = HasComp<SurgeryMannequinComponent>(body);
         origin.Donor = Name(body);
+    }
+
+    public void MarkCulture(EntityUid part, string species, string name, string dna, Guid recipient, Color skin)
+    {
+        MarkPrinted(part, species);
+        var origin = Comp<SurgeryOriginComponent>(part);
+        origin.Donor = name;
+        origin.Dna = dna;
+        EnsureComp<TissueAdaptationComponent>(part).Recipient = recipient;
+        var flesh = Comp<LimbFleshComponent>(part);
+        flesh.Dna = dna;
+        flesh.Donor = name;
+        flesh.Skin = skin;
+        Dirty(part, flesh);
     }
 
     public void MarkPrinted(EntityUid part, string species)
@@ -117,8 +138,14 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
 
     public void Grafted(EntityUid body, EntityUid part, LimbZone zone, string? organ, string? appendage)
     {
-        if (TryComp<SurgeryOriginComponent>(part, out var origin) && !origin.Gelatin && !PartFits(body, origin))
+        if (TryComp<SurgeryOriginComponent>(part, out var origin) && !origin.Gelatin && !Adapted(body, part) && !PartFits(body, origin))
             Begin(body, origin.Species, zone, organ, appendage);
+    }
+
+    public bool Adapted(EntityUid body, EntityUid part)
+    {
+        return TryComp<TissueAdaptationComponent>(part, out var target) &&
+               TryComp<GenomeComponent>(body, out var patient) && target.Recipient == patient.Recipient;
     }
 
     private bool PartFits(EntityUid body, SurgeryOriginComponent origin)
@@ -145,7 +172,7 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
         if (mannequin)
             return;
 
-        if (SameDna(ent, flesh))
+        if (Adapted(ent, args.Part) || SameDna(ent, flesh))
             return;
 
         if (TryComp<HumanoidAppearanceComponent>(ent, out var machine)
@@ -181,7 +208,7 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
         if (HasComp<ChangelingIdentityComponent>(ent) || HasComp<SurgeryMannequinComponent>(ent))
             return;
 
-        if (TryComp<LimbFleshComponent>(args.Part, out var flesh) && flesh.Species.Length > 0 && !SameDna(ent, flesh))
+        if (TryComp<LimbFleshComponent>(args.Part, out var flesh) && flesh.Species.Length > 0 && !Adapted(ent, args.Part) && !SameDna(ent, flesh))
             Begin(ent, flesh.Species, args.Zone, null, null);
     }
 
@@ -369,19 +396,27 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
     {
         var query = EntityQueryEnumerator<LimbBodyComponent, BloodstreamComponent, HumanoidAppearanceComponent>();
         while (query.MoveNext(out var uid, out _, out var bloodstream, out var look))
-        {
-            if (HasComp<UncloningComponent>(uid)
-                || SurgerySpeciesPrototype.LineageOf(_prototype, look.Species.Id) is not { } lineage
-                || !_solutions.TryGetSolution(uid, bloodstream.BloodSolutionName, out var solution, out var blood))
-                continue;
+            SeedNativeCells(uid, bloodstream, look, rules);
+    }
 
-            var cells = rules.Cells + lineage;
-            var have = blood.GetTotalPrototypeQuantity(cells);
-            if (have >= FixedPoint2.New(rules.CellsKeep))
-                continue;
+    public void SeedNativeCells(EntityUid uid)
+    {
+        if (RulesFor() is { } rules && TryComp<BloodstreamComponent>(uid, out var bloodstream) &&
+            TryComp<HumanoidAppearanceComponent>(uid, out var look))
+            SeedNativeCells(uid, bloodstream, look, rules);
+    }
 
+    private void SeedNativeCells(EntityUid uid, BloodstreamComponent bloodstream, HumanoidAppearanceComponent look, SurgeryGraftPrototype rules)
+    {
+        if (HasComp<UncloningComponent>(uid)
+            || SurgerySpeciesPrototype.LineageOf(_prototype, look.Species.Id) is not { } lineage
+            || !_solutions.TryGetSolution(uid, bloodstream.BloodSolutionName, out var solution, out var blood))
+            return;
+
+        var cells = rules.Cells + lineage;
+        var have = blood.GetTotalPrototypeQuantity(cells);
+        if (have < FixedPoint2.New(rules.CellsKeep))
             _solutions.TryAddReagent(solution.Value, cells, FixedPoint2.New(rules.CellsTop) - have, out _);
-        }
     }
 
     private bool SameDna(EntityUid body, LimbFleshComponent flesh)

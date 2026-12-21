@@ -7,6 +7,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.GameTicking;
+using Content.Server.DeadSpace.Changeling;
 using Content.Server.Speech.EntitySystems;
 using Content.Server.Speech.Prototypes;
 using Content.Server.Station.Systems;
@@ -191,6 +192,17 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (!CanSendInGame(message, shell, player))
             return;
 
+        // DS14-start
+        if (TryComp<Content.Shared.DeadSpace.Genetics.GeneticSecondaryHeadComponent>(source, out var head))
+        {
+            if (head.Body is not { } body || desiredType == InGameICChatType.Emote || _mobStateSystem.IsDead(body))
+                return;
+
+            source = body;
+            checkRadioPrefix = false;
+        }
+        // DS14-end
+
         ignoreActionBlocker = CheckIgnoreSpeechBlocker(source, ignoreActionBlocker);
 
         // this method is a disaster
@@ -226,6 +238,23 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         message = SanitizeInGameICMessage(source, message, out var emoteStr, shouldCapitalize, shouldPunctuate, shouldCapitalizeTheWordI);
 
+        // DS14: this mind can only address its host. Never route its text to emotes, radio or bystanders.
+        if (TryComp<AbsorbedVoiceComponent>(source, out var voice))
+        {
+            EntityManager.System<AbsorbedVoiceSystem>().Speak(source, voice, message, desiredType);
+            return;
+        }
+
+        //DS-14 start
+        if (HasComp<Content.Shared.DeadSpace.Venus.VenusCaptiveComponent>(source))
+        {
+            if (desiredType != InGameICChatType.Emote && !string.IsNullOrWhiteSpace(message))
+                SendEntityWhisper(source, message, ChatTransmitRange.Normal, null,
+                    Loc.GetString("venus-muffled"), hideLog);
+            return;
+        }
+        //DS-14 end
+
         // Was there an emote in the message? If so, send it.
         if (player != null && emoteStr != message && emoteStr != null)
         {
@@ -241,6 +270,13 @@ public sealed partial class ChatSystem : SharedChatSystem
         {
             if (TryProcessRadioMessage(source, message, out var modMessage, out var channel))
             {
+                //DS-14 start
+                if (channel?.ID == "GeneticCollective")
+                {
+                    SendCollectiveMessage(source, modMessage);
+                    return;
+                }
+                //DS-14 end
                 SendEntityWhisper(source, modMessage, range, channel, nameOverride, hideLog, ignoreActionBlocker);
                 return;
             }
@@ -689,7 +725,12 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         var selectedLanguage = language != null ? language.SelectedLanguage : string.Empty;
 
-        SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, source, range, null, lexiconMessage, lexiconWrappedMessage, selectedLanguage);
+        //DS-14 start
+        if (!TryMixedSpeech(source, message, wrappedMessage, range, selectedLanguage))
+            SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, source, range, null, lexiconMessage, lexiconWrappedMessage, selectedLanguage);
+        if (range == ChatTransmitRange.Normal)
+            EchoLocalSpeech(source, message, selectedLanguage);
+        //DS-14 end
 
         var ev = new EntitySpokeEvent(source, message, originalMessage, lexiconMessage, selectedLanguage, null, null);
         RaiseLocalEvent(source, ev, true);
@@ -805,7 +846,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             string recipientWrappedMessage;
 
             // DS14-Languages-start
-            if (language != null && !_language.KnowsLanguage(listener, language.SelectedLanguage))
+            if (language != null && !HasComp<AbsorbedVoiceComponent>(listener) && !_language.KnowsLanguage(listener, language.SelectedLanguage))
             {
                 if (data.Range <= WhisperClearRange || data.Observer)
                     (recipientMessage, recipientWrappedMessage) = (lexiconMessage, newWrappedMessage);
@@ -1041,7 +1082,8 @@ public sealed partial class ChatSystem : SharedChatSystem
 
             listener = session.AttachedEntity.Value;
 
-            if (lexiconMessage != null && lexiconWrappedMessage != null && selectedLanguage != null && !_language.KnowsLanguage(listener, selectedLanguage))
+            if (lexiconMessage != null && lexiconWrappedMessage != null && selectedLanguage != null &&
+                !HasComp<AbsorbedVoiceComponent>(listener) && !_language.KnowsLanguage(listener, selectedLanguage))
             {
                 totalWrappedMessage = lexiconWrappedMessage;
                 totalMessage = lexiconMessage;

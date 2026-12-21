@@ -1,0 +1,411 @@
+- type: entity
+  parent: BaseGameRule
+  id: VenusMother
+  components:
+  - type: VenusMotherRule
+
+- type: entity
+  parent: [BaseSimpleMob, MobCombat, MobFlammable]
+  id: MobVenusMother
+  name: Venus mother
+  description: A carnivorous bloom with a human silhouette. Look inside its petals for trapped crew.
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: VenusMother
+  - type: VenusLife
+  - type: Sprite
+    noRot: true
+    sprite: _DeadSpace/Venus/mother.rsi
+    layers:
+    - state: sprout
+      map: [ body ]
+    - sprite: Structures/Furniture/potted_plants.rsi
+      state: plant-10
+      offset: 0,0.3
+      visible: false
+      map: [ flower ]
+    - state: loaded
+      visible: false
+      map: [ captive ]
+    - state: closed
+      visible: false
+      map: [ shell ]
+    - state: bud1
+      visible: false
+      map: [ blossom ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.VenusVisual.Bloom:
+        blossom:
+          "0": { visible: false }
+          "1": { visible: true, state: bud1 }
+          "2": { visible: true, state: bud2 }
+          "3": { visible: true, state: bud3 }
+      enum.VenusVisual.Stage:
+        body:
+          "2": { state: bloom, visible: true }
+          "3": { state: walking, visible: true }
+          "4": { visible: false }
+        flower:
+          "2": { visible: false }
+          "3": { visible: false }
+          "4": { visible: true }
+      enum.VenusVisual.Closed:
+        shell:
+          True: { visible: true }
+          False: { visible: false }
+      enum.VenusVisual.Loaded:
+        captive:
+          True: { visible: true }
+          False: { visible: false }
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      180: Dead
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Slash: 12
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2
+    baseSprintSpeed: 3.5
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [ GeneralLanguage ]
+  - type: ContainerContainer
+    containers:
+      venus-mouth: !type:ContainerSlot
+  - type: GhostRole
+    name: venus-role-mother
+    description: venus-welcome
+    rules: ghost-role-information-antagonist-rules
+    allowMovement: true
+    mindRoles: [ MindRoleVenusMother ]
+  - type: GhostTakeoverAvailable
+
+- type: antag
+  id: VenusMother
+  name: venus-role-mother
+  antagonist: true
+  setPreference: false
+  objective: venus-welcome
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVenusMother
+  name: Venus Mother
+  components:
+  - type: MindRole
+    antagPrototype: VenusMother
+    roleType: TeamAntagonist
+    subtype: venus-role-mother
+  - type: RoleBriefing
+    briefing: venus-welcome
+
+- type: antag
+  id: VenusServant
+  name: venus-role-servant
+  antagonist: true
+  setPreference: false
+  objective: venus-pledge
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleVenusServant
+  name: Venus Servant
+  components:
+  - type: MindRole
+    antagPrototype: VenusServant
+    roleType: TeamAntagonist
+    subtype: venus-role-servant
+  - type: RoleBriefing
+    briefing: venus-pledge
+
+- type: entity
+  id: VenusSnare
+  name: sensitive roots
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: snare
+
+- type: entity
+  id: VenusPollen
+  name: pollen cloud
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: pollen
+  - type: TimedDespawn
+    lifetime: 0.75
+
+- type: entity
+  id: VenusBriar
+  name: barbed thorn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: briar
+  - type: TimedDespawn
+    lifetime: 0.75
+
+- type: entity
+  parent: BaseItem
+  id: VenusTissue
+  name: partially digested tissue
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: tissue
+
+- type: entity
+  parent: FoodBase
+  id: VenusNectar
+  name: nectar sac
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: nectar
+  - type: VenusFruit
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Water
+          Quantity: 8
+        - ReagentId: Sugar
+          Quantity: 3
+
+- type: entity
+  parent: FoodBase
+  id: VenusFruit
+  name: carnivorous fruit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: fruit
+  - type: VenusFruit
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Water
+          Quantity: 4
+        - ReagentId: Nutriment
+          Quantity: 9
+
+- type: entity
+  parent: TomatoSeeds
+  id: VenusHeirloom
+  name: heirloom tomato seeds
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: VenusSeed
+
+- type: entity
+  id: VenusSplash
+  name: tomato splash
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: splash
+  - type: TimedDespawn
+    lifetime: 0.75
+
+- type: entity
+  id: VenusPetal
+  parent: BaseItem
+  name: torn Venus petal
+  description: Take it to a genetics console to identify this flower's weakness.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/botany.rsi
+    state: petal
+  - type: VenusSpecimen
+
+- type: entity
+  parent: SeedBase
+  id: VenusSunflowerSeeds
+  name: packet of sunflower seeds
+  components:
+  - type: Seed
+    plantId: VenusSunflowerPlants
+  - type: Sprite
+    sprite: _DeadSpace/Venus/sunflower.rsi
+
+- type: entity
+  parent: BasePlant
+  id: VenusSunflowerPlants
+  name: sunflower
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/sunflower.rsi
+  - type: PlantData
+    name: venus-sunflower
+    packetPrototype: VenusSunflowerSeeds
+    productPrototypes: [ FoodVenusSunflower ]
+  - type: Plant
+    lifespan: 28
+    maturation: 7
+    production: 3
+    yield: 2
+    potency: 10
+    growthStages: 3
+  - type: PlantGrowth
+    waterConsumption: 0.6
+  - type: PlantChemicals
+    chemicals:
+      Nutriment:
+        min: 1
+        max: 3
+        potencyDivisor: 20
+
+- type: entity
+  id: FoodVenusSunflower
+  parent: FoodProduceBase
+  name: sunflower
+  description: A flower that can be grafted onto a Venus mother.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Venus/sunflower.rsi
+  - type: Produce
+    plantId: VenusSunflowerPlants
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 12
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 2
+
+- type: reagent
+  id: VenusPulpEnergy
+  name: venus-essence
+  group: Foods
+  desc: venus-sample
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#F15E4C"
+
+- type: reagent
+  id: VenusPulpSweet
+  name: venus-essence
+  group: Foods
+  desc: venus-sample
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#F15E4C"
+
+- type: reagent
+  id: VenusPulpRelief
+  name: venus-essence
+  group: Foods
+  desc: venus-sample
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#F15E4C"
+
+- type: reagent
+  id: VenusPulpTrace
+  name: venus-essence
+  group: Foods
+  desc: venus-sample
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#F15E4C"
+
+- type: reagent
+  id: VenusPulpSpores
+  name: venus-essence
+  group: Foods
+  desc: venus-sample
+  physicalDesc: reagent-physical-desc-cloudy
+  flavor: vitamin
+  color: "#F15E4C"
+
+- type: entity
+  parent: BaseObjective
+  id: VenusObjectiveSeeds
+  name: Export three seed packets
+  description: Get three packets of your lineage onto the evacuation shuttle.
+  components:
+  - type: Objective
+    issuer: venus-issuer
+    difficulty: 1
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: seed }
+  - type: VenusMission
+    goal: Seeds
+
+- type: entity
+  parent: BaseObjective
+  id: VenusObjectiveMeals
+  name: Feed three crew members
+  description: Three different people must eat prepared dishes made with your fruit. Chefs can substitute it for tomatoes.
+  components:
+  - type: Objective
+    issuer: venus-issuer
+    difficulty: 1
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: fruit }
+  - type: VenusMission
+    goal: Meals
+
+- type: entity
+  parent: BaseObjective
+  id: VenusObjectiveHybrid
+  name: Hybridize your lineage
+  description: Cross your tomato with a cultivar bearing a Lavaland trait.
+  components:
+  - type: Objective
+    issuer: venus-issuer
+    difficulty: 1
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: vine }
+  - type: VenusMission
+    goal: Hybrid
+
+- type: entity
+  parent: BaseObjective
+  id: VenusObjectiveBank
+  name: Enter the genetic bank
+  description: Get your tissue, seeds or pulp registered in genetics. This reveals your weakness.
+  components:
+  - type: Objective
+    issuer: venus-issuer
+    difficulty: 1
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: root }
+  - type: VenusMission
+    goal: Bank
+
+- type: entity
+  parent: BaseObjective
+  id: VenusObjectiveEscape
+  name: Evacuate a gardener
+  description: Get at least one of your gardeners onto the evacuation shuttle alive.
+  components:
+  - type: Objective
+    issuer: venus-issuer
+    difficulty: 1
+    icon: { sprite: _DeadSpace/Venus/actions.rsi, state: pollen }
+  - type: VenusMission
+    goal: Escape
+
+- type: alert
+  id: VenusAbsorption
+  name: venus-timer-name
+  description: venus-timer-desc
+  icons:
+  - sprite: _DeadSpace/Venus/actions.rsi
+    state: swallow

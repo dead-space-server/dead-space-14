@@ -1,0 +1,271 @@
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingInspectLocus
+  name: Check form gene
+  description: Check a nearby creature for your form gene. If found, the genome records the donor. The check does not collect a sample.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: inspect_locus }
+    useDelay: 14
+  - type: TargetAction
+    range: 2
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: InspectLocus
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingSealWounds
+  name: Seal wounds
+  description: Spend 7 biomass to close bleeding wounds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: seal_wounds }
+    useDelay: 35
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: SealWounds
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShedShell
+  name: Shed shell
+  description: Shed an active shell to shake off a stun.
+  components:
+  - type: Action
+    checkCanInteract: false
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shed_shell }
+    useDelay: 30
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: ShedShell
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShieldShove
+  name: Shell shove
+  description: While armored, stun and throw back everyone in a forward arc.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shield_shove }
+    useDelay: 18
+  - type: TargetAction
+    range: 1.8
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: ShieldShove
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHamstring
+  name: Hamstring
+  description: Cut the target low and briefly hold them in place.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: hamstring }
+    useDelay: 23
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Hamstring
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingFeint
+  name: Trip target
+  description: Trip a nearby opponent.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: feint }
+    useDelay: 25
+  - type: TargetAction
+    range: 1.45
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Feint
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingFollowThrough
+  name: Combat focus
+  description: Focus your aim for three seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: follow_through }
+    useDelay: 35
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: FollowThrough
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHookSpear
+  name: Hook spear
+  description: Impale and repel a target, slowing them for two seconds. Disarm a target under your suggestion.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: hook_spear }
+    useDelay: 22
+  - type: TargetAction
+    range: 2.2
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: HookSpear
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingTendonThread
+  name: Tendon thread
+  description: Wrap a target in a thread that slows them.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: tendon_thread }
+    useDelay: 25
+  - type: TargetAction
+    range: 2.8
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: TendonThread
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingStomp
+  name: Stomp
+  description: Shake the floor to slow nearby opponents.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: stomp }
+    useDelay: 26
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Stomp
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShoulder
+  name: Shoulder check
+  description: Close the distance and bash the target. An obstacle behind them amplifies the damage and stun.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: shoulder }
+    useDelay: 18
+  - type: TargetAction
+    range: 3.5
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Shoulder
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingBrace
+  name: Brace
+  description: Shake off a stun or push away the person dragging you.
+  components:
+  - type: Action
+    checkCanInteract: false
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: brace }
+    useDelay: 40
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Brace
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingHurlDebris
+  name: Hurl debris
+  description: Hurl a chunk of masonry up to 8 tiles. The first target takes 28 blunt damage, is thrown back and stunned for 1.5 seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: hurl_debris }
+    useDelay: 14
+  - type: TargetAction
+    range: 8.001
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: HurlDebris
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingPeelTrap
+  name: Stage prop
+  description: Leave a temporary banana peel on the floor.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: peel_trap }
+    useDelay: 25
+  - type: TargetAction
+    range: 2.3
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: PeelTrap
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingConfettiBurst
+  name: Confetti burst
+  description: Scatter confetti and briefly slow those caught in it.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: confetti_burst }
+    useDelay: 25
+  - type: TargetAction
+    range: 3.3
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: ConfettiBurst
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingMimeDouble
+  name: Stand-in
+  description: Place a silent copy of yourself to draw attention.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: mime_double }
+    useDelay: 32
+  - type: TargetAction
+    range: 3
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: MimeDouble
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingCompel
+  name: Compel
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: compel }
+    useDelay: 24
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 18
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 5
+    interactOnMiss: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+    event: !type:ChangelingEntityPowerEvent
+      power: Compel
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingDisarmMind
+  name: DisarmMind
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: disarm_mind }
+    useDelay: 16
+  - type: ActionRequireSatiation
+    satiation: Chemicals
+    amount: 12
+    failReason: changeling-not-enough-chemicals
+  - type: TargetAction
+    range: 5
+    interactOnMiss: false
+  - type: EntityTargetAction
+    canTargetSelf: false
+    event: !type:ChangelingEntityPowerEvent
+      power: DisarmMind

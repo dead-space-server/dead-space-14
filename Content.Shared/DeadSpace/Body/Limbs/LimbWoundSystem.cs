@@ -7,8 +7,11 @@ using Content.Shared.Database;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Events;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.DeadSpace.Cloning;
+using Content.Shared.DeadSpace.Genetics;
+using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.DeadSpace.Items;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Body.Part;
@@ -260,8 +263,14 @@ public sealed partial class LimbWoundSystem : EntitySystem
                 Dirty(uid, limbs);
         }
 
-        var bleed = BleedTotal(uid, limbs);
-        if (!Machine(uid) && LimbWoundRules.DrainBleed(zones, limbs.TorsoPool))
+        var rawBleed = BleedTotal(uid, limbs);
+        var bleedModifier = new BleedModifierEvent(rawBleed, 0f);
+        if (rawBleed > 0f)
+            RaiseLocalEvent(uid, ref bleedModifier);
+
+        var bleed = MathF.Max(0f, bleedModifier.BleedAmount);
+        var bleedScale = rawBleed > 0f ? bleed / rawBleed : 1f;
+        if (!Machine(uid) && LimbWoundRules.DrainBleed(zones, limbs.TorsoPool, bleedScale))
             Dirty(uid, limbs);
         ApplyLife(uid, limbs);
         var failure = LimbOrganRules.Tick(CollectionsMarshal.AsSpan(limbs.Organs));
@@ -459,7 +468,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
     private static void ClearLedger(LimbBodyComponent limbs)
     {
         limbs.LedgerZone = null;
+        limbs.LedgerAppendage = null;
         limbs.ArmorZone = null;
+        limbs.ArmorAppendage = null;
         limbs.StrikeOpen = false;
     }
 
@@ -467,6 +478,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
     {
         if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || HoldStrike(uid, strike, ready) || !Resolve(uid, ref limbs))
             return LimbStrikeResult.Miss();
+
+        if (strike.Appendage is { } appendage)
+            return StrikeExtra(uid, limbs, strike, appendage);
 
         EnsureZones(limbs);
         var span = CollectionsMarshal.AsSpan(limbs.Zones);
@@ -643,6 +657,8 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return;
 
         var speed = LimbWoundRules.MoveSpeed(limp, missing);
+        if (limp && missing == 0 && HasComp<Content.Shared.DeadSpace.Genetics.GeneticDistributedNervesComponent>(ent))
+            speed += (1f - speed) * 0.3f;
         args.ModifySpeed(speed, speed);
     }
 
@@ -791,9 +807,14 @@ public sealed partial class LimbWoundSystem : EntitySystem
             && LimbWoundRules.IsBody(origin))
             hit = origin;
 
-        ent.Comp.ArmorZone = hit ?? LimbZone.Torso;
+        var extra = hit != null ? ent.Comp.FireAppendage : null;
+        SetHitArmor(ent.Comp, new HitSelection(hit ?? LimbZone.Torso, extra));
         amount *= FireScale(ent.Owner, burn);
         ent.Comp.ArmorZone = null;
+        ent.Comp.ArmorAppendage = null;
+        if (extra != null)
+            return;
+
         var zones = CollectionsMarshal.AsSpan(ent.Comp.Zones);
         if (hit is { } struck)
             LimbWoundRules.Ignite(zones, struck, amount);
@@ -819,13 +840,16 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || !TryComp<MeleeWeaponComponent>(args.Used, out var melee))
             return;
 
-        var zone = LimbZone.Torso;
+        var target = new HitSelection(LimbZone.Torso);
         if (TryComp<LimbTargetComponent>(args.User, out var picked) && picked.Selected is { } selected)
-            zone = Present(limbs, selected);
+            target = SelectHit(uid, limbs, selected);
 
+        var zone = target.Zone;
         limbs.LedgerZone = zone;
-        limbs.ArmorZone = zone;
+        limbs.LedgerAppendage = target.Appendage;
+        SetHitArmor(limbs, target);
         limbs.FireOrigin = zone;
+        limbs.FireAppendage = target.Appendage;
         limbs.FireOriginTime = _timing.CurTime;
         limbs.StrikeOpen = true;
         var armed = args.Used != args.User;
@@ -847,7 +871,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
         var worn = Resist(uid, incoming, args.User);
         var armored = worn.GetTotal() + 0.05f < melee.Damage.GetTotal();
-        var strike = BuildStrike(uid, args.User, zone, worn, projectile: false, tool: args.Used, throughArmor: armored);
+        var strike = BuildStrike(uid, args.User, zone, worn, projectile: false, tool: args.Used, throughArmor: armored, appendage: target.Appendage);
         _cause = args.User;
         Strike(uid, strike, limbs, ready);
         _cause = null;
@@ -871,8 +895,16 @@ public sealed partial class LimbWoundSystem : EntitySystem
     public void NoteDamage(EntityUid uid, LimbBodyComponent limbs, DamageChangedEvent args)
     {
         limbs.ArmorZone = null;
+        limbs.ArmorAppendage = null;
         if (!LimbTuning.Enabled || args.DamageDelta == null || limbs.LedgerSilence > 0)
             return;
+
+        if (limbs.LedgerAppendage is { } extra)
+        {
+            ClearLedger(limbs);
+            NoteExtraDamage(limbs, extra, args.DamageDelta);
+            return;
+        }
 
         EnsureZones(limbs);
         var zones = CollectionsMarshal.AsSpan(limbs.Zones);
@@ -1256,11 +1288,13 @@ public sealed partial class LimbWoundSystem : EntitySystem
             args.Damage *= keep;
         var aimPoint = ent.Comp.LimbAimPoint ?? hit;
         var aimed = ZoneForShot(aiming, aim, args.Target, from, hit, aimPoint);
-        var slip = shooter != null ? Cover(args.Target, shooter.Value, aimed).Slip : 0f;
-        var zone = Present(limbs, Place(aimed, distance, ready, slip));
+        var target = SelectShot(args.Target, limbs, shooter, aimed, distance, ready);
+        var zone = target.Zone;
         limbs.LedgerZone = zone;
-        limbs.ArmorZone = zone;
+        limbs.LedgerAppendage = target.Appendage;
+        SetHitArmor(limbs, target);
         limbs.FireOrigin = zone;
+        limbs.FireAppendage = target.Appendage;
         limbs.FireOriginTime = _timing.CurTime;
         limbs.StrikeOpen = true;
         limbs.AllowDrop = zone == LimbZone.Head;
@@ -1268,20 +1302,22 @@ public sealed partial class LimbWoundSystem : EntitySystem
         var worn = Resist(args.Target, args.Damage, shooter);
         var born = Amount(ent.Comp.Damage, "Piercing");
         var armored = worn.GetTotal() + 0.05f < args.Damage.GetTotal();
-        var strike = BuildStrike(args.Target, shooter ?? args.Target, zone, worn, projectile: true, distance, tool: ent.Owner, catalogPierce: born, throughArmor: armored, called: aiming ? aimed : zone);
+        var strike = BuildStrike(args.Target, shooter ?? args.Target, zone, worn, projectile: true, distance, tool: ent.Owner,
+            catalogPierce: born, throughArmor: armored, called: aiming ? aimed : zone, appendage: target.Appendage);
         _cause = shooter;
         var result = Strike(args.Target, strike, limbs, ready);
         _cause = null;
         if (result.Ricochet)
         {
-            limbs.LedgerZone = null;
+            ClearLedger(limbs);
             args = args with { Damage = new DamageSpecifier() };
         }
     }
 
     private void OnDeadLimbHit(EntityUid uid, LimbBodyComponent limbs, DamageModifyEvent args)
     {
-        if (!LimbTuning.Enabled || limbs.LedgerSilence > 0 || limbs.ArmorZone is not { } zone || !LimbWoundRules.IsLimb(zone)
+        if (!LimbTuning.Enabled || limbs.LedgerSilence > 0 || limbs.ArmorAppendage != null ||
+            limbs.ArmorZone is not { } zone || !LimbWoundRules.IsLimb(zone)
             || limbs.FireOriginTime != _timing.CurTime)
             return;
 
@@ -1311,8 +1347,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
         if (args.Data.Shooter is not { } shooter)
         {
-            ent.Comp.ArmorZone = LimbZone.Torso;
+            SetHitArmor(ent.Comp, new HitSelection(LimbZone.Torso));
             ent.Comp.FireOrigin = LimbZone.Torso;
+            ent.Comp.FireAppendage = null;
             ent.Comp.FireOriginTime = _timing.CurTime;
             ent.Comp.StrikeOpen = true;
             return;
@@ -1327,8 +1364,10 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (TryComp<GunComponent>(args.Data.Gun, out var gun) && gun.ShootCoordinates is { } coords)
             aimPoint = _transform.ToMapCoordinates(coords).Position;
         var aimed = ZoneForShot(aiming, aim, ent, from, hit, aimPoint);
-        ent.Comp.ArmorZone = Present(ent.Comp, Place(aimed, distance, ready, Cover(ent, shooter, aimed).Slip));
-        ent.Comp.FireOrigin = ent.Comp.ArmorZone;
+        var target = SelectShot(ent, ent.Comp, shooter, aimed, distance, ready);
+        SetHitArmor(ent.Comp, target);
+        ent.Comp.FireOrigin = target.Zone;
+        ent.Comp.FireAppendage = target.Appendage;
         ent.Comp.FireOriginTime = _timing.CurTime;
         ent.Comp.StrikeOpen = true;
     }
@@ -1347,16 +1386,19 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (TryComp<GunComponent>(args.Data.Gun, out var gun) && gun.ShootCoordinates is { } coords)
             aimPoint = _transform.ToMapCoordinates(coords).Position;
         var aimed = ZoneForShot(aiming, aim, args.Target, from, hit, aimPoint);
-        var zone = limbs.FireOriginTime == _timing.CurTime && limbs.FireOrigin is { } rolled
-            ? rolled
-            : Present(limbs, Place(aimed, distance, ready, Cover(args.Target, shooter, aimed).Slip));
-        limbs.ArmorZone = zone;
+        var target = limbs.FireOriginTime == _timing.CurTime && limbs.FireOrigin is { } rolled
+            ? new HitSelection(rolled, limbs.FireAppendage)
+            : SelectShot(args.Target, limbs, shooter, aimed, distance, ready);
+        var zone = target.Zone;
+        SetHitArmor(limbs, target);
         var incoming = ent.Comp.IgnoreResistances ? new DamageSpecifier(ent.Comp.Damage) : Resist(args.Target, ent.Comp.Damage, shooter);
         limbs.ArmorZone = null;
+        limbs.ArmorAppendage = null;
         var worn = incoming;
         var born = Amount(ent.Comp.Damage, "Piercing");
         var armored = worn.GetTotal() + 0.05f < ent.Comp.Damage.GetTotal();
-        var strike = BuildStrike(args.Target, shooter, zone, worn, projectile: true, distance, tool: ent.Owner, catalogPierce: born, throughArmor: armored);
+        var strike = BuildStrike(args.Target, shooter, zone, worn, projectile: true, distance, tool: ent.Owner,
+            catalogPierce: born, throughArmor: armored, appendage: target.Appendage);
         _cause = shooter;
         Strike(args.Target, strike, limbs, ready);
         _cause = null;
@@ -1375,8 +1417,12 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
             var amount = value.Float();
             Note(ref fromZone, type, -amount);
-            Note(ref toZone, type, amount);
+            if (target.Appendage == null)
+                Note(ref toZone, type, amount);
         }
+
+        if (target.Appendage is { } extra)
+            NoteExtraDamage(limbs, extra, args.DamageDealt);
 
         Dirty(args.Target, limbs);
     }
@@ -1924,14 +1970,23 @@ public sealed partial class LimbWoundSystem : EntitySystem
         limbs.Organs[index] = state;
     }
 
-    public void SeverPart(EntityUid body, LimbZone zone)
+    public void SeverPart(EntityUid body, LimbZone zone, EntityUid? targetPart = null)
     {
         if (_net.IsClient || !TryComp<BodyComponent>(body, out var bodyComp))
             return;
 
-        ReleaseBlade(body, zone);
-        if (LimbWoundRules.TryCarried(zone, out var carried))
-            ReleaseBlade(body, carried);
+        var phenotype = CompOrNull<GeneticPhenotypeComponent>(body);
+        var primaryHead = zone == LimbZone.Head ? phenotype?.PrimaryHead : null;
+        var secondary = targetPart is { } specific &&
+            (primaryHead != null && specific != primaryHead ||
+             phenotype?.HitParts.Exists(candidate => candidate.Entity == GetNetEntity(specific)) == true);
+        targetPart ??= primaryHead;
+        if (!secondary)
+        {
+            ReleaseBlade(body, zone);
+            if (LimbWoundRules.TryCarried(zone, out var carried))
+                ReleaseBlade(body, carried);
+        }
 
         var type = PartType(zone);
         if (type == null)
@@ -1940,6 +1995,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
         var symmetry = Symmetry(zone);
         foreach (var part in _body.GetBodyChildrenOfType(body, type.Value, bodyComp))
         {
+            if (targetPart != null && part.Id != targetPart)
+                continue;
+
             if (symmetry != BodyPartSymmetry.None && part.Component.Symmetry != symmetry)
                 continue;
 
@@ -1964,14 +2022,19 @@ public sealed partial class LimbWoundSystem : EntitySystem
                 EnsureZones(limbs);
                 var zones = CollectionsMarshal.AsSpan(limbs.Zones);
                 var index = LimbWoundRules.Index(zone);
-                if (index < zones.Length)
+                if (secondary && TryComp<LimbPartWoundComponent>(part.Id, out var extraWounds))
+                {
+                    woundState = extraWounds.State;
+                    bare = extraWounds.State.SkinBare;
+                }
+                else if (!secondary && index < zones.Length)
                 {
                     bare = zones[index].SkinBare;
                     woundState = zones[index];
                 }
 
-                eyesRemain = limbs.EyesGone < 2;
-                if (zone == LimbZone.Head)
+                eyesRemain = secondary ? CompOrNull<BlindableComponent>(part.Id)?.IsBlind != true : limbs.EyesGone < 2;
+                if (zone == LimbZone.Head && !secondary)
                 {
                     EnsureOrgans(limbs);
                     ClearOrgan(limbs, LimbOrgan.Brain);
@@ -2023,7 +2086,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             if (flesh.DamageSet.Length > 0)
                 _damage.SetDamageModifierSetId(part.Id, flesh.DamageSet);
 
-            if (look != null)
+            if (look != null && !secondary)
                 ClearGraftLook(body, look, zone);
 
             Dirty(part.Id, flesh);
@@ -2054,8 +2117,11 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
             Dirty(part.Id, fresh);
             EnsureComp<TemperatureComponent>(part.Id);
-            _implants.Keep(body, part.Id);
-            HidePart(body, zone);
+            if (!secondary)
+            {
+                _implants.Keep(body, part.Id);
+                HidePart(body, zone);
+            }
 
             if (limbs is { Soft: true })
                 EnsureComp<SurgerySlimeDissolveComponent>(part.Id);
@@ -2074,7 +2140,8 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return;
         }
 
-        _implants.DropLost(body, zone);
+        if (!secondary)
+            _implants.DropLost(body, zone);
     }
 
     private void CopyCarried(LimbFleshComponent flesh, HumanoidAppearanceComponent look, LimbZone zone)
@@ -2498,7 +2565,55 @@ public sealed partial class LimbWoundSystem : EntitySystem
                            && (limbs.Zones[LimbWoundRules.Index(LimbZone.Head)].Severed || !HasPart(uid, LimbZone.Head));
         var head = headlessLing ? limbs.HeadPool : HeadHealth(limbs);
         var torso = limbs.Zones[LimbWoundRules.Index(LimbZone.Torso)].Health;
-        return VitalGone(limbs, headlessLing) ? LimbLife.Dead : LimbWoundRules.Life(head, torso);
+        var life = VitalGone(limbs, headlessLing) ? LimbLife.Dead : LimbWoundRules.Life(head, torso);
+        if (life != LimbLife.Dead || headlessLing ||
+            CompOrNull<GeneticPhenotypeComponent>(uid)?.SecondaryHeads.Count is not > 0 || VitalGone(limbs, true))
+            return life;
+
+        var failure = new GeneticPrimaryHeadFailureEvent();
+        RaiseLocalEvent(uid, ref failure);
+        return failure.Handled ? LimbWoundRules.Life(HeadHealth(limbs), torso) : life;
+    }
+
+    public void InheritCranialSurgerySite(EntityUid body, int eyeDamage)
+    {
+        if (!TryComp<LimbBodyComponent>(body, out var limbs))
+            return;
+
+        EnsureZones(limbs);
+        EnsureOrgans(limbs);
+        limbs.Zones[LimbWoundRules.Index(LimbZone.Head)] = new LimbZoneState
+        {
+            Health = LimbWoundRules.HealthFor(LimbZone.Head, limbs),
+        };
+        foreach (var organ in new[] { LimbOrgan.Brain, LimbOrgan.Eyes })
+        {
+            var index = (int) organ;
+            if (index >= limbs.Organs.Count)
+                continue;
+
+            var state = limbs.Organs[index];
+            state.Missing = false;
+            state.Damage = 0f;
+            state.Ruptured = false;
+            state.BleedStopped = false;
+            limbs.Organs[index] = state;
+        }
+
+        limbs.EyesGone = 0;
+        limbs.EyeBurn = 0f;
+        limbs.Mouth = 0f;
+        if (TryComp<BlindableComponent>(body, out var eyes))
+            _blind.AdjustEyeDamage((body, eyes), eyeDamage - eyes.EyeDamage);
+        if (TryComp<HumanoidAppearanceComponent>(body, out var look))
+        {
+            var layers = new List<HumanoidVisualLayers>();
+            LimbLookRules.Collect(LimbZone.Head, layers);
+            foreach (var layer in layers)
+                _humanoid.SetLayerVisibility((body, look), layer, true);
+        }
+        Dirty(body, limbs);
+        RefreshActive(body, limbs);
     }
 
     public void KillByLimbs(EntityUid uid, LimbBodyComponent? limbs = null)
@@ -2726,7 +2841,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
         _movement.RefreshMovementSpeedModifiers(uid);
     }
 
-    private LimbStrike BuildStrike(EntityUid target, EntityUid user, LimbZone zone, DamageSpecifier damage, bool projectile, float distance = 0f, EntityUid? tool = null, float? catalogPierce = null, bool throughArmor = false, LimbZone? called = null)
+    private LimbStrike BuildStrike(EntityUid target, EntityUid user, LimbZone zone, DamageSpecifier damage, bool projectile,
+        float distance = 0f, EntityUid? tool = null, float? catalogPierce = null, bool throughArmor = false,
+        LimbZone? called = null, GeneticHitPart? appendage = null)
     {
         var slash = Amount(damage, "Slash");
         var landed = Amount(damage, "Piercing");
@@ -2763,7 +2880,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         amount *= mark == LimbMark.Heat ? burn : wound;
         harm *= wound;
 
-        var cover = Cover(target, user, zone);
+        var cover = Cover(target, user, zone, appendage);
         var multiplier = throughArmor ? 1f : cover.WoundMultiplier;
         var aimed = projectile && TryComp<LimbAimComponent>(user, out var aim) && aim.Aiming && AimPrecise(user);
         var cut = 1f;
@@ -2795,10 +2912,10 @@ public sealed partial class LimbWoundSystem : EntitySystem
             }
         }
 
-        return new LimbStrike(zone, mark, amount, _random.NextFloat(), pierce, projectile, cover.Face, cover.Grip, cover.Ricochet, cover.ShieldBlocked, multiplier, aimed, cover.BehindArmor, _random.NextFloat(), distance, _random.NextFloat(), cut, liquid, ThroughArmor: throughArmor, Called: called ?? zone, Sharp: sharp, Pellet: pellet, PelletSever: pelletSever, RoundBone: roundBone, RoundEmbed: roundEmbed, RoundOrgan: roundOrgan, RoundBleed: roundBleed, SeverChance: severChance, Harm: harm);
+        return new LimbStrike(zone, mark, amount, _random.NextFloat(), pierce, projectile, cover.Face, cover.Grip, cover.Ricochet, cover.ShieldBlocked, multiplier, aimed, cover.BehindArmor, _random.NextFloat(), distance, _random.NextFloat(), cut, liquid, ThroughArmor: throughArmor, Called: called ?? zone, Sharp: sharp, Pellet: pellet, PelletSever: pelletSever, RoundBone: roundBone, RoundEmbed: roundEmbed, RoundOrgan: roundOrgan, RoundBleed: roundBleed, SeverChance: severChance, Harm: harm, Appendage: appendage);
     }
 
-    private LimbCover Cover(EntityUid target, EntityUid attacker, LimbZone zone)
+    private LimbCover Cover(EntityUid target, EntityUid attacker, LimbZone zone, GeneticHitPart? appendage = null)
     {
         var face = false;
         var ricochet = false;
@@ -2839,7 +2956,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         var slots = _inventory.GetSlotEnumerator(target, Worn);
         while (slots.NextItem(out var item))
         {
-            if (TryComp<LimbCoverComponent>(item, out var comp))
+            if (TryComp<LimbCoverComponent>(item, out var comp) && LimbCoverRules.WornForHit(target, item, appendage, EntityManager))
                 Take(comp, false);
         }
 
@@ -3038,6 +3155,12 @@ public sealed partial class LimbWoundSystem : EntitySystem
         var natural = LimbWoundRules.ZoneFromHit(local.X, local.Y);
         if (!aiming || aim == null)
             return natural;
+
+        if (HasComp<ChangelingAbsoluteEyeComponent>(aim.Owner) &&
+            TryComp<LimbTargetComponent>(aim.Owner, out var targetSelection) &&
+            targetSelection.Selected is { } selected && selected == aim.CalledZone &&
+            Vector2.DistanceSquared(aimPoint, origin) <= 0.80f)
+            return selected;
 
         return LimbWoundRules.Pick(true, aim.CalledZone, natural);
     }

@@ -14,7 +14,7 @@
   id: Medical
   name: id-card-console-category-medical
   order: 20
-  accessLevels: [Medical, Chemistry, Paramedic, Coroner, Virology, TaipanMedical]
+  accessLevels: [Medical, Chemistry, Paramedic, Coroner, Virology, Genetics, TaipanMedical]
 
 - type: idCardAccessCategory
   id: Engineering

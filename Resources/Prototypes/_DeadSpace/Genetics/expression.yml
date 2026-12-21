@@ -1,0 +1,96 @@
+- type: geneticTrait
+  id: GeneticsHulk
+  expressionTint: "#7DB64ACB"
+  name: genetics-expression-hulk
+  description: genetics-expression-hulk-desc
+  manifestation: genetics-expression-hulk-manifest
+  sequenceExtension: true
+  lineage: Motor
+  load: 31
+  sprint: 0.88
+  manifestComponents:
+  - type: GeneticHulk
+  - type: StunImmune
+  - type: Prying
+    pryPowered: true
+
+- type: geneticTrait
+  id: GeneticsThermalAura
+  expressionTint: "#EA763E88"
+  name: genetics-expression-heat
+  description: genetics-expression-heat-desc
+  manifestation: genetics-expression-heat-manifest
+  sequenceExtension: true
+  lineage: Dermal
+  load: 22
+  aura: GeneticHeatField
+
+- type: geneticTrait
+  id: GeneticsCryoAura
+  expressionTint: "#8FCDECA0"
+  name: genetics-expression-cold
+  description: genetics-expression-cold-desc
+  manifestation: genetics-expression-cold-manifest
+  sequenceExtension: true
+  lineage: Dermal
+  load: 20
+  aura: GeneticColdField
+
+- type: geneticTrait
+  id: GeneticsRadioactiveAura
+  expressionTint: "#B9CF5294"
+  name: genetics-expression-radiation
+  description: genetics-expression-radiation-desc
+  manifestation: genetics-expression-radiation-manifest
+  sequenceExtension: true
+  lineage: Visceral
+  load: -14
+  aura: GeneticRadiationField
+
+- type: geneticTrait
+  id: GeneticsVacuumAdaptation
+  expressionTint: "#8D93C498"
+  name: genetics-expression-vacuum
+  description: genetics-expression-vacuum-desc
+  sequenceExtension: true
+  lineage: Dermal
+  load: 21
+  manifestComponents:
+  - type: GeneticVacuumAdaptation
+
+- type: entity
+  id: GeneticHeatField
+  name: thermal aura
+  categories: [HideSpawnMenu]
+  components:
+  - type: GeneticAuraEmitter
+    radius: 1.8
+    damage:
+      types:
+        Heat: 3
+
+- type: entity
+  id: GeneticColdField
+  name: cryogenic aura
+  categories: [HideSpawnMenu]
+  components:
+  - type: GeneticAuraEmitter
+    radius: 2.25
+    damage:
+      types:
+        Cold: 2.5
+
+- type: entity
+  id: GeneticRadiationField
+  name: radioactive aura
+  categories: [HideSpawnMenu]
+  components:
+  - type: GeneticAuraEmitter
+    radius: 2.5
+    damage:
+      types:
+        Radiation: 1.5
+    selfDamage:
+      types:
+        Radiation: 2
+

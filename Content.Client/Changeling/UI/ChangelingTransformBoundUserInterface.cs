@@ -2,6 +2,7 @@ using Content.Client.Stylesheets.Palette;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Changeling.Components;
 using Content.Shared.Changeling.Systems;
+using Content.Shared.DeadSpace.Changeling; //DS-14
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 using Robust.Shared.Utility;
@@ -66,7 +67,32 @@ public sealed partial class ChangelingTransformBoundUserInterface(EntityUid owne
                 BackgroundColor = (currentIdentity == identity.Identity) ? SelectedOptionBackground : null, // mark as selected
                 HoverBackgroundColor = (currentIdentity == identity.Identity) ? SelectedOptionHoverBackground : null,
             };
-            buttons.Add(option);
+            //DS-14 start
+            if (EntMan.HasComponent<ChangelingEvolutionComponent>(Owner))
+            {
+                var id = EntMan.GetNetEntity(identity.Identity.Value);
+                var modes = new List<RadialMenuOptionBase>
+                {
+                    new RadialMenuActionOption<NetEntity>(target => SendIdentitySelect(target, false), id)
+                    {
+                        IconSpecifier = RadialMenuIconSpecifier.With(new SpriteSpecifier.Rsi(new("/Textures/_DeadSpace/Changeling/actions.rsi"), "identity_keep_clothing")),
+                        ToolTip = Loc.GetString("changeling-transform-bui-without-clothing"),
+                    },
+                    new RadialMenuActionOption<NetEntity>(target => SendIdentitySelect(target, true), id)
+                    {
+                        IconSpecifier = RadialMenuIconSpecifier.With(new SpriteSpecifier.Rsi(new("/Textures/_DeadSpace/Changeling/actions.rsi"), "identity_copy_clothing")),
+                        ToolTip = Loc.GetString("changeling-transform-bui-with-clothing"),
+                    },
+                };
+                buttons.Add(new RadialMenuNestedLayerOption(modes)
+                {
+                    IconSpecifier = option.IconSpecifier,
+                    ToolTip = option.ToolTip,
+                });
+            }
+            else
+                buttons.Add(option);
+            //DS-14 end
 
             if (!canDrop)
                 continue;
@@ -96,6 +122,30 @@ public sealed partial class ChangelingTransformBoundUserInterface(EntityUid owne
             buttons.Add(dropMenuButton); // DS14
         }
 
+        //DS-14 start
+        if (EntMan.TryGetComponent<ChangelingVitalsComponent>(Owner, out var vitals))
+        {
+            var reserve = ChangelingSkills.Reserve(EntMan, Owner);
+            var timing = IoCManager.Resolve<Robust.Shared.Timing.IGameTiming>();
+            foreach (var animal in vitals.Animals)
+            {
+                buttons.Add(new RadialMenuActionOption<string>(id =>
+                {
+                    if (timing.CurTime >= animal.ReadyAt && ChangelingSkills.Reserve(EntMan, Owner) >= animal.Cost)
+                        SendMessage(new ChangelingGenomeMessage(ChangelingGenomeCommand.Morph, morph: id));
+                }, animal.Id)
+                {
+                    IconSpecifier = RadialMenuIconSpecifier.With(new Robust.Shared.Prototypes.EntProtoId(animal.Id)),
+                    ToolTip = Loc.GetString("changeling-genome-morph", ("form", animal.Name), ("cost", animal.Cost)),
+                    Overlay = animal.ReadyAt > timing.CurTime
+                        ? new Content.Client.DeadSpace.Changeling.ChangelingClock(animal.ReadyAt, true)
+                        : null,
+                    BackgroundColor = reserve >= animal.Cost && timing.CurTime >= animal.ReadyAt
+                        ? SelectedOptionBackground : DisabledOptionBackground,
+                });
+            }
+        }
+        //DS-14 end
         return buttons;
     }
 
@@ -103,6 +153,13 @@ public sealed partial class ChangelingTransformBoundUserInterface(EntityUid owne
     {
         SendPredictedMessage(new ChangelingTransformIdentitySelectMessage(identityId));
     }
+
+    //DS-14 start
+    private void SendIdentitySelect(NetEntity identityId, bool copyClothing)
+    {
+        SendPredictedMessage(new ChangelingTransformIdentitySelectMessage(identityId, copyClothing));
+    }
+    //DS-14 end
 
     private void SendIdentityDrop(NetEntity identityId)
     {

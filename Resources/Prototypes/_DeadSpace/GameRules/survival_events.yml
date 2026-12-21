@@ -21,6 +21,11 @@
     - id: SolarFlare
     - id: SnailMigrationLowPop
     - id: LowVirusPandemic
+    - id: GeneticRejuvenation
+    - id: GeneticInversion
+    - id: GeneticEcho
+    - id: GeneticPetEvolution
+    - id: GeneticDegradation
 
 - type: entityTable
   id: SurvivalStandardDerelictBorgEventTable

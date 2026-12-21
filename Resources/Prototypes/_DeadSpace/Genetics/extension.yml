@@ -1,0 +1,245 @@
+- type: geneticTrait
+  id: GeneticsSonar
+  name: genetics-extension-sonar
+  description: genetics-extension-sonar-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 10
+  action: ActionGeneticsSonar
+  abilityStrain: 3
+
+- type: entity
+  id: ActionGeneticsSonar
+  parent: BaseAction
+  name: Echolocation
+  description: Measure distance to walls in four directions. Others hear the pulse.
+  components:
+  - type: Action
+    useDelay: 8
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: sonar }
+  - type: InstantAction
+    event: !type:GeneticSonarEvent
+
+- type: geneticTrait
+  id: GeneticsPocket
+  name: genetics-extension-pocket
+  description: genetics-extension-pocket-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: 11
+  action: ActionGeneticsPocket
+
+- type: entity
+  id: ActionGeneticsPocket
+  parent: BaseAction
+  name: Abdominal pocket
+  description: Store or retrieve one small item using the abdominal cavity.
+  components:
+  - type: Action
+    useDelay: 1
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: pocket }
+  - type: InstantAction
+    event: !type:GeneticPocketEvent
+
+- type: geneticTrait
+  id: GeneticsLimbStasis
+  name: genetics-extension-limbstasis
+  description: genetics-extension-limbstasis-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 9
+  needsBones: true
+
+- type: geneticTrait
+  id: GeneticsAlienHand
+  name: genetics-extension-alienhand
+  description: genetics-extension-alienhand-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -4
+
+- type: geneticTrait
+  id: GeneticsPhotophobia
+  name: genetics-extension-photophobia
+  description: genetics-extension-photophobia-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: -5
+
+- type: geneticTrait
+  id: GeneticsHunger
+  name: genetics-extension-hunger
+  description: genetics-extension-hunger-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: -6
+  hunger: 1.65
+
+- type: geneticTrait
+  id: GeneticsVessels
+  name: genetics-extension-vessels
+  description: genetics-extension-vessels-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: -6
+  needsBlood: true
+  bleed: 1.26
+
+- type: geneticTrait
+  id: GeneticsEcholalia
+  name: genetics-extension-echolalia
+  description: genetics-extension-echolalia-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -4
+
+- type: geneticTrait
+  id: GeneticsMirrorSpeech
+  name: genetics-extension-mirrorspeech
+  description: genetics-extension-mirrorspeech-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -4
+
+- type: geneticTrait
+  id: GeneticsNarcolepsy
+  name: genetics-extension-narcolepsy
+  description: genetics-extension-narcolepsy-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -8
+  manifestComponents:
+  - type: Narcolepsy
+    maxTimeBetweenIncidents: 600
+    minTimeBetweenIncidents: 300
+    maxDurationOfIncident: 20
+    minDurationOfIncident: 8
+
+- type: geneticTrait
+  id: GeneticsFurAllergy
+  name: genetics-extension-furallergy
+  description: genetics-extension-furallergy-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: -2
+
+- type: geneticTrait
+  id: GeneticsMonophage
+  name: genetics-extension-monophage
+  description: genetics-extension-monophage-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: -5
+
+- type: geneticTrait
+  id: GeneticsFat
+  name: genetics-extension-fat
+  description: genetics-extension-fat-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: 11
+  hunger: 0.85
+  cold: 0.75
+  heat: 1.25
+  sprint: 0.96
+
+- type: geneticTrait
+  id: GeneticsStopwatch
+  name: genetics-extension-stopwatch
+  description: genetics-extension-stopwatch-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 3
+  action: ActionGeneticsStopwatch
+
+- type: entity
+  id: ActionGeneticsStopwatch
+  parent: BaseAction
+  name: Organic stopwatch
+  description: Press to start. Press again to read elapsed time and reset.
+  components:
+  - type: Action
+    useDelay: 1
+    icon: { sprite: _DeadSpace/Genetics/actions.rsi, state: stopwatch }
+  - type: InstantAction
+    event: !type:GeneticStopwatchEvent
+
+- type: geneticTrait
+  id: GeneticsCollective
+  name: genetics-extension-collective
+  description: genetics-extension-collective-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 16
+  manifestComponents:
+  - type: GeneticCollective
+
+- type: geneticTrait
+  id: GeneticsReverseDigestion
+  name: genetics-extension-reversedigestion
+  description: genetics-extension-reversedigestion-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: -5
+
+- type: geneticTrait
+  id: GeneticsAquaphobia
+  name: genetics-extension-aquaphobia
+  description: genetics-extension-aquaphobia-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: -5
+
+- type: geneticTrait
+  id: GeneticsLanguageLoss
+  name: genetics-extension-languageloss
+  description: genetics-extension-languageloss-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -4
+
+- type: geneticTrait
+  id: GeneticsMixedSpeech
+  name: genetics-extension-mixedspeech
+  description: genetics-extension-mixedspeech-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: -4
+
+- type: geneticTrait
+  id: GeneticsDistributedNerves
+  name: genetics-extension-nerves
+  description: genetics-extension-nerves-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 13
+  needsBones: true
+  manifestComponents:
+  - type: GeneticDistributedNerves
+
+- type: geneticTrait
+  id: GeneticsDistanceVision
+  name: genetics-extension-far
+  description: genetics-extension-far-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: 9
+  manifestComponents:
+  - type: GeneticDistanceVision
+
+- type: geneticTrait
+  id: GeneticsEmotion
+  name: genetics-extension-emotion
+  description: genetics-extension-emotion-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: -2
+
+- type: geneticTrait
+  id: GeneticsMobileOrgans
+  name: genetics-extension-organs
+  description: genetics-extension-organs-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  needsBlood: true
+  load: -9

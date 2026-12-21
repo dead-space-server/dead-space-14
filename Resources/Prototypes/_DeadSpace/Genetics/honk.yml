@@ -1,0 +1,98 @@
+- type: geneticTrait
+  id: GeneticsStationBond
+  name: genetics-station-bond
+  description: genetics-station-bond-desc
+  sequenceExpansion: true
+  animalForms: [MobMouse, MobMouse1, MobMouse2, MobGeneticsHulkMouse]
+  lineage: Visceral
+  load: 4
+
+- type: geneticTrait
+  id: GeneticsHonkGland
+  name: genetics-honk-gland
+  description: genetics-honk-gland-desc
+  sequenceExpansion: true
+  lineage: Visceral
+  load: 5
+  action: ActionGeneticsHonk
+  abilityStrain: 1
+
+- type: geneticTrait
+  id: GeneticsPeelShed
+  name: genetics-peel-shed
+  description: genetics-peel-shed-desc
+  sequenceExpansion: true
+  lineage: Dermal
+  load: 8
+  hunger: 1.17
+  action: ActionGeneticsPeel
+  abilityStrain: 2
+
+- type: geneticTrait
+  id: GeneticsHonkReflex
+  name: genetics-honk-reflex
+  description: genetics-honk-reflex-desc
+  sequenceExpansion: true
+  overloadDebuff: true
+  lineage: Motor
+  load: -5
+
+- type: geneticTrait
+  id: GeneticsHonkResonator
+  name: genetics-honk-resonator
+  description: genetics-honk-resonator-desc
+  sequenceExpansion: true
+  lineage: Motor
+  load: 12
+
+- type: geneticTrait
+  id: GeneticsStickyHands
+  name: genetics-sticky-hands
+  description: genetics-sticky-hands-desc
+  sequenceKey: GeneticsThermalSight
+  overloadDebuff: true
+  lineage: Motor
+  load: -5
+  manifestComponents:
+  - type: GeneticStickyHands
+
+- type: entity
+  parent: WeaponStickyHand
+  id: GeneticsStickyHand
+  categories: [HideSpawnMenu]
+  components:
+  - type: Unremoveable
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsHonk
+  name: Honk
+  description: Squeeze the honk gland to sound your organic horn.
+  components:
+  - type: Action
+    useDelay: 4
+    icon: { sprite: Objects/Fun/bikehorn.rsi, state: icon }
+  - type: InstantAction
+    event: !type:GeneticHonkActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionGeneticsPeel
+  name: Shed a peel
+  description: Leave a slippery peel at your feet.
+  components:
+  - type: Action
+    useDelay: 24
+    icon: { sprite: Objects/Specific/Hydroponics/banana.rsi, state: peel }
+  - type: InstantAction
+    event: !type:GeneticPeelActionEvent
+
+- type: entity
+  id: GeneticsBananaPeel
+  parent: TrashBananaPeel
+  name: living banana peel
+  description: A slippery fragment of skin that degrades quickly in the open.
+  categories: [HideSpawnMenu]
+  components:
+  - type: TimedDespawn
+    lifetime: 18

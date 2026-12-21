@@ -78,9 +78,11 @@ public sealed partial class PlantSystem : EntitySystem
         _mutation.CrossFloat(ref ent.Comp.Lifespan, pollenData.Lifespan);
         _mutation.CrossFloat(ref ent.Comp.Maturation, pollenData.Maturation);
         _mutation.CrossFloat(ref ent.Comp.Production, pollenData.Production);
-        _mutation.CrossFloat(ref ent.Comp.Potency, pollenData.Potency);
+        if (CompOrNull<Content.Shared.DeadSpace.Genetics.GeneticCropComponent>(ent.Owner)?.Has(8) != true) //DS-14
+            _mutation.CrossFloat(ref ent.Comp.Potency, pollenData.Potency); //DS-14
         // DS14-end
         _mutation.CrossTrait(ent.Owner, args.PollenData);
+        _botany.CrossLines(ent, ref args); //DS-14
         Dirty(ent);
     }
 
@@ -154,6 +156,13 @@ public sealed partial class PlantSystem : EntitySystem
         // DS14-start
         if (TryGetTray(ent.Owner, out var trayEnt))
         {
+            if (HasComp<Content.Shared.DeadSpace.Genetics.GeneticCropComponent>(ent.Owner))
+            {
+                var sleep = new Content.Shared.DeadSpace.Genetics.CheckDormancyEvent();
+                RaiseLocalEvent(ent.Owner, ref sleep);
+                if (sleep.Dormant)
+                    return;
+            }
             var plantGrow = new PlantGrowEvent(GetNetEntity(trayEnt.Owner));
             RaiseLocalEvent(ent.Owner, ref plantGrow);
         }
@@ -211,6 +220,8 @@ public sealed partial class PlantSystem : EntitySystem
         if (!Resolve(ent.Owner, ref ent.Comp, false))
             return;
 
+        if (amount < 0 && CompOrNull<Content.Shared.DeadSpace.Genetics.GeneticCropComponent>(ent.Owner)?.Has(8) == true) //DS-14
+            return; //DS-14
         ent.Comp.Potency = Math.Max(0, ent.Comp.Potency + amount);
         DirtyField(ent, nameof(ent.Comp.Potency));
     }

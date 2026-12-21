@@ -44,7 +44,10 @@ public sealed partial class HitscanBasicDamageSystem : EntitySystem
         {
             // DS14-start
             if (TryComp<LimbBodyComponent>(args.Data.HitEntity.Value, out var missed))
+            {
                 missed.ArmorZone = null;
+                missed.ArmorAppendage = null;
+            }
             LogHit(args.Data, null);
             // DS14-end
             return;

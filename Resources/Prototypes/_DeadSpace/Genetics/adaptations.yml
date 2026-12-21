@@ -1,0 +1,157 @@
+- type: geneticTrait
+  id: GeneticsHarrisMatrix
+  needsBlood: true
+  name: genetics-adaptation-harrismatrix
+  description: genetics-adaptation-harrismatrix-desc
+  lineage: Necrotic
+  load: 33
+  regrowth: 4
+  bleed: 1.22
+  clotting: 0.72
+
+- type: geneticTrait
+  id: GeneticsMyofibril
+  name: genetics-adaptation-myofibril
+  description: genetics-adaptation-myofibril-desc
+  lineage: Motor
+  load: 25
+  stamina: 0.66
+  sprint: 0.88
+  manifestComponents:
+  - type: BonusMeleeDamage
+    bonusDamage:
+      types:
+        Blunt: 9
+
+- type: geneticTrait
+  id: GeneticsDarksight
+  name: genetics-adaptation-darksight
+  description: genetics-adaptation-darksight-desc
+  lineage: Dermal
+  load: 14
+  manifestComponents:
+  - type: NightVision
+    color: '#507AC140'
+    animation: true
+
+- type: geneticTrait
+  id: GeneticsFlashShield
+  name: genetics-adaptation-flashshield
+  description: genetics-adaptation-flashshield-desc
+  lineage: Dermal
+  load: 10
+  action: ActionGeneEyelids
+  manifestComponents:
+  - type: FlashImmunity
+
+- type: geneticTrait
+  id: GeneticsAdhesion
+  name: genetics-adaptation-adhesion
+  description: genetics-adaptation-adhesion-desc
+  lineage: Motor
+  load: 11
+  sprint: 0.91
+  manifestComponents:
+  - type: NoSlip
+
+- type: geneticTrait
+  id: GeneticsShockShield
+  name: genetics-adaptation-shockshield
+  description: genetics-adaptation-shockshield-desc
+  lineage: Dermal
+  load: 15
+  manifestComponents:
+  - type: Insulated
+
+- type: geneticTrait
+  id: GeneticsRadScreen
+  name: genetics-adaptation-radscreen
+  description: genetics-adaptation-radscreen-desc
+  lineage: Dermal
+  load: 15
+  radiation: 0.42
+  poison: 1.26
+
+- type: geneticTrait
+  id: GeneticsOxygenReserve
+  name: genetics-adaptation-oxygenreserve
+  description: genetics-adaptation-oxygenreserve-desc
+  lineage: Visceral
+  load: 16
+  asphyxiation: 0.42
+
+- type: geneticTrait
+  id: GeneticsNeuralStutter
+  overloadDebuff: true
+  name: genetics-adaptation-neuralstutter
+  description: genetics-adaptation-neuralstutter-desc
+  lineage: Visceral
+  load: -5
+  manifestComponents:
+  - type: StutteringAccent
+    matchRandomProb: 0.24
+
+- type: geneticTrait
+  id: GeneticsBlindness
+  overloadDebuff: true
+  name: genetics-adaptation-blindness
+  description: genetics-adaptation-blindness-desc
+  lineage: Dermal
+  load: -13
+  manifestComponents:
+  - type: PermanentBlindness
+
+- type: geneticTrait
+  id: GeneticsDyspnea
+  overloadDebuff: true
+  name: genetics-adaptation-dyspnea
+  description: genetics-adaptation-dyspnea-desc
+  lineage: Visceral
+  load: -10
+  asphyxiation: 1.65
+  stamina: 1.24
+
+- type: geneticTrait
+  id: GeneticsOsteosclerosis
+  needsBones: true
+  overloadDebuff: true
+  name: genetics-adaptation-osteosclerosis
+  description: genetics-adaptation-osteosclerosis-desc
+  lineage: Motor
+  load: -12
+  brute: 1.40
+  walk: 0.83
+
+- type: geneticTrait
+  id: GeneticsPaleRepair
+  needsBlood: true
+  overloadDebuff: true
+  name: genetics-adaptation-palerepair
+  description: genetics-adaptation-palerepair-desc
+  lineage: Visceral
+  load: -13
+  clotting: 0.48
+  poison: 1.42
+
+- type: geneticTrait
+  id: GeneticsKinesis
+  name: genetics-adaptation-kinesis
+  description: genetics-adaptation-kinesis-desc
+  lineage: Motor
+  load: 22
+  action: ActionGeneticsKinesis
+  abilityStrain: 6
+
+- type: geneticTrait
+  id: GeneticsChameleon
+  name: genetics-adaptation-chameleon
+  description: genetics-adaptation-chameleon-desc
+  lineage: Dermal
+  load: 21
+  manifestComponents:
+  - type: Stealth
+    minVisibility: -0.5
+    maxVisibility: 1
+  - type: StealthOnMove
+    passiveVisibilityRate: -0.32
+    movementVisibilityRate: 1.4

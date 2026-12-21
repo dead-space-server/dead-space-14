@@ -13,6 +13,7 @@ public sealed partial class MobThresholdsComponent : Component
 {
     [DataField("thresholds", required: true)]
     public SortedDictionary<FixedPoint2, MobState> Thresholds = new();
+    public FixedPoint2 GeneticReserve; //DS-14
 
     [DataField("triggersAlerts")]
     public bool TriggersAlerts = true;
@@ -63,6 +64,7 @@ public sealed class MobThresholdsComponentState : ComponentState
     public bool ShowOverlays;
 
     public bool AllowRevives;
+    public FixedPoint2 GeneticReserve; //DS-14
 
     public MobThresholdsComponentState(Dictionary<FixedPoint2, MobState> unsortedThresholds,
         bool triggersAlerts,
@@ -70,7 +72,7 @@ public sealed class MobThresholdsComponentState : ComponentState
         Dictionary<MobState,
         ProtoId<AlertPrototype>> stateAlertDict,
         bool showOverlays,
-        bool allowRevives)
+        bool allowRevives, FixedPoint2 geneticReserve = default) //DS-14
     {
         UnsortedThresholds = unsortedThresholds;
         TriggersAlerts = triggersAlerts;
@@ -78,5 +80,6 @@ public sealed class MobThresholdsComponentState : ComponentState
         StateAlertDict = stateAlertDict;
         ShowOverlays = showOverlays;
         AllowRevives = allowRevives;
+        GeneticReserve = geneticReserve; //DS-14
     }
 }

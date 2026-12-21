@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Shared.Alert;
+using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -100,7 +101,8 @@ public sealed partial class ParrySystem : EntitySystem
     {
         if (args.Attacker == defender.Owner ||
             !TryGetParryWeapon(defender.Owner, out var parryWeapon) ||
-            parryWeapon.Comp.ActiveUntil <= _timing.CurTime ||
+            parryWeapon.Comp.ActiveUntil <= _timing.CurTime &&
+            (!HasComp<ChangelingAbsoluteEyeComponent>(defender.Owner) || parryWeapon.Comp.NextParry > _timing.CurTime) ||
             !CanParry(parryWeapon, args.Weapon))
         {
             return;

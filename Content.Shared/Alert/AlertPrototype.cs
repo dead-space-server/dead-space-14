@@ -32,6 +32,8 @@ public sealed partial class AlertPrototype : IPrototype, IInheritingPrototype
     [DataField(required: true)]
     public List<SpriteSpecifier> Icons = new();
 
+    [DataField] public bool DimIconAtMinSeverity { get; private set; } // DS-14
+
     /// <summary>
     /// An entity used for displaying the <see cref="Icons"/> in the UI control.
     /// </summary>
@@ -102,7 +104,7 @@ public sealed partial class AlertPrototype : IPrototype, IInheritingPrototype
     /// <returns>the icon path to the texture for the provided severity level</returns>
     public SpriteSpecifier GetIcon(short? severity = null)
     {
-        var minIcons = SupportsSeverity
+        var minIcons = SupportsSeverity && !DimIconAtMinSeverity // DS-14
             ? MaxSeverity - MinSeverity
             : 1;
 
@@ -127,7 +129,7 @@ public sealed partial class AlertPrototype : IPrototype, IInheritingPrototype
             throw new ArgumentOutOfRangeException(nameof(severity), $"Severity above maximum severity in {AlertKey}.");
         }
 
-        return Icons[severity.Value - _minSeverity];
+        return Icons[DimIconAtMinSeverity ? 0 : severity.Value - _minSeverity]; // DS-14
     }
 }
 

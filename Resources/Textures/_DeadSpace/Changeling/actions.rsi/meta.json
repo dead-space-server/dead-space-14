@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Edited by Blue Dog Doc. Original: SS14 changeling2.rsi and headslug.rsi by ketufaispikinut (headslug CC-BY-4.0), dragon by amaliz, demons by LunaLita#0840, shield by golubok_epta",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "genome"
+    },
+    {
+      "name": "escape"
+    },
+    {
+      "name": "record_fauna"
+    },
+    {
+      "name": "true_body"
+    },
+    {
+      "name": "carapace"
+    },
+    {
+      "name": "absolute_shield"
+    },
+    {
+      "name": "absolute_eye"
+    },
+    {
+      "name": "sidestep"
+    },
+    {
+      "name": "spear"
+    },
+    {
+      "name": "spear_fan"
+    },
+    {
+      "name": "breach"
+    },
+    {
+      "name": "rush"
+    },
+    {
+      "name": "eat_organic"
+    },
+    {
+      "name": "sniff"
+    },
+    {
+      "name": "worm_bite"
+    },
+    {
+      "name": "spit"
+    },
+    {
+      "name": "inhale"
+    },
+    {
+      "name": "jaws"
+    },
+    {
+      "name": "beam"
+    },
+    {
+      "name": "shadow_eye"
+    },
+    {
+      "name": "shadow_watch"
+    },
+    {
+      "name": "shadow_snare"
+    },
+    {
+      "name": "shadow_realm"
+    },
+    {
+      "name": "honk_decoy"
+    },
+    {
+      "name": "honk_wall"
+    },
+    {
+      "name": "honk_pie"
+    },
+    {
+      "name": "honk_exit"
+    },
+    {
+      "name": "dragon"
+    },
+    {
+      "name": "form_envy"
+    },
+    {
+      "name": "form_greed"
+    },
+    {
+      "name": "form_wrath"
+    },
+    {
+      "name": "form_lust"
+    },
+    {
+      "name": "form_sloth"
+    },
+    {
+      "name": "form_hunger"
+    },
+    {
+      "name": "form_pride"
+    },
+    {
+      "name": "form_honk"
+    },
+    {
+      "name": "identity_keep_clothing"
+    },
+    {
+      "name": "identity_copy_clothing"
+    },
+    {
+      "name": "monster_bite"
+    },
+    {
+      "name": "monster_grasp"
+    },
+    {
+      "name": "monster_sweep"
+    },
+    {
+      "name": "inspect_locus"
+    },
+    {
+      "name": "seal_wounds"
+    },
+    {
+      "name": "shed_shell"
+    },
+    {
+      "name": "shield_shove"
+    },
+    {
+      "name": "hamstring"
+    },
+    {
+      "name": "feint"
+    },
+    {
+      "name": "follow_through"
+    },
+    {
+      "name": "hook_spear"
+    },
+    {
+      "name": "tendon_thread"
+    },
+    {
+      "name": "stomp"
+    },
+    {
+      "name": "shoulder"
+    },
+    {
+      "name": "brace"
+    },
+    {
+      "name": "hurl_debris"
+    },
+    {
+      "name": "peel_trap"
+    },
+    {
+      "name": "confetti_burst"
+    },
+    {
+      "name": "mime_double"
+    },
+    {
+      "name": "adrenaline"
+    },
+    {
+      "name": "biodegrade"
+    },
+    {
+      "name": "blind_sting"
+    },
+    {
+      "name": "cocoon"
+    },
+    {
+      "name": "cryogenic_sting"
+    },
+    {
+      "name": "devour"
+    },
+    {
+      "name": "extract_dna_off"
+    },
+    {
+      "name": "flesh_clothing"
+    },
+    {
+      "name": "hallucination_sting"
+    },
+    {
+      "name": "last_resort"
+    },
+    {
+      "name": "lethal_sting"
+    },
+    {
+      "name": "mimicry"
+    },
+    {
+      "name": "mindshield_off"
+    },
+    {
+      "name": "mute_sting"
+    },
+    {
+      "name": "nv_on"
+    },
+    {
+      "name": "screech"
+    },
+    {
+      "name": "stasis_enter"
+    },
+    {
+      "name": "take_over_corpse"
+    },
+    {
+      "name": "transform"
+    },
+    {
+      "name": "compel"
+    },
+    {
+      "name": "disarm_mind"
+    },
+    {
+      "name": "reflexes"
+    },
+    { "name": "lend_face" }
+  ]
+}

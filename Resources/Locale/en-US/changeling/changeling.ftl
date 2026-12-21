@@ -46,6 +46,6 @@ changeling-sting-success = We silently sting {THE($target)}!
 changeling-fake-mindshield-enabled = We emit fake mindshield waves.
 changeling-fake-mindshield-disabled = We stop emitting fake mindshield waves.
 
-changeling-not-enough-chemicals = We don't have enough Chemicals.
+changeling-not-enough-chemicals = We need more biomass.
 
 changeling-paused-map-name = Changeling identity storage map

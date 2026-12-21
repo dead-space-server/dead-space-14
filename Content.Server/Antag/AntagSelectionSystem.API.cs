@@ -15,6 +15,8 @@ using Robust.Shared.Enums;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
+using Content.Shared.DeadSpace.Changeling; //DS-14
+
 namespace Content.Server.Antag;
 
 public sealed partial class AntagSelectionSystem
@@ -375,6 +377,12 @@ public sealed partial class AntagSelectionSystem
     /// </summary>
     public void ForceMakeAntag<T>(ICommonSession? player, string defaultRule, bool forceNewRule = false) where T : Component
     {
+        //DS-14 start
+        if (typeof(T) == typeof(Content.Server.GameTicking.Rules.Components.ChangelingRuleComponent) &&
+            player?.AttachedEntity is { } host && ChangelingSkills.IsIpc(EntityManager, host))
+            return;
+        //DS-14 end
+
         // DS14-start
         if (GameTicker.RunLevel == GameRunLevel.PostRound ||
             ForceGetGameRuleEnt<T>(defaultRule, forceNewRule) is not { } rule)

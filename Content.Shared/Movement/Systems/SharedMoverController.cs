@@ -251,7 +251,11 @@ public abstract partial class SharedMoverController : VirtualController
         UsedMobMovement.Add(uid);
 
         // DS14-Start: skip the expensive movement path for fully idle movers.
-        if (!mover.HasDirectionalMovement &&
+        //DS-14 start
+        var compelled = TryComp<Content.Shared.DeadSpace.Changeling.ChangelingCompelledComponent>(uid, out var link) &&
+            link.Until > Timing.CurTime && Exists(link.Source);
+        //DS-14 end
+        if (!compelled && !mover.HasDirectionalMovement && //DS-14
             Timing.CurTick > mover.LastInputTick &&
             physicsComponent.LinearVelocity.Equals(Vector2.Zero) &&
             physicsComponent.AngularVelocity.Equals(0f))
@@ -360,6 +364,14 @@ public abstract partial class SharedMoverController : VirtualController
         // DS14-Start
         if (HasComp<RuneInvertedControlsComponent>(uid))
             wishDir = -wishDir;
+        //DS-14 start
+        if (compelled && !weightless && physicsComponent.BodyStatus == BodyStatus.OnGround)
+        {
+            var toward = _transform.GetWorldPosition(link!.Source) - _transform.GetWorldPosition(uid);
+            var speed = moveSpeedComponent?.CurrentWalkSpeed ?? MovementSpeedModifierComponent.DefaultBaseWalkSpeed;
+            wishDir = toward.LengthSquared() is > 0.81f and <= 25f ? Vector2.Normalize(toward) * speed : Vector2.Zero;
+        }
+        //DS-14 end
         // DS14-End
 
         // This way friction never exceeds acceleration when you're trying to move.

@@ -1,0 +1,59 @@
+- type: entity
+  parent: MobCorgi
+  id: MobShepherd
+  name: shepherd dog
+  description: An attentive dog with tall ears and a dark saddle across its back.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Mobs/Pets/mukhtar.rsi
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base"]
+      state: mukhtar
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: mukhtar
+      Critical:
+        Base: mukhtar_dead
+      Dead:
+        Base: mukhtar_dead
+
+- type: entity
+  parent: MobCorgi
+  id: MobHound
+  name: hound
+  description: A long-eared dog that tracks by scent.
+  components:
+  - type: Sprite
+    sprite: Mobs/Pets/mcgriff.rsi
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base"]
+      state: mcgriff
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: mcgriff
+      Critical:
+        Base: mcgriff_dead
+      Dead:
+        Base: mcgriff_dead
+
+- type: entity
+  parent: MobCorgi
+  id: MobBullTerrier
+  name: bull terrier
+  description: A sturdy dog with a long, rounded muzzle.
+  components:
+  - type: Sprite
+    sprite: Mobs/Pets/walter.rsi
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base"]
+      state: walter
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: walter
+      Critical:
+        Base: walter_dead
+      Dead:
+        Base: walter_dead

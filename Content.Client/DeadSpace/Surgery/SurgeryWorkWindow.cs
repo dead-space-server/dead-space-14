@@ -46,7 +46,7 @@ public sealed class SurgeryChestMap : Control
         MinSize = new Vector2(170, 200);
     }
 
-    public void Show(byte[] organs, byte[] missing, byte chosen, bool sever, bool insert, LimbZone zone, string species = "")
+    public void Show(byte[] organs, byte[] missing, byte chosen, bool sever, bool insert, LimbZone zone, string species = "", bool swapped = false)
     {
         _present = organs;
         _missing = missing;
@@ -78,7 +78,10 @@ public sealed class SurgeryChestMap : Control
             var state = look != null && look.OrganStates.TryGetValue(organ.ID, out var own) ? own : null;
             var spots = look != null && look.OrganSpots.TryGetValue(organ.ID, out var placed) ? placed : organ.SpotsFor(machine);
             foreach (var spot in spots)
-                _spots.Add(new Spot(kind, state ?? spot.State, spot.X, spot.Y, spot.W, spot.H, spot.Cx, spot.Cy, spot.Height));
+            {
+                var x = swapped && !machine && kind is LimbOrgan.Liver or LimbOrgan.Stomach ? 1f - spot.Cx : spot.Cx;
+                _spots.Add(new Spot(kind, state ?? spot.State, spot.X, spot.Y, spot.W, spot.H, x, spot.Cy, spot.Height));
+            }
         }
     }
 

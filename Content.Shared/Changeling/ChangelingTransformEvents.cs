@@ -13,13 +13,23 @@ public sealed partial class ChangelingTransformActionEvent : InstantActionEvent;
 /// DoAfterevent used to transform a changeling into one of their stored identities.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed partial class ChangelingTransformDoAfterEvent : SimpleDoAfterEvent;
+public sealed partial class ChangelingTransformDoAfterEvent : SimpleDoAfterEvent
+{
+    //DS-14 start
+    public readonly bool? CopyClothing;
+
+    public ChangelingTransformDoAfterEvent(bool? copyClothing = null)
+    {
+        CopyClothing = copyClothing;
+    }
+    //DS-14 end
+}
 
 /// <summary>
 /// Raised on a changeling before they transform into a stored identity.
 /// This is raised after the DoAfter finished.
 /// </summary>
-public readonly record struct BeforeChangelingTransformEvent(EntityUid StoredIdentity)
+public readonly record struct BeforeChangelingTransformEvent(EntityUid StoredIdentity, bool? CopyClothing = null) //DS-14
 {
     /// <summary>
     /// The stored identity the changeling will transform into.
@@ -30,7 +40,7 @@ public readonly record struct BeforeChangelingTransformEvent(EntityUid StoredIde
 /// <summary>
 /// Raised on a changeling after they successfully transformed into a stored identity.
 /// </summary>
-public readonly record struct AfterChangelingTransformEvent(EntityUid StoredIdentity)
+public readonly record struct AfterChangelingTransformEvent(EntityUid StoredIdentity, bool? CopyClothing = null) //DS-14
 {
     /// <summary>
     /// The stored identity the changeling transformed into.

@@ -1,0 +1,84 @@
+- type: entity
+  id: GeneticRejuvenation
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    weight: 2
+    earliestStart: 0
+    minimumPlayers: 5
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+    duration: 180
+    maxDuration: 300
+    startAnnouncement: genetics-event-rejuvenation
+    endAnnouncement: genetics-event-over
+  - type: GeneticStationEvent
+    incident: Rejuvenation
+
+- type: entity
+  id: GeneticInversion
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    weight: 2
+    earliestStart: 0
+    minimumPlayers: 5
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+    duration: 180
+    maxDuration: 300
+    startAnnouncement: genetics-event-inversion
+    endAnnouncement: genetics-event-over
+  - type: GeneticStationEvent
+    incident: Inversion
+
+- type: entity
+  id: GeneticEcho
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    weight: 2
+    earliestStart: 0
+    minimumPlayers: 5
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+    duration: 180
+    maxDuration: 300
+    startAnnouncement: genetics-event-echo
+    endAnnouncement: genetics-event-over
+  - type: GeneticStationEvent
+    incident: Echo
+
+- type: entity
+  id: GeneticPetEvolution
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    weight: 2
+    earliestStart: 0
+    minimumPlayers: 5
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+    duration: 180
+    maxDuration: 300
+    startAnnouncement: genetics-event-petevolution
+    endAnnouncement: genetics-event-over
+  - type: GeneticStationEvent
+    incident: PetEvolution
+
+- type: entity
+  id: GeneticDegradation
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    weight: 2
+    earliestStart: 0
+    minimumPlayers: 5
+    maxOccurrences: 1
+    occursDuringRoundEnd: false
+    duration: 180
+    maxDuration: 300
+    startAnnouncement: genetics-event-degradation
+    endAnnouncement: genetics-event-over
+  - type: GeneticStationEvent
+    incident: Degradation

@@ -1,12 +1,10 @@
 changeling-role-greeting =
-    You are a changeling, a highly intelligent predator.
-    Your primary goal is to escape the station alive via assuming the identities of the denizens of this station.
-    You are hungry and will not make it long without sustenance...
-    Kill. Consume. Hide. Survive.
+    We are a changeling. Open Genome and choose your first gene. Use Reflexes to access your abilities.
+    Six crew members carry the remaining genes. Acquire their samples and implant them.
+    Make us one.
 
 changeling-briefing =
-    You are a changeling.
-    You are able to utilize and assume the identities of those you consume to evade a grim fate.
+    Use Genome to implant samples and Reflexes to access all your abilities.
 
 objective-issuer-changeling = [color=#FA2A55]The Hivemind[/color]
 

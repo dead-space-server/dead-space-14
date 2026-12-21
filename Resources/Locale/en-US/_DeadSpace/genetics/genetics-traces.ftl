@@ -1,0 +1,10 @@
+genetics-trace-phase = Phase skin
+genetics-trace-phase-desc = Reduces radiation damage but increases cold damage for five minutes.
+genetics-trace-resonance = Resonant fibers
+genetics-trace-resonance-desc = Improves stamina but increases bleeding for five minutes.
+genetics-trace-new = Exposure detected. Land a precise pulse in the DNA editor to analyse the trace.
+genetics-trace-print = Prepare injector · 5 min
+genetics-memory = Tissue age { $age } · generation { $generation } · appetite { $drift } % · unidentified { $unknown } · station discoveries { $awards }
+genetics-lumen-empty = The light gland is depleted. Eat a luminous crop from hydroponics.
+genetics-lumen-full = Light gland pigment replenished.
+genetics-lumen-low = Two minutes of pigment left. Find a luminous crop.

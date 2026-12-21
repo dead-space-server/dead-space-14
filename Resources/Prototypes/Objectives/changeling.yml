@@ -11,6 +11,18 @@
     - ChangelingRole
 
 - type: entity
+  parent: BaseChangelingObjective
+  id: ChangelingUniteGenomeObjective
+  name: Make us one.
+  description: Choose the first form, then obtain and implant all six remaining genomes.
+  components:
+  - type: Objective
+    icon:
+      sprite: _DeadSpace/Changeling/actions.rsi
+      state: transform
+  - type: ChangelingGenomeObjective
+
+- type: entity
   parent: [BaseChangelingObjective, BaseSurviveObjective]
   id: ChangelingSurviveObjective
   name: Survive.

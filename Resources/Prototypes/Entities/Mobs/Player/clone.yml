@@ -172,6 +172,7 @@
   id: PlantClone
   components:
   - Plant
+  - GeneticCrop
   - PlantHarvest # DS14
   - PlantChemicals
   - PlantGrowth

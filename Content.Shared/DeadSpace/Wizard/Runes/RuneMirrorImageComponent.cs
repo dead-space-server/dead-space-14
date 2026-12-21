@@ -10,5 +10,8 @@ public sealed partial class RuneMirrorImageComponent : Component
     [AutoNetworkedField]
     public EntityUid? Source;
 
+    [AutoNetworkedField]
+    public bool ShowEquipment;
+
     public Color? HiddenColor;
 }

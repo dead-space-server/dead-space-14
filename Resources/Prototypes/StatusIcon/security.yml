@@ -60,7 +60,7 @@
   priority: 2
   locationPreference: Left # Corvax-TypingIndicator
   layer: Mod
-  isShaded: true
+  isShaded: false # DS-14
   icon:
     sprite: /Textures/Interface/Misc/job_icons.rsi
     state: MindShield

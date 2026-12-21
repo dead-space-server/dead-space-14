@@ -30,6 +30,13 @@ public abstract partial class SharedReagentGrinderSystem : EntitySystem
                 }
                 break;
             case GrinderProgram.Juice:
+                //DS-14 start
+                if (ent.Comp.JuiceSolution is { } juice &&
+                    TryComp<Content.Shared.Botany.Items.Components.ProduceComponent>(ent.Owner, out var fruit) &&
+                    _solutionContainersSystem.TryGetSolution(ent.Owner, fruit.TargetSolution, out _, out var pulp) &&
+                    !EntityManager.System<Content.Shared.Atmos.Rotting.SharedRottingSystem>().IsRotten(ent.Owner))
+                    return Content.Shared.DeadSpace.Genetics.CropCuisine.Juice(juice, pulp);
+                //DS-14 end
                 return ent.Comp.JuiceSolution;
         }
 

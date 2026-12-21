@@ -228,6 +228,18 @@ namespace Content.Client.Lobby.UI
 
             #endregion Age
 
+            // DS-14 start
+            for (var proportion = 85; proportion <= 115; proportion++)
+            {
+                var label = $"{proportion}%";
+                GenomeHeightButton.AddItem(label, proportion);
+                GenomeBuildButton.AddItem(label, proportion);
+            }
+
+            GenomeHeightButton.OnItemSelected += args => SetGenomeProportions(args.Id, null);
+            GenomeBuildButton.OnItemSelected += args => SetGenomeProportions(null, args.Id);
+            // DS-14 end
+
             #region Gender
 
             PronounsButton.AddItem(Loc.GetString("humanoid-profile-editor-pronouns-male-text"), (int) Gender.Male);
@@ -1966,7 +1978,29 @@ namespace Content.Client.Lobby.UI
         private void UpdateAgeEdit()
         {
             AgeEdit.Text = Profile?.Age.ToString() ?? "";
+            // DS-14 start
+            GenomeHeightButton.SelectId(Math.Clamp(Profile?.BodyHeight ?? 100, 85, 115));
+            GenomeBuildButton.SelectId(Math.Clamp(Profile?.BodyBuild ?? 100, 85, 115));
+            GenomeHeightButton.Disabled = GenomeBuildButton.Disabled = _readOnly;
+            // DS-14 end
         }
+
+        // DS-14 start
+        private void SetGenomeProportions(int? height, int? build)
+        {
+            if (_readOnly || Profile is not { } current)
+                return;
+
+            Profile = new HumanoidCharacterProfile(current)
+            {
+                BodyHeight = height ?? current.BodyHeight,
+                BodyBuild = build ?? current.BodyBuild,
+            };
+            GenomeHeightButton.SelectId(Profile.BodyHeight);
+            GenomeBuildButton.SelectId(Profile.BodyBuild);
+            ReloadPreview();
+        }
+        // DS-14 end
 
         /// <summary>
         /// Updates selected job priorities to the profile's.

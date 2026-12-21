@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 30,
+    "y": 30
+  },
+  "states": [
+    {
+      "name": "dormant"
+    },
+    {
+      "name": "envy"
+    },
+    {
+      "name": "greed"
+    },
+    {
+      "name": "wrath"
+    },
+    {
+      "name": "lust"
+    },
+    {
+      "name": "sloth"
+    },
+    {
+      "name": "hunger"
+    },
+    {
+      "name": "pride"
+    },
+    {
+      "name": "honk"
+    },
+    {
+      "name": "worm"
+    },
+    {
+      "name": "monster"
+    },
+    {
+      "name": "close"
+    }
+  ]
+}
