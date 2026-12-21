@@ -2,7 +2,7 @@
   parent: WeaponCrusher
   id: WeaponMagmiteCrusher
   name: магмитовый крушитель
-  description: Поздний прототип протокинетического ускорителя, модифицированный с применением магмитовой стали. Лечит равномерно 25 механического и физического повреждения.
+  description: Поздний прототип протокинетического ускорителя из магмитовой стали. Бьёт слабее крашеров, зато кинетический маркер встроен прямо в него, поэтому капсулы крашера в него не встают. Удар по его оранжевой метке залечивает владельцу 10 единиц любого урона и впрыскивает в кровь 2 единицы целестина.
   components:
   # Own art: overlays are drawn only if this RSI ever gets upgrade-* states.
   - type: AttachmentOverlaySprite
@@ -23,11 +23,10 @@
     slots:
     - Back
     - suitStorage
-  - type: LeechOnMarker
-    leech:
-      groups:
-        Brute: -25
-        Burn: -25
+  - type: LavalandMarkerReward
+    heal: 10
+    reagents:
+      Celestin: 2
   - type: PointLight
     color: "#df7126"
   - type: BasicEntityAmmoProvider
@@ -35,26 +34,27 @@
     capacity: 1
     count: 1
   - type: MeleeWeapon
-    attackRate: 1.5
+    range: 2
+    attackRate: 1.3
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 10
-        Slash: 6
+        Blunt: 13
+        Slash: 8
     soundHit:
       collection: MetalThud
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 5
-        Slash: 5
+        Blunt: 13
+        Slash: 7
         Structural: 60
 
 - type: entity
   parent: WeaponMagmiteCrusher
   id: WeaponMagmiteCrusherGlaive
   name: магмитовая глефа-крушитель
-  description: Поздний прототип протокинетического ускорителя в виде глефы, модифицированный с применением магмитовой стали. Лечит равномерно 45 механического и 5 физического повреждения.
+  description: Поздний прототип протокинетического ускорителя в виде глефы из магмитовой стали. Достаёт дальше, но бьёт медленнее. Слабее крашеров, зато кинетический маркер встроен прямо в неё, поэтому капсулы крашера в неё не встают. Удар по её оранжевой метке залечивает владельцу 10 единиц любого урона и впрыскивает в кровь 3 единицы целестина.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Weapons/Melee/magmite/magmite-glaive.rsi
@@ -67,12 +67,22 @@
     slots:
     - Back
     - suitStorage
-  - type: LeechOnMarker
-    leech:
-      groups:
-        Brute: -45
-        Burn: -5
+  - type: LavalandMarkerReward
+    heal: 10
+    reagents:
+      Celestin: 3
   - type: MeleeWeapon
+    range: 2.5
+    attackRate: 0.7
+    damage:
+      types:
+        Slash: 15
+        Blunt: 9
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 15
+        Blunt: 8
   - type: Tag
     tags:
       - Pickaxe

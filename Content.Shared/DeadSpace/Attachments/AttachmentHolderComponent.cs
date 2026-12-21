@@ -17,6 +17,10 @@ public sealed partial class AttachmentHolderComponent : Component
     [DataField(required: true)]
     public List<string> Slots = new();
 
+    /// <summary>Slots inherited from a parent prototype that take nothing here (prototypes cannot drop them).</summary>
+    [DataField]
+    public List<string> BlockedSlots = new();
+
     /// <summary>
     /// RSI for attachment layers that don't name their own sprite. Defaults to the weapon's own RSI;
     /// set it when the weapon art lives elsewhere (e.g. upstream crusher + Goob upgrade overlays).

@@ -230,7 +230,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 25000
+    LavalandMiningPoint: 22500
 
 - type: listing
   id: LavalandMiningPKAUpgradeDamage
@@ -287,7 +287,15 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 400
+    LavalandMiningPoint: 750
+
+- type: listing
+  id: LavalandMiningWeaponCrusherGlaive
+  productEntity: WeaponCrusherGlaive
+  categories:
+  - LavalandMiningTools
+  cost:
+    LavalandMiningPoint: 600
 
 - type: listing
   id: LavalandMiningWeaponCrusherHammer

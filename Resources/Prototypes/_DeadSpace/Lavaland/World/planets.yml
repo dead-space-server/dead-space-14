@@ -87,7 +87,9 @@
     maxCount: 1
     spawnDistanceMin: 4
     spawnDistanceMax: 7
-    emergeDelay: 1.5
+    emergeDelay: 0.5
+    # Climbing out of the snow: it neither moves nor attacks meanwhile.
+    emergeDuration: 2
     emergeEffect: LavalandNecromorphEmerge
     emergeSound:
       path: /Audio/_DeadSpace/Necromorfs/necro-scream-other-1.ogg

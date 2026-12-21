@@ -39,6 +39,7 @@ public sealed partial class DamageMarkerSystem : SharedDamageMarkerSystem
 
         var layer = _sprite.LayerMapReserve((uid, sprite), DamageMarkerKey.Key);
         _sprite.LayerSetRsi((uid, sprite), layer, component.Effect.RsiPath, component.Effect.RsiState);
+        _sprite.LayerSetColor((uid, sprite), layer, component.Color); // DS14
     }
 
     private void OnMarkerShutdown(EntityUid uid, DamageMarkerComponent component, ComponentShutdown args)

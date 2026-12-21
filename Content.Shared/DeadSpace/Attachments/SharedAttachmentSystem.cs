@@ -167,6 +167,12 @@ public abstract partial class SharedAttachmentSystem : EntitySystem
 
     private void OnInsertAttempt(Entity<AttachmentHolderComponent> ent, ref ContainerIsInsertingAttemptEvent args)
     {
+        if (!args.Cancelled && ent.Comp.BlockedSlots.Contains(args.Container.ID))
+        {
+            args.Cancel();
+            return;
+        }
+
         if (args.Cancelled ||
             !IsAttachmentSlot(ent.Comp, args.Container) ||
             !TryComp<AttachmentComponent>(args.EntityUid, out var inserting) ||

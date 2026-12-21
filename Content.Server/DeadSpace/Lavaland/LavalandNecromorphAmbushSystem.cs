@@ -4,6 +4,8 @@ using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.Lavaland.SecretBoss;
 using Content.Server.Humanoid.Systems;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
 using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Necromorphs.InfectionDead.Components;
@@ -11,6 +13,7 @@ using Content.Shared.Ghost;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC;
 using Content.Shared.NPC.Prototypes;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Physics;
@@ -35,6 +38,7 @@ public sealed partial class LavalandNecromorphAmbushSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private NPCSystem _npc = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private RandomHumanoidSystem _randomHumanoid = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -56,7 +60,9 @@ public sealed partial class LavalandNecromorphAmbushSystem : EntitySystem
         TimeSpan At,
         EntityCoordinates Coordinates,
         string Settings,
-        ProtoId<NpcFactionPrototype> Faction);
+        ProtoId<NpcFactionPrototype> Faction,
+        TimeSpan Emerge,
+        EntProtoId? Effect);
 
     public override void Update(float frameTime)
     {
@@ -64,6 +70,7 @@ public sealed partial class LavalandNecromorphAmbushSystem : EntitySystem
 
         var now = _timing.CurTime;
         SpawnPending(now);
+        UpdateEmerging(now);
         if (now < _nextCheck)
             return;
 
@@ -144,7 +151,8 @@ public sealed partial class LavalandNecromorphAmbushSystem : EntitySystem
                 if (config.EmergeSound != null)
                     _audio.PlayPvs(config.EmergeSound, coordinates);
 
-                _pending.Add(new PendingNecromorph(now + config.EmergeDelay, coordinates, _random.Pick(config.Settings), config.Faction));
+                _pending.Add(new PendingNecromorph(now + config.EmergeDelay, coordinates, _random.Pick(config.Settings), config.Faction,
+                    config.EmergeDuration, config.EmergeEffect));
                 any = true;
                 break;
             }
@@ -195,6 +203,37 @@ public sealed partial class LavalandNecromorphAmbushSystem : EntitySystem
                 _faction.ClearFactions(mob, dirty: false);
                 _faction.AddFaction(mob, pending.Faction.Id);
             }
+
+            if (pending.Emerge <= TimeSpan.Zero)
+                continue;
+
+            // Climbing out of the snow: drawn sunk in it, its brain off until it is all the way out.
+            if (pending.Effect is { } effect)
+                Spawn(effect, pending.Coordinates);
+            var emerge = EnsureComp<LavalandSnowEmergeComponent>(mob);
+            emerge.Start = now;
+            emerge.Duration = (float) pending.Emerge.TotalSeconds;
+            Dirty(mob, emerge);
+            _npc.SleepNPC(mob);
+        }
+    }
+
+    private void UpdateEmerging(TimeSpan now)
+    {
+        var query = EntityQueryEnumerator<LavalandSnowEmergeComponent, HTNComponent>();
+        while (query.MoveNext(out var uid, out var emerge, out var htn))
+        {
+            if (now < emerge.Start + TimeSpan.FromSeconds(emerge.Duration))
+            {
+                // Anything waking it meanwhile (a change of its mob state) is undone.
+                if (HasComp<ActiveNPCComponent>(uid))
+                    _npc.SleepNPC(uid, htn);
+                continue;
+            }
+
+            RemCompDeferred<LavalandSnowEmergeComponent>(uid);
+            if (_mobState.IsAlive(uid))
+                _npc.WakeNPC(uid, htn);
         }
     }
 

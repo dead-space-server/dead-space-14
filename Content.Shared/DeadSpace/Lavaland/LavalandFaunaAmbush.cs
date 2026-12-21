@@ -105,9 +105,13 @@ public sealed partial class LavalandNecromorphAmbushConfig
     [DataField]
     public float SpawnDistanceMax = 7f;
 
-    /// <summary>The snow bursts first: the necromorph comes out this much later.</summary>
+    /// <summary>The snow bursts first: the necromorph starts climbing out this much later.</summary>
     [DataField]
-    public TimeSpan EmergeDelay = TimeSpan.FromSeconds(1.5);
+    public TimeSpan EmergeDelay = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>Climbing out of the snow takes this long; it neither moves nor attacks meanwhile. Zero: it just appears.</summary>
+    [DataField]
+    public TimeSpan EmergeDuration = TimeSpan.FromSeconds(2);
 
     [DataField]
     public EntProtoId? EmergeEffect;
