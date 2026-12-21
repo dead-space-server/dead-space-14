@@ -304,30 +304,17 @@
   - type: Tag
     tags:
       - Pickaxe
-  #DS14-Start
   - type: MeleeWeapon
-    range: 2.3
-    attackRate: 0.7
-    damage:
-      types:
-        Slash: 10
-        Blunt: 6
-  - type: IncreaseDamageOnWield
-    damage:
-      types:
-        Slash: 10
-        Blunt: 5
-        Structural: 30
-  #DS14-End
-    attackRate: 1
+    range: 2.3 # DS14-value
+    attackRate: 0.7 # DS14-value
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 5 # DS14-value
-        Slash: 12 # DS14-value
+        Blunt: 6 # DS14-value
+        Slash: 10 # DS14-value
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 4 # DS14-value
+        Blunt: 5 # DS14-value
         Slash: 10 # DS14-value
         Structural: 20
