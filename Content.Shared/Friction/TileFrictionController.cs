@@ -114,7 +114,9 @@ namespace Content.Shared.Friction
                 PhysicsSystem.SetLinearDamping(uid, body, friction);
                 PhysicsSystem.SetAngularDamping(uid, body, friction);
 
-                if (body.BodyType != BodyType.KinematicController)
+                // DS14: admin ghosts are input movers with a Kinematic body, nothing else slows them down either.
+                if (body.BodyType != BodyType.KinematicController &&
+                    !(body.BodyType == BodyType.Kinematic && _moverQuery.HasComp(uid)))
                 {
                     /*
                      * Extra catch for input movers that may be temporarily unable to move for whatever reason.
