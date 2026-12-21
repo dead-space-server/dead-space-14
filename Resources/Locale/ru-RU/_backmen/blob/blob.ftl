@@ -113,7 +113,7 @@ roles-antag-blob-name = Блоб
 roles-antag-blob-objective = Захватите станцию, поглотив её целиком.
 objective-condition-success = { $condition } | [color={ $markupColor }]Успех![/color]
 objective-condition-fail = { $condition } | [color={ $markupColor }]Провал![/color] ({ $progress }%)
-blob-mine-tile-name = мина блоба
-blob-mine-tile-desc = Спрятанная в биомассе мина. От неё лучше держаться подальше.
-blob-plant-mine-action-name = Заложить мину (25)
-blob-plant-mine-action-desc = Превращает выбранную клетку рядом с плитками блоба в мину. Мина невидима, а наступивший на неё поджигается и получает 15-20 урона термами.
+ent-BlobMineTile = мина блоба
+    .desc = Спрятанная в биомассе мина. От неё лучше держаться подальше.
+ent-ActionPlantBlobMine = Заложить мину (25)
+    .desc = Превращает выбранную клетку рядом с плитками блоба в мину. Мина невидима, а наступивший на неё поджигается и получает 15-20 урона термами.

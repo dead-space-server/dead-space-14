@@ -156,8 +156,6 @@
 
 - type: entity
   id: ActionPlantBlobMine
-  name: blob-plant-mine-action-name
-  description: blob-plant-mine-action-desc
   components:
   - type: Action
     priority: -4

@@ -647,8 +647,6 @@
 - type: entity
   parent: CollideFloorTrap
   id: BlobMineTile
-  name: blob-mine-tile-name
-  description: blob-mine-tile-desc
   components:
   - type: Sprite
     sprite: _Backmen/Mobs/Aliens/blob.rsi
