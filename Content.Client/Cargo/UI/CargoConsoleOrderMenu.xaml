@@ -48,11 +48,13 @@
                       Access="Public"
                       Orientation="Vertical"
                       Visible="False"
+                      VerticalExpand="True"
+                      SizeFlagsStretchRatio="10"
                       Margin="0 6 0 0">
             <Label Text="{Loc 'cargo-console-order-menu-contents-label'}"
                    StyleClasses="LabelKeyText" />
             <ScrollContainer HScrollEnabled="False"
-                             MaxHeight="220"
+                             MinHeight="80"
                              VerticalExpand="True">
                 <BoxContainer Name="ContentsList"
                               Access="Public"
