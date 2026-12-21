@@ -83,14 +83,18 @@ public sealed partial class CargoSystem
             }
         }
 
-        // A crate holding just a restock box: the lines are the goods the box brings.
+        // A crate holding just restock boxes of one kind: the lines are the goods all of them bring.
         EntityPrototype? restockProto = null;
+        var boxes = 1;
         if (crate.TryGetComponent<VendingMachineRestockComponent>(out _, Factory))
             restockProto = crate;
-        else if (fixedLines is [{ Amount: 1 } only]
+        else if (fixedLines is [var only]
                  && _protoMan.TryIndex(only.Id, out EntityPrototype? box)
                  && box.TryGetComponent<VendingMachineRestockComponent>(out _, Factory))
+        {
             restockProto = box;
+            boxes = only.Amount;
+        }
 
         var restockMode = false;
         if (restockProto != null &&
@@ -102,7 +106,7 @@ public sealed partial class CargoSystem
             foreach (var (id, amount) in pack.StartingInventory)
             {
                 if (amount > 0 && _protoMan.HasIndex<EntityPrototype>(id))
-                    AddCrateLine(fixedLines, id, (int) amount);
+                    AddCrateLine(fixedLines, id, (int) amount * boxes);
             }
         }
 
@@ -117,12 +121,44 @@ public sealed partial class CargoSystem
         if (total <= 0)
             return lines;
 
-        foreach (var (id, amount) in fixedLines)
+        var values = new List<double>();
+        foreach (var (id, _) in fixedLines)
         {
             // Restock goods are priced the way the box itself is: by their own estimate, without contents.
-            var value = !_protoMan.TryIndex(id, out var proto) ? 0
-                : restockMode ? amount * _pricing.GetEstimatedPrice(proto)
-                : amount * EstimateWithContents(proto, 1);
+            values.Add(!_protoMan.TryIndex(id, out var proto) ? 0
+                : restockMode ? _pricing.GetEstimatedPrice(proto)
+                : EstimateWithContents(proto, 1));
+        }
+
+        // Goods without a price count as average ones. Together they never weigh more than the markup of the crate,
+        // or leaving them out would make the order cheaper than what the rest sells for.
+        var unpriced = 0;
+        var priced = 0;
+        var pricedValue = 0.0;
+        for (var i = 0; i < fixedLines.Count; i++)
+        {
+            if (values[i] > 0)
+            {
+                priced += fixedLines[i].Amount;
+                pricedValue += values[i] * fixedLines[i].Amount;
+            }
+            else
+                unpriced += fixedLines[i].Amount;
+        }
+
+        var fallback = 0.0;
+        if (unpriced > 0)
+        {
+            fallback = Math.Max(0, product.Cost - total) / unpriced;
+            if (priced > 0)
+                fallback = Math.Min(fallback, pricedValue / priced);
+        }
+
+        total += fallback * unpriced;
+        for (var i = 0; i < fixedLines.Count; i++)
+        {
+            var (id, amount) = fixedLines[i];
+            var value = amount * (values[i] > 0 ? values[i] : fallback);
             lines.Add(new CargoCrateLine(id, amount, (int) Math.Floor(product.Cost * Math.Min(1, value / total))));
         }
 
@@ -233,12 +269,13 @@ public sealed partial class CargoSystem
 
         if (order.RemovedFromRestock)
         {
-            if (FindRestockBox(crate, manager) is { } box)
+            var boxes = FindRestockBoxes(crate, manager);
+            foreach (var box in boxes)
             {
                 var filter = EnsureComp<VendingRestockFilterComponent>(box);
                 foreach (var line in removed)
                 {
-                    filter.Removed[line.Id] = (uint) line.Amount;
+                    filter.Removed[line.Id] = (uint) (line.Amount / boxes.Count);
                 }
 
                 Dirty(box, filter);
@@ -267,21 +304,22 @@ public sealed partial class CargoSystem
         }
     }
 
-    private EntityUid? FindRestockBox(EntityUid crate, ContainerManagerComponent manager)
+    private List<EntityUid> FindRestockBoxes(EntityUid crate, ContainerManagerComponent manager)
     {
         if (HasComp<VendingMachineRestockComponent>(crate))
-            return crate;
+            return [crate];
 
+        var boxes = new List<EntityUid>();
         foreach (var container in manager.Containers.Values)
         {
             foreach (var item in container.ContainedEntities)
             {
                 if (HasComp<VendingMachineRestockComponent>(item))
-                    return item;
+                    boxes.Add(item);
             }
         }
 
-        return null;
+        return boxes;
     }
 
     /// <summary>

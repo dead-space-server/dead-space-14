@@ -5,6 +5,7 @@ using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
 using Content.Shared.Cargo.Prototypes;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Labels.Components; // DS14
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
 using Robust.Client.UserInterface.Controls; // DS14
@@ -217,9 +218,14 @@ namespace Content.Client.Cargo.BUI
             _orderMenu.ContentsBox.Visible = lines.Count > 0;
 
             var protoMan = IoCManager.Resolve<IPrototypeManager>();
+            var factory = IoCManager.Resolve<IComponentFactory>();
             foreach (var line in lines)
             {
                 var name = protoMan.TryIndex(line.Id, out var proto) ? proto.Name : line.Id.Id;
+                // Jugs and the like share one name and are told apart by their label.
+                if (proto != null && proto.TryGetComponent<LabelComponent>(out var label, factory) && !string.IsNullOrEmpty(label.CurrentLabel))
+                    name = Loc.GetString("comp-label-format", ("baseName", name), ("label", Loc.GetString(label.CurrentLabel)));
+
                 var box = new CheckBox
                 {
                     Pressed = true,
