@@ -4,7 +4,6 @@ using System.Linq;
 using Content.Server.DeviceLinking.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.DeadSpace.Genetics;
-using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Flash.Components;
 using Content.Shared.Hands.Components;
@@ -24,7 +23,7 @@ public sealed partial class GeneticsSystem
     {
         SubscribeLocalEvent<GenomeComponent, GeneticEyelidEvent>(ToggleEyelids);
         SubscribeLocalEvent<GeneticSightComponent, GetEyeProtectionEvent>(ShieldEyes);
-        SubscribeLocalEvent<TemporaryBlindnessComponent, ComponentStartup>(PreventBlindness);
+        SubscribeLocalEvent<GeneticSightComponent, TemporaryBlindnessAttemptEvent>(PreventBlindness);
     }
 
     private void SyncSight(EntityUid owner, GenomeComponent genome)
@@ -68,10 +67,10 @@ public sealed partial class GeneticsSystem
             args.Protection += TimeSpan.FromSeconds(60);
     }
 
-    private void PreventBlindness(Entity<TemporaryBlindnessComponent> ent, ref ComponentStartup args)
+    private void PreventBlindness(Entity<GeneticSightComponent> ent, ref TemporaryBlindnessAttemptEvent args)
     {
-        if (TryComp<GeneticSightComponent>(ent, out var sight) && sight.Covered)
-            RemCompDeferred<TemporaryBlindnessComponent>(ent);
+        if (ent.Comp.Covered)
+            args.Cancelled = true;
     }
 
     internal void ExposeEyes(EntityUid patient, GenomeComponent genome, float intensity)

@@ -6,6 +6,7 @@ using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.DeadSpace.Genetics;
+using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Eye.Blinding.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Nutrition;
@@ -89,6 +90,48 @@ public sealed class GeneticRegulationTest
             var sip = new IngestingEvent(meal, new Solution(drink, 5), false);
             em.EventBus.RaiseLocalEvent(patient, ref sip);
             Assert.That(genome.Phenotypes.Contains(id) && genome.ObservedCircuits.Contains(id), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task OnlyClosedGeneticEyelidsPreventTemporaryBlindness(bool hasGene, bool covered)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var grid = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var patient = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            patient = em.SpawnAtPosition("MobHuman", grid.GridCoords);
+            if (hasGene)
+            {
+                const string eyelids = "GeneticsFlashShield";
+                var gene = server.ResolveDependency<IPrototypeManager>().Index<GeneticTraitPrototype>(eyelids);
+                Assert.That(em.System<GeneticsSystem>().Introduce(patient, [gene]), Is.True);
+                if (covered)
+                {
+                    var action = em.GetComponent<GenomeComponent>(patient).Actions[gene.Action.Value].Value;
+                    em.System<SharedActionsSystem>().PerformAction(patient, (action, em.GetComponent<ActionComponent>(action)), predicted: false);
+                }
+                Assert.That(em.GetComponent<GeneticSightComponent>(patient).Covered, Is.EqualTo(covered));
+            }
+            em.AddComponent<TemporaryBlindnessComponent>(patient);
+            Assert.That(em.GetComponent<BlindableComponent>(patient).IsBlind, Is.EqualTo(!covered));
+        });
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<TemporaryBlindnessComponent>(patient), Is.EqualTo(!covered));
+            Assert.That(em.GetComponent<BlindableComponent>(patient).IsBlind, Is.EqualTo(!covered));
+            if (!covered)
+            {
+                em.RemoveComponent<TemporaryBlindnessComponent>(patient);
+                Assert.That(em.GetComponent<BlindableComponent>(patient).IsBlind, Is.False);
+            }
         });
         await pair.CleanReturnAsync();
     }
