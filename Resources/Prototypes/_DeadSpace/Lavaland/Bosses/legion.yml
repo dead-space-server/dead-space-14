@@ -156,6 +156,8 @@
     size: 3
     dormant: true
     bodyHealth: 800
+    # 4 players near it: 4250 x 1.4328^3 = 12500.
+    freeHealthMultiplierPerExtraPlayer: 1.4328
     splitHealthPool: 3450
     splitInto:
     - MobLavalandLegionMegafaunaLeft
@@ -189,6 +191,7 @@
   - type: LavalandLegionMegafauna
     size: 2
     bodyHealth: 400
+    freeHealthMultiplierPerExtraPlayer: 1.4328
     splitHealthPool: 750
     reassemblePrototype: MobLavalandLegionMegafauna
     splitInto:
@@ -260,6 +263,7 @@
   - type: LavalandLegionMegafauna
     size: 1
     bodyHealth: 250
+    freeHealthMultiplierPerExtraPlayer: 1.4328
     reassemblePrototype: MobLavalandLegionMegafauna
     chargeDamage:
       types:
