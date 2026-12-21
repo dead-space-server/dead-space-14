@@ -7,6 +7,7 @@ using Content.Shared.Cargo.Prototypes;
 using Content.Shared.IdentityManagement;
 using Robust.Client.GameObjects;
 using Robust.Client.Player;
+using Robust.Client.UserInterface.Controls; // DS14
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
 using static Robust.Client.UserInterface.Controls.BaseButton;
@@ -46,6 +47,11 @@ namespace Content.Client.Cargo.BUI
         /// </summary>
         [ViewVariables]
         private CargoProductPrototype? _product;
+
+        // DS14-start
+        private List<CargoCrateLine> _crateLines = new();
+        private readonly List<CheckBox> _crateBoxes = new();
+        // DS14-end
 
         public CargoOrderConsoleBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
         {
@@ -90,6 +96,11 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu.Requester.Text = orderRequester;
                 _orderMenu.Reason.Text = "";
                 _orderMenu.Amount.Value = 1;
+
+                // DS14-start
+                ShowCrateLines(new List<CargoCrateLine>());
+                SendMessage(new CargoConsoleCrateContentsRequestMessage(_product?.ID ?? ""));
+                // DS14-end
 
                 _orderMenu.OpenCentered();
             };
@@ -180,10 +191,83 @@ namespace Content.Client.Cargo.BUI
                 _orderMenu?.Requester.Text ?? "",
                 _orderMenu?.Reason.Text ?? "",
                 _product?.ID ?? "",
-                orderAmt));
+                orderAmt,
+                RemovedCrateLines())); // DS14
 
             return true;
         }
+
+        // DS14-start
+        protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+        {
+            base.ReceiveMessage(message);
+
+            if (message is CargoConsoleCrateContentsMessage contents && contents.ProductId == _product?.ID)
+                ShowCrateLines(contents.Lines);
+        }
+
+        private void ShowCrateLines(List<CargoCrateLine> lines)
+        {
+            if (_orderMenu == null)
+                return;
+
+            _crateLines = lines;
+            _crateBoxes.Clear();
+            _orderMenu.ContentsList.RemoveAllChildren();
+            _orderMenu.ContentsBox.Visible = lines.Count > 0;
+
+            var protoMan = IoCManager.Resolve<IPrototypeManager>();
+            foreach (var line in lines)
+            {
+                var name = protoMan.TryIndex(line.Id, out var proto) ? proto.Name : line.Id.Id;
+                var box = new CheckBox
+                {
+                    Pressed = true,
+                    Text = Loc.GetString("cargo-console-order-menu-contents-line",
+                        ("name", name),
+                        ("amount", line.Amount),
+                        ("discount", line.Discount)),
+                };
+                box.OnToggled += _ => UpdateCrateCost();
+                _crateBoxes.Add(box);
+                _orderMenu.ContentsList.AddChild(box);
+            }
+
+            UpdateCrateCost();
+        }
+
+        private void UpdateCrateCost()
+        {
+            if (_orderMenu == null || _product == null)
+                return;
+
+            var cost = _product.Cost;
+            var kept = 0;
+            for (var i = 0; i < _crateBoxes.Count; i++)
+            {
+                if (_crateBoxes[i].Pressed)
+                    kept++;
+                else
+                    cost -= _crateLines[i].Discount;
+            }
+
+            _orderMenu.PointCost.Text = Loc.GetString("cargo-console-menu-points-amount", ("amount", Math.Max(0, cost).ToString()));
+            // Something has to stay in the crate.
+            _orderMenu.SubmitButton.Disabled = _crateBoxes.Count > 0 && kept == 0;
+        }
+
+        private List<int>? RemovedCrateLines()
+        {
+            var removed = new List<int>();
+            for (var i = 0; i < _crateBoxes.Count; i++)
+            {
+                if (!_crateBoxes[i].Pressed)
+                    removed.Add(i);
+            }
+
+            return removed.Count > 0 ? removed : null;
+        }
+        // DS14-end
 
         private void RemoveOrder(CargoOrderData? order)
         {

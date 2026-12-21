@@ -140,7 +140,7 @@
   unit: materials-unit-piece
   icon: { sprite: Objects/Materials/materials.rsi, state: diamond }
   color: "#80ffff"
-  price: 1.75 # DS14-value
+  price: 1.2 # DS14-value
 
 - type: material
   id: XenoborgCrystal

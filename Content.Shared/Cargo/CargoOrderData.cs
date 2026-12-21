@@ -60,6 +60,13 @@ namespace Content.Shared.Cargo
         [DataField]
         public ProtoId<CargoAccountPrototype> Account;
 
+        // DS14-start
+        /// <summary>
+        /// Crate contents left out of this order.
+        /// </summary>
+        public List<CargoCrateLine>? RemovedContents;
+        // DS14-end
+
         public CargoOrderData(int orderId, string productId, string productName, int price, int amount, string requester, string reason, ProtoId<CargoAccountPrototype> account)
         {
             OrderId = orderId;

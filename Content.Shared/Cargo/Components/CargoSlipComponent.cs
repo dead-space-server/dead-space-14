@@ -38,4 +38,12 @@ public sealed partial class CargoSlipComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<CargoAccountPrototype> Account;
+
+    // DS14-start
+    /// <summary>
+    /// Indices of the crate lines left out of the order.
+    /// </summary>
+    [DataField]
+    public List<int>? RemovedLines;
+    // DS14-end
 }

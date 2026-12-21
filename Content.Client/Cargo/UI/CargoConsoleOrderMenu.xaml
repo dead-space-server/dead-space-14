@@ -43,6 +43,23 @@
                      HorizontalExpand="True"
                      Value="1" />
         </GridContainer>
+        <!-- DS14-start -->
+        <BoxContainer Name="ContentsBox"
+                      Access="Public"
+                      Orientation="Vertical"
+                      Visible="False"
+                      Margin="0 6 0 0">
+            <Label Text="{Loc 'cargo-console-order-menu-contents-label'}"
+                   StyleClasses="LabelKeyText" />
+            <ScrollContainer HScrollEnabled="False"
+                             MaxHeight="220"
+                             VerticalExpand="True">
+                <BoxContainer Name="ContentsList"
+                              Access="Public"
+                              Orientation="Vertical" />
+            </ScrollContainer>
+        </BoxContainer>
+        <!-- DS14-end -->
         <Control VerticalExpand="True"/>
         <PanelContainer StyleClasses="LowDivider" Margin="0 6 0 2"/>
         <Button Name="SubmitButton"
