@@ -11,16 +11,18 @@
                ClipText="True"
                Text="{Loc object-tab-object-name}"
                MouseFilter="Pass"/>
-        <cc:VSeparator/>
+        <cc:VSeparator Margin="0 2"/> <!-- DS14: kept off the border below -->
         <Label Name="EntityIDLabel"
                SizeFlagsStretchRatio="4"
                HorizontalExpand="True"
                ClipText="True"
                Text="{Loc object-tab-entity-id}"
                MouseFilter="Pass"/>
+        <cc:VSeparator Margin="0 2"/> <!-- DS14: same columns as the entries -->
         <Label Name="EntityTeleportLabel"
                SizeFlagsStretchRatio="4"
                HorizontalExpand="True"/>
+        <cc:VSeparator Margin="0 2"/> <!-- DS14 -->
         <Label Name="EntityDeleteLabel"
                SizeFlagsStretchRatio="3"
                HorizontalExpand="True"/>

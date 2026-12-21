@@ -36,7 +36,7 @@ public sealed partial class VendingMachineMenu : FancyWindow
     // DS14-start: the Dead Space style shows the goods as a card grid instead of the list.
     private List<VendorItemsListData> _listData = new();
     private bool _hologram;
-    private bool _renderFixture;
+    private bool _renderFixture = false; // Only set by the debug-build renderer.
     // DS14-end
 
     public event Action<GUIBoundKeyEventArgs, ListData>? OnItemSelected;

@@ -1107,7 +1107,8 @@ namespace Content.Client.Lobby.UI
             {
                 ToggleMode = true,
                 HorizontalExpand = true,
-                Margin = new Thickness(depth * 8f, 2f, 0f, 2f),
+                // No vertical gap: the hover fills the whole outlined row.
+                Margin = new Thickness(depth * 8f, 0f, 0f, 0f),
             };
             var headingContents = new BoxContainer
             {
@@ -2010,7 +2011,10 @@ namespace Content.Client.Lobby.UI
             else
             {
                 // No loadout to edit: the screen still shows the preview, the details and the preference.
+                // An empty stand-in that is never registered, only read by the editor.
+#pragma warning disable RA0039
                 roleLoadoutProto = new RoleLoadoutPrototype();
+#pragma warning restore RA0039
                 roleLoadout = new RoleLoadout(roleLoadoutProto.ID);
             }
 

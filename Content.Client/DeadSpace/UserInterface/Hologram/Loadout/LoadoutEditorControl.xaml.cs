@@ -167,7 +167,7 @@ public sealed partial class LoadoutEditorControl : BoxContainer
         {
             // The tab is narrower than the window and the editor has its own save/reset: tighter columns, no bar.
             BottomBar.Visible = false;
-            RolePanel.SetWidth = 200;
+            RolePanel.MinWidth = 200;
             InventoryPanel.SetWidth = 330;
             PreviewFrame.SetSize = new Vector2(180, 230);
             EquipmentScroll.HScrollEnabled = true;
@@ -486,8 +486,8 @@ public sealed partial class LoadoutEditorControl : BoxContainer
             {
                 new Label
                 {
+                    // The role column widens to the longest name instead of cutting it.
                     Text = Caps(text),
-                    ClipText = true,
                     StyleClasses = { DeadSpaceStyleClass.SectionTitle },
                 },
             },
@@ -521,7 +521,6 @@ public sealed partial class LoadoutEditorControl : BoxContainer
         var label = new Label
         {
             Text = name,
-            ClipText = true,
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
         };
