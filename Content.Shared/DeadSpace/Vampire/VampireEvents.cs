@@ -65,7 +65,7 @@ public enum VampireEffect : byte
 public sealed partial class VampireInvocation
 {
     [DataField] public VampireEffect Effect;
-    [DataField] public int Blood;
+    [DataField] public float Blood;
     [DataField] public float Magnitude;
     [DataField] public float Seconds;
     [DataField] public float Range = 4;

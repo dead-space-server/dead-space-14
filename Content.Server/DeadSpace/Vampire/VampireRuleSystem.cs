@@ -399,7 +399,7 @@ public sealed partial class VampireRuleSystem : StationEventSystem<VampireRuleCo
 
     public bool CanAssignAdminVampire(EntityUid target) =>
         !TerminatingOrDeleted(target) &&
-        HasComp<HumanoidAppearanceComponent>(target) &&
+        TryComp<HumanoidAppearanceComponent>(target, out var appearance) && appearance.Species.Id != "IPC" &&
         _mobs.IsAlive(target) &&
         Transform(target).MapID != MapId.Nullspace &&
         !HasComp<VampireComponent>(target) &&

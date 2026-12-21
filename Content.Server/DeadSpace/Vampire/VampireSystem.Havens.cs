@@ -271,7 +271,7 @@ public sealed partial class VampireSystem
         var now = _timing.CurTime;
         if (now >= vampire.Comp.BloodDue)
         {
-            vampire.Comp.BloodDue = now + TimeSpan.FromSeconds(45);
+            vampire.Comp.BloodDue = now + BloodDrainInterval;
             ChangeBlood(vampire, -vampire.Comp.Profile.Metabolism);
         }
 

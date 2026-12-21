@@ -16,6 +16,7 @@ using Content.Server.Antag.Components;
 using Content.Server.Atmos.Components;
 using Content.Server.CrewManifest;
 using Content.Server.Backmen.Body.Components;
+using Content.Server.DeadSpace.Languages;
 using Content.Server.DeadSpace.Vampire;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles;
@@ -41,6 +42,7 @@ using Robust.Shared.Localization;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DeadSpace.Languages.Components;
 using Content.Shared.DeadSpace.Roles;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
@@ -236,6 +238,74 @@ public sealed class VampireSpawnTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase("Vampire")]
+    [TestCase("Donor")]
+    [TestCase("Observer")]
+    public async Task FeedingCountsWitnessesWithoutPopups(string viewer)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var sire = EntityUid.Invalid;
+        var donor = EntityUid.Invalid;
+        var recipient = EntityUid.Invalid;
+
+        await server.WaitAssertion(() =>
+        {
+            sire = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            donor = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.4f, 0)));
+            var observer = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(Vector2.UnitY));
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(null, "Donor"), donor);
+            minds.TransferTo(minds.CreateMind(null, "Observer"), observer);
+            entities.EnsureComponent<VampireComponent>(sire);
+            var choose = new VampireChooseClanMessage("Tremere") { Actor = sire };
+            entities.EventBus.RaiseLocalEvent(sire, (object) choose, broadcast: true);
+            recipient = viewer switch
+            {
+                "Vampire" => sire,
+                "Donor" => donor,
+                "Observer" => observer,
+                _ => throw new ArgumentOutOfRangeException(nameof(viewer)),
+            };
+            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.Single(), recipient);
+        });
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            var feed = new VampireFeedActionEvent { Performer = sire, Target = donor };
+            entities.EventBus.RaiseLocalEvent(sire, (object) feed, broadcast: true);
+            Assert.That(feed.Handled, Is.True);
+        });
+        await pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            var popups = client.System<Content.Client.Popups.PopupSystem>();
+            Assert.That(popups.WorldLabels, Is.Empty);
+            Assert.That(popups.CursorLabels, Is.Empty);
+        });
+
+        await pair.RunTicksSync(server.ResolveDependency<IGameTiming>().TickRate * 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(sire);
+            Assert.That(vampire.HumanBloodDrunk.Int(), Is.EqualTo(15));
+            Assert.That(vampire.Witnesses, Has.Count.EqualTo(2));
+            server.System<Content.Shared.Popups.SharedPopupSystem>().PopupEntity("control", recipient, recipient);
+        });
+        await pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            var popups = client.System<Content.Client.Popups.PopupSystem>();
+            Assert.That(popups.WorldLabels.Select(label => label.Text), Is.EquivalentTo(new[] { "control" }));
+            Assert.That(popups.CursorLabels, Is.Empty);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task MasqueradeRecoversWhenTheWitnessIsBoundOrDies(bool bind)
@@ -420,9 +490,17 @@ public sealed class VampireSpawnTest
             var choose = new VampireChooseClanMessage("Tremere") { Actor = sire };
             entities.EventBus.RaiseLocalEvent(sire, (object) choose, broadcast: true);
 
-            var target = entities.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0)));
+            var target = entities.SpawnAtPosition("MobReptilian", map.GridCoords.Offset(new Vector2(0.5f, 0)));
             var targetMind = minds.CreateMind(null, "Donor");
             minds.TransferTo(targetMind, target);
+            var languages = server.System<LanguageSystem>();
+            var speech = entities.GetComponent<LanguageComponent>(target);
+            speech.SelectedLanguage = "ReptilianLanguage";
+            speech.KnownLanguages.Add("MothLanguage");
+            speech.CantSpeakLanguages.Add("MothLanguage");
+            var known = speech.KnownLanguages.ToArray();
+            Assert.That(sireMind.Comp.Objectives.Any(uid =>
+                entities.TryGetComponent<VampireRiteObjectiveComponent>(uid, out var rite) && rite.Rite == VampireRite.Devour), Is.False);
             var goal = sireMind.Comp.Objectives.Single(uid =>
                 entities.TryGetComponent<VampireRiteObjectiveComponent>(uid, out var objective) && objective.Rite == VampireRite.Bind);
             var objectives = server.System<Content.Server.Objectives.ObjectivesSystem>();
@@ -441,6 +519,12 @@ public sealed class VampireSpawnTest
             }
 
             Assert.That(Bind(), Is.True);
+            var boundSpeech = entities.GetComponent<LanguageComponent>(target);
+            Assert.That(boundSpeech.KnownLanguages, Is.EquivalentTo(known));
+            Assert.That(boundSpeech.SelectedLanguage, Is.EqualTo("ReptilianLanguage"));
+            Assert.That(boundSpeech.CantSpeakLanguages.Contains("MothLanguage"), Is.True);
+            Assert.That(languages.KnowsLanguage(target, "MothLanguage"), Is.True);
+            Assert.That(languages.KnowsLanguage(target, "ReptilianLanguage"), Is.True);
             Assert.That(objectives.GetProgress(goal, sireMind), Is.EqualTo(0.25f));
 
             mobs.ChangeMobState(sire, MobState.Dead);
@@ -677,6 +761,10 @@ public sealed class VampireSpawnTest
 
             var cancelled = ticker.AddGameRule("VampireClanWar", station);
             var incomplete = entities.GetComponent<AntagSelectionComponent>(cancelled);
+            var ipc = entities.SpawnAtPosition("MobIPC", map.GridCoords);
+            Assert.That(antags.IsEntityValid(ipc, incomplete.Definitions[0]), Is.False);
+            Assert.That(server.System<VampireRuleSystem>().CanAssignAdminVampire(ipc), Is.False);
+            entities.DeleteEntity(ipc);
             antags.ChooseAntags((cancelled, incomplete), [players[0], players[1], players[3]]);
             antags.AssignPreSelectedSessions((cancelled, incomplete));
             Assert.That(entities.HasComponent<EndedGameRuleComponent>(cancelled), Is.True);
@@ -907,13 +995,13 @@ public sealed class VampireSpawnTest
         await server.WaitPost(() =>
         {
             var profile = (HumanoidCharacterProfile) preferences.GetPreferences(session.UserId).SelectedCharacter;
-            preferences.SetProfile(session.UserId, 0, profile.WithSpecies(SharedHumanoidAppearanceSystem.DefaultSpecies)).Wait();
+            preferences.SetProfile(session.UserId, 0, profile.WithSpecies("IPC")).Wait();
         });
         var coffin = EntityUid.Invalid;
         var body = EntityUid.Invalid;
         var donor = EntityUid.Invalid;
         var donorMind = EntityUid.Invalid;
-        var bloodBeforeRite = 0;
+        var bloodBeforeRite = 0f;
         var slashBeforeRest = 0;
         var tickRate = server.ResolveDependency<IGameTiming>().TickRate;
 
@@ -1044,6 +1132,7 @@ public sealed class VampireSpawnTest
 
             var vampire = entities.GetComponent<VampireComponent>(body);
             Assert.That(vampire.Coffin, Is.EqualTo(coffin));
+            Assert.That(entities.GetComponent<HumanoidAppearanceComponent>(body).Species.Id, Is.EqualTo("Human"));
             Assert.That(vampire.Profile, Is.Null);
             Assert.That(entities.GetComponent<MetaDataComponent>(body).EntityName,
                 Does.Match("^(Аларик|Кассиан|Люциан|Северин|Лилит|Серафина|Элеонора|Изольда) "));
@@ -1058,7 +1147,7 @@ public sealed class VampireSpawnTest
                 Is.EquivalentTo(new[]
                 {
                     "VampireStationTakeoverObjective", "VampireCommandTakeoverObjective",
-                    "VampireSoloDevourObjective", "VampireMasqueradeObjective", "VampireCoffinObjective", "VampireSurviveObjective",
+                    "VampireMasqueradeObjective", "VampireCoffinObjective", "VampireSurviveObjective",
                 }));
             Assert.That(entities.HasComponent<RespiratorImmunityComponent>(body), Is.True);
             Assert.That(vampire.Learned, Is.Empty);
@@ -1096,7 +1185,7 @@ public sealed class VampireSpawnTest
             Assert.That(vampire.Learned, Has.Count.EqualTo(1));
             Assert.That(vampire.Learned.ContainsKey("VampireRiteBind"), Is.True);
             Assert.That(entities.GetComponent<VampireActionComponent>(
-                vampire.Learned["VampireRiteBind"].GetValueOrDefault()).BloodCost, Is.EqualTo(12));
+                vampire.Learned["VampireRiteBind"].GetValueOrDefault()).BloodCost, Is.EqualTo(6));
         });
 
         await pair.RunTicksSync(tickRate);
@@ -1155,6 +1244,8 @@ public sealed class VampireSpawnTest
             Assert.That(entities.HasComponent<VampireAwakeningComponent>(body), Is.False);
             Assert.That(server.System<ActionBlockerSystem>().CanMove(body), Is.True);
             var position = entities.GetComponent<TransformComponent>(body).Coordinates;
+            var languages = server.System<LanguageSystem>();
+            languages.AddKnowLanguage(body, "MothLanguage");
             var summon = new VampireWorldInvocationEvent
             {
                 Performer = body,
@@ -1164,6 +1255,10 @@ public sealed class VampireSpawnTest
             entities.EventBus.RaiseLocalEvent(body, (object) summon, broadcast: true);
             Assert.That(summon.Handled, Is.True);
             var familiar = entities.GetComponent<VampireComponent>(body).Familiar.Value;
+            Assert.That(languages.KnowsLanguage(familiar, "GeneralLanguage"), Is.True);
+            Assert.That(languages.KnowsLanguage(familiar, "MothLanguage"), Is.True);
+            Assert.That(entities.GetComponent<LanguageComponent>(familiar).CantSpeakLanguages.Contains("MothLanguage"), Is.True);
+            Assert.That(entities.GetComponent<LanguageComponent>(body).CantSpeakLanguages.Contains("MothLanguage"), Is.False);
             var ghostRoles = server.System<GhostRoleSystem>();
             Assert.That(entities.HasComponent<HTNComponent>(familiar), Is.False);
             Assert.That(ghostRoles.GhostRoles.Any(role => role.Owner == familiar), Is.True);
@@ -1226,6 +1321,8 @@ public sealed class VampireSpawnTest
             entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
             entities.EventBus.RaiseLocalEvent(body, (object) learn, broadcast: true);
             Assert.That(vampire.Learned, Has.Count.EqualTo(2));
+            Assert.That(entities.GetComponent<VampireActionComponent>(vampire.Learned["VampireObfuscate"].Value).BloodCost,
+                Is.EqualTo(7.5f));
             Assert.That(vampire.Insight, Is.EqualTo(16));
             Assert.That(vitals.Insight, Is.EqualTo(16));
             var upgrade = new VampireLearnMessage("VampireObfuscateRank") { Actor = body };
@@ -1291,7 +1388,7 @@ public sealed class VampireSpawnTest
             entities.EnsureComponent<Content.Server.Revolutionary.Components.CommandStaffComponent>(donor);
             Assert.That(objectives.GetProgress(stationGoal, (mindId, mind)), Is.Zero);
             Assert.That(objectives.GetProgress(commandGoal, (mindId, mind)), Is.EqualTo(0.25f));
-            Assert.That(vampire.Blood, Is.EqualTo(bloodBeforeRite - 12));
+            Assert.That(vampire.Blood, Is.EqualTo(bloodBeforeRite - 6));
             var now = server.ResolveDependency<IGameTiming>().CurTime;
             var embrace = new VampireRiteDoAfterEvent { Rite = VampireRite.Embrace };
             embrace.DoAfter = new FinishedDoAfter(0,
@@ -1308,7 +1405,7 @@ public sealed class VampireSpawnTest
         await pair.RunTicksSync(tickRate * 9);
         EntityUid pack = default;
         var packCount = 0;
-        var reserveBeforePack = 0;
+        var reserveBeforePack = 0f;
         var insightBeforePack = 0;
         await server.WaitAssertion(() =>
         {

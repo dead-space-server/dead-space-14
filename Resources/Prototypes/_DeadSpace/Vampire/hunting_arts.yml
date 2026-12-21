@@ -131,7 +131,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Claws
-        blood: 12
+        blood: 6
 
 - type: entity
   parent: BaseVampireAction
@@ -153,7 +153,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Tendrils
-        blood: 12
+        blood: 6
         range: 5
         seconds: 5
 
@@ -174,7 +174,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: BloodBarrier
-        blood: 13
+        blood: 6.5
         range: 5
 
 - type: entity
@@ -192,7 +192,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BloodArmor
-        blood: 14
+        blood: 7
         seconds: 10
 
 - type: entity
@@ -215,7 +215,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Pacify
-        blood: 17
+        blood: 8.5
         range: 4
         seconds: 9
 
@@ -236,7 +236,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: RunningDecoy
-        blood: 10
+        blood: 5
         range: 5
 
 - type: entity
@@ -282,7 +282,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: TrophySkull
-        blood: 13
+        blood: 6.5
         range: 5
         magnitude: 13
         seconds: 5
@@ -307,7 +307,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: LeapingMark
-        blood: 12
+        blood: 6
         range: 5
         seconds: 12
 
@@ -326,7 +326,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: FamiliarSwap
-        blood: 10
+        blood: 5
 
 - type: entity
   parent: BaseVampireAction
@@ -343,7 +343,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: HealingCoffin
-        blood: 14
+        blood: 7
 
 - type: entity
   parent: BaseVampireAction
@@ -360,7 +360,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: HoundForm
-        blood: 24
+        blood: 12
 
 - type: entity
   parent: BaseVampireAction
@@ -377,7 +377,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BatShriek
-        blood: 6
+        blood: 3
 
 - type: entity
   parent: BaseVampireAction
@@ -394,4 +394,4 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: HoundPounce
-        blood: 8
+        blood: 4

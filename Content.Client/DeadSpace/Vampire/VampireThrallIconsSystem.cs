@@ -15,10 +15,19 @@ public sealed partial class VampireThrallIconsSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototypes = default!;
 
     private static readonly ProtoId<FactionIconPrototype> ThrallIcon = "VampireThrallFaction";
+    private static readonly ProtoId<FactionIconPrototype> VampireIcon = "VampireClanFaction";
 
     public override void Initialize()
     {
         SubscribeLocalEvent<VampireThrallIconComponent, GetStatusIconsEvent>(OnGetThrallIcon);
+        SubscribeLocalEvent<VampireCombatComponent, GetStatusIconsEvent>(OnGetVampireIcon);
+    }
+
+    private void OnGetVampireIcon(Entity<VampireCombatComponent> vampire, ref GetStatusIconsEvent args)
+    {
+        if (_player.LocalEntity is { } viewer && viewer != vampire.Owner &&
+            TryComp<VampireCombatComponent>(viewer, out var ally) && ally.Elder.Valid && ally.Elder == vampire.Comp.Elder)
+            args.StatusIcons.Add(_prototypes.Index(VampireIcon));
     }
 
     private void OnGetThrallIcon(Entity<VampireThrallIconComponent> thrall, ref GetStatusIconsEvent args)

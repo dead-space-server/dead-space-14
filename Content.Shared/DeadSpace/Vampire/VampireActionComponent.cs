@@ -7,6 +7,6 @@ namespace Content.Shared.DeadSpace.Vampire;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class VampireActionComponent : Component
 {
-    [AutoNetworkedField] public int BloodCost;
+    [AutoNetworkedField] public float BloodCost;
     [AutoNetworkedField] public float RangeMultiplier = 1f;
 }

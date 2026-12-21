@@ -22,6 +22,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
+using Content.Shared.StepTrigger.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
@@ -54,6 +55,7 @@ public sealed partial class VampireSystem : EntitySystem
 
     private static readonly EntProtoId FeedAction = "ActionVampireFeed";
     private static readonly EntProtoId Bat = "VampireBatEffect";
+    private static readonly TimeSpan BloodDrainInterval = TimeSpan.FromSeconds(90);
 
     public override void Initialize()
     {
@@ -207,29 +209,17 @@ public sealed partial class VampireSystem : EntitySystem
     private void OnFeed(Entity<VampireComponent> vampire, ref VampireFeedActionEvent args)
     {
         if (args.Handled || vampire.Comp.Profile is null || !_mobs.IsAlive(vampire) ||
-            vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire) ||
-            FeedingBlocked(vampire))
+            vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire))
             return;
 
-        if (TryStartDrinkingBloodPack(vampire, args.Target))
+        if (_vampireTags.HasTag(args.Target, BloodPackTag))
         {
-            args.Handled = true;
+            args.Handled = TryStartDrinkingBloodPack(vampire, args.Target);
             return;
         }
 
-        if (_vampireTags.HasTag(args.Target, BloodPackTag) || _mobs.IsDead(args.Target) ||
-            !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: BiteRange))
-            return;
-
-        var donorBlood = GetDonorBlood(args.Target);
-        if (donorBlood is DonorBlood.Unusable or DonorBlood.Bark)
-        {
-            var message = donorBlood == DonorBlood.Bark ? "vampire-feed-bark" : "vampire-feed-no-blood";
-            _popup.PopupEntity(Loc.GetString(message), vampire, vampire);
-            return;
-        }
-
-        if (!CanFeed(vampire, args.Target, donorBlood, out _) || BiteBlocked(vampire, args.Target))
+        if (FeedingBlocked(vampire, silent: true) ||
+            !CanFeed(vampire, args.Target, GetDonorBlood(args.Target), out _) || BiteBlocked(vampire, args.Target))
             return;
 
         var doAfter = new DoAfterArgs(EntityManager, vampire, TimeSpan.FromSeconds(2),
@@ -241,10 +231,7 @@ public sealed partial class VampireSystem : EntitySystem
         };
         args.Handled = _doAfter.TryStartDoAfter(doAfter);
         if (args.Handled)
-        {
             Reveal(vampire);
-            _popup.PopupEntity(Loc.GetString("vampire-feed-warning"), args.Target, args.Target, PopupType.MediumCaution);
-        }
     }
 
     private void OnFeedComplete(Entity<VampireComponent> vampire, ref VampireFeedDoAfterEvent args)
@@ -291,9 +278,7 @@ public sealed partial class VampireSystem : EntitySystem
             _damage.TryChangeDamage(vampire.Owner, new DamageSpecifier { DamageDict = { ["Poison"] = drained * 4 } },
                 ignoreResistances: true, origin: target);
             _vampireAudio.PlayPvs(SiphonSound, target);
-            Witness(vampire);
-            _popup.PopupEntity(Loc.GetString("vampire-feed-acidic"), vampire, vampire, PopupType.MediumCaution);
-            _popup.PopupEntity(Loc.GetString("vampire-feed-victim"), target, target, PopupType.MediumCaution);
+            Witness(vampire, silent: true);
             args.Handled = true;
             args.Repeat = false;
             return;
@@ -302,10 +287,7 @@ public sealed partial class VampireSystem : EntitySystem
         var hasMind = _minds.TryGetMind(target, out var mind, out _);
         var donor = hasMind ? mind : target;
         if (person && hasMind && !vampire.Comp.Honk && _vampireJobs.MindHasJobWithId(mind, "Clown"))
-        {
             vampire.Comp.Honk = true;
-            _popup.PopupEntity(Loc.GetString("vampire-honk-unlocked"), vampire, vampire);
-        }
 
         var consumed = drained.Int();
         if (person)
@@ -326,14 +308,9 @@ public sealed partial class VampireSystem : EntitySystem
             vampire.Comp.BindingExpires = _timing.CurTime + TimeSpan.FromSeconds(90 * vampire.Comp.PowerMultiplier);
         }
 
-        _popup.PopupEntity(Loc.GetString("vampire-feed-ounces", ("amount", drained.Float())), vampire, vampire);
         _vampireAudio.PlayPvs(SiphonSound, target);
-        if (args.Sips == 0)
-        {
-            if (person)
-                Witness(vampire);
-            _popup.PopupEntity(Loc.GetString("vampire-feed-victim"), target, target, PopupType.MediumCaution);
-        }
+        if (args.Sips == 0 && person)
+            Witness(vampire, silent: true);
 
         args.Sips++;
         args.Repeat = args.Sips < 4;
@@ -348,7 +325,7 @@ public sealed partial class VampireSystem : EntitySystem
 
     private void OnMend(Entity<VampireComponent> vampire, ref VampireMendActionEvent args)
     {
-        const int cost = 14;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || !CanSpend(vampire, cost))
             return;
 
@@ -362,7 +339,7 @@ public sealed partial class VampireSystem : EntitySystem
 
     private void OnStrike(Entity<VampireComponent> vampire, ref VampireStrikeActionEvent args)
     {
-        const int cost = 10;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Brujah || args.Target == vampire.Owner ||
             !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: 1.5f * vampire.Comp.PowerMultiplier) ||
             !_mobs.IsAlive(args.Target) || !CanSpend(vampire, cost))
@@ -385,7 +362,7 @@ public sealed partial class VampireSystem : EntitySystem
 
     private void OnHex(Entity<VampireComponent> vampire, ref VampireBloodHexActionEvent args)
     {
-        var cost = RitualCost(vampire.Comp, 18);
+        var cost = GetBloodCost(vampire, args);
         var empowered = vampire.Comp.Learned.ContainsKey(HexRank);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Tremere || args.Target == vampire.Owner ||
             !_interaction.InRangeUnobstructed(vampire.Owner, args.Target, range: 5f * vampire.Comp.PowerMultiplier) ||
@@ -408,12 +385,14 @@ public sealed partial class VampireSystem : EntitySystem
 
     private void OnObfuscate(Entity<VampireComponent> vampire, ref VampireObfuscateActionEvent args)
     {
-        const int cost = 15;
+        var cost = GetBloodCost(vampire, args);
         if (args.Handled || vampire.Comp.Clan != VampireClan.Nosferatu ||
             HasComp<StealthComponent>(vampire) || !CanSpend(vampire, cost))
             return;
 
         var stealth = AddComp<StealthComponent>(vampire);
+        if (!HasComp<ProtectedFromStepTriggersComponent>(vampire))
+            vampire.Comp.ObfuscateProtection = AddComp<ProtectedFromStepTriggersComponent>(vampire);
         _stealth.SetVisibility(vampire, -0.85f, stealth);
         vampire.Comp.InShadow = IsInShadow(Transform(vampire).Coordinates);
         var seconds = vampire.Comp.InShadow ? (vampire.Comp.Learned.ContainsKey(CloakRank) ? 9 : 6) : 2;
@@ -423,7 +402,7 @@ public sealed partial class VampireSystem : EntitySystem
         args.Handled = true;
     }
 
-    private bool CanSpend(Entity<VampireComponent> vampire, int cost)
+    private bool CanSpend(Entity<VampireComponent> vampire, float cost)
     {
         if (vampire.Comp.Profile == null || !_mobs.IsAlive(vampire) ||
             vampire.Comp.DominatedTarget != null || HasComp<VampireAwakeningComponent>(vampire))

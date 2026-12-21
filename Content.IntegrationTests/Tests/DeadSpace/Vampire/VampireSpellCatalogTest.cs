@@ -130,7 +130,7 @@ public sealed class VampireSpellCatalogTest
                         break;
                     case "VampireBloodEconomy":
                         Cast("VampireBloodHex", target, origin);
-                        Assert.That(vampire.Blood, Is.EqualTo(vampire.Profile.Capacity - 16));
+                        Assert.That(vampire.Blood, Is.EqualTo(vampire.Profile.Capacity - 8));
                         break;
                     case "VampireHexRank":
                         var targetBlood = entities.GetComponent<BloodstreamComponent>(target);
@@ -159,6 +159,60 @@ public sealed class VampireSpellCatalogTest
     }
 
     [Test]
+    public async Task HungerAndSustainedMagicChargeAtTheirOwnIntervals()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = false });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var timing = server.ResolveDependency<IGameTiming>();
+        var caster = EntityUid.Invalid;
+
+        await server.WaitAssertion(() =>
+        {
+            caster = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var vampire = entities.EnsureComponent<VampireComponent>(caster);
+            var choose = new VampireChooseClanMessage("Nosferatu") { Actor = caster };
+            entities.EventBus.RaiseLocalEvent(caster, (object) choose, broadcast: true);
+            Assert.That(vampire.BloodDue - timing.CurTime, Is.EqualTo(TimeSpan.FromSeconds(90)));
+            vampire.BloodDue = timing.CurTime;
+            vampire.Blood = 7.5f;
+
+            var actions = server.System<SharedActionsSystem>();
+            var action = actions.AddAction(caster, (EntProtoId) "ActionVampireEternalDarkness").Value;
+            vampire.Learned.Add("VampireEternalDarkness", action);
+            actions.PerformAction(caster, actions.GetAction(action).Value, predicted: false);
+            Assert.That(vampire.Blood, Is.EqualTo(5f));
+            Assert.That(entities.GetComponent<VampireActionComponent>(action).BloodCost, Is.EqualTo(2.5f));
+        });
+
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(caster);
+            Assert.That(vampire.Blood, Is.EqualTo(3f));
+            Assert.That((vampire.BloodDue - timing.CurTime).TotalSeconds, Is.InRange(89.9, 90.0));
+        });
+
+        await pair.RunTicksSync(timing.TickRate + 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(caster);
+            Assert.That(vampire.Blood, Is.EqualTo(0.5f));
+            Assert.That(vampire.EternalDarknessPulse, Is.Not.Null);
+        });
+
+        await pair.RunTicksSync(timing.TickRate + 2);
+        await server.WaitAssertion(() =>
+        {
+            var vampire = entities.GetComponent<VampireComponent>(caster);
+            Assert.That(vampire.Blood, Is.EqualTo(0.5f));
+            Assert.That(vampire.EternalDarknessPulse, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task EveryVampireActionAcceptsAValidCast()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = false });
@@ -180,7 +234,7 @@ public sealed class VampireSpellCatalogTest
         EntityUid recall = default;
         EntityUid recallCoffin = default;
         EntityUid recallAction = default;
-        var recallReserve = 0;
+        var recallReserve = 0f;
         EntityUid originalMindShield = default;
         var count = 0;
 
@@ -527,7 +581,7 @@ public sealed class VampireSpellCatalogTest
 
             Assert.That(Vector2.Distance(transform.GetWorldPosition(recall), transform.GetWorldPosition(recallCoffin)),
                 Is.LessThan(1f), "Recall completes at the sarcophagus");
-            Assert.That(entities.GetComponent<VampireComponent>(recall).Blood, Is.EqualTo(recallReserve - 12));
+            Assert.That(entities.GetComponent<VampireComponent>(recall).Blood, Is.EqualTo(recallReserve - 6));
             var cooldown = entities.GetComponent<ActionComponent>(recallAction).Cooldown.Value;
             Assert.That(cooldown.End - cooldown.Start, Is.EqualTo(TimeSpan.FromSeconds(180)));
         });
