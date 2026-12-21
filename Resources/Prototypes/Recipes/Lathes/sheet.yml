@@ -3,8 +3,8 @@
   result: SheetSteel1
   completetime: 0
   materials:
-    RawIron: 250 # DS14-value
-    Coal: 75 # DS14-value
+    RawIron: 350 # DS14-value
+    Coal: 105 # DS14-value
 
 - type: latheRecipe
   id: SheetSteel30
@@ -19,7 +19,7 @@
   result: SheetGlass1
   completetime: 0
   materials:
-    RawQuartz: 250 # DS14-value
+    RawQuartz: 350 # DS14-value
 
 - type: latheRecipe
   id: SheetGlass30
@@ -44,9 +44,9 @@
   result: SheetRGlass1
   completetime: 0
   materials:
-    RawQuartz: 250 # DS14-value
-    RawIron: 125 # DS14-value
-    Coal: 37 # DS14-value
+    RawQuartz: 350 # DS14-value
+    RawIron: 175 # DS14-value
+    Coal: 52 # DS14-value
 
 - type: latheRecipe
   id: SheetRGlass30
@@ -62,8 +62,8 @@
   result: SheetPGlass1
   completetime: 0
   materials:
-    RawQuartz: 250 # DS14-value
-    RawPlasma: 250 # DS14-value
+    RawQuartz: 350 # DS14-value
+    RawPlasma: 350 # DS14-value
 
 - type: latheRecipe
   id: SheetPGlass30
@@ -78,10 +78,10 @@
   result: SheetRPGlass1
   completetime: 0
   materials:
-    RawQuartz: 250 # DS14-value
-    RawPlasma: 250 # DS14-value
-    RawIron: 125 # DS14-value
-    Coal: 37 # DS14-value
+    RawQuartz: 350 # DS14-value
+    RawPlasma: 350 # DS14-value
+    RawIron: 175 # DS14-value
+    Coal: 52 # DS14-value
 
 - type: latheRecipe
   id: SheetRPGlass30
@@ -98,7 +98,7 @@
   result: SheetPlasma1
   completetime: 0
   materials:
-    RawPlasma: 250 # DS14-value
+    RawPlasma: 350 # DS14-value
 
 - type: latheRecipe
   id: SheetPlasma30
@@ -112,9 +112,9 @@
   result: SheetPlasteel1
   completetime: 0
   materials:
-    RawPlasma: 250 # DS14-value
-    RawIron: 500 # DS14-value
-    Coal: 75 # DS14-value
+    RawPlasma: 350 # DS14-value
+    RawIron: 700 # DS14-value
+    Coal: 105 # DS14-value
 
 - type: latheRecipe
   id: SheetPlasteel30
@@ -137,8 +137,8 @@
   result: SheetUGlass1
   completetime: 0
   materials:
-    RawUranium: 200 # DS14-value
-    RawQuartz: 250 # DS14-value
+    RawUranium: 280 # DS14-value
+    RawQuartz: 350 # DS14-value
 
 - type: latheRecipe
   id: SheetUGlass30
@@ -153,10 +153,10 @@
   result: SheetRUGlass1
   completetime: 0
   materials:
-    RawUranium: 200 # DS14-value
-    RawQuartz: 250 # DS14-value
-    RawIron: 125 # DS14-value
-    Coal: 37 # DS14-value
+    RawUranium: 280 # DS14-value
+    RawQuartz: 350 # DS14-value
+    RawIron: 175 # DS14-value
+    Coal: 52 # DS14-value
 
 - type: latheRecipe
   id: SheetRUGlass30
@@ -194,7 +194,7 @@
   result: MaterialDiamond1
   completetime: 0
   materials:
-    RawDiamond: 300 # DS14-value
+    RawDiamond: 420 # DS14-value
 
 #- type: latheRecipe
 #  id: SheetUranium1 # DS14-uranium-rework
@@ -208,14 +208,14 @@
   result: IngotGold1
   completetime: 0
   materials:
-    RawGold: 500 # DS14-value
+    RawGold: 700 # DS14-value
 
 - type: latheRecipe
   id: IngotSilver1
   result: IngotSilver1
   completetime: 0
   materials:
-    RawSilver: 500 # DS14-value
+    RawSilver: 700 # DS14-value
 
 - type: latheRecipe
   id: SheetPlastic
@@ -230,7 +230,7 @@
   result: MaterialBananium1
   completetime: 0
   materials:
-    RawBananium: 500 # DS14-value
+    RawBananium: 700 # DS14-value
 
 - type: latheRecipe
   id: MaterialSheetMeat
