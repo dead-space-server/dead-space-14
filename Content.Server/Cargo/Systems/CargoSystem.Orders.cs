@@ -94,7 +94,7 @@ namespace Content.Server.Cargo.Systems
             var data = new CargoOrderData(orderId, product.Product, product.Name, product.Cost, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account);
 
             // DS14-start
-            if (!TryApplyCrateRemovals(product, slip.RemovedLines, data))
+            if (!TryApplyCrateAmounts(product, slip.CrateAmounts, data))
                 return;
             // DS14-end
 
@@ -387,7 +387,7 @@ namespace Content.Server.Cargo.Systems
 
             // DS14-start
             var priced = GetOrderData(args, product, 0, component.Account);
-            if (!TryApplyCrateRemovals(product, args.RemovedLines, priced))
+            if (!TryApplyCrateAmounts(product, args.CrateAmounts, priced))
                 return;
             // DS14-end
 
@@ -414,7 +414,7 @@ namespace Content.Server.Cargo.Systems
             slip.Reason = args.Reason;
             slip.OrderQuantity = args.Amount;
             slip.Account = component.Account;
-            slip.RemovedLines = args.RemovedLines; // DS14
+            slip.CrateAmounts = args.CrateAmounts; // DS14
         }
 
         private void OnAddOrderMessage(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args)
@@ -467,7 +467,7 @@ namespace Content.Server.Cargo.Systems
             var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account);
 
             // DS14-start
-            if (!TryApplyCrateRemovals(product, args.RemovedLines, data))
+            if (!TryApplyCrateAmounts(product, args.CrateAmounts, data))
                 return;
             // DS14-end
 
@@ -820,7 +820,7 @@ namespace Content.Server.Cargo.Systems
         {
             // Create the item itself
             var item = Spawn(order.ProductId, spawn);
-            RemoveCrateContents(item, order); // DS14
+            ApplyCrateChanges(item, order); // DS14
 
             // Ensure the item doesn't start anchored
             _transformSystem.Unanchor(item, Transform(item));

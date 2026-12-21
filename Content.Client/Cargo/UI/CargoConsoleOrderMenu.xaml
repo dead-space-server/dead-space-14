@@ -51,8 +51,11 @@
                       VerticalExpand="True"
                       SizeFlagsStretchRatio="10"
                       Margin="0 6 0 0">
-            <Label Text="{Loc 'cargo-console-order-menu-contents-label'}"
-                   StyleClasses="LabelKeyText" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                <Label Text="{Loc 'cargo-console-order-menu-contents-label'}"
+                       StyleClasses="LabelKeyText" />
+                <Label Name="ContentsCount" Access="Public" />
+            </BoxContainer>
             <ScrollContainer HScrollEnabled="False"
                              MinHeight="80"
                              VerticalExpand="True">

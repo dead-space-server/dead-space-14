@@ -41,9 +41,9 @@ public sealed partial class CargoSlipComponent : Component
 
     // DS14-start
     /// <summary>
-    /// Indices of the crate lines left out of the order.
+    /// Ordered amount of every crate line, null for the default contents.
     /// </summary>
     [DataField]
-    public List<int>? RemovedLines;
+    public List<int>? CrateAmounts;
     // DS14-end
 }

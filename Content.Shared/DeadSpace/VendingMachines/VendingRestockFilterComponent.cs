@@ -5,13 +5,13 @@ using Robust.Shared.GameStates;
 namespace Content.Shared.VendingMachines;
 
 /// <summary>
-/// A restock box ordered without some of its goods: restocking leaves their stock as it was.
+/// A restock box ordered without some of its goods: restocking brings that much less of them.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class VendingRestockFilterComponent : Component
 {
     /// <summary>
-    /// Goods left out, with how many of each the full box would bring.
+    /// How many of each good are missing from the box.
     /// </summary>
     [DataField, AutoNetworkedField]
     public Dictionary<string, uint> Removed = new();

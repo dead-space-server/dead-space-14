@@ -7,7 +7,7 @@ namespace Content.Shared.VendingMachines;
 public abstract partial class SharedVendingMachineSystem
 {
     /// <summary>
-    /// Restocks the machine from the box, leaving the goods the box was ordered without as they were.
+    /// Restocks the machine from the box, bringing less of the goods the box was ordered without.
     /// </summary>
     private void RestockFiltered(Entity<VendingMachineComponent> ent, EntityUid box)
     {
@@ -25,15 +25,22 @@ public abstract partial class SharedVendingMachineSystem
 
         TryRestockInventory(ent, ent.Comp);
 
+        if (!_prototypeManager.TryIndex(ent.Comp.PackPrototypeId, out VendingMachineInventoryPrototype? pack))
+            return;
+
         foreach (var (id, amount) in before)
         {
-            if (!ent.Comp.Inventory.TryGetValue(id, out var entry))
+            if (!ent.Comp.Inventory.TryGetValue(id, out var entry) || !pack.StartingInventory.TryGetValue(id, out var full))
                 continue;
 
-            if (amount is { } kept)
-                entry.Amount = kept;
-            else
+            var removed = filter.Removed[id];
+            var brought = full > removed ? full - removed : 0;
+            if (amount == null && brought == 0)
                 ent.Comp.Inventory.Remove(id);
+            else if (brought == 0)
+                entry.Amount = amount ?? 0;
+            else
+                entry.Amount = Math.Min(entry.Amount, (amount ?? 0) + brought);
         }
 
         Dirty(ent);

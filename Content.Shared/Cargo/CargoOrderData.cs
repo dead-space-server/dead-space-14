@@ -62,14 +62,14 @@ namespace Content.Shared.Cargo
 
         // DS14-start
         /// <summary>
-        /// Crate contents left out of this order.
+        /// Changes to the default contents of the crate.
         /// </summary>
-        public List<CargoCrateLine>? RemovedContents;
+        public List<CargoCrateChange>? CrateChanges;
 
         /// <summary>
-        /// The removed lines are goods of the restock box in the crate, not crate contents.
+        /// The changes are to the goods of the restock box in the crate, not crate contents.
         /// </summary>
-        public bool RemovedFromRestock;
+        public bool ChangesRestock;
         // DS14-end
 
         public CargoOrderData(int orderId, string productId, string productName, int price, int amount, string requester, string reason, ProtoId<CargoAccountPrototype> account)
