@@ -22,6 +22,7 @@ using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
+using Content.Shared.Whitelist;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
@@ -40,6 +41,7 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private AttachmentSystem _attachment = default!;
     [Dependency] private LavalandChromiteCavesSystem _caves = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -608,11 +610,12 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
     private bool IsLit(EntityUid uid, TransformComponent xform, LavalandDeepNightConfig deep)
     {
         // A light he carries himself - a flashlight in hand (directional ones too), a helmet lamp, a lit gun -
-        // always counts: the lookup does not always reach items in hands and slots.
+        // always counts: the lookup does not always reach items in hands and slots. Weak flames never do.
         foreach (var item in _inventory.GetHandOrInventoryEntities(uid))
         {
             if (TryComp<PointLightComponent>(item, out var carried) &&
-                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f)
+                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f &&
+                !_whitelist.IsValid(deep.WeakLights, item))
             {
                 return true;
             }
@@ -635,8 +638,11 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
             }
 
             var lightPosition = _transform.GetMapCoordinates(light);
-            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius)
+            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius &&
+                !_whitelist.IsValid(deep.WeakLights, light.Owner))
+            {
                 return true;
+            }
         }
 
         return false;

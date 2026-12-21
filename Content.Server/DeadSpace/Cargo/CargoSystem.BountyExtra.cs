@@ -3,6 +3,7 @@
 using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Mobs.Components;
 
 namespace Content.Server.Cargo.Systems;
 
@@ -24,6 +25,10 @@ public sealed partial class CargoSystem
     /// <summary>Whole units of the entry's reagent in all the solutions of the entity.</summary>
     private int BountyReagentUnits(EntityUid entity, CargoBountyItemEntry entry)
     {
+        // The venom in a live spider's glands is not a delivery.
+        if (HasComp<MobStateComponent>(entity))
+            return 0;
+
         if (entry.Reagent is not { } reagent || !TryComp<SolutionContainerManagerComponent>(entity, out var manager))
             return 0;
 

@@ -158,7 +158,7 @@
     sprite: _DeadSpace/Sponsor/omoda/headset.rsi
   - type: Headset
     color: "#ecc381" 
-    colorEnd: "#000000"
+    colorEnd: "#808080"
   - type: EncryptionKeyHolder
     keySlots: 5
   - type: Tag
