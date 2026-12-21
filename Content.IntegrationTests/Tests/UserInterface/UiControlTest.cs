@@ -8,6 +8,7 @@ using Content.Client.Options.UI;
 using Content.Client.PDA;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -291,6 +292,27 @@ public sealed class UiControlTest
 
         await pair.CleanReturnAsync();
     }
+
+    //DS-14 start
+    [Test]
+    public async Task GhostRolesEmptyMessageDoesNotOverlapCharacterPicker()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var window = new GhostRolesWindow();
+            var size = new Vector2(490, 500);
+            window.Measure(size);
+            window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            var picker = window.FindControl<Button>("SelectCharacterButton");
+            var message = window.FindControl<Label>("NoRolesMessage");
+
+            Assert.That(message.Visible, Is.True);
+            Assert.That(message.GlobalPosition.Y, Is.GreaterThanOrEqualTo(picker.GlobalPosition.Y + picker.Height));
+        });
+        await pair.CleanReturnAsync();
+    }
+    //DS-14 end
 
     private static void ValidateLayout(Type type, BaseWindow window)
     {

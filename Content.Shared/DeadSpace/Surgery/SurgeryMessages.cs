@@ -16,6 +16,14 @@ public sealed partial class SurgeryStepDoAfterEvent : SimpleDoAfterEvent
 
     [DataField]
     public byte Organ = 255;
+    [DataField]
+    public int Revision;
+    [DataField]
+    public int Step;
+    [DataField]
+    public int CloseStep;
+    [DataField]
+    public string Operation = string.Empty;
 }
 
 [Serializable, NetSerializable]
@@ -128,6 +136,7 @@ public struct SurgeryRequest
     public bool Embedded;
     public int Scar;
     public bool Implant;
+    public bool Dead;
 }
 
 public sealed partial class SurgeryBitePillEvent : InstantActionEvent

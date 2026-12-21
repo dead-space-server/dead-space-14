@@ -112,6 +112,9 @@ public sealed partial class LavalandSecretBossComponent : Component
     [ViewVariables]
     public readonly HashSet<EntityUid> WokenFromDream = new();
 
+    /// <summary>The players who went into this fight, whatever became of them since: all of them see its end.</summary>
+    public readonly HashSet<Robust.Shared.Network.NetUserId> Dreamers = new();
+
     [ViewVariables]
     public TimeSpan? WipeSince;
 

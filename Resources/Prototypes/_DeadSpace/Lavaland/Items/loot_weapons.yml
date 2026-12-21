@@ -101,7 +101,7 @@
   parent: BaseItem
   id: LavalandSoulStabilizer
   name: стабилизирующая сыворотка
-  description: Введите её в душу легиона, чтобы та не угасла и сохранила свою целебную силу.
+  description: Введите её в ядро легиона, чтобы оно не угасло и сохранило свою целебную силу.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/stabilizer.rsi

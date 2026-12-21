@@ -115,15 +115,15 @@ namespace Content.IntegrationTests.Tests.Preferences
             await using var pair = await PoolManager.GetServerClient();
             var db = GetDb(pair.Server);
             var user = NewUserId();
-            var original = CharlieCharlieson();
+            var original = CharlieCharlieson().WithVoice("Eugene");
             await db.InitPrefsAsync(user, original);
             var legacy = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user))!.Characters[0];
-            Assert.That(legacy.Voice, Is.EqualTo(original.Voice));
+            Assert.That(legacy.Voice, Is.EqualTo("Eugene"));
             Assert.That(legacy.TtsVoices.ContainsKey(TTSVoices.Ntts), Is.False);
 
             await db.SaveCharacterSlotAsync(user, legacy.WithTtsVoice(TTSVoices.Ntts, "NTTSKleiner"), 0);
             var ntts = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user))!.Characters[0];
-            Assert.That(ntts.Voice, Is.EqualTo(original.Voice));
+            Assert.That(ntts.Voice, Is.EqualTo("Eugene"));
             Assert.That(ntts.TtsVoices[TTSVoices.Ntts], Is.EqualTo("NTTSKleiner"));
 
             await db.SaveCharacterSlotAsync(user, ntts.WithVoice("Noble"), 0);

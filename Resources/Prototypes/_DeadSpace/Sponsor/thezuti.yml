@@ -50,6 +50,9 @@
     - id: JetpackVoidFilledTheZuTi
     - id: PaperLawTheZuTi
     - id: AdvancedMineralScannerTheZuTi
+    - id: WeaponCrusherTheZuTi
+    - id: WeaponProtoKineticAcceleratorTheZuTi
+    - id: HypoTheZuTi
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 
@@ -194,7 +197,7 @@
 
 # Glasses
 - type: entity
-  parent: ClothingEyesHudMultiversal
+  parent: ClothingEyesHudAdvanced
   id: ClothingEyesGlassesTheZuTi
   name: продвинутый визор валькирии
   description: Специализированный визор отслеживающий должность и состояние здоровья, выполнен в темно-фиолетовой расцветке.

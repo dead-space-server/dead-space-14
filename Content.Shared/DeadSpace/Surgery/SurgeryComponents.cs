@@ -250,10 +250,9 @@ public sealed partial class SurgerySiteComponent : Component
     public bool Gel;
 
     [DataField]
-    public float SpringBone;
+    public Dictionary<LimbZone, SurgeryBoneRelapse> BoneRelapses = new();
 
-    [DataField]
-    public TimeSpan SpringAt;
+    public int Revision;
 
     [DataField]
     public HashSet<LimbOrgan> Examined = new();
@@ -266,6 +265,7 @@ public sealed partial class SurgerySiteComponent : Component
 
     [DataField]
     public bool Clamped;
+    public bool ConsumedOrgan;
 
     public float Cut;
 
@@ -279,6 +279,16 @@ public sealed partial class SurgerySiteComponent : Component
 
     [DataField, AutoNetworkedField]
     public Dictionary<string, SurgeryKept> Kept = new();
+}
+
+[DataDefinition]
+public partial struct SurgeryBoneRelapse
+{
+    [DataField]
+    public float Damage;
+
+    [DataField]
+    public TimeSpan At;
 }
 
 [Serializable, NetSerializable, DataDefinition]
@@ -302,6 +312,7 @@ public sealed partial class SurgeryKept
     public int Step;
     public byte Chosen = 255;
     public bool Clamped;
+    public bool ConsumedOrgan;
     public float Germs;
     public bool Gel;
     public float Cut;

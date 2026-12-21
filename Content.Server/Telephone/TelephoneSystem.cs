@@ -170,6 +170,7 @@ public sealed partial class TelephoneSystem : SharedTelephoneSystem
 
         var speakerTts = EnsureComp<TTSComponent>(speaker);
         speakerTts.Voices = TryComp<TTSComponent>(messageSource, out var sourceTts) ? new(sourceTts.Voices) : new();
+        speakerTts.VoiceOverride = sourceTts?.VoiceOverride;
     }
     // DS14-end
 

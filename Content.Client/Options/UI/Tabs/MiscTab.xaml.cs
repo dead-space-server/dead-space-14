@@ -91,6 +91,11 @@ public sealed partial class MiscTab : Control
 
             Control.ValueChanged();
         };
+        Control.AddOptionDropDown(CCCCVars.RoundEndCreditsStyle, DropDownRoundEndCreditsStyle,
+        [
+            new(CCCCVars.RoundEndCreditsClassic, Loc.GetString("ui-options-round-end-credits-classic")),
+            new(CCCCVars.RoundEndCreditsSpotlight, Loc.GetString("ui-options-round-end-credits-spotlight")),
+        ]);
         // DS14-end
         Control.AddOptionDropDown(CVars.InterfaceTheme, DropDownHudTheme, themeEntries);
         Control.AddOptionDropDown(CCVars.UILayout, DropDownHudLayout, layoutEntries);

@@ -4,6 +4,7 @@ using Content.Server.Atmos.Components;
 using Content.Server.Animals.Components;
 using Content.Server.Body.Components;
 using Content.Server.Chat.Managers;
+using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.MonkeyKing.Components;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Humanoid;
@@ -391,6 +392,13 @@ public sealed partial class NecromorfSystem
             return;
 
         RemComp<GhostRoleComponent>(target);
+        // No necromorph roles on lavaland: those found in the ruins there stay mindless hostile mobs.
+        if (HasComp<LavalandMapComponent>(Transform(target).MapUid))
+        {
+            RemComp<GhostTakeoverAvailableComponent>(target);
+            return;
+        }
+
         var ghostRole = AddComp<GhostRoleComponent>(target);
         EnsureComp<GhostTakeoverAvailableComponent>(target);
 

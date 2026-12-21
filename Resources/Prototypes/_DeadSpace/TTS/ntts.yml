@@ -55,27 +55,6 @@
   speaker: "amina"
 
 - type: ttsVoice
-  id: NTTSBiden
-  provider: ntts
-  name: tts-ntts-voice-name-biden
-  sex: Male
-  speaker: "biden"
-
-- type: ttsVoice
-  id: NTTSObama
-  provider: ntts
-  name: tts-ntts-voice-name-obama
-  sex: Male
-  speaker: "obama"
-
-- type: ttsVoice
-  id: NTTSTrump
-  provider: ntts
-  name: tts-ntts-voice-name-trump
-  sex: Male
-  speaker: "trump"
-
-- type: ttsVoice
   id: NTTSDbkn2
   provider: ntts
   name: tts-ntts-voice-name-dbkn2
@@ -132,13 +111,6 @@
   speaker: "vance"
 
 - type: ttsVoice
-  id: NTTSAlyx
-  provider: ntts
-  name: tts-ntts-voice-name-alyx
-  sex: Unsexed
-  speaker: "alyx"
-
-- type: ttsVoice
   id: NTTSGman
   provider: ntts
   name: tts-ntts-voice-name-gman
@@ -179,13 +151,7 @@
   name: tts-ntts-voice-name-villager
   sex: Male
   speaker: "villager"
-
-- type: ttsVoice
-  id: NTTSSquidward
-  provider: ntts
-  name: tts-ntts-voice-name-squidward
-  sex: Male
-  speaker: "squidward"
+  roundStart: false
 
 - type: ttsVoice
   id: NTTSSentrybot
@@ -1633,20 +1599,6 @@
   speaker: "mita"
 
 - type: ttsVoice
-  id: NTTSMitadream
-  provider: ntts
-  name: tts-ntts-voice-name-mitadream
-  sex: Female
-  speaker: "mitadream"
-
-- type: ttsVoice
-  id: NTTSMitaghost
-  provider: ntts
-  name: tts-ntts-voice-name-mitaghost
-  sex: Female
-  speaker: "mitaghost"
-
-- type: ttsVoice
   id: NTTSMitakind
   provider: ntts
   name: tts-ntts-voice-name-mitakind
@@ -1925,3 +1877,32 @@
   name: tts-ntts-voice-name-kingpin
   sex: Male
   speaker: "kingpin"
+
+# ============== CUSTOM /N/TTS ================
+
+- type: ttsVoice
+  id: NTTSMDarkElf
+  provider: ntts
+  name: tts-ntts-voice-name-mdarkelf
+  sex: Male
+  speaker: "mdarkelf"
+  fallbacks:
+    silero: MDarkElf
+
+- type: ttsVoice
+  id: NTTSAlyx
+  provider: ntts
+  name: tts-ntts-voice-name-alyx
+  sex: Unsexed
+  speaker: "dsalyx"
+  fallbacks:
+    silero: Alyx
+
+- type: ttsVoice
+  id: NTTSPharah
+  provider: ntts
+  name: tts-ntts-voice-name-pharah
+  sex: Female
+  speaker: "pharah"
+  fallbacks:
+    silero: Pharah

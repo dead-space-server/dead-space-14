@@ -226,7 +226,7 @@ public sealed partial class BlobCoreActionSystem : EntitySystem
             {
                 if (TryComp<FlammableComponent>(target, out var flammable))
                 {
-                    flammable.FireStacks += 2;
+                    _flammable.AdjustFireStacks(target, 2f, flammable); //ds14
                     _flammable.Ignite(target, from, flammable);
                 }
 

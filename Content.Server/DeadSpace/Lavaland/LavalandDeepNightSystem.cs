@@ -163,6 +163,13 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
             if (_caves.TryGetDeepNight(uid, out var deep))
                 _deepMaps[uid] = deep;
         }
+
+        // Arenas that are always in the deep night (the wendigo's lair): keyed by their grid.
+        var arenas = EntityQueryEnumerator<LavalandArenaDeepNightComponent>();
+        while (arenas.MoveNext(out var uid, out var arena))
+        {
+            _deepMaps[uid] = arena.Config;
+        }
     }
 
     /// <summary>The deep night the entity is in right now (lavaland, or the chromite caves while it is day above).</summary>
@@ -174,7 +181,11 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
     private bool TryGetDeep(EntityUid uid, out LavalandDeepNightConfig deep)
     {
         deep = default!;
-        return Transform(uid).MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
+        var xform = Transform(uid);
+        if (xform.GridUid is { } grid && _deepMaps.TryGetValue(grid, out deep!))
+            return true;
+
+        return xform.MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
     }
 
     #region Equipment
@@ -543,7 +554,7 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
                 continue;
             }
 
-            if (deepMaps != null && Transform(wisp).MapUid is { } map && deepMaps.ContainsKey(map))
+            if (deepMaps != null && TryGetDeep(wisp, out _))
                 continue;
 
             _wisps.Remove(wisp);

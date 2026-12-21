@@ -98,15 +98,20 @@
   - type: Item
     sprite: Objects/Tools/matches.rsi
     heldPrefix: matchbox
-    size: Small
+    size: Tiny #ds14
   - type: Storage
+# DS14-start
     grid:
-    - 0,0,2,1
+    - 0,0,4,1
+    whitelist:
+      tags:
+      - Matchstick
+# DS14-end
   - type: EntityTableContainerFill
     containers:
       storagebase:
         id: Matchstick
-        amount: 6
+        amount: 10 #ds14-value
   - type: ItemCounter
     count:
       tags: [Matchstick]

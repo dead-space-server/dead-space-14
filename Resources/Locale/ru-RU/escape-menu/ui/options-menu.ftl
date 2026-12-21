@@ -102,6 +102,9 @@ ui-options-hologram-flicker = Случайное мерцание окон
 ui-options-hologram-chat-frame = Рамка и шапка чата
 ui-options-hologram-lobby-cabin = Лобби «салон шаттла» (выкл.: портрет на фоне параллакса или артов)
 ui-options-hologram-reset = Сбросить настройки темы
+ui-options-round-end-credits-style = Титры в конце раунда
+ui-options-round-end-credits-classic = Классика
+ui-options-round-end-credits-spotlight = Галерея героев
 ui-options-hud-theme-default = По умолчанию
 ui-options-hud-theme-plasmafire = Плазма
 ui-options-hud-theme-slimecore = Слаймкор
@@ -434,6 +437,7 @@ ui-options-save-button = Сохранить
 ui-options-function-open-language-menu = Открыть меню выбора языка
 ui-options-function-use-world-target-action = Использовать способность по кнопке
 ui-options-function-parry = Парирование
+ui-options-function-salute = Отдать честь
 ui-options-function-limb-doll = Кукла прицела
 ui-options-function-aim-shot = Прицельная стрельба
 ##DS14-end

@@ -75,6 +75,7 @@
     - id: ClothingMasksastr
     - id: WeaponProtoKineticAcceleratorsastr
     - id: WeaponCrushersastr
+    - id: Vsastr
   - type: TypingIndicatorClothing
     proto: TypingIndicatorsastr
   - type: Tag
@@ -147,14 +148,13 @@
     coolingCoefficient: 0.01
   - type: ExplosionResistance
     damageCoefficient: 0.5
-  - type: ClothingSpeedModifier
-    walkModifier: 1.0
-    sprintModifier: 1.0
   - type: FireProtection
     reduction: 0.4
   - type: HideLayerClothing
     clothingSlots: 
     - belt
+    - jumpsuit
+    - back
   - type: HardsuitIdentification
     nonlethal: true
   - type: Tag
@@ -175,14 +175,6 @@
     color: "#c5ff63"
     radius: 7
     energy: 3
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.9
-        Slash: 0.9
-        Piercing: 0.9
-        Heat: 0.9
-        Radiation: 0.5
   - type: HideLayerClothing
     slots:
     - Hair
@@ -805,7 +797,7 @@
 
 # tools_rcd.rci
 - type: entity
-  parent: RCDCE
+  parent: RCD
   id: RCDsastr
   name: РСУ Klecsh //
   categories: [ HideSpawnMenu ]
@@ -814,8 +806,6 @@
     sprite: _DeadSpace/Sponsor/sastr/tools_rcd.rsi
     layers:
     - state: icon
-  - type: AutoRecharge
-    rechargeDuration: 15
 
 # tools_mineralscanner.rsi
 - type: entity
@@ -1131,10 +1121,87 @@
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
 
+- type: entity
+  parent: [BaseItem, BaseStash]
+  id: Vsastr
+  name: рофлан лицо
+  description: Смайл-фейс.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/sastr/v.rsi
+    scale: 0.75 ,0.75
+    state: scarlett
+  - type: EmitSoundOnUse
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnTrigger
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: Edible
+    requiresSpecialDigestion: true
+    useSound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: EmitSoundOnActivate
+    sound:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+  - type: MeleeWeapon
+    wideAnimationRotation: 180
+    attackRate: 0.888
+    soundHit:
+      path: /Audio/_DeadSpace/Sponsor/sastr/sastr.ogg
+      params:
+        volume: -5
+    damage:
+      types:
+        Blunt: 0
+  - type: UseDelay
+    delay: 10
+    hidden: true
+  - type: PhysicalComposition
+    materialComposition:
+      Cloth: 100
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 10
+        reagents:
+        - ReagentId: Fiber
+          Quantity: 10
+  - type: Tag
+    tags:
+    - Payload
+    - ClothMade
+  #DS14-Start
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/glove_drop.ogg
+  #DS14-End
+
+
 - type: customGhost
   id: sastr-ghost
-  login: YameteKudasai
+  login: Gryaznulka
   spritePath: _DeadSpace/Sponsor/sastr/s.rsi
   alpha: 0.6
+  name: / / / 
+  description: / / /   
+
+- type: customGhost
+  id: sastr2-ghost
+  login: Killy
+  spritePath: _DeadSpace/Sponsor/sastr/s2.rsi
+  alpha: 0.8
   name: / / / 
   description: / / /   

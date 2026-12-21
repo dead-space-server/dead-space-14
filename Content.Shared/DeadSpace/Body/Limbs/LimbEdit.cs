@@ -24,6 +24,7 @@ public struct LimbEdit
     public bool ClearSevered;
     public bool ClearSkinBare;
     public bool ClearBurn;
+    public bool KeepLedger;
 }
 
 public struct LimbOrganEdit

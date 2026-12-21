@@ -1234,6 +1234,20 @@
     containers:
       board: [ DoorElectronicsExternal ]
 
+- type: entity
+  parent: AirlockGlassShuttle
+  id: AirlockExternalGlassShuttleLavaland
+  suffix: External, Lavaland, Glass, Docking, Locked
+  components:
+  - type: PriorityDock
+    tag: DockLavaland
+  - type: ContainerFill
+    containers:
+      board: [ DoorElectronicsExternal ]
+  - type: Docking
+    radarColor: "#5F9EA0"
+    highlightedRadarColor: "#AFEEEE"
+
 # DS14-end
 
 - type: entity

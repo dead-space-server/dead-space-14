@@ -38,4 +38,12 @@ public sealed partial class CargoSlipComponent : Component
     /// </summary>
     [DataField]
     public ProtoId<CargoAccountPrototype> Account;
+
+    // DS14-start
+    /// <summary>
+    /// Ordered amount of every crate line, null for the default contents.
+    /// </summary>
+    [DataField]
+    public List<int>? CrateAmounts;
+    // DS14-end
 }

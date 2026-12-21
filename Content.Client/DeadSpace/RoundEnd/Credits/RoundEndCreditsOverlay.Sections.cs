@@ -184,7 +184,6 @@ public sealed partial class RoundEndCreditsOverlay
     private void AddOutcome(BoxContainer content, RoundEndCreditsOutcome outcome)
     {
         AddSectionTitle(content, Loc.GetString("round-end-credits-section-outcome"), TextColor);
-
         foreach (var team in outcome.Teams)
         {
             var (result, color) = GetTeamResult(team.Result);
@@ -262,6 +261,9 @@ public sealed partial class RoundEndCreditsOverlay
         card.AddChild(MakeLabel(GetCkeyText(info), 14, Cyan));
         card.AddChild(MakeLabel(Loc.GetString($"round-end-credits-stat-{award.Reason.ToString().ToLowerInvariant()}",
             ("value", (int) MathF.Round(award.Value))), 20, color));
+
+        if (award.Showcase == RoundEndCreditsShowcase.Architect)
+            PrepareArchitectShowcase(card, GetDisplayName(info));
         content.AddChild(card);
     }
 
@@ -269,13 +271,15 @@ public sealed partial class RoundEndCreditsOverlay
         BoxContainer content,
         string title,
         Color color,
-        IEnumerable<(string Prototype, int Player, float Value)> awards)
+        IEnumerable<(string Prototype, int Player, float Value)> awards,
+        bool heading = true)
     {
         var list = awards.ToList();
         if (list.Count == 0 || _prototypes == null)
             return;
 
-        AddSectionTitle(content, title, color);
+        if (heading)
+            AddSectionTitle(content, title, color);
 
         foreach (var (prototype, player, value) in list)
         {
@@ -293,12 +297,13 @@ public sealed partial class RoundEndCreditsOverlay
         }
     }
 
-    private void AddVotes(BoxContainer content)
+    private void AddVotes(BoxContainer content, bool heading = true)
     {
         if (_credits == null || _credits.Votes.Count == 0 || _prototypes == null)
             return;
 
-        AddSectionTitle(content, Loc.GetString("round-end-credits-section-votes"), Cyan);
+        if (heading)
+            AddSectionTitle(content, Loc.GetString("round-end-credits-section-votes"), Cyan);
 
         foreach (var vote in _credits.Votes)
         {
@@ -597,6 +602,38 @@ public sealed partial class RoundEndCreditsOverlay
         panel.AddChild(view);
 
         return panel;
+    }
+
+    /// <summary>
+    /// The Architect's full-screen scene, played once their MVP card scrolls into view.
+    /// </summary>
+    private void PrepareArchitectShowcase(Control card, string name)
+    {
+        if (_architectShowcase != null)
+            return;
+
+        var showcase = new ArchitectMvpShowcase(_entMan) { CharacterName = name };
+        AddChild(showcase);
+        showcase.SetPositionInParent(_chatPanel.GetPositionInParent());
+        SetAnchorPreset(showcase, LayoutPreset.Wide);
+        _architectShowcase = showcase;
+        _architectCard = card;
+        _dollPreviews.Request(_dollOwner, ArchitectMvpShowcase.ArchitectLook, snapshot => showcase.SetCharacter(snapshot));
+        if (_credits?.Showcase is { } cast)
+            showcase.SetCast(cast, _dollPreviews, _dollOwner);
+    }
+
+    private void UpdateArchitectShowcase()
+    {
+        if (_architectShowcase == null || _architectCard == null || _architectShown)
+            return;
+
+        var top = _architectCard.GlobalPixelPosition.Y;
+        if (top > PixelSize.Y * 0.75f || top + _architectCard.PixelSize.Y < 0f)
+            return;
+
+        _architectShown = true;
+        _architectShowcase.Play();
     }
 
     private bool TryGetPlayer(int index, out RoundEndMessageEvent.RoundEndPlayerInfo info)

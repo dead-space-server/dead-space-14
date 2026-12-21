@@ -4,6 +4,7 @@ using Content.Server.Popups;
 using Content.Shared.Research.Prototypes;
 using Content.Server.Research.Systems;
 using Content.Shared.Research.Components;
+using Content.Shared.Examine; //DS14
 using Robust.Shared.Prototypes;
 using Content.Server.DeadSpace.Virus.Systems;
 using Content.Server.DeadSpace.Virus.Components;
@@ -21,6 +22,7 @@ namespace Content.Server.Research.Disk
             base.Initialize();
             SubscribeLocalEvent<ResearchDiskComponent, AfterInteractEvent>(OnAfterInteract);
             SubscribeLocalEvent<ResearchDiskComponent, MapInitEvent>(OnMapInit);
+            SubscribeLocalEvent<ResearchDiskComponent, ExaminedEvent>(OnExamined); //DS14
         }
 
         private void OnAfterInteract(EntityUid uid, ResearchDiskComponent component, AfterInteractEvent args)
@@ -56,5 +58,11 @@ namespace Content.Server.Research.Disk
             component.Points = _prototype.EnumeratePrototypes<TechnologyPrototype>()
                 .Sum(tech => tech.Cost);
         }
+        //DS14-start
+        private void OnExamined(Entity<ResearchDiskComponent> ent, ref ExaminedEvent args)
+        {
+            args.PushMarkup(Loc.GetString("research-disk-examine", ("amount",ent.Comp.Points)));
+        }
+        //DS14-end
     }
 }
