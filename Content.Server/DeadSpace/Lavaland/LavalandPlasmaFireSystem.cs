@@ -182,14 +182,16 @@ public sealed partial class LavalandPlasmaFireSystem : EntitySystem
         var now = _timing.CurTime;
         var spin = ent.Comp.SpinAngle;
         var sinceLast = now - ent.Comp.LastSpinStep;
-        // Nothing turned yet is no turn the other way.
-        if (sinceLast > proto.SpinGap || spin != 0 && Math.Sign(step) != Math.Sign(spin))
+        if (sinceLast > proto.SpinGap)
             spin = 0;
         // The first step after a pause counts as made in a gap's time at most.
         if (sinceLast > proto.SpinGap)
             sinceLast = proto.SpinGap;
 
-        if (proto.MaxSpinsPerSecond > 0f)
+        // A turn back takes off all it turned, however fast: the mouse trembling doesn't lose the roll, and swinging
+        // to and fro adds up to nothing.
+        var back = spin != 0 && Math.Sign(step) != Math.Sign(spin);
+        if (proto.MaxSpinsPerSecond > 0f && !back)
             step = Math.Sign(step) * Math.Min(Math.Abs(step), proto.MaxSpinsPerSecond * Math.Tau * sinceLast.TotalSeconds);
 
         spin += step;

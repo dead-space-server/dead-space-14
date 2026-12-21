@@ -27,8 +27,15 @@ public sealed class HologramCommsSheetlet : Sheetlet<NanotrasenStylesheet>
 
     public override StyleRule[] GetRules(NanotrasenStylesheet sheet, object config)
     {
+        // The option in use now is disabled (it can't be picked again) but reads as chosen, not as unavailable.
+        var selected = E<ContextMenuElement>()
+            .Class(ContextMenuElement.StyleClassContextMenuButton)
+            .Class(ContextMenuElement.StyleClassContextMenuSelected)
+            .PseudoDisabled();
+
+        // The other styles tint their rows through modulate.
         if (!DeadSpaceStylePalette.Hologram)
-            return [];
+            return [selected.Modulate(Color.LightSlateGray)];
 
         var rules = new List<StyleRule>();
 
@@ -51,6 +58,10 @@ public sealed class HologramCommsSheetlet : Sheetlet<NanotrasenStylesheet>
             Row(DeadSpaceStylePalette.Cyan.WithAlpha(0.16f), DeadSpaceStylePalette.BorderHeader, hovered: true),
             Row(DeadSpaceStylePalette.Cyan.WithAlpha(0.28f), DeadSpaceStylePalette.PressedOutline, hovered: true),
             Row(Color.Transparent, Color.Transparent, hovered: false));
+
+        rules.Add(selected
+            .Box(Row(DeadSpaceStylePalette.ListItemPressed, DeadSpaceStylePalette.PressedOutline, hovered: true))
+            .Modulate(Color.White));
 
         AddButtonRules(rules,
             () => E<ContextMenuElement>().Class(ConfirmationMenuElement.StyleClassConfirmationContextMenuButton),

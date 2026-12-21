@@ -115,6 +115,7 @@ public sealed partial class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString(species.Name),
                 Category = speciesCategory,
                 Disabled = look.Species == id,
+                Selected = look.Species == id,
                 Act = () => Swap(target, id),
             });
         }
@@ -131,6 +132,7 @@ public sealed partial class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString($"humanoid-profile-editor-sex-{picked.ToString().ToLowerInvariant()}-text"),
                 Category = sexCategory,
                 Disabled = look.Sex == picked,
+                Selected = look.Sex == picked,
                 Act = () => _humanoid.SetSex(target, picked),
             });
         }
