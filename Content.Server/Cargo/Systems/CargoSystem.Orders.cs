@@ -820,7 +820,7 @@ namespace Content.Server.Cargo.Systems
         {
             // Create the item itself
             var item = Spawn(order.ProductId, spawn);
-            RemoveCrateContents(item, order.RemovedContents); // DS14
+            RemoveCrateContents(item, order); // DS14
 
             // Ensure the item doesn't start anchored
             _transformSystem.Unanchor(item, Transform(item));
