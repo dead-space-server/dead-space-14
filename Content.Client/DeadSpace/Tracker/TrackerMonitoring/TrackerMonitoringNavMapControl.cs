@@ -20,9 +20,9 @@ public sealed partial class TrackerMonitoringNavMapControl : NavMapControl
     private PanelContainer _trackedEntityPanel;
 
     public Dictionary<NetEntity, Pulse> PulsingBlips = new();
-    private const float PulseDuration = 2f;
-    private const float PulseStartRadius = 4f;
-    private const float PulseMaxRadius = 50f;
+    private const float PulseDuration = 1f;
+    private const float PulseStartRadius = 5f;
+    private const float PulseMaxRadius = 35f;
     public TrackerMonitoringNavMapControl() : base()
     {
         _transformSystem = EntManager.System<SharedTransformSystem>();

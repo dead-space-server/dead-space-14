@@ -116,7 +116,6 @@ public sealed partial class TrackerMonitoringSystem : EntitySystem
 
         trackerStatus.Timestamp = _gameTiming.CurTime;
         component.ConnectedTrackers[args.SenderAddress] = trackerStatus;
-        trackerStatus.NeedPing = true;
         UpdateUserInterface(uid, component);
     }
 

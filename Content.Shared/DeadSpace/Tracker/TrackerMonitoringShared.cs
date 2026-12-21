@@ -12,7 +12,6 @@ public enum TrackerMonitoringUIKey
 public sealed class TrackerMonitoringState : BoundUserInterfaceState
 {
     public List<TrackerStatus> Trackers;
-
     public TrackerMonitoringState(List<TrackerStatus> trackers)
     {
         Trackers = trackers;

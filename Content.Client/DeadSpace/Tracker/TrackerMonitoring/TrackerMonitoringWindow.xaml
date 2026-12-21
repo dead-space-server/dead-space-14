@@ -8,41 +8,35 @@
     <BoxContainer Orientation="Vertical">
         <BoxContainer Orientation="Horizontal" VerticalExpand="True" HorizontalExpand="True">
             <ui:TrackerMonitoringNavMapControl Name="NavMap" HorizontalExpand="True" VerticalExpand="True" Margin="5 330"/>
-            <BoxContainer Orientation="Vertical" Margin="0 0 10 0">
-                <controls:StripeBack>
-                    <Label Text="{Loc tracker-monitor-ui-tracker-list}"
-                           Align="Center"
-                           Margin="0 5 0 3"/> 
-                </controls:StripeBack>
-
-                <ScrollContainer Name="TrackerScroller"
-                                 VerticalExpand="True"
-                                 SetWidth="210"
-                                 Margin="8, 8, 0, 8">
-                    <BoxContainer Name="TrackerTable"
-                                   Orientation="Vertical"
-                                   HorizontalExpand="True"
-                                   StyleClasses ="BackgroundPanelDark"
-                                   Margin="0 0 10 0">
-                    </BoxContainer>
-                    <Label  Name="NoTrackerLabel"
-                            Text="{Loc tracker-monitor-ui-no-sensors-label}"
-                            StyleClasses="LabelHeading"
-                            FontColorOverride="Red"
-                            HorizontalAlignment="Center"
-                            Visible="false"/>
-                </ScrollContainer>
-            </BoxContainer>
-        </BoxContainer>
-        <BoxContainer Orientation="Vertical">
-            <PanelContainer StyleClasses="LowDivider" />
-            <BoxContainer Orientation="Horizontal" Margin="10 2 5 0" VerticalAlignment="Bottom">
-                <Label Text="{Loc tracker-monitor-ui-flavor-left-label}" StyleClasses="WindowFooterText" />
-                <Label Text="{Loc tracker-monitor-ui-flavor-right-label}" StyleClasses="WindowFooterText"
-                        HorizontalAlignment="Right" HorizontalExpand="True"  Margin="0 0 5 0" />
-                <TextureRect StyleClasses="NTLogoDark" Stretch="KeepAspectCentered"
-                        VerticalAlignment="Center" HorizontalAlignment="Right" SetSize="19 19"/>
-            </BoxContainer>
+            <PanelContainer StyleClasses="BackgroundPanelDark"
+                            Margin="5 5 10 0"
+                            SetWidth="230"
+                            VerticalExpand="True">
+                <BoxContainer Orientation="Vertical" Margin="4">
+                    <controls:StripeBack>
+                        <Label Text="{Loc tracker-monitor-ui-tracker-list}"
+                               Align="Center"
+                               Margin="0 5 0 3"/>
+                    </controls:StripeBack>
+                    <ScrollContainer Name="TrackerScroller"
+                                     VerticalExpand="True"
+                                     HorizontalExpand="True"
+                                     Margin="4">
+                        <BoxContainer Name="TrackerTable"
+                                       Orientation="Vertical"
+                                       HorizontalExpand="True"
+                                       StyleClasses="BackgroundPanelDark"
+                                       Margin="0 0 4 0">
+                        </BoxContainer>
+                        <Label Name="NoTrackerLabel"
+                               Text="{Loc tracker-monitor-ui-no-trackers-label}"
+                               StyleClasses="LabelHeading"
+                               FontColorOverride="Red"
+                               HorizontalAlignment="Center"
+                               Visible="false"/>
+                    </ScrollContainer>
+                </BoxContainer>
+            </PanelContainer>
         </BoxContainer>
     </BoxContainer>
 </controls:FancyWindow>

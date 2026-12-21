@@ -16,7 +16,8 @@ tracker-examine-not-connected = [color=yellow]Жучок не привязан �
 
 tracker-monitor-ui-title = Планшет для слежения
 tracker-monitor-ui-filter-line-placeholder = Фильтр
-tracker-monitor-ui-no-trackers-label = Нет данных от датчиков
+tracker-monitor-ui-no-trackers-label = Нет данных 
+                                        от трекеров
 tracker-monitor-ui-tracker-list = Список трекеров
 tracker-monitor-ui-camera-button = [CAM]
 tracker-monitor-ui-flavor-left-label = Сообщайте о перемещениях преступников своим коллегам

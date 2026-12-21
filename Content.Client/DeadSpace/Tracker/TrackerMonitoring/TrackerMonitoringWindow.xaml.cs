@@ -14,6 +14,7 @@ using Robust.Client.Player;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
+using Content.Client.DeadSpace.Stylesheets;
 
 namespace Content.Client.DeadSpace.Tracker.TrackerMonitoring;
 
@@ -28,6 +29,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
     private bool _tryToScrollToListFocus;
     private Texture? _blipTexture;
 
+    [Dependency] private IGameTiming _timing = default!;
 
     public int s = 0;
     public TrackerMonitoringWindow()
@@ -52,6 +54,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
             NavMap.Visible = false;
 
         NavMap.ForceNavMapUpdate();
+        NavMap.PulsingBlips.Clear();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -62,7 +65,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
             TryToScrollToFocus();
     }
 
-    public void ShowTrackers(List<TrackerStatus> trackers, EntityUid monitor, EntityCoordinates? monitorCoords, bool serverless = false) // DS14
+    public void ShowTrackers(List<TrackerStatus> trackers, EntityUid monitor, EntityCoordinates? monitorCoords)
     {
         ClearOutDatedData();
 
@@ -104,7 +107,10 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
                 Coordinates = coordinates,
                 Disabled = coordinates == null,
                 HorizontalExpand = true,
+                Margin = new Thickness(3),
             };
+
+            trackerButton.StyleBoxOverride = DeadSpaceStyleBoxes.Flat(Color.FromHex("#9196b1"), Color.FromHex("#646986"), new Thickness(3));
 
             if (tracker.TrackerUid == _trackedEntity)
                 trackerButton.AddStyleClass(StyleClass.Positive);
@@ -133,6 +139,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
                 Text = tracker.Name,
                 HorizontalExpand = true,
                 ClipText = true,
+                Margin = new Thickness(5, 0, 0, 0)
             };
 
             statusContainer.AddChild(nameLabel);
@@ -144,17 +151,14 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
                     (CoordinatesToLocal(coordinates.Value),
                     _blipTexture,
                     Color.Red,
-                    false);
+                    tracker.TrackerUid == _trackedEntity);
 
                 NavMap.TrackedEntities.TryAdd(tracker.TrackerUid, blip);
 
-                if (!NavMap.PulsingBlips.ContainsKey(tracker.TrackerUid))
+                //Если положение трекера было обновлено недавно
+                if (_timing.CurTime.TotalSeconds - tracker.Timestamp.TotalSeconds < 1)
                 {
                     NavMap.PulsingBlips.TryAdd(tracker.TrackerUid, new Pulse(blip));
-                }
-                else
-                {
-                    NavMap.PulsingBlips[tracker.TrackerUid].Blip = blip;
                 }
 
                 NavMap.Focus = _trackedEntity;
@@ -221,7 +225,7 @@ public sealed partial class TrackerMonitoringWindow : FancyWindow
                     (CoordinatesToLocal(data.Coordinates),
                     data.Texture,
                     Color.Red,
-                    false);
+                    castTracker.TrackerUid == currTrackedEntity);
 
                 NavMap.TrackedEntities[castTracker.TrackerUid] = data;
             }
