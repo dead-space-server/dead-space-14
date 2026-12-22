@@ -252,7 +252,7 @@ public sealed class SurgeryGuideOverlay : Overlay
         handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, corners, ink);
     }
 
-    private bool PixelDash(DrawingHandleWorld handle, Color ink, int on, int off)
+    internal bool PixelDash(DrawingHandleWorld handle, Color ink, int on, int off)
     {
         if (!Texels(out var a, out var b))
             return false;

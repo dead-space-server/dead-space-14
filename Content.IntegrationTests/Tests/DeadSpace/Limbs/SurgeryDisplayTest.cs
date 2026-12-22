@@ -122,6 +122,171 @@ public sealed class SurgeryDisplayTest : MovementTest
         await Client.WaitAssertion(() => CheckArm(false));
     }
 
+    [TestCase("MobPlaf")]
+    [TestCase("MobSurgeryMannequin")]
+    public async Task ObserverSeesSurgeryOnPatient(string prototype)
+    {
+        var where = SEntMan.GetCoordinates(PlayerCoords).Offset(new Vector2(2f, 0f));
+        await SpawnTarget(prototype, SEntMan.GetNetCoordinates(where));
+        EntityUid surgeon = default;
+        NetEntity scalpel = default;
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget.Value;
+            var table = SEntMan.SpawnAtPosition("OperatingTable", where);
+            surgeon = SEntMan.SpawnAtPosition("MobHuman", where);
+            var tool = SEntMan.SpawnAtPosition("Scalpel", where);
+            scalpel = SEntMan.GetNetEntity(tool);
+            Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(surgeon, tool), Is.True);
+            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
+            Server.System<SurgerySystem>().Queue(patient, surgeon, "OpenTorso");
+            SEntMan.EnsureComponent<SurgeryFocusComponent>(surgeon);
+        });
+        await RunTicks(8);
+
+        SurgeryStrokeMessage lastStroke = null;
+        void SendStroke()
+        {
+            var patient = STarget.Value;
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(patient);
+            var motion = new SurgeryStrokeMessage
+            {
+                Patient = SEntMan.GetNetEntity(patient),
+                Revision = site.Revision,
+                Verb = SurgeryVerbKind.Incise,
+                Tool = SEntMan.GetNetEntity(patient),
+                X = 128,
+                Y = 140,
+                Progress = 115,
+            };
+            Server.System<SurgerySystem>().ShareStroke(surgeon, motion);
+            Assert.That(motion.Tool, Is.EqualTo(scalpel));
+            lastStroke = motion;
+        }
+
+        void CheckStroke()
+        {
+            var surgery = Client.System<SurgeryClientSystem>();
+            Assert.That(surgery.TryGetObserved(CTarget.Value, out _, out var stroke), Is.True);
+            Assert.That(stroke, Is.Not.Null);
+            Assert.That(stroke.Revision, Is.EqualTo(CEntMan.GetComponent<SurgerySiteComponent>(CTarget.Value).Revision));
+            Assert.That(stroke.Tool, Is.EqualTo(scalpel));
+            Assert.That(stroke.Progress, Is.EqualTo(115));
+            Assert.That(surgery.Operating, Is.Null);
+        }
+
+        await Server.WaitAssertion(SendStroke);
+        await RunTicks(4);
+        await Client.WaitAssertion(CheckStroke);
+        await Server.WaitAssertion(() =>
+        {
+            var patient = STarget.Value;
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(patient);
+            site.Layers = [new SurgeryLayerState { Kind = SurgeryLayerKind.Skin, Integrity = 0f }];
+            SEntMan.Dirty(patient, site);
+        });
+        await RunTicks(4);
+
+        void Check(string prefix, bool visible)
+        {
+            var uid = CTarget.Value;
+            var system = Client.System<SurgeryClientSystem>();
+            system.FrameUpdate(0.016f);
+            Assert.That(system.Operating, Is.Null);
+            var key = prefix + SurgeryWounds.Key(LimbZone.Torso, "", false);
+            var sprite = CEntMan.GetComponent<SpriteComponent>(uid);
+            var sprites = Client.System<SpriteSystem>();
+            Assert.That(sprites.LayerMapTryGet((uid, sprite), key, out var index, false) && sprite[index].Visible,
+                Is.EqualTo(visible), key);
+        }
+
+        await Client.WaitAssertion(() =>
+        {
+            Check("surgery-wound-line-", true);
+            CheckStroke();
+        });
+        await Server.WaitAssertion(SendStroke);
+        await RunTicks(4);
+        await Client.WaitAssertion(CheckStroke);
+        await Server.WaitAssertion(() =>
+        {
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(STarget.Value);
+            site.Revision++;
+            site.Layers =
+            [
+                new SurgeryLayerState { Kind = SurgeryLayerKind.Skin, Integrity = 0f, Retracted = true },
+                new SurgeryLayerState { Kind = SurgeryLayerKind.Bone, Integrity = 0f, Retracted = true },
+                new SurgeryLayerState { Kind = SurgeryLayerKind.Cavity, Integrity = 0f, Retracted = true },
+            ];
+            SEntMan.Dirty(STarget.Value, site);
+        });
+        await RunTicks(4);
+        await Client.WaitAssertion(() =>
+        {
+            Check("surgery-wound-", true);
+            var surgery = Client.System<SurgeryClientSystem>();
+            Assert.That(surgery.TryGetObserved(CTarget.Value, out var field, out var stroke), Is.True);
+            Assert.That(stroke, Is.Null);
+            Assert.That(field?.Visible, Is.True);
+            Assert.That(field.Alive, Is.True);
+            Assert.That(field.Has(LimbOrgan.Heart), Is.True);
+            Assert.That(field.Has(LimbOrgan.Kidneys), Is.False);
+        });
+
+        await Server.WaitAssertion(() => SEntMan.EntityNetManager.SendSystemNetworkMessage(lastStroke));
+        await RunTicks(4);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Client.System<SurgeryClientSystem>().TryGetObserved(CTarget.Value, out _, out var stroke), Is.True);
+            Assert.That(stroke, Is.Null);
+        });
+
+        await Server.WaitAssertion(SendStroke);
+        await RunTicks(4);
+        await Client.WaitAssertion(CheckStroke);
+        EntityUid wall = default;
+        await Server.WaitAssertion(() => wall = SEntMan.SpawnAtPosition(WallPrototype, SEntMan.GetCoordinates(TargetCoords)));
+        await RunTicks(4);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.HasComponent<SurgerySiteComponent>(CTarget.Value), Is.True);
+            var surgery = Client.System<SurgeryClientSystem>();
+            Assert.That(surgery.TryGetObserved(CTarget.Value, out var field, out var stroke), Is.False);
+            Assert.That(field, Is.Null);
+            Assert.That(stroke, Is.Null);
+        });
+        await Server.WaitAssertion(() => SEntMan.DeleteEntity(wall));
+        await RunSeconds(0.35f);
+        await Client.WaitAssertion(() =>
+        {
+            var surgery = Client.System<SurgeryClientSystem>();
+            Assert.That(surgery.TryGetObserved(CTarget.Value, out var field, out var stroke), Is.True);
+            Assert.That(field?.Has(LimbOrgan.Heart), Is.True);
+            Assert.That(stroke, Is.Null);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            var body = SEntMan.GetComponent<LimbBodyComponent>(STarget.Value);
+            var heart = body.Organs[(int) LimbOrgan.Heart];
+            heart.Missing = true;
+            body.Organs[(int) LimbOrgan.Heart] = heart;
+            SEntMan.Dirty(STarget.Value, body);
+        });
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Client.System<SurgeryClientSystem>().TryGetObserved(CTarget.Value, out var field, out _), Is.True);
+            Assert.That(field?.Has(LimbOrgan.Heart), Is.False);
+        });
+        await Server.WaitAssertion(() => SEntMan.RemoveComponent<SurgerySiteComponent>(STarget.Value));
+        await RunTicks(8);
+        await Client.WaitAssertion(() =>
+        {
+            Check("surgery-wound-", false);
+            Assert.That(Client.System<SurgeryClientSystem>().TryGetObserved(CTarget.Value, out _, out _), Is.False);
+        });
+    }
+
     [Test]
     public async Task TableScreenFollowsPatient()
     {

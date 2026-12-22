@@ -242,19 +242,28 @@ public sealed partial class SurgerySupportSystem : EntitySystem
     internal bool AttachLine(Entity<SurgerySupportLineComponent> line, EntityUid user, EntityUid target)
     {
         if (line.Comp.Unit is not { } uid || !TryComp<SurgerySupportUnitComponent>(uid, out var unit)
-            || unit.Line != line.Owner || unit.Holder != user || !_hands.IsHolding(user, line.Owner)
-            || !_interaction.InRangeUnobstructed(user, target) || !_interaction.InRangeUnobstructed(user, uid, range: 2.5f)
-            || !Compatible((uid, unit), target) || Already(target, unit.Organ)
-            || !Powered((uid, unit)))
+            || unit.Line != line.Owner || unit.Holder != user || !_hands.IsHolding(user, line.Owner))
         {
-            _popup.PopupEntity(Loc.GetString("ds-support-invalid"), target, user);
+            _popup.PopupEntity(Loc.GetString("ds-support-line-lost"), target, user);
+            return false;
+        }
+
+        if (!_interaction.InRangeUnobstructed(user, target))
+        {
+            _popup.PopupEntity(Loc.GetString("ds-support-patient-reach"), target, user);
+            return false;
+        }
+
+        if (!_interaction.InRangeUnobstructed(user, uid, range: 2.5f))
+        {
+            _popup.PopupEntity(Loc.GetString("ds-support-holder-reach"), target, user);
             return false;
         }
 
         if (unit.Organ != LimbOrganMask.Lungs)
             return Connect((uid, unit), target, user);
 
-        if (!CheckGas((uid, unit), target, user))
+        if (!CanConnect((uid, unit), target, user) || !CheckGas((uid, unit), target, user))
             return false;
 
         if (!_inventory.TryGetSlotEntity(target, "mask", out _)
@@ -300,31 +309,52 @@ public sealed partial class SurgerySupportSystem : EntitySystem
         return TryComp<SurgerySupportComponent>(patient, out var support) && (support.Connected & organ) != 0;
     }
 
-    private bool Compatible(Entity<SurgerySupportUnitComponent> unit, EntityUid patient)
+    internal string? PatientIssue(Entity<SurgerySupportUnitComponent> unit, EntityUid patient)
     {
-        if (TerminatingOrDeleted(patient) || !TryComp<LimbBodyComponent>(patient, out var limbs)
-            || !limbs.Bleeds || (limbs.Present & unit.Comp.Organ) == 0 || _mobs.IsDead(patient))
-            return false;
+        if (TerminatingOrDeleted(patient) || !TryComp<LimbBodyComponent>(patient, out var limbs))
+            return "ds-support-incompatible";
+        if (_mobs.IsDead(patient))
+            return "ds-support-patient-dead";
+        if (!limbs.Bleeds || (limbs.Present & unit.Comp.Organ) == 0)
+            return "ds-support-incompatible";
 
         if (unit.Comp.Organ == LimbOrganMask.Lungs && (int) LimbOrgan.Lungs < limbs.Organs.Count
             && limbs.Organs[(int) LimbOrgan.Lungs].Missing)
-            return false;
+            return "ds-support-lungs-missing";
 
         if (unit.Comp.Organ != LimbOrganMask.Heart)
-            return _interaction.InRangeUnobstructed(unit.Owner, patient, range: 2.5f);
+            return _interaction.InRangeUnobstructed(unit.Owner, patient, range: 2.5f)
+                ? null : "ds-support-patient-range";
 
-        return TryComp<BuckleComponent>(patient, out var buckle) && buckle.BuckledTo is { } table
-            && HasComp<SurgeryXrayTableComponent>(table)
-            && _interaction.InRangeUnobstructed(unit.Owner, table, range: 1.65f);
+        if (!TryComp<BuckleComponent>(patient, out var buckle) || buckle.BuckledTo is not { } table
+            || !HasComp<SurgeryXrayTableComponent>(table))
+            return "ds-support-table-required";
+
+        return _interaction.InRangeUnobstructed(unit.Owner, table, range: 1.65f)
+            ? null : "ds-support-table-range";
+    }
+
+    private bool CanConnect(Entity<SurgerySupportUnitComponent> unit, EntityUid patient, EntityUid user)
+    {
+        string issue;
+        if (unit.Comp.Patient != null)
+            issue = "ds-support-busy";
+        else if (Already(patient, unit.Comp.Organ))
+            issue = "ds-support-already-connected";
+        else if (!Powered(unit))
+            issue = unit.Comp.Portable ? "ds-support-no-cell" : "ds-support-no-power";
+        else if (PatientIssue(unit, patient) is { } reason)
+            issue = reason;
+        else
+            return true;
+
+        _popup.PopupEntity(Loc.GetString(issue, ("device", Name(unit))), patient, user);
+        return false;
     }
 
     private bool Connect(Entity<SurgerySupportUnitComponent> unit, EntityUid patient, EntityUid user)
     {
-        if (unit.Comp.Patient != null || Already(patient, unit.Comp.Organ)
-            || !Powered(unit) || !Compatible(unit, patient))
-            return false;
-
-        if (!PrepareSupplies(unit, patient, user))
+        if (!CanConnect(unit, patient, user) || !PrepareSupplies(unit, patient, user))
             return false;
 
         if (unit.Comp.Organ != LimbOrganMask.Lungs)
@@ -398,7 +428,7 @@ public sealed partial class SurgerySupportSystem : EntitySystem
             if (unit.Patient is not { } patient)
                 continue;
 
-            if (!Powered((uid, unit)) || !Compatible((uid, unit), patient))
+            if (!Powered((uid, unit)) || PatientIssue((uid, unit), patient) != null)
             {
                 Disconnect((uid, unit));
                 continue;

@@ -81,6 +81,18 @@ public sealed class SurgeryBoardMessage : EntityEventArgs
 }
 
 [Serializable, NetSerializable]
+public sealed class SurgeryStrokeMessage : EntityEventArgs
+{
+    public NetEntity Patient;
+    public int Revision;
+    public SurgeryVerbKind Verb;
+    public byte X;
+    public byte Y;
+    public byte Progress;
+    public NetEntity Tool;
+}
+
+[Serializable, NetSerializable]
 public sealed class SurgeryCutMessage : EntityEventArgs
 {
     public SurgeryStage Stage;

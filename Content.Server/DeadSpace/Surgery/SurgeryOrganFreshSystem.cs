@@ -7,6 +7,8 @@ using Content.Shared.Body.Part;
 using Content.Server.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
+using Content.Shared.EntityEffects;
+using Content.Shared.EntityEffects.Effects.Body;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Prototypes;
 
@@ -30,6 +32,7 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<OrganComponent, OrganRemovedFromBodyEvent>(OnRemoved);
         SubscribeLocalEvent<OrganComponent, OrganAddedToBodyEvent>(OnAdded);
+        SubscribeLocalEvent<LimbBodyComponent, EntityEffectEvent<ReduceRotting>>(OnReduceRotting);
     }
 
     private void OnRemoved(Entity<OrganComponent> ent, ref OrganRemovedFromBodyEvent args)
@@ -100,13 +103,65 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
         {
             var spoil = Spoil(ent);
             limbs.BrainDecay = spoil * rules.Brain;
+            limbs.BrainDecayDamage = 0f;
+            limbs.BrainDecayRupture = false;
             if (spoil >= 1f)
                 MarkRotten(args.Body, rules);
-            else if (TryComp<UnrevivableComponent>(args.Body, out var block) && block.ReasonMessage == rules.RottenReason)
-                RemComp<UnrevivableComponent>(args.Body);
+            else
+                ClearRotten(args.Body, rules);
         }
 
         RemComp<LimbFreshComponent>(ent);
+    }
+
+    private void OnReduceRotting(Entity<LimbBodyComponent> ent, ref EntityEffectEvent<ReduceRotting> args)
+    {
+        var seconds = (float) (args.Effect.Seconds * args.Scale).TotalSeconds;
+        var limbs = ent.Comp;
+        if (seconds <= 0f || limbs.Died == null || _limbs.Machine(ent)
+            || !_prototype.TryIndex<SurgeryDecayPrototype>(Rules, out var rules))
+            return;
+
+        var age = limbs.BrainDecay ?? limbs.Decay;
+        limbs.Decay = MathF.Max(0f, limbs.Decay - seconds);
+        if (age <= 0f || !HasBrain(limbs))
+            return;
+
+        var remaining = MathF.Max(0f, MathF.Min(age, rules.Brain) - seconds);
+        if (limbs.BrainDecay != null || remaining != limbs.Decay)
+            limbs.BrainDecay = remaining;
+
+        var brain = limbs.Organs[(int) LimbOrgan.Brain];
+        var injury = MathF.Max(0f, brain.Damage - limbs.BrainDecayDamage);
+        var damage = Math.Clamp(remaining / rules.Brain * LimbOrganRules.Rupture, injury, brain.Damage);
+        var mend = limbs.BrainDecayRupture;
+        limbs.BrainDecayDamage = damage - injury;
+        limbs.BrainDecayRupture = false;
+        if (damage < brain.Damage || mend)
+        {
+            _limbs.ApplyOrganEdit(ent, LimbOrgan.Brain, new LimbOrganEdit
+            {
+                SetDamage = true,
+                Damage = damage,
+                SetRuptured = mend,
+                Ruptured = false,
+            });
+        }
+
+        ClearRotten(ent, rules);
+    }
+
+    private static bool HasBrain(LimbBodyComponent limbs)
+    {
+        const int index = (int) LimbOrgan.Brain;
+        return (limbs.Present & LimbOrganMask.Brain) != 0
+            && (uint) index < (uint) limbs.Organs.Count && !limbs.Organs[index].Missing;
+    }
+
+    private void ClearRotten(EntityUid body, SurgeryDecayPrototype rules)
+    {
+        if (TryComp<UnrevivableComponent>(body, out var block) && block.ReasonMessage == rules.RottenReason)
+            RemComp<UnrevivableComponent>(body);
     }
 
     public float Spoil(EntityUid organ)
@@ -146,15 +201,18 @@ public sealed partial class SurgeryOrganFreshSystem : EntitySystem
 
             var delta = elapsed * _fresh.Rate(uid);
             limbs.Decay += delta;
-            var index = (int) LimbOrgan.Brain;
-            if ((limbs.Present & LimbOrganMask.Brain) == 0 || (uint) index >= (uint) limbs.Organs.Count || limbs.Organs[index].Missing)
+            if (!HasBrain(limbs))
                 continue;
 
             limbs.BrainDecay += delta;
             var level = Math.Clamp((limbs.BrainDecay ?? limbs.Decay) / rules.Brain, 0f, 1f);
             var damage = level * LimbOrganRules.Rupture;
-            if (limbs.Organs[index].Damage < damage)
+            var brain = limbs.Organs[(int) LimbOrgan.Brain];
+            if (brain.Damage < damage)
             {
+                var injury = MathF.Max(0f, brain.Damage - limbs.BrainDecayDamage);
+                limbs.BrainDecayDamage = damage - injury;
+                limbs.BrainDecayRupture = level >= 1f && !brain.Ruptured;
                 _limbs.ApplyOrganEdit(uid, LimbOrgan.Brain, new LimbOrganEdit
                 {
                     SetDamage = true,

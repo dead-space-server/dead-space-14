@@ -6,6 +6,7 @@ using Content.Client.DeadSpace.Surgery;
 using Content.Server.Decals;
 using Content.Server.DeadSpace.Body.Limbs;
 using Content.Server.DeadSpace.Surgery;
+using Content.Server.Temperature.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Bed.Sleep;
@@ -13,6 +14,7 @@ using Content.Shared.Body.Part;
 using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Content.Shared.Buckle;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -20,6 +22,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.OrganPrinter;
 using Content.Shared.DeadSpace.Surgery;
+using Content.Shared.EntityEffects;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
@@ -39,6 +42,7 @@ public sealed class SurgeryRegressionTest
     private static readonly ProtoId<SurgerySterilePrototype> Sterile = "Default";
     private static readonly ProtoId<SurgeryOperationPrototype> Attach = "AttachHead";
     private static readonly ProtoId<SurgeryOperationPrototype> Amputate = "AmputateHead";
+    private static readonly ProtoId<ReagentPrototype> OpporozidoneId = "Opporozidone";
 
     [TestCase(0, false, false, false, false)]
     [TestCase(1, false, false, false, false)]
@@ -545,6 +549,135 @@ public sealed class SurgeryRegressionTest
                 var appendage = entities.SpawnAtPosition(tail.Product, map.GridCoords);
                 Assert.That(entities.HasComponent<SurgeryAppendageComponent>(appendage), Is.True);
             }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    private static EntityEffect Opporozidone(IPrototypeManager prototypes)
+    {
+        var reagent = prototypes.Index(OpporozidoneId);
+        Assert.That(reagent.WorksOnTheDead, Is.True);
+        return reagent.Metabolisms["Medicine"].Effects.Single();
+    }
+
+    [Test]
+    public async Task OpporozidoneReversesBrainDecayOnlyInColdCorpses()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var limbs = entities.GetComponent<LimbBodyComponent>(patient);
+            var fresh = entities.System<SurgeryOrganFreshSystem>();
+            var effects = entities.System<SharedEntityEffectsSystem>();
+            var temperature = entities.System<TemperatureSystem>();
+            var effect = Opporozidone(server.ProtoMan);
+            var brain = (int) LimbOrgan.Brain;
+
+            temperature.ForceChangeTemperature(patient, 140f);
+            Assert.That(effects.TryApplyEffect(patient, effect), Is.False);
+            temperature.ForceChangeTemperature(patient, 310f);
+            entities.System<LimbWoundSystem>().KillByLimbs(patient);
+            fresh.Update(600f);
+            Assert.That(limbs.Organs[brain].Ruptured, Is.True);
+            Assert.That(entities.HasComponent<UnrevivableComponent>(patient), Is.True);
+            Assert.That(effects.TryApplyEffect(patient, effect), Is.False);
+            Assert.That(SurgeryRot.Brain(limbs), Is.EqualTo(1f));
+
+            temperature.ForceChangeTemperature(patient, 140f);
+            var age = limbs.Decay;
+            Assert.That(effects.TryApplyEffect(patient, effect, 0.5f), Is.True);
+            Assert.That(limbs.Decay, Is.EqualTo(age - 10f).Within(0.01f));
+            Assert.That(SurgeryRot.Brain(limbs), Is.EqualTo(590f / 600f).Within(0.001f));
+            Assert.That(limbs.Organs[brain].Ruptured, Is.False);
+            Assert.That(entities.HasComponent<UnrevivableComponent>(patient), Is.False);
+            for (var i = 0; i < 30; i++)
+                Assert.That(effects.TryApplyEffect(patient, effect), Is.True);
+
+            Assert.That(limbs.Decay, Is.Zero);
+            Assert.That(limbs.Organs[brain].Damage, Is.Zero);
+            Assert.That(limbs.Died, Is.Not.Null);
+            fresh.Update(2f);
+            Assert.That(SurgeryRot.Brain(limbs), Is.LessThan(0.01f));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(8f, false)]
+    [TestCase(LimbOrganRules.Rupture, true)]
+    public async Task OpporozidoneKeepsBrainInjuryAndOtherRevivalBlocks(float injury, bool ruptured)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var limbs = entities.GetComponent<LimbBodyComponent>(patient);
+            var wounds = entities.System<LimbWoundSystem>();
+            var fresh = entities.System<SurgeryOrganFreshSystem>();
+            var effect = Opporozidone(server.ProtoMan);
+            wounds.ApplyOrganEdit(patient, LimbOrgan.Brain, new LimbOrganEdit
+            {
+                Damage = injury,
+                SetRuptured = true,
+                Ruptured = ruptured,
+            });
+            wounds.KillByLimbs(patient);
+            fresh.Update(300f);
+            Assert.That(limbs.Organs[(int) LimbOrgan.Brain].Damage, Is.AtLeast(20f));
+            var block = entities.EnsureComponent<UnrevivableComponent>(patient);
+            block.ReasonMessage = "another-reason";
+            entities.System<TemperatureSystem>().ForceChangeTemperature(patient, 140f);
+            Assert.That(entities.System<SharedEntityEffectsSystem>().TryApplyEffect(patient, effect, 20f), Is.True);
+            Assert.That(limbs.Organs[(int) LimbOrgan.Brain].Damage, Is.EqualTo(injury).Within(0.001f));
+            Assert.That(limbs.Organs[(int) LimbOrgan.Brain].Ruptured, Is.EqualTo(ruptured));
+            Assert.That(entities.GetComponent<UnrevivableComponent>(patient), Is.SameAs(block));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OpporozidoneTreatsTransplantedBrainSeparatelyFromBody()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var limbs = entities.GetComponent<LimbBodyComponent>(patient);
+            var port = entities.System<SurgeryLimbPort>();
+            var fresh = entities.System<SurgeryOrganFreshSystem>();
+            var effects = entities.System<SharedEntityEffectsSystem>();
+            var effect = Opporozidone(server.ProtoMan);
+            var result = new SurgeryResult();
+            Assert.That(port.TryTakeOrgan(patient, LimbOrgan.Brain, result, null), Is.True);
+            limbs.Decay = 900f;
+            fresh.MarkRotten(patient);
+            entities.System<TemperatureSystem>().ForceChangeTemperature(patient, 140f);
+            Assert.That(effects.TryApplyEffect(patient, effect), Is.True);
+            Assert.That(entities.HasComponent<UnrevivableComponent>(patient), Is.True);
+            Assert.That(limbs.Organs[(int) LimbOrgan.Brain].Missing, Is.True);
+
+            var brain = entities.SpawnAtPosition("OrganHumanBrain", map.GridCoords);
+            fresh.MakeFresh(brain, 0.25f);
+            Assert.That(port.TryPlaceOrgan(patient, LimbOrgan.Brain, brain, result, null, out _), Is.True);
+            Assert.That(effects.TryApplyEffect(patient, effect), Is.True);
+            Assert.That(limbs.Decay, Is.EqualTo(860f));
+            Assert.That(limbs.BrainDecay, Is.EqualTo(130f).Within(0.01f));
+            Assert.That(SurgeryRot.Brain(limbs), Is.EqualTo(130f / 600f).Within(0.001f));
+            Assert.That(port.TryTakeOrgan(patient, LimbOrgan.Brain, result, null), Is.True);
+            Assert.That(fresh.Spoil(brain), Is.EqualTo(130f / 600f).Within(0.001f));
+            Assert.That(port.TryPlaceOrgan(patient, LimbOrgan.Brain, brain, result, null, out _), Is.True);
+            Assert.That(effects.TryApplyEffect(patient, effect, 7f), Is.True);
+            Assert.That(limbs.BrainDecay, Is.Zero);
+            Assert.That(SurgeryRot.Brain(limbs), Is.Zero);
         });
         await pair.CleanReturnAsync();
     }

@@ -48,7 +48,10 @@ public sealed partial class SurgeryMedicalOverlaySystem : EntitySystem
         protected override void Draw(in OverlayDrawArgs args)
         {
             if (args.Space == OverlaySpace.WorldSpaceBelowFOV)
+            {
                 system.DrawHoses(args);
+                system._surgery.DrawObserved(args);
+            }
             else
                 system.DrawSanitation(args);
             if (args.Space == OverlaySpace.ScreenSpace)
