@@ -52,7 +52,7 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
         base.Initialize();
 
         // Holopad UI and bound user interface messages
-        SubscribeLocalEvent<HolopadComponent, BeforeActivatableUIOpenEvent>(OnUIOpen);
+        SubscribeLocalEvent<HolopadComponent, BoundUIOpenedEvent>(OnUIOpen); //DS-14
         SubscribeLocalEvent<HolopadComponent, HolopadStartNewCallMessage>(OnHolopadStartNewCall);
         SubscribeLocalEvent<HolopadComponent, HolopadAnswerCallMessage>(OnHolopadAnswerCall);
         SubscribeLocalEvent<HolopadComponent, HolopadEndCallMessage>(OnHolopadEndCall);
@@ -88,10 +88,13 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
 
     #region: Holopad UI bound user interface messages
 
-    private void OnUIOpen(Entity<HolopadComponent> entity, ref BeforeActivatableUIOpenEvent args)
+    //DS-14 start
+    private void OnUIOpen(EntityUid uid, HolopadComponent component, BoundUIOpenedEvent args)
     {
-        UpdateUIState(entity);
+        if (args.UiKey is HolopadUiKey.InteractionWindow or HolopadUiKey.AiActionWindow)
+            UpdateUIState((uid, component));
     }
+    //DS-14 end
 
     private void OnHolopadStartNewCall(Entity<HolopadComponent> source, ref HolopadStartNewCallMessage args)
     {
@@ -490,7 +493,11 @@ public sealed partial class HolopadSystem : SharedHolopadSystem
             var query = AllEntityQuery<HolopadComponent, TelephoneComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var holopad, out var telephone, out var xform))
             {
-                UpdateUIState((uid, holopad), telephone);
+                //DS-14 start
+                if (_userInterfaceSystem.IsUiOpen(uid, HolopadUiKey.InteractionWindow) ||
+                    _userInterfaceSystem.IsUiOpen(uid, HolopadUiKey.AiActionWindow))
+                    UpdateUIState((uid, holopad), telephone);
+                //DS-14 end
 
                 if (holopad.User != null &&
                     !HasComp<IgnoreUIRangeComponent>(holopad.User) &&
