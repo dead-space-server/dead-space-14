@@ -31,6 +31,7 @@ namespace Content.Server.Disposal.Tube
         [Dependency] private AtmosphereSystem _atmosSystem = default!;
         [Dependency] private TransformSystem _transform = default!;
         [Dependency] private SharedMapSystem _map = default!;
+        [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
         public override void Initialize()
         {
@@ -315,6 +316,14 @@ namespace Content.Server.Disposal.Tube
 
         private void OnAnchorChange(EntityUid uid, DisposalTubeComponent component, ref AnchorStateChangedEvent args)
         {
+            // DS14-start: a grid split only moves the tube, its contents must stay inside.
+            if (!args.Anchored)
+            {
+                _unanchorEffect.Defer(uid, component, () => UpdateAnchored(uid, component, false));
+                return;
+            }
+            // DS14-end
+
             UpdateAnchored(uid, component, args.Anchored);
         }
 

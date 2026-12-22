@@ -33,6 +33,11 @@ namespace Content.Server.Ghost.Roles.UI
                 case LeaveGhostRoleRaffleMessage req:
                     _ghostRoleSystem.LeaveRaffle(Player, req.Identifier);
                     break;
+                // DS14-start
+                case SelectGhostRoleCharacterMessage selectCharacter:
+                    _ghostRoleSystem.SelectGhostRoleCharacter(Player, selectCharacter.CharacterIndex);
+                    break;
+                // DS14-end
             }
         }
 

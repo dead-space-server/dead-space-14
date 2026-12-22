@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
@@ -164,7 +165,7 @@ public sealed partial class LavalandPitDropSystem : EntitySystem
     {
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;

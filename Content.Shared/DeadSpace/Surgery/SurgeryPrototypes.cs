@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Robust.Shared.Audio;
@@ -169,6 +170,9 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
 
     [DataField]
     public bool Painless;
+
+    [DataField]
+    public Gas BreathingGas = Gas.Oxygen;
 
     [DataField]
     public bool Soft;
@@ -446,6 +450,9 @@ public sealed partial class SurgeryOperationPrototype : IPrototype
     public bool CloseRetract = true;
 
     [DataField]
+    public bool InheritClose = true;
+
+    [DataField]
     public bool Across;
 
     [DataField]
@@ -462,6 +469,9 @@ public sealed partial class SurgeryOperationPrototype : IPrototype
 
     [DataField]
     public SurgeryHintIcon? Icon;
+
+    [DataField]
+    public Color? Color;
 
     [DataField]
     public bool Limb;
@@ -574,7 +584,22 @@ public sealed partial class SurgerySterilePrototype : IPrototype
     public float Puddle = 3f;
 
     [DataField]
-    public float PuddleRange = 2f;
+    public float Trash = 3f;
+
+    [DataField]
+    public float Clutter = 1.5f;
+
+    [DataField]
+    public float Animal = 5f;
+
+    [DataField]
+    public float BioWaste = 6f;
+
+    [DataField]
+    public float Bystander = 0.5f;
+
+    [DataField]
+    public float Improvised = 4f;
 
     [DataField]
     public float OffTable = 6f;

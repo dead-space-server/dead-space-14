@@ -149,7 +149,7 @@ public sealed partial class LavalandStrongStormSystem : EntitySystem
         HoldAshStorm(lavaland, ent.Comp.StageEnd + config.Duration);
 
         if (config.WarningWeather is { } warningId && _prototype.TryIndex(warningId, out var warning))
-            _weather.SetWeather(Transform(ent).MapID, warning, ent.Comp.StageEnd);
+            _weather.SetWeather(Transform(ent).MapID, warning, ent.Comp.StageEnd + WeatherComponent.ShutdownTime);
 
         Announce(ent, config.WarningMessage, config, playSound: true);
     }
@@ -235,7 +235,7 @@ public sealed partial class LavalandStrongStormSystem : EntitySystem
     }
 
     /// <summary>
-    /// The hot ash the wind carries burns everyone out in the open, except those protected from the storm (the same
+    /// What the wind carries hurts everyone out in the open, except those protected from the storm (the same
     /// helmet and suit that keep the ordinary ash storm off).
     /// </summary>
     private void Burn(EntityUid map, LavalandStrongStormConfig config)

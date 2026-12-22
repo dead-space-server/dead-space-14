@@ -7,5 +7,5 @@ namespace Content.Server.DeadSpace.Physics.Components;
 public sealed partial class HazardTileOverlapCleanupComponent : Component
 {
     [DataField]
-    public List<EntProtoId> HazardPrototypes = ["FloorLavaEntity"];
+    public List<EntProtoId> HazardPrototypes = ["FloorLavaEntity", "FloorLiquidPlasmaEntity"];
 }

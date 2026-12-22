@@ -79,7 +79,7 @@ public sealed partial class StationJobsSystem
     /// Priority players choose first, in descending preference order, and count toward the station's minimum roles.
     /// Round-start allocation then attempts the remaining minimum roles, ordered by the station's job weights.
     /// Unpreferred minimum roles can use an eligible random player when configured to do so.
-    /// It then considers remaining players in random order and gives each their highest available preference.
+    /// It then hands out the remaining jobs by preference: everyone's high ones first, then medium, then low.
     /// </remarks>
     public Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)> AssignJobs(
         Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
@@ -159,8 +159,10 @@ public sealed partial class StationJobsSystem
 
                     // DS14: first a player for whom the job is the best one still open to them - otherwise a
                     // medium-priority job takes a player away from his high one while others want it more.
-                    if (!TryPickPreferringCandidate(job, station, stationJobs, jobCandidates, playerCandidates, out var player) && // DS14
-                        !TryPickCandidate(job, jobCandidates, out player) &&
+                    // After that, one whose better job will be taken anyway: others with it on high are enough
+                    // to fill it. Nobody is taken away from a job that would then stay open in the lobby.
+                    if (!TryPickPreferringCandidate(job, station, false, stationJobs, jobCandidates, playerCandidates, out var player) &&
+                        !TryPickPreferringCandidate(job, station, true, stationJobs, jobCandidates, playerCandidates, out player) &&
                         !TryPickMinimumJobFallbackCandidate(
                             job, profiles, jobFallback, out player))
                     {
@@ -176,11 +178,23 @@ public sealed partial class StationJobsSystem
         var players = profiles.Keys.ToList();
         _random.Shuffle(players);
 
-        foreach (var player in players)
+        // DS14-start: all the high priorities before any medium one, so nobody's second choice takes a first choice.
+        for (var priority = JobPriority.High; priority > JobPriority.Never; priority--)
         {
-            if (TryPickJob(player, stations, stationJobs, playerCandidates, out var job, out var station))
-                AssignPlayer(player, job, station, stationJobs, jobCandidates, playerCandidates, profiles, assigned);
+            foreach (var player in players)
+            {
+                foreach (var station in stations)
+                {
+                    // An assigned player is no longer a candidate, so this fails for him.
+                    if (!TryPickJob(player, station, priority, stationJobs, playerCandidates, out var job))
+                        continue;
+
+                    AssignPlayer(player, job, station, stationJobs, jobCandidates, playerCandidates, profiles, assigned);
+                    break;
+                }
+            }
         }
+        // DS14-end
 
         return assigned;
     }
@@ -201,37 +215,15 @@ public sealed partial class StationJobsSystem
         playerCandidates.Remove(player);
     }
 
-    private bool TryPickCandidate(
-        ProtoId<JobPrototype> job,
-        Dictionary<ProtoId<JobPrototype>, Dictionary<JobPriority, HashSet<NetUserId>>> jobCandidates,
-        out NetUserId player)
-    {
-        if (!jobCandidates.TryGetValue(job, out var candidates))
-        {
-            player = default;
-            return false;
-        }
-
-        for (var priority = JobPriority.High; priority > JobPriority.Never; priority--)
-        {
-            if (!candidates.TryGetValue(priority, out var players) || players.Count == 0)
-                continue;
-
-            player = _random.Pick(players);
-            return true;
-        }
-
-        player = default;
-        return false;
-    }
-
     // DS14-start
     /// <summary>
     /// A candidate for a required job who has no higher-priority job still open on this station; none - false.
+    /// With <paramref name="allowContested"/> open jobs that others will fill anyway do not hold him back.
     /// </summary>
     private bool TryPickPreferringCandidate(
         ProtoId<JobPrototype> job,
         EntityUid station,
+        bool allowContested,
         Dictionary<EntityUid, Dictionary<ProtoId<JobPrototype>, int?>> stationJobs,
         Dictionary<ProtoId<JobPrototype>, Dictionary<JobPriority, HashSet<NetUserId>>> jobCandidates,
         Dictionary<NetUserId, Dictionary<JobPriority, List<ProtoId<JobPrototype>>>> playerCandidates,
@@ -247,7 +239,7 @@ public sealed partial class StationJobsSystem
                 continue;
 
             var free = players
-                .Where(candidate => !WantsHigherJob(candidate, priority, station, stationJobs, playerCandidates))
+                .Where(candidate => !WantsHigherJob(candidate, priority, station, allowContested, stationJobs, jobCandidates, playerCandidates))
                 .ToList();
             if (free.Count == 0)
                 continue;
@@ -263,7 +255,9 @@ public sealed partial class StationJobsSystem
         NetUserId player,
         JobPriority priority,
         EntityUid station,
+        bool allowContested,
         Dictionary<EntityUid, Dictionary<ProtoId<JobPrototype>, int?>> stationJobs,
+        Dictionary<ProtoId<JobPrototype>, Dictionary<JobPriority, HashSet<NetUserId>>> jobCandidates,
         Dictionary<NetUserId, Dictionary<JobPriority, List<ProtoId<JobPrototype>>>> playerCandidates)
     {
         if (!playerCandidates.TryGetValue(player, out var preferences))
@@ -272,40 +266,25 @@ public sealed partial class StationJobsSystem
         for (var higher = JobPriority.High; higher > priority; higher--)
         {
             if (preferences.TryGetValue(higher, out var jobs) &&
-                jobs.Any(other => stationJobs[station].TryGetValue(other, out var slots) && slots is null or > 0))
+                jobs.Any(other => stationJobs[station].TryGetValue(other, out var slots) &&
+                                  slots is null or > 0 &&
+                                  !(allowContested && IsContested(other, slots))))
             {
                 return true;
             }
         }
 
         return false;
+
+        bool IsContested(ProtoId<JobPrototype> other, int? slots)
+        {
+            return slots != null &&
+                   jobCandidates.TryGetValue(other, out var candidates) &&
+                   candidates.TryGetValue(JobPriority.High, out var wanting) &&
+                   wanting.Count(candidate => candidate != player) >= slots;
+        }
     }
     // DS14-end
-
-    private bool TryPickJob(
-        NetUserId player,
-        IReadOnlyList<EntityUid> stations,
-        Dictionary<EntityUid, Dictionary<ProtoId<JobPrototype>, int?>> stationJobs,
-        Dictionary<NetUserId, Dictionary<JobPriority, List<ProtoId<JobPrototype>>>> playerCandidates,
-        out ProtoId<JobPrototype> job,
-        out EntityUid station)
-    {
-        for (var priority = JobPriority.High; priority > JobPriority.Never; priority--)
-        {
-            foreach (var candidate in stations)
-            {
-                if (!TryPickJob(player, candidate, priority, stationJobs, playerCandidates, out job))
-                    continue;
-
-                station = candidate;
-                return true;
-            }
-        }
-
-        job = default;
-        station = default;
-        return false;
-    }
 
     private bool TryPickJob(
         NetUserId player,

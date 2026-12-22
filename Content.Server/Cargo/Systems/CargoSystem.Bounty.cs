@@ -333,6 +333,11 @@ public sealed partial class CargoSystem
         if (entry.Blacklist != null && _whitelistSys.IsValid(entry.Blacklist, entity))
             return false;
 
+        // DS14-start
+        if (!IsBountyPrototype(entity, entry) || entry.Reagent != null && BountyReagentUnits(entity, entry) <= 0)
+            return false;
+        // DS14-end
+
         return true;
     }
 
@@ -352,7 +357,7 @@ public sealed partial class CargoSystem
                 if (!IsValidBountyEntry(entity, entry))
                     continue;
 
-                count += _stackQuery.CompOrNull(entity)?.Count ?? 1;
+                count += entry.Reagent != null ? BountyReagentUnits(entity, entry) : _stackQuery.CompOrNull(entity)?.Count ?? 1; // DS14
                 temp.Add(entity);
 
                 if (count >= entry.Amount)

@@ -1,0 +1,9 @@
+# Now and then one of these plays to those on the Snowyard, under the boss music settings.
+- type: soundCollection
+  id: SnowyardAmbientMusic
+  files:
+  - /Audio/_DeadSpace/Lavaland/Ambient/mount_fay.ogg
+  - /Audio/_DeadSpace/Lavaland/Ambient/silent_footsteps.ogg
+  - /Audio/_DeadSpace/Lavaland/Ambient/buckell_down.ogg
+  - /Audio/_DeadSpace/Lavaland/Ambient/ice_dungeon.ogg
+  - /Audio/_DeadSpace/Lavaland/Ambient/frostfall.ogg

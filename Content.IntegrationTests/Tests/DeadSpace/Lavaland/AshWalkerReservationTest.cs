@@ -82,7 +82,7 @@ public sealed class AshWalkerReservationTest : InteractionTest
                 var query = SEntMan.EntityQueryEnumerator<TransformComponent, MetaDataComponent>();
                 while (query.MoveNext(out _, out var xform, out var meta))
                 {
-                    if (xform.GridUid == map && meta.EntityPrototype?.ID == "FloorLavaEntity")
+                    if (xform.GridUid == map && meta.EntityPrototype?.ID == "FloorLiquidPlasmaEntity")
                         Assert.That(bounds.Contains(Transform.GetWorldPosition(xform)), Is.False);
                 }
 
@@ -108,7 +108,7 @@ public sealed class AshWalkerReservationTest : InteractionTest
                 var lavaQuery = SEntMan.EntityQueryEnumerator<TransformComponent, MetaDataComponent>();
                 while (lavaQuery.MoveNext(out var uid, out var xform, out var meta))
                 {
-                    if (xform.GridUid == grid && meta.EntityPrototype?.ID == "FloorLavaEntity")
+                    if (xform.GridUid == grid && meta.EntityPrototype?.ID == "FloorLiquidPlasmaEntity")
                         lava.Add(uid);
                 }
                 mappedLava = lava.ToArray();

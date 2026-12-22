@@ -1,4 +1,16 @@
 - type: latheRecipePack
+  id: DeadSpaceBrainJarStatic
+  recipes:
+  - BrainJar
+
+- type: latheRecipe
+  id: BrainJar
+  result: BrainJar
+  completetime: 2
+  materials:
+    Glass: 500
+
+- type: latheRecipePack
   id: DeadSpaceSurgeryStatic
   recipes:
   - SurgeryMarker
@@ -11,6 +23,13 @@
   - SurgeryDionaSap
   - SurgerySkinRoll
   - SurgeryOrganCooler
+  - SurgeryDialysisFilter
+  - SurgeryOxygenator
+  - SurgerySupportLungsFlatpack
+  - SurgerySupportHeartFlatpack
+  - SurgerySupportKidneysFlatpack
+  - SurgeryPortableVentilator
+  - SurgeryPocketDefibrillator
   - ClothingHeadHatBluespaceBald
   - LimbImplantMedicalHud
   - LimbImplantDiagnosticHud
@@ -18,6 +37,58 @@
   - LimbImplantFlashShield
   - LimbImplantWeldShield
   - LimbImplantChemicalHud
+
+- type: latheRecipe
+  abstract: true
+  id: BaseSurgerySupportFlatpack
+  completetime: 15
+  materials:
+    Steel: 1500
+    Glass: 500
+    Plastic: 500
+    Gold: 200
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportLungsFlatpack
+  result: SurgerySupportLungsFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: lungs
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportHeartFlatpack
+  result: SurgerySupportHeartFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: heart
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportKidneysFlatpack
+  result: SurgerySupportKidneysFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: kidneys
+
+- type: latheRecipe
+  id: SurgeryDialysisFilter
+  result: SurgeryDialysisFilter
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SurgeryOxygenator
+  result: SurgeryOxygenator
+  completetime: 4
+  materials:
+    Plastic: 200
+    Glass: 150
+    Steel: 100
+    Gold: 50
 
 - type: latheRecipePack
   id: DeadSpaceSecurityImplantsStatic
@@ -149,3 +220,23 @@
   materials:
     Steel: 100
     Plastic: 300
+
+- type: latheRecipe
+  id: SurgeryPortableVentilator
+  result: SurgeryPortableVentilatorEmpty
+  completetime: 8
+  materials:
+    Steel: 300
+    Glass: 150
+    Plastic: 250
+    Gold: 100
+
+- type: latheRecipe
+  id: SurgeryPocketDefibrillator
+  result: SurgeryPocketDefibrillatorEmpty
+  completetime: 8
+  materials:
+    Steel: 200
+    Glass: 100
+    Silver: 250
+    Gold: 200

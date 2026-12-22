@@ -12,7 +12,7 @@ namespace Content.Client.DeadSpace.Lavaland.Bosses;
 public sealed class LavalandBossIntroOverlay : Overlay
 {
     private const string FontPath = "/Fonts/NotoSans/NotoSans-Bold.ttf";
-    private static readonly Color SubtitleColor = Color.FromHex("#ffd9b0");
+    private static readonly Color SubtitleColor = Color.FromHex("#d3dcff");
 
     private readonly Font _titleFont;
     private readonly Font _subtitleFont;
@@ -28,7 +28,7 @@ public sealed class LavalandBossIntroOverlay : Overlay
     public string Title = string.Empty;
 
     /// <summary>Colour of the name (red for the bloodier bosses).</summary>
-    public Color TitleColor = Color.FromHex("#ff7a2e");
+    public Color TitleColor = Color.FromHex("#6f8dff");
     public string? Subtitle;
 
     public LavalandBossIntroOverlay(IResourceCache cache)

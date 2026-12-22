@@ -37,6 +37,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private SpreaderSystem _spreader = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     private EntityQuery<PuddleComponent> _puddleQuery;
     private readonly HashSet<EntityUid> _changedPuddles = [];
@@ -85,6 +86,12 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         }
 
         _changedPuddles.Clear();
+    }
+
+    // DS14: deferred, a grid split only moves the puddle.
+    protected override void OnUnanchored(Entity<PuddleComponent> entity)
+    {
+        _unanchorEffect.Defer(entity.Owner, entity.Comp, () => QueueDel(entity.Owner));
     }
 
     protected override void OnSolutionUpdate(Entity<PuddleComponent> entity, ref SolutionContainerChangedEvent args)

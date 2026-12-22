@@ -1,3 +1,4 @@
+using Content.Server.Body.Components;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Chat.Systems;
 using Content.Server.Temperature.Systems;
@@ -12,6 +13,7 @@ using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weather;
+using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -28,12 +30,15 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedWeatherSystem _weather = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
+
+    private static readonly TimeSpan FrostInterval = TimeSpan.FromSeconds(1);
 
     private EntityQuery<LavalandWeatherImmuneComponent> _immuneQuery;
     private EntityQuery<MapGridComponent> _gridQuery;
@@ -60,6 +65,12 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
             if (lavaland.Planet.Id == null || !_prototype.TryIndex(lavaland.Planet, out var planet))
                 continue;
 
+            if (planet.OpenSkyCooling > 0f && curTime >= lavaland.NextFrostTime)
+            {
+                lavaland.NextFrostTime = curTime + FrostInterval;
+                ApplyFrost(uid, planet);
+            }
+
             if (!planet.AshStormEnabled)
             {
                 ResetWeatherState(uid, lavaland);
@@ -74,6 +85,8 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
                 case LavalandWeatherStage.Calm:
                     if (curTime >= lavaland.NextWeatherTime)
                         StartWarning(uid, lavaland, planet, curTime);
+                    else if (curTime >= lavaland.NextCalmWeatherTime)
+                        StartCalmWeather(uid, lavaland, planet, curTime);
                     break;
 
                 case LavalandWeatherStage.Warning:
@@ -136,6 +149,25 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
         return true;
     }
 
+    /// <summary>A spell of harmless weather between the storms; a storm's own weather replaces it.</summary>
+    private void StartCalmWeather(
+        EntityUid mapUid,
+        LavalandMapComponent lavaland,
+        LavalandPlanetPrototype planet,
+        TimeSpan curTime)
+    {
+        // The strong storm runs its weather while the ordinary one is calm.
+        if (TryComp<LavalandStrongStormComponent>(mapUid, out var strong) && strong.Stage != LavalandStrongStormStage.Idle ||
+            !_prototype.Resolve(planet.CalmWeather, out var weather))
+        {
+            return;
+        }
+
+        var end = curTime + PickDuration(planet.CalmWeatherDurationMin, planet.CalmWeatherDurationMax);
+        _weather.SetWeather(Transform(mapUid).MapID, weather, end);
+        lavaland.NextCalmWeatherTime = end + PickDuration(planet.CalmWeatherPauseMin, planet.CalmWeatherPauseMax);
+    }
+
     private void StartWarning(
         EntityUid mapUid,
         LavalandMapComponent lavaland,
@@ -161,8 +193,9 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
         }
 
         var warningWeather = lavaland.SnowStorm ? planet.SnowStormWarningWeather : planet.AshStormWarningWeather;
+        // Fades out only once the storm itself is here.
         if (_prototype.Resolve(warningWeather, out var weather))
-            _weather.SetWeather(Transform(mapUid).MapID, weather, curTime + duration);
+            _weather.SetWeather(Transform(mapUid).MapID, weather, curTime + duration + WeatherComponent.ShutdownTime);
 
         WarnPlayers(mapUid, lavaland.SnowStorm ? planet : null);
 
@@ -305,12 +338,38 @@ public sealed partial class LavalandWeatherSystem : EntitySystem
                 TryComp<TemperatureComponent>(uid, out var temperature) &&
                 temperature.CurrentTemperature > planet.SnowStormMinTemperature)
             {
-                var heat = -cooling * _temperature.GetHeatCapacity(uid, temperature);
-                _temperature.ChangeHeat(uid, heat, false, temperature);
+                Chill(uid, temperature, cooling);
             }
         }
 
         _weatherEntities.Clear();
+    }
+
+    /// <summary>The frost of the open land: whoever is out there without warm clothes soon freezes.</summary>
+    private void ApplyFrost(EntityUid mapUid, LavalandPlanetPrototype planet)
+    {
+        var query = EntityQueryEnumerator<ThermalRegulatorComponent, TemperatureComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var temperature, out var xform))
+        {
+            if (xform.MapUid != mapUid ||
+                temperature.CurrentTemperature <= planet.OpenSkyMinTemperature ||
+                _mobState.IsDead(uid) ||
+                // Lockers, mechs and the like keep the wind off.
+                _container.IsEntityInContainer(uid) ||
+                !IsUnderOpenSky(uid, xform) ||
+                IsWeatherImmune(uid, xform))
+            {
+                continue;
+            }
+
+            Chill(uid, temperature, planet.OpenSkyCooling * (float) FrostInterval.TotalSeconds);
+        }
+    }
+
+    /// <summary>Cools the body by this many kelvin; cold protection of the clothes takes its share off.</summary>
+    private void Chill(EntityUid uid, TemperatureComponent temperature, float kelvin)
+    {
+        _temperature.ChangeHeat(uid, -kelvin * _temperature.GetHeatCapacity(uid, temperature), false, temperature);
     }
 
     /// <summary>

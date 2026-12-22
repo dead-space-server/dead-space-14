@@ -176,7 +176,7 @@ public sealed partial class AreaEchoSystem : EntitySystem
 
         var echoGain = TryComp<SpeechAudioComponent>(sound, out var speech) ? speech.EchoGain : 1f;
         var drugEcho = DrugEchoOverride || HearingEchoOverride;
-        if (speech?.SuppressAllEffects == true || !drugEcho && echoGain <= 0f)
+        if (!drugEcho && echoGain <= 0f)
         {
             RemoveEcho(sound, sound.Comp1);
             return;
@@ -272,17 +272,15 @@ public sealed partial class AreaEchoSystem : EntitySystem
             TimeSpan.FromSeconds(tailDuration));
     }
 
-    internal void ConfigureSpeech(Entity<AudioComponent> sound, bool whisper, bool radio, bool suppressEcho = false, bool drySpeech = false)
+    internal void ConfigureSpeech(Entity<AudioComponent> sound, bool whisper, bool radio, bool suppressEcho = false)
     {
-        var speech = EnsureComp<SpeechAudioComponent>(sound);
-        speech.SuppressAllEffects = drySpeech;
-        speech.EchoGain = radio || suppressEcho || drySpeech ? 0f : whisper ? 0.04f : 1f;
-        if (radio || drySpeech)
+        EnsureComp<SpeechAudioComponent>(sound).EchoGain = radio || suppressEcho ? 0f : whisper ? 0.04f : 1f;
+        if (radio)
         {
             sound.Comp.Flags |= AudioFlags.NoOcclusion;
             sound.Comp.Occlusion = 0f;
         }
-        if (drySpeech || ((radio || suppressEcho) && !DrugEchoOverride && !HearingEchoOverride))
+        if ((radio || suppressEcho) && !DrugEchoOverride && !HearingEchoOverride)
             RemoveEcho(sound, sound.Comp);
         else if (_enabled && !_backendUnavailable)
             UpdateEcho((sound.Owner, sound.Comp, Transform(sound)), _audio.GetListenerCoordinates(), smooth: false);

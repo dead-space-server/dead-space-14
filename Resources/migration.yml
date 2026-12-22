@@ -1312,3 +1312,7 @@ WaterCooler: WaterCoolerTransfer
 # 2026-08-18
 LightReplacer: LightReplacerFilled
 LightReplacerEmpty: LightReplacer # DS14: preserve empty replacers placed on fork maps
+
+# 2026-12-17 - DS14
+ClothingOuterLavalandBerserker: ClothingOuterSpaceMarinne
+ClothingHeadLavalandBerserkerHood: null

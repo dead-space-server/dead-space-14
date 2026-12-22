@@ -149,6 +149,12 @@ public sealed partial class BloodstreamComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public bool AllowBloodLevelModification = true;
+
+    /// <summary>
+    /// Whether to suppress passive healing of blood loss damage at a normal blood volume.
+    /// </summary>
+    [AutoNetworkedField]
+    public bool BlockNaturalBloodlossRecovery;
     // DS14-end
 
     /// <summary>

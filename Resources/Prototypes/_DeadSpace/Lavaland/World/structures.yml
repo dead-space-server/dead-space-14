@@ -1,6 +1,6 @@
 - type: entity
   id: WallRockBasaltLavalandBoundary
-  name: indestructible basalt
+  name: indestructible snowy rock
   description: It looks impossible to destroy.
   suffix: Lavaland Boundary, Indestructible
   placement:
@@ -20,20 +20,20 @@
   - type: SmoothEdge
   - type: Icon
     sprite: Structures/Walls/rock.rsi
-    state: rock_wall
+    state: rock_snow
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/rock.rsi
     layers:
-    - state: rock_wall
+    - state: rock_snow
     - map: [ "enum.EdgeLayer.South" ]
-      state: rock_wall_south
+      state: rock_snow_south
     - map: [ "enum.EdgeLayer.East" ]
-      state: rock_wall_east
+      state: rock_snow_east
     - map: [ "enum.EdgeLayer.North" ]
-      state: rock_wall_north
+      state: rock_snow_north
     - map: [ "enum.EdgeLayer.West" ]
-      state: rock_wall_west
+      state: rock_snow_west
   - type: PlacementReplacement
     key: walls
   - type: Physics
@@ -55,6 +55,53 @@
   - type: BlockWeather
   - type: SunShadowCast
   - type: Occluder
+
+# Plain rock of the Snowyard: mined like the basalt it replaced and, unlike the snowdrift, holds nothing inside.
+- type: entity
+  parent: WallRockBasalt
+  id: WallRockSnowyard
+  name: snowy rock
+  components:
+  - type: Icon
+    sprite: Structures/Walls/rock.rsi
+    state: rock_snow
+  - type: Sprite
+    sprite: Structures/Walls/rock.rsi
+    layers:
+    - state: rock_snow
+    - map: [ "enum.EdgeLayer.South" ]
+      state: rock_snow_south
+    - map: [ "enum.EdgeLayer.East" ]
+      state: rock_snow_east
+    - map: [ "enum.EdgeLayer.North" ]
+      state: rock_snow_north
+    - map: [ "enum.EdgeLayer.West" ]
+      state: rock_snow_west
+
+- type: entity
+  parent: [ BaseRockGibtonite, WallRockSnowyard ]
+  id: WallRockSnowGibtonite
+  components:
+  - type: Sprite
+    layers:
+    - state: rock_snow
+    - map: [ "enum.EdgeLayer.South" ]
+      state: rock_snow_south
+    - map: [ "enum.EdgeLayer.East" ]
+      state: rock_snow_east
+    - map: [ "enum.EdgeLayer.North" ]
+      state: rock_snow_north
+    - map: [ "enum.EdgeLayer.West" ]
+      state: rock_snow_west
+    - state: gibtonite_inactive
+      visible: false
+      map: [ "enum.MiningScannerVisualLayers.Overlay", "gib" ]
+  - type: Gatherable
+    toolWhitelist:
+      tags: []
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralImmune
 
 - type: entity
   parent: BaseMachinePowered
@@ -112,10 +159,11 @@
     categories:
     - LavalandMiningEquipment
     - LavalandMiningTools
+    - LavalandMiningKineticModules
+    - LavalandMiningCrusherModules
     - LavalandMiningUtility
     - LavalandMiningMedical
     - LavalandMiningDetails
-    - LavalandMiningCash
     currencyWhitelist:
     - LavalandMiningPoint
     balance:
@@ -168,8 +216,9 @@
     categories:
     - LavalandMiningEquipment
     - LavalandMiningTools
+    - LavalandMiningKineticModules
+    - LavalandMiningCrusherModules
     - LavalandMiningUtilityTaipan
     - CargoTechMagTaipan
     - LavalandMiningMedical
     - LavalandMiningDetails
-    - LavalandMiningCash

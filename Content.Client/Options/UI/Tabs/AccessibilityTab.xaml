@@ -3,10 +3,10 @@
          xmlns:ui="clr-namespace:Content.Client.Options.UI">
     <BoxContainer Orientation="Vertical">
         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-            <BoxContainer Orientation="Vertical" Margin="8">
+            <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="8">
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-accessability-header-visuals'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 0 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="ReducedMotionCheckBox" Text="{Loc 'ui-options-reduced-motion'}" />
                 <CheckBox Name="EnableColorNameCheckBox" Text="{Loc 'ui-options-enable-color-name'}" />
@@ -20,10 +20,7 @@
                 <ui:OptionColorSlider Name="HighlightsColorSlider"
                     Title="{Loc 'ui-options-highlights-color'}"
                     Example="{Loc 'ui-options-highlights-color-example'}"/>
-                <!-- DS14-start -->
-                <Label Text="{Loc 'ui-options-accessability-header-content'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
-                <!-- DS14-end -->
+                <!-- DS14: the "content" section has no options here, so it has no header either -->
                 <!-- <CheckBox Name="CensorNudityCheckBox" Text="{Loc 'ui-options-censor-nudity'}" /> -->
             </BoxContainer>
         </ScrollContainer>

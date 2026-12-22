@@ -175,10 +175,20 @@ public abstract partial class SharedPuddleSystem : EntitySystem
         }
     }
 
+    // DS14-start
+    /// <summary>
+    /// The server overrides this to leave alone what a grid split only moves to another grid.
+    /// </summary>
+    protected virtual void OnUnanchored(Entity<PuddleComponent> entity)
+    {
+        PredictedQueueDel(entity.Owner);
+    }
+    // DS14-end
+
     private void OnAnchorChanged(Entity<PuddleComponent> entity, ref AnchorStateChangedEvent args)
     {
         if (!args.Anchored)
-            PredictedQueueDel(entity.Owner);
+            OnUnanchored(entity); // DS14
     }
 
     // Workaround for https://github.com/space-wizards/space-station-14/pull/35314

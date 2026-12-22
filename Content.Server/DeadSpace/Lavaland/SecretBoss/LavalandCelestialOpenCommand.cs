@@ -17,7 +17,7 @@ public sealed partial class LavalandCelestialOpenCommand : IConsoleCommand
     [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "celestialopen";
-    public string Description => "Открыть яму и лабиринт Селестиала на Лаваленде без выполнения условий.";
+    public string Description => "Открыть яму и лабиринт Селестиала на Тау Волантис без выполнения условий.";
     public string Help => "Usage: celestialopen";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -30,7 +30,7 @@ public sealed partial class LavalandCelestialOpenCommand : IConsoleCommand
             _entities.HasComponent<LavalandMapComponent>(here))
         {
             shell.WriteLine(system.ForceOpen(here)
-                ? "Яма Селестиала открывается на этом Лаваленде."
+                ? "Яма Селестиала открывается на этом Тау Волантис."
                 : "Здесь яма уже открыта, бой пройден или Селестиал выключен.");
             return;
         }
@@ -44,8 +44,8 @@ public sealed partial class LavalandCelestialOpenCommand : IConsoleCommand
         }
 
         if (opened == 0)
-            shell.WriteError("Не на чем открыть: Лаваленда нет, яма уже открыта или Селестиал выключен.");
+            shell.WriteError("Не на чем открыть: Тау Волантис нет, яма уже открыта или Селестиал выключен.");
         else
-            shell.WriteLine($"Яма Селестиала открывается на {opened} Лаваленде(ах).");
+            shell.WriteLine($"Яма Селестиала открывается на {opened} Тау Волантис(ах).");
     }
 }

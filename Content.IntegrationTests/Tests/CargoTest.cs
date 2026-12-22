@@ -184,6 +184,10 @@ public sealed class CargoTest
                     // Check each entry in the bounty
                     foreach (var entry in bounty.Entries)
                     {
+                        // DS14: reagent entries count units, and slicing only splits them.
+                        if (entry.Reagent != null)
+                            continue;
+
                         // See if the entity counts as part of this bounty entry
                         if (!cargo.IsValidBountyEntry(ent, entry))
                             continue;

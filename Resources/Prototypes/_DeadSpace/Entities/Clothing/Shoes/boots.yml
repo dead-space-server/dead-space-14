@@ -137,9 +137,13 @@
     sprite: _DeadSpace/Clothing/Shoes/Boots/impulse_boots.rsi
   - type: Clothing
     sprite: _DeadSpace/Clothing/Shoes/Boots/impulse_boots.rsi
-  - type: ClothingSpeedModifier
+  # Made for the thin Tau Volantis air: elsewhere they give no speed.
+  - type: LavalandPressureDamage
+    applyToMelee: false
+    applyToProjectiles: false
     walkModifier: 1.15
     sprintModifier: 1.15
+    examineText: lavaland-pressure-speed-examine
 
 - type: entity
   parent: ClothingShoesBaseButcherable

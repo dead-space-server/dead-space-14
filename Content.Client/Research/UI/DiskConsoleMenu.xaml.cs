@@ -9,21 +9,36 @@ namespace Content.Client.Research.UI;
 public sealed partial class DiskConsoleMenu : FancyWindow
 {
     public event Action? OnServerButtonPressed;
+    public event Action<int>? OnPrintDiskButtonPressed; //DS14
     public event Action? OnPrintButtonPressed;
 
     public DiskConsoleMenu()
     {
         RobustXamlLoader.Load(this);
 
+        //DS14-start
+        Amount.SetButtons(new List<int> { -1000, -500 }, new List<int> { 500, 1000 });
+        Amount.Value = 0;
+        PrintDiskButton.OnPressed += _ => OnPrintDiskButtonPressed?.Invoke(Amount.Value);
+        //DS14-end
         ServerButton.OnPressed += _ => OnServerButtonPressed?.Invoke();
         PrintButton.OnPressed += _ => OnPrintButtonPressed?.Invoke();
     }
 
     public void Update(DiskConsoleBoundUserInterfaceState state)
     {
+        //DS14-start
+        PrintDiskButton.Disabled = !state.CanPrint;
+        Amount.IsValid = n => n >= 0 && n <= state.ServerPoints;
+        if (Amount.Value > state.ServerPoints)
+        {
+            Amount.Value = state.ServerPoints;
+        }
+        PrintResearchDiskLabel.Text = Loc.GetString("tech-disk-ui-print-research-disk-label");
+        //DS14-end
         PrintButton.Disabled = !state.CanPrint;
         TotalLabel.Text = Loc.GetString("tech-disk-ui-total-label", ("amount", state.ServerPoints));
-        CostLabel.Text = Loc.GetString("tech-disk-ui-cost-label", ("amount", state.PointCost));
+        CostLabel.Text = Loc.GetString("tech-disk-ui-cost-technology-disk-label", ("amount", state.PointCost));
     }
 }
 

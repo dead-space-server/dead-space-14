@@ -48,7 +48,11 @@ public sealed partial class LimbWoundSystem
         state.Bone = edit.SetBone ? MathF.Max(0f, edit.Bone) : MathF.Max(0f, state.Bone + edit.Bone);
         state.Skin = edit.ClearBurn ? 0f : MathF.Max(0f, state.Skin + edit.Skin);
         if (edit.ClearBurn)
+        {
+            state.Heat = 0f;
+            state.Caustic = 0f;
             state.Fire = 0f;
+        }
         state.Bleed = edit.SetBleed ? MathF.Max(0f, edit.Bleed) : MathF.Max(0f, state.Bleed + edit.Bleed);
         if (limbs.Soft)
         {
@@ -76,7 +80,7 @@ public sealed partial class LimbWoundSystem
         if (edit.ClearSevered)
             state.Severed = false;
 
-        if (!state.Severed && !state.Atrophied && state.Health >= cap - 0.05f)
+        if (!edit.KeepLedger && !state.Severed && !state.Atrophied && state.Health >= cap - 0.05f)
             ClearStrikeLedger(body, limbs, ref state);
 
         if (zone == LimbZone.Torso)
@@ -161,6 +165,7 @@ public sealed partial class LimbWoundSystem
             return false;
 
         var state = limbs.Organs[index];
+        var torn = state.Ruptured;
         state.Damage = edit.SetDamage
             ? MathF.Max(0f, edit.Damage)
             : MathF.Max(0f, state.Damage + edit.Damage);
@@ -175,6 +180,11 @@ public sealed partial class LimbWoundSystem
         if (edit.SetMissing)
             state.Missing = edit.Missing;
         limbs.Organs[index] = state;
+        if (!torn && state.Ruptured && !state.Missing && limbs.Soft && organ == LimbOrgan.Core)
+        {
+            var rupture = new LimbBrainRuptureEvent();
+            RaiseLocalEvent(body, ref rupture);
+        }
 
         if (organ == LimbOrgan.Eyes && edit.EyesGone != 0)
         {
@@ -190,6 +200,7 @@ public sealed partial class LimbWoundSystem
 
         Dirty(body, limbs);
         ApplyLife(body, limbs);
+        RefreshActive(body, limbs);
         return true;
     }
 
@@ -338,9 +349,8 @@ public sealed partial class LimbWoundSystem
 
         Dirty(body, limbs);
         ApplyLife(body, limbs);
-        _movement.RefreshMovementSpeedModifiers(body);
+        RefreshPosture(body, limbs);
         RefreshActive(body, limbs);
-        _blocker.UpdateCanMove(body);
         return true;
     }
 
@@ -400,6 +410,7 @@ public sealed partial class LimbWoundSystem
         if (!attached)
             return false;
 
+        RemComp<SurgerySlimeDissolveComponent>(part);
         _implants.Restore(body, part);
         if (!TryComp<LimbBodyComponent>(body, out var limbs))
             return true;
@@ -411,9 +422,12 @@ public sealed partial class LimbWoundSystem
             return true;
 
         ref var state = ref zones[index];
+        var machinePart = MachinePart(part, body);
+        if (machinePart)
+            RemComp<LimbFreshComponent>(part);
         var fresh = CompOrNull<LimbFreshComponent>(part);
         var rotten = fresh is { Spent: true } || fresh != null && fresh.Left <= 0f;
-        var fraction = fresh == null || fresh.Total <= 0f ? 0.7f : Math.Clamp(fresh.Left / fresh.Total, 0.15f, 1f);
+        var fraction = machinePart ? 1f : fresh == null || fresh.Total <= 0f ? 0.7f : Math.Clamp(fresh.Left / fresh.Total, 0.15f, 1f);
         state.Severed = false;
         state.Bandaged = false;
         if (rotten)
@@ -469,9 +483,8 @@ public sealed partial class LimbWoundSystem
         var grafted = new LimbGraftedEvent(zone, part);
         RaiseLocalEvent(body, ref grafted);
         ApplyLife(body, limbs);
-        _movement.RefreshMovementSpeedModifiers(body);
+        RefreshPosture(body, limbs);
         RefreshActive(body, limbs);
-        _blocker.UpdateCanMove(body);
         return true;
     }
 
@@ -646,7 +659,14 @@ public sealed partial class LimbWoundSystem
             _humanoid.SetLayerVisibility((body, look), layer, true);
     }
 
-    private bool Machine(EntityUid body)
+    private bool MachinePart(EntityUid part, EntityUid body)
+    {
+        return TryComp<LimbFleshComponent>(part, out var flesh) && flesh.Species.Length > 0
+            ? SurgerySpeciesPrototype.IsMachine(_proto, flesh.Species)
+            : Machine(body);
+    }
+
+    public bool Machine(EntityUid body)
     {
         return TryComp<HumanoidAppearanceComponent>(body, out var look)
                && SurgerySpeciesPrototype.IsMachine(_proto, look.Species.Id);

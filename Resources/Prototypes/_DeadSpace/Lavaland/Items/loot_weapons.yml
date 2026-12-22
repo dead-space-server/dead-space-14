@@ -4,6 +4,9 @@
   name: посох бурь
   description: Древний посох из останков Легиона. Ветер вздымается, когда его взмахивают. Удар по цели призывает молнию в одну клетку, а в пепельную бурю она бьёт вдвое сильнее и накрывает ещё и соседние клетки. Использование в руке разгоняет пепельную бурю.
   components:
+  - type: Tag
+    tags:
+    - AshWalkerUsableGun
   # The lavaland melee weapons parry the bosses (and their rushes and saws) and ordinary swords.
   - type: Parry
     parryableWeapons:
@@ -101,7 +104,7 @@
   parent: BaseItem
   id: LavalandSoulStabilizer
   name: стабилизирующая сыворотка
-  description: Введите её в душу легиона, чтобы та не угасла и сохранила свою целебную силу.
+  description: Введите её в ядро легиона, чтобы оно не угасло и сохранило свою целебную силу.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Medical/stabilizer.rsi
@@ -140,6 +143,9 @@
         Heat: 18
   - type: LavalandLavaStaff
     sound: /Audio/Magic/fireball.ogg
+  - type: Tag
+    tags:
+    - AshWalkerUsableGun
   - type: StaticPrice
     price: 5000
 
@@ -276,6 +282,9 @@
       types:
         Slash: 25
   - type: Sharp
+  - type: Tag
+    tags:
+    - AshWalkerUsableGun
   - type: StaticPrice
     price: 5000
 

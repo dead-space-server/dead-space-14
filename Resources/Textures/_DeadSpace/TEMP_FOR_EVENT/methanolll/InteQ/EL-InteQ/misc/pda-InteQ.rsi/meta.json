@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "InteQ PDA by nikitok007 (Discord), other PDA taken from tgstation and resprited for Nanotrasen Navy by Agronomist-NN (GitHub)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "insert_overlay"
+    },
+    {
+      "name": "light_overlay"
+    },
+    {
+      "name": "inteq-base"
+    },
+    {
+      "name": "inteq-med"
+    },
+    {
+      "name": "inteq-com"
+    },
+    {
+      "name": "inteq-ops"
+    },
+    {
+      "name": "equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "equipped-IDCARD",
+      "directions": 4
+    },
+    {
+      "name": "id_overlay"
+    }
+  ]
+}

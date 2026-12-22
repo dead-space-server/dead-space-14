@@ -2,10 +2,12 @@ using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.DeadSpace.Prison;
+using Content.Server.DeadSpace.Vampire; //DS-14
 using Content.Server.EUI;
 using Content.Server.GameTicking.Events;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Ghost.Roles.Events;
+using Content.Server.Ghost.Roles.Raffles; //DS-14
 using Content.Shared.Ghost.Roles.Raffles;
 using Content.Server.Ghost.Roles.UI;
 using Content.Shared.Administration;
@@ -63,7 +65,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
     private bool _needsUpdateGhostRoleCount = true;
 
     private readonly Dictionary<uint, Entity<GhostRoleComponent>> _ghostRoles = new();
-    private readonly Dictionary<uint, Entity<GhostRoleRaffleComponent>> _ghostRoleRaffles = new();
+    private readonly Dictionary<EntityUid, Entity<GhostRoleRaffleComponent>> _ghostRoleRaffles = new(); //DS-14
 
     private readonly Dictionary<ICommonSession, GhostRolesEui> _openUis = new();
     private readonly Dictionary<ICommonSession, MakeGhostRoleEui> _openMakeGhostRoleUis = new();
@@ -89,7 +91,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
         SubscribeLocalEvent<GhostRoleComponent, EntityPausedEvent>(OnPaused);
         SubscribeLocalEvent<GhostRoleComponent, EntityUnpausedEvent>(OnUnpaused);
 
-        SubscribeLocalEvent<GhostRoleRaffleComponent, ComponentInit>(OnRaffleInit);
         SubscribeLocalEvent<GhostRoleRaffleComponent, ComponentShutdown>(OnRaffleShutdown);
 
         SubscribeLocalEvent<GhostRoleMobSpawnerComponent, TakeGhostRoleEvent>(OnSpawnerTakeRole);
@@ -195,7 +196,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
         UpdateGhostRoleCount();
         UpdateRaffles(frameTime);
     }
-
     /// <summary>
     /// Handles sending count update for the ghost role button in ghost UI, if ghost role count changed.
     /// </summary>
@@ -234,30 +234,25 @@ public sealed partial class GhostRoleSystem : EntitySystem
             if (raffle.Countdown.Ticks > 0)
                 continue;
 
-            // the raffle is over! find someone to take over the ghost role
-            if (!TryComp(entityUid, out GhostRoleComponent? ghostRole))
+            //DS-14 start
+            var ghostRole = CompOrNull<GhostRoleComponent>(entityUid);
+            var decider = ghostRole?.RaffleConfig?.Decider ??
+                (HasComp<VampireRuleComponent>(entityUid) ? raffle.Decider : (ProtoId<GhostRoleRaffleDeciderPrototype>?) null);
+            if (decider is null)
             {
-                Log.Warning($"Ghost role raffle finished on {entityUid} but {nameof(GhostRoleComponent)} is missing");
-                RemoveRaffleAndUpdateEui(entityUid, raffle);
-                continue;
-            }
-
-            if (ghostRole.RaffleConfig is null)
-            {
-                Log.Warning($"Ghost role raffle finished on {entityUid} but RaffleConfig became null");
                 RemoveRaffleAndUpdateEui(entityUid, raffle);
                 continue;
             }
 
             var foundWinner = false;
-            var deciderPrototype = _prototype.Index(ghostRole.RaffleConfig.Decider);
+            var deciderPrototype = _prototype.Index(decider.Value);
 
             // use the ghost role's chosen winner picker to find a winner
             deciderPrototype.Decider.PickWinner(
-                raffle.CurrentMembers.AsEnumerable(),
+                raffle.CurrentMembers.Keys.ToArray(),
                 session =>
                 {
-                    var success = TryTakeover(session, raffle.Identifier);
+                    var success = raffle.CurrentMembers.TryGetValue(session, out var choice) && TryTakeover(session, choice);
                     foundWinner |= success;
                     return success;
                 }
@@ -265,12 +260,13 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
             if (!foundWinner)
             {
-                Log.Warning($"Ghost role raffle for {entityUid} ({ghostRole.RoleName}) finished without " +
-                            $"{ghostRole.RaffleConfig?.Decider} finding a winner");
+                Log.Warning($"Ghost role raffle for {ToPrettyString(entityUid)} finished without {decider} finding a winner");
             }
 
             // raffle over
-            RemoveRaffleAndUpdateEui(entityUid, raffle);
+            if (!raffle.Deleted)
+                RemoveRaffleAndUpdateEui(entityUid, raffle);
+            //DS-14 end
         }
     }
 
@@ -298,7 +294,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     private void RemoveRaffleAndUpdateEui(EntityUid entityUid, GhostRoleRaffleComponent raffle)
     {
-        _ghostRoleRaffles.Remove(raffle.Identifier);
+        _ghostRoleRaffles.Remove(entityUid); //DS-14
         RemComp(entityUid, raffle);
         UpdateAllEui();
     }
@@ -307,7 +303,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
     {
         if (args.NewStatus == SessionStatus.InGame)
         {
-            var response = new GhostUpdateGhostRoleCountEvent(_ghostRoles.Count);
+            var response = new GhostUpdateGhostRoleCountEvent(GetGhostRoleCount()); //DS-14
             RaiseNetworkEvent(response, args.Session.Channel);
         }
         else
@@ -340,48 +336,58 @@ public sealed partial class GhostRoleSystem : EntitySystem
         }
         else
         {
+            //DS-14 start
+            if (_ghostRoleRaffles.TryGetValue(RaffleOwner(role.Owner), out var sharedRaffle))
+            {
+                foreach (var player in sharedRaffle.Comp.CurrentMembers.Where(entry => entry.Value == comp.Identifier).Select(entry => entry.Key).ToArray())
+                    sharedRaffle.Comp.CurrentMembers.Remove(player);
+            }
+            //DS-14 end
             UpdateAllEui();
         }
     }
 
-    // probably fine to be init because it's never added during entity initialization, but much later
-    private void OnRaffleInit(Entity<GhostRoleRaffleComponent> ent, ref ComponentInit args)
-    {
-        if (!TryComp(ent, out GhostRoleComponent? ghostRole))
-        {
-            // can't have a raffle for a ghost role that doesn't exist
-            RemComp<GhostRoleRaffleComponent>(ent);
-            return;
-        }
+    //DS-14 start
+    private EntityUid RaffleOwner(EntityUid role) =>
+        TryComp<VampireSpawnPointComponent>(role, out var spawnPoint) ? spawnPoint.Rule : role;
 
-        var config = ghostRole.RaffleConfig;
-        if (config is null)
-            return; // should, realistically, never be reached but you never know
+    private GhostRoleRaffleComponent? CreateRaffle(EntityUid owner, GhostRoleComponent ghostRole)
+    {
+        if (ghostRole.RaffleConfig is not { } config)
+            return null;
 
         var settings = config.SettingsOverride
                        ?? _prototype.Index<GhostRoleRaffleSettingsPrototype>(config.Settings).Settings;
 
         if (settings.MaxDuration < settings.InitialDuration)
         {
-            Log.Error($"Ghost role on {ent} has invalid raffle settings (max duration shorter than initial)");
+            Log.Error($"Ghost role on {owner} has invalid raffle settings (max duration shorter than initial)");
             ghostRole.RaffleConfig = null; // make it a non-raffle role so stuff isn't entirely broken
-            RemComp<GhostRoleRaffleComponent>(ent);
-            return;
+            return null;
         }
 
-        var raffle = ent.Comp;
-        raffle.Identifier = ghostRole.Identifier;
+        var raffle = EnsureComp<GhostRoleRaffleComponent>(owner);
+        raffle.Decider = config.Decider;
         var countdown = _cfg.GetCVar(CCVars.GhostQuickLottery)? 1 : settings.InitialDuration;
         raffle.Countdown = TimeSpan.FromSeconds(countdown);
         raffle.CumulativeTime = TimeSpan.FromSeconds(settings.InitialDuration);
         // we copy these settings into the component because they would be cumbersome to access otherwise
         raffle.JoinExtendsDurationBy = TimeSpan.FromSeconds(settings.JoinExtendsDurationBy);
         raffle.MaxDuration = TimeSpan.FromSeconds(settings.MaxDuration);
+        _ghostRoleRaffles.Add(owner, (owner, raffle));
+        return raffle;
     }
+
+    public void CancelRaffle(EntityUid owner)
+    {
+        if (_ghostRoleRaffles.TryGetValue(owner, out var raffle))
+            RemoveRaffleAndUpdateEui(owner, raffle.Comp);
+    }
+    //DS-14 end
 
     private void OnRaffleShutdown(Entity<GhostRoleRaffleComponent> ent, ref ComponentShutdown args)
     {
-        _ghostRoleRaffles.Remove(ent.Comp.Identifier);
+        _ghostRoleRaffles.Remove(ent.Owner); //DS-14
     }
 
     /// <summary>
@@ -395,18 +401,16 @@ public sealed partial class GhostRoleSystem : EntitySystem
         if (!_ghostRoles.TryGetValue(identifier, out var roleEnt))
             return;
 
-        // get raffle or create a new one if it doesn't exist
-        var raffle = _ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt)
+        //DS-14 start
+        var owner = RaffleOwner(roleEnt.Owner);
+        var raffle = _ghostRoleRaffles.TryGetValue(owner, out var raffleEnt)
             ? raffleEnt.Comp
-            : EnsureComp<GhostRoleRaffleComponent>(roleEnt.Owner);
-
-        _ghostRoleRaffles.TryAdd(identifier, (roleEnt.Owner, raffle));
-
-        if (!raffle.CurrentMembers.Add(player))
-        {
-            Log.Warning($"{player.Name} tried to join raffle for ghost role {identifier} but they are already in the raffle");
+            : CreateRaffle(owner, roleEnt.Comp);
+        if (raffle == null || raffle.CurrentMembers.TryGetValue(player, out var choice) && choice == identifier)
             return;
-        }
+
+        raffle.CurrentMembers[player] = identifier;
+        //DS-14 end
 
         // if this is the first time the player joins this raffle, and the player wasn't the starter of the raffle:
         // extend the countdown, but only if doing so will not make the raffle take longer than the maximum
@@ -426,17 +430,15 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// </summary>
     public void LeaveRaffle(ICommonSession player, uint identifier)
     {
-        if (!_ghostRoleRaffles.TryGetValue(identifier, out var raffleEnt))
+        //DS-14 start
+        if (!_ghostRoles.TryGetValue(identifier, out var role) ||
+            !_ghostRoleRaffles.TryGetValue(RaffleOwner(role.Owner), out var raffleEnt) ||
+            !raffleEnt.Comp.CurrentMembers.TryGetValue(player, out var choice) || choice != identifier)
             return;
 
-        if (raffleEnt.Comp.CurrentMembers.Remove(player))
-        {
-            UpdateAllEui();
-        }
-        else
-        {
-            Log.Warning($"{player.Name} tried to leave raffle for ghost role {identifier} but they are not in the raffle");
-        }
+        raffleEnt.Comp.CurrentMembers.Remove(player);
+        UpdateAllEui();
+        //DS-14 end
 
         // (raffle ending because all players left is handled in update())
     }
@@ -473,6 +475,9 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
         if (!_ghostRoles.TryGetValue(identifier, out var roleEnt))
             return;
+
+        if (!CanTakeGhost(roleEnt.Owner, roleEnt.Comp, player)) //DS-14
+            return; //DS-14
 
         TryPrototypes(roleEnt, out var antags, out var jobs);
 
@@ -650,6 +655,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
         // DS14-start
         var count = 0;
+        var spawnGroups = new HashSet<EntityUid>(); //DS-14
 
         foreach (var (_, (uid, _)) in _ghostRoles)
         {
@@ -659,6 +665,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
             if (!IsRoleAvailable(uid))
                 continue;
 
+            //DS-14 start
+            if (TryComp<VampireSpawnPointComponent>(uid, out var point) && !spawnGroups.Add(point.Rule))
+                continue;
+            //DS-14 end
             count++;
         }
 
@@ -683,7 +693,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 continue;
 
             // DS14-start: hidden roles on invalid maps are not safely available.
-            if (!IsRoleAvailable(uid))
+            if (!IsRoleAvailable(uid) || player != null && !IsRoleAvailable(uid, player))
                 continue;
             // DS14-end
 
@@ -694,12 +704,12 @@ public sealed partial class GhostRoleSystem : EntitySystem
             {
                 kind = GhostRoleKind.RaffleReady;
 
-                if (_ghostRoleRaffles.TryGetValue(id, out var raffleEnt))
+                if (_ghostRoleRaffles.TryGetValue(RaffleOwner(uid), out var raffleEnt)) //DS-14
                 {
                     kind = GhostRoleKind.RaffleInProgress;
                     raffle = raffleEnt.Comp;
 
-                    if (player is not null && raffle.CurrentMembers.Contains(player))
+                    if (player is not null && raffle.CurrentMembers.TryGetValue(player, out var choice) && choice == id) //DS-14
                         kind = GhostRoleKind.RaffleJoined;
                 }
             }
@@ -710,6 +720,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 : TimeSpan.MinValue;
 
             TryPrototypes((uid, role), out var antags, out var jobs);
+            TryComp<VampireSpawnPointComponent>(uid, out var point); //DS-14
 
             roles.Add(new GhostRoleInfo
             {
@@ -718,6 +729,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 Description = role.RoleDescription,
                 Rules = role.RoleRules,
                 Category = role.RoleCategory, // DS14
+                //DS-14 start
+                SpawnGroup = point == null ? null : GetNetEntity(point.Rule),
+                SpawnLocation = point?.Number,
+                //DS-14 end
                 RolePrototypes = (jobs, antags),
                 Kind = kind,
                 RafflePlayerCount = rafflePlayerCount,
@@ -781,6 +796,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         _openUis.Clear();
         _ghostRoles.Clear();
         _ghostRoleRaffles.Clear();
+        _ghostRoleCharacters.Clear(); // DS14
         _nextRoleIdentifier = 0;
     }
 
@@ -944,6 +960,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         {
             Text = verbText,
             Disabled = component.Prototype == prototype.EntityPrototype,
+            Selected = component.Prototype == prototype.EntityPrototype, // DS14
             Category = VerbCategory.SelectType,
             Act = () => SetMode(uid, prototype, verbText, component, userUid)
         };

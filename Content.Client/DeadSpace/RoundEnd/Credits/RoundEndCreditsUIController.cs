@@ -4,16 +4,20 @@ using System.Linq;
 using Content.Client.Launcher;
 using Content.Client.Lobby;
 using Content.Client.MainMenu;
+using Content.Client.Parallax.Data;
 using Content.Client.RoundEnd;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.DeadSpace.Arena;
+using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.RoundEnd.Credits;
 using Content.Shared.GameTicking;
 using JetBrains.Annotations;
+using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface.Controllers;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -30,7 +34,10 @@ public sealed partial class RoundEndCreditsUIController : UIController,
     [Dependency] private IResourceCache _cache = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IInputManager _input = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
 
+    private const string FallbackGalleryParallax = "FastSpace";
     private static readonly TimeSpan FallbackDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan FallbackFade = TimeSpan.FromSeconds(2);
 
@@ -43,6 +50,8 @@ public sealed partial class RoundEndCreditsUIController : UIController,
     private RoundEndCreditsOverlay? _overlay;
     private TimeSpan _roundReceived;
     private bool _roundOver;
+    private int? _galleryParallaxRound;
+    private string? _galleryParallax;
 
     public bool ShowingCredits => _overlay is { HasCredits: true };
 
@@ -163,7 +172,10 @@ public sealed partial class RoundEndCreditsUIController : UIController,
             VerticalExpand = true,
         };
 
-        var overlay = new RoundEndCreditsOverlay(round, fadeEnd, EntityManager, _timing, _cache, _random, _chat);
+        var style = _configuration.GetCVar(CCCCVars.RoundEndCreditsStyle);
+        var galleryParallax = style == CCCCVars.RoundEndCreditsSpotlight ? GetGalleryParallax(round.RoundId) : null;
+        var overlay = new RoundEndCreditsOverlay(round, fadeEnd, EntityManager, _timing, _cache, _random, _chat,
+            _input, style, galleryParallax);
         overlay.SetPrototypes(_prototypes);
         overlay.Closed += () =>
         {
@@ -197,6 +209,25 @@ public sealed partial class RoundEndCreditsUIController : UIController,
         _overlay = overlay;
     }
 
+    internal string GetGalleryParallax(int roundId)
+    {
+        if (_galleryParallaxRound == roundId && _galleryParallax != null)
+            return _galleryParallax;
+
+        var pool = _prototypes.EnumeratePrototypes<ParallaxPrototype>()
+            .Where(parallax => parallax.Layers.Count > 0 &&
+                (parallax.LayersLQUseHQ || parallax.LayersLQ.Count > 0) &&
+                parallax.ID is not ("test" or "Dirt" or "Grass" or "Snow" or "Ice" or "Water" or "IceWater" or "Lava" or "LavaLight"))
+            .Select(parallax => parallax.ID)
+            .ToList();
+        if (pool.Count > 1 && _galleryParallax != null)
+            pool.Remove(_galleryParallax);
+
+        _galleryParallaxRound = roundId;
+        _galleryParallax = pool.Count > 0 ? _random.Pick(pool) : FallbackGalleryParallax;
+        return _galleryParallax;
+    }
+
     private static int GetOverlayPosition(WindowRoot root)
     {
         var position = root.ChildCount - 1;
@@ -217,6 +248,8 @@ public sealed partial class RoundEndCreditsUIController : UIController,
         _credits = null;
         _arena = null;
         _roundOver = false;
+        _galleryParallaxRound = null;
+        _galleryParallax = null;
     }
 
     private void CloseOverlay()

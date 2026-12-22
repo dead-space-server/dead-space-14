@@ -16,6 +16,7 @@ ghost-target-window-current-button = Телепорт в: { $name }
 ghost-target-window-warp-to-most-followed = Телепорт к самому следуемому
 ghost-roles-window-title = Роли призраков
 ghost-roles-window-available-button = Доступно ({ $rolesCount })
+ghost-roles-window-spawn-location = Место { $number }
 ghost-roles-window-join-raffle-button = Присоединиться к жеребьевке
 ghost-roles-window-raffle-in-progress-button =
     Присоединиться к жеребьевке (Осталось { $time }, { $players ->

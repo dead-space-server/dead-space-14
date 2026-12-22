@@ -130,7 +130,7 @@ namespace Content.Server.Atmos.EntitySystems
                 return;
             }
 
-            flammable.FireStacks += component.FireStacks;
+            AdjustFireStacks(otherEnt, component.FireStacks, flammable); //ds14
             Ignite(otherEnt, uid, flammable);
             component.Count--;
 
@@ -280,12 +280,20 @@ namespace Content.Server.Atmos.EntitySystems
             // if that ever happens, then fire visuals will need to implement their own in-hand sprite management.
             _appearance.SetData(uid, ToggleableVisuals.Enabled, flammable.OnFire, appearance);
         }
-
+        //ds14-start
+        private bool IsIgnitionImmune(EntityUid uid)
+        {
+            return TryComp<IgnitionImmuneComponent>(uid, out var immune) && immune.Sources.Count > 0;
+        }
+        //ds14-end
         public void AdjustFireStacks(EntityUid uid, float relativeFireStacks, FlammableComponent? flammable = null, bool ignite = false)
         {
             if (!Resolve(uid, ref flammable))
                 return;
-
+        //ds14-start
+            if (relativeFireStacks > 0f && IsIgnitionImmune(uid))
+                return;
+        //ds14-end
             SetFireStacks(uid, flammable.FireStacks + relativeFireStacks, flammable, ignite);
         }
 
@@ -293,7 +301,15 @@ namespace Content.Server.Atmos.EntitySystems
         {
             if (!Resolve(uid, ref flammable))
                 return;
+            //ds14-start
+            if (IsIgnitionImmune(uid))
+            {
+                if (stacks > flammable.FireStacks)
+                    return;
 
+                ignite = false;
+            }
+            //ds14-end
             flammable.FireStacks = MathF.Min(MathF.Max(flammable.MinimumFireStacks, stacks), flammable.MaximumFireStacks);
 
             if (flammable.FireStacks <= 0)
@@ -333,6 +349,11 @@ namespace Content.Server.Atmos.EntitySystems
             if (!Resolve(uid, ref flammable))
                 return;
 
+            //ds14-start
+            if (IsIgnitionImmune(uid))
+                return;
+            //ds14-end
+
             if (flammable.AlwaysCombustible)
             {
                 flammable.FireStacks = Math.Max(flammable.FirestacksOnIgnite, flammable.FireStacks);
@@ -371,7 +392,7 @@ namespace Content.Server.Atmos.EntitySystems
                     return;
 
                 // Ignite that sucker
-                flammable.FireStacks += component.FireStacks;
+                AdjustFireStacks(uid, component.FireStacks, flammable); //ds14
                 Ignite(uid, uid, flammable);
             }
 

@@ -316,7 +316,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      2750: Dead
+      3250: Dead
   - type: Destructible
     thresholds:
     - trigger:
@@ -334,7 +334,7 @@
     analyzable: false
   - type: LavalandBoss
     bossName: Иерофант
-    maxHealth: 2750
+    maxHealth: 3250
     music:
       path: /Audio/_DeadSpace/Lavaland/Bosses/hierophant_fight.ogg
       params:

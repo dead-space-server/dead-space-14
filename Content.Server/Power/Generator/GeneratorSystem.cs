@@ -25,6 +25,7 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private PuddleSystem _puddle = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     public override void Initialize()
     {
@@ -47,10 +48,11 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
     {
         // Turn off generator if unanchored while running.
 
-        if (!component.On)
+        if (!component.On || args.Anchored) // DS14
             return;
 
-        SetFuelGeneratorOn(uid, false, component);
+        // DS14: deferred, a grid split re-anchors the generator and it keeps running.
+        _unanchorEffect.Defer(uid, component, () => SetFuelGeneratorOn(uid, false, component));
     }
 
     private void OnEjectFuel(EntityUid uid, FuelGeneratorComponent component, PortableGeneratorEjectFuelMessage args)
