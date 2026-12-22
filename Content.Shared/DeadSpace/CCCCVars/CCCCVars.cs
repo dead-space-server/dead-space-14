@@ -545,4 +545,16 @@ public sealed class CCCCVars
 
     public static readonly CVarDef<bool> RoundEndCreditsPauseMaps =
         CVarDef.Create("deadspace.round_end_credits.pause_maps", true, CVar.SERVERONLY);
+
+    /// <summary>
+    /// The new hitscan mode: bullets are drawn from the muzzle, and players' shots are checked against mobs where the
+    /// shooter saw them, by the shooter's ping. Off: drawn a tile ahead and checked against current positions.
+    /// Switched mid-round by the "hitscanmode" command.
+    /// </summary>
+    public static readonly CVarDef<bool> HitscanNewMode =
+        CVarDef.Create("deadspace.hitscan_new_mode", false, CVar.SERVER | CVar.REPLICATED);
+
+    /// <summary>How far back a shot may look at most, in milliseconds, so a high ping gives no edge.</summary>
+    public static readonly CVarDef<float> HitscanLagCompensationMax =
+        CVarDef.Create("deadspace.hitscan_lag_compensation_max", 300f, CVar.SERVERONLY);
 }

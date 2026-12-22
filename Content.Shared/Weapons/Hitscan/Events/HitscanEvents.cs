@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared.Damage;
 using Robust.Shared.Map;
+using Robust.Shared.Physics; // DS14
 
 namespace Content.Shared.Weapons.Hitscan.Events;
 
@@ -42,8 +43,25 @@ public record struct HitscanTraceEvent
     public List<EntityUid>? IgnoredEntities;
 
     public EntityUid? ExecutionTarget;
+
+    /// <summary>A player's own shot, to be checked against what that player saw. Reflected shots are not.</summary>
+    public bool LagCompensate;
     // DS14-end
 }
+
+// DS14-start
+/// <summary>
+/// Broadcast after the raycast of a shot with <see cref="HitscanTraceEvent.LagCompensate"/>, to correct
+/// <paramref name="Results"/>. They must stay sorted by distance.
+/// </summary>
+[ByRefEvent]
+public readonly record struct HitscanLagCompensationEvent(
+    EntityUid Shooter,
+    MapId MapId,
+    CollisionRay Ray,
+    float MaxDistance,
+    List<RayCastResults> Results);
+// DS14-end
 
 /// <summary>
 /// All data known data for when a hitscan is actually fired.
@@ -88,6 +106,8 @@ public record struct HitscanRaycastFiredData
     public MapCoordinates? HitPosition;
 
     public EntityUid? ExecutionTarget;
+
+    public bool LagCompensate;
     // DS14-end
 }
 
