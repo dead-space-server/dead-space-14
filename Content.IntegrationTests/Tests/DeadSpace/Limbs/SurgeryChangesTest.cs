@@ -8,6 +8,7 @@ using Content.Server.Body.Systems;
 using Content.Server.Power.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.Buckle;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
@@ -130,7 +131,43 @@ public sealed class SurgeryChangesTest
     }
 
     [Test]
-    public async Task HeartBypassDisconnection()
+    public async Task DeadPlafOnOperatingTableGetsResuscitationMessage()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var where = new EntityCoordinates(map.Grid, 0.5f, 0.5f);
+            var table = entities.SpawnAtPosition("OperatingTable", where);
+            var patient = entities.SpawnAtPosition("MobPlaf", where);
+            var doctor = entities.SpawnAtPosition("MobHuman", where);
+            var damage = new DamageSpecifier();
+            damage.DamageDict["Asphyxiation"] = 500;
+            entities.System<DamageableSystem>().TryChangeDamage(patient, damage, true, false);
+            Assert.That(entities.System<MobStateSystem>().IsDead(patient), Is.True);
+            Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
+            entities.System<SurgerySystem>().Queue(patient, doctor, "OpenTorso");
+            Assert.That(entities.GetComponent<SurgerySiteComponent>(patient).Queued, Is.EqualTo("OpenTorso"));
+            var support = entities.System<SurgerySupportSystem>();
+            foreach (var id in new[] { "SurgerySupportHeart", "SurgerySupportLungs", "SurgerySupportKidneys", "SurgeryPortableVentilator" })
+            {
+                var device = entities.SpawnAtPosition(id, where);
+                var unit = entities.GetComponent<SurgerySupportUnitComponent>(device);
+                Assert.That(support.PatientIssue((device, unit), patient), Is.EqualTo("ds-support-patient-dead"), id);
+                entities.DeleteEntity(device);
+            }
+            Assert.That(entities.HasComponent<SurgerySupportComponent>(patient), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MobHuman", false)]
+    [TestCase("MobPlaf", false)]
+    [TestCase("MobHuman", true)]
+    [TestCase("MobPlaf", true)]
+    public async Task HeartBypassDisconnection(string species, bool replaceHeart)
     {
         await using var pair = await PoolManager.GetServerClient();
         var map = await pair.CreateTestMap();
@@ -141,7 +178,7 @@ public sealed class SurgeryChangesTest
             var adjacent = new EntityCoordinates(map.Grid, 1.5f, 0.5f);
             server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, adjacent, map.Tile.Tile);
             var where = new EntityCoordinates(map.Grid, 0.5f, 0.5f);
-            var human = entities.SpawnAtPosition("MobHuman", where);
+            var human = entities.SpawnAtPosition(species, where);
             var table = entities.SpawnAtPosition("OperatingTable", where);
             var device = entities.SpawnAtPosition("SurgerySupportHeart", adjacent);
             var heart = entities.GetComponent<SurgerySupportUnitComponent>(device);
@@ -164,8 +201,11 @@ public sealed class SurgeryChangesTest
             Assert.That(hose.Connected, Is.False);
             var needle = heart.Line.Value;
             var line = entities.GetComponent<SurgerySupportLineComponent>(needle);
+            Assert.That(system.PatientIssue((device, heart), human), Is.EqualTo("ds-support-table-required"));
             Assert.That(system.AttachLine((needle, line), doctor, human), Is.False);
             Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(human, null, table, popup: false), Is.True);
+            entities.System<SurgerySystem>().Queue(human, doctor, "OpenTorso");
+            Assert.That(entities.GetComponent<SurgerySiteComponent>(human).Queued, Is.EqualTo("OpenTorso"));
             Assert.That(system.AttachLine((needle, line), doctor, human), Is.False);
             var solutions = entities.System<SharedSolutionContainerSystem>();
             Assert.That(solutions.TryGetSolution(device, "tank", out var tank, out var reserve), Is.True);
@@ -177,7 +217,25 @@ public sealed class SurgeryChangesTest
             Assert.That(reserve.Volume.Float(), Is.Zero);
             Assert.That(hose.Target, Is.EqualTo(human));
             Assert.That(hose.Connected, Is.True);
+            var organ = entities.System<SharedBodySystem>().GetBodyOrgans(human)
+                .Single(x => SurgeryOrganKindComponent.Matches(entities, x.Id, "Heart", false)).Id;
             Assert.That(port.TryTakeOrgan(human, LimbOrgan.Heart, new SurgeryResult(), null), Is.True);
+            var limbs = entities.System<LimbWoundSystem>();
+            for (var i = 0; i < 5; i++)
+            {
+                system.Service((device, heart), human, true);
+                limbs.RecheckLife(human);
+                Assert.That(mobs.IsDead(human), Is.False);
+            }
+            if (replaceHeart)
+            {
+                Assert.That(port.TryPlaceOrgan(human, LimbOrgan.Heart, organ, new SurgeryResult(), doctor, out _), Is.True);
+                system.Disconnect((device, heart));
+                limbs.RecheckLife(human);
+                Assert.That(entities.HasComponent<SurgerySupportComponent>(human), Is.False);
+                Assert.That(mobs.IsDead(human), Is.False);
+                return;
+            }
             Assert.That(mobs.IsDead(human), Is.False);
             power.Powered = false;
             var off = new PowerChangedEvent(false, 0);
@@ -189,9 +247,10 @@ public sealed class SurgeryChangesTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task VentilatorAndDialysisSupportCriticalPatient(bool onTable)
+    [TestCase(true, "MobHuman")]
+    [TestCase(false, "MobHuman")]
+    [TestCase(true, "MobPlaf")]
+    public async Task VentilatorAndDialysisSupportCriticalPatient(bool onTable, string species)
     {
         await using var pair = await PoolManager.GetServerClient();
         var map = await pair.CreateTestMap();
@@ -200,7 +259,7 @@ public sealed class SurgeryChangesTest
         {
             var entities = server.EntMan;
             var where = new EntityCoordinates(map.Grid, 0.5f, 0.5f);
-            var patient = entities.SpawnAtPosition("MobHuman", where);
+            var patient = entities.SpawnAtPosition(species, where);
             var buckles = entities.System<SharedBuckleSystem>();
             if (onTable)
             {
@@ -215,7 +274,12 @@ public sealed class SurgeryChangesTest
             entities.System<DamageableSystem>().TryChangeDamage(patient, injury, true, false);
             Assert.That(entities.System<MobStateSystem>().IsCritical(patient), Is.True);
             var interaction = entities.System<SharedInteractionSystem>();
-            var operatorUid = entities.SpawnAtPosition("MobHuman", where);
+            var operatorUid = entities.SpawnAtPosition("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            if (onTable)
+            {
+                entities.System<SurgerySystem>().Queue(patient, operatorUid, "OpenTorso");
+                Assert.That(entities.GetComponent<SurgerySiteComponent>(patient).Queued, Is.EqualTo("OpenTorso"));
+            }
             SurgerySupportUnitComponent Attach(string prototype, float x, out EntityUid device)
             {
                 var location = new EntityCoordinates(map.Grid, x, 0.5f);

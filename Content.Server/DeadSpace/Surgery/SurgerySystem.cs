@@ -56,6 +56,7 @@ public sealed partial class SurgerySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SurgeryOmnitoolSystem _omni = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -102,6 +103,7 @@ public sealed partial class SurgerySystem : EntitySystem
         SubscribeLocalEvent<LimbBodyComponent, SurgeryStepDoAfterEvent>(OnStepDoAfter);
         SubscribeLocalEvent<SurgeryFocusComponent, PlayerDetachedEvent>(OnFocusDetach);
         SubscribeNetworkEvent<SurgeryCutMessage>(OnCut);
+        SubscribeNetworkEvent<SurgeryStrokeMessage>(OnStroke);
         SubscribeNetworkEvent<SurgeryZoneMessage>(OnZone);
         SubscribeLocalEvent<SurgeryToolComponent, MeleeHitEvent>(OnToolHit);
         SubscribeLocalEvent<LimbBodyComponent, InteractHandEvent>(OnEmptyHand, before: [typeof(SharedBuckleSystem)]);
@@ -608,6 +610,31 @@ public sealed partial class SurgerySystem : EntitySystem
             return part.Put;
 
         return part.Operation.Length > 0 ? part.Operation : null;
+    }
+
+    private void OnStroke(SurgeryStrokeMessage message, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is { } user)
+            ShareStroke(user, message);
+    }
+
+    internal void ShareStroke(EntityUid user, SurgeryStrokeMessage message)
+    {
+        if (!TryComp<SurgeryFocusComponent>(user, out var focus) || _timing.CurTime < focus.NextStroke
+            || !TryGetEntity(message.Patient, out var target) || target is not { } patient
+            || !TryComp<SurgerySiteComponent>(patient, out var site) || site.Surgeon != user
+            || site.Done || site.Revision != message.Revision || site.Layers.Count == 0
+            || message.Verb == SurgeryVerbKind.Inspect || Transform(user).MapID != Transform(patient).MapID
+            || !CanOperate(patient) || !Near(user, patient))
+            return;
+
+        focus.NextStroke = _timing.CurTime + TimeSpan.FromMilliseconds(90);
+        var tool = Held(user);
+        if (!VerbAllowed(message.Verb, tool, site) || !_interaction.InRangeUnobstructed(user, patient))
+            return;
+
+        message.Tool = tool is { } held ? GetNetEntity(held) : NetEntity.Invalid;
+        RaiseNetworkEvent(message, Filter.Pvs(patient, rangeMultiplier: 1f).RemovePlayerByAttachedEntity(user));
     }
 
     private void OnCut(SurgeryCutMessage message, EntitySessionEventArgs args)
@@ -1566,6 +1593,8 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private void Send(EntityUid patient, EntityUid user, SurgerySiteComponent site, EntityUid? held, string line, bool play)
     {
+        if (play)
+            site.Surgeon = user;
         Dirty(patient, site);
         if (!_players.TryGetSessionByEntity(user, out var session))
             return;
@@ -3065,6 +3094,7 @@ public sealed partial class SurgerySystem : EntitySystem
 [RegisterComponent]
 public sealed partial class SurgeryFocusComponent : Component
 {
+    public TimeSpan NextStroke;
     public Vector2 Prior = Vector2.One;
     public bool Held;
 }

@@ -345,6 +345,13 @@ public sealed partial class SurgeryLimbPort : EntitySystem
         }
 
         var brought = LimbOrganRules.Carry(carriedDamage, carriedRupture, result.Rupture, rotten, decay);
+        if (organ == LimbOrgan.Brain && !carriedRupture && !result.Rupture
+            && TryComp<LimbBodyComponent>(patient, out var limbs) && limbs.Died != null)
+        {
+            limbs.BrainDecayDamage = MathF.Max(0f, brought.Damage - carriedDamage);
+            limbs.BrainDecayRupture = rotten;
+        }
+
         _limbs.ApplyOrganEdit(patient, organ, new LimbOrganEdit
         {
             SetMissing = true,
@@ -419,8 +426,15 @@ public sealed partial class SurgeryLimbPort : EntitySystem
             var index = (int) kind;
             if ((uint) index < (uint) limbs.Organs.Count)
             {
-                damage += limbs.Organs[index].Damage;
-                ruptured |= limbs.Organs[index].Ruptured;
+                var state = limbs.Organs[index];
+                if (kind == LimbOrgan.Brain)
+                {
+                    state.Damage = MathF.Max(0f, state.Damage - limbs.BrainDecayDamage);
+                    state.Ruptured &= !limbs.BrainDecayRupture;
+                }
+
+                damage += state.Damage;
+                ruptured |= state.Ruptured;
             }
         }
 

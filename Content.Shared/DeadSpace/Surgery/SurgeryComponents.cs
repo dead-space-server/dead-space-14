@@ -264,7 +264,10 @@ public sealed partial class SurgerySiteComponent : Component
     [DataField]
     public Dictionary<LimbZone, SurgeryBoneRelapse> BoneRelapses = new();
 
+    [AutoNetworkedField]
     public int Revision;
+
+    public EntityUid? Surgeon;
 
     [DataField]
     public HashSet<LimbOrgan> Examined = new();
@@ -283,7 +286,7 @@ public sealed partial class SurgerySiteComponent : Component
 
     public float Accumulator;
 
-    public bool Done;
+    [AutoNetworkedField] public bool Done;
 
     public int CloseStep;
 

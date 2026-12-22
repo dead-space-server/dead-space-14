@@ -263,6 +263,11 @@ public sealed class SurgeryField
     private Vector2 _mouse;
     private float _pulse;
 
+    internal void Animate(float clock)
+    {
+        _pulse = clock;
+    }
+
     public void Bleed(int count)
     {
         if (_bleeds.Count > 0)
@@ -629,7 +634,7 @@ public sealed class SurgeryField
         return rect;
     }
 
-    private bool Has(LimbOrgan organ)
+    internal bool Has(LimbOrgan organ)
     {
         foreach (var item in _present)
         {

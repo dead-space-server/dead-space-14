@@ -149,6 +149,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         UpdatesAfter.Add(typeof(PullingSystem));
         base.Initialize();
         SubscribeNetworkEvent<SurgeryBoardMessage>(OnBoard);
+        SubscribeNetworkEvent<SurgeryStrokeMessage>(OnStroke);
         SubscribeLocalEvent<SurgeryEyesComponent, AfterAutoHandleStateEvent>(EyeItemsChanged);
         SubscribeLocalEvent<SurgeryHandAppearanceComponent, AfterAutoHandleStateEvent>(HandAppearance);
         SubscribeLocalEvent<SurgerySiteComponent, LimbVisualsUpdatedEvent>(OnBodyChanged);
@@ -177,6 +178,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         SubscribeLocalEvent<SurgeryProneComponent, ComponentShutdown>(OnSupine);
         _overlays.AddOverlay(_guide);
         _guide.Map = ToWorld;
+        _mark.Map = ToWorld;
         _guide.Field.Picked += OnOrganPicked;
         _guide.Field.TakeLodged += OnTakeLodged;
         _guide.Field.TakeShard += OnTakeShard;
@@ -346,6 +348,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         base.Shutdown();
         CommandBinds.Unregister<SurgeryClientSystem>();
         _overlays.RemoveOverlay(_guide);
+        _observed.Clear();
         EndView();
     }
 
@@ -499,6 +502,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
         _down = down;
         ShowGuide(patient.Value);
+        if (down && valid && picker == null)
+            ShareStroke(patient.Value, mouse.Position);
         Paint(patient.Value, VisualAmount());
         PlaceHint();
     }
@@ -1097,11 +1102,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         var back = Prone(patient);
-        var area = FieldBounds(patient, zone, mark, board.Part);
-        var topLeft = ToWorld(patient, Texel(area.Left, area.Top, back));
-        var topRight = ToWorld(patient, Texel(area.Right, area.Top, back));
-        var bottomLeft = ToWorld(patient, Texel(area.Left, area.Bottom, back));
-        field.Project(topLeft, topRight, bottomLeft);
+        ProjectField(field, patient, FieldBounds(patient, zone, mark, board.Part), back);
         var icon = lodged && board.LodgedItem.Valid ? ItemIcon(board.LodgedItem) : null;
         _foreignName = icon != null && TryGetEntity(board.LodgedItem, out var item) ? Name(item.Value) : "";
         if (lodged && icon == null && _proto.TryIndex<EntityPrototype>(board.Lodged, out var fallback))
@@ -1579,7 +1580,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     {
         return _players.LocalEntity is { } viewer
                && !_containers.IsEntityOrParentInContainer(body)
-               && (!TryComp<SpriteComponent>(body, out var sprite) || sprite.Visible)
+               && TryComp<SpriteComponent>(body, out var sprite) && sprite.Visible
                && _examine.InRangeUnOccluded(viewer, body);
     }
 
@@ -1652,18 +1653,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         {
             _guide.Tool = ItemIcon(GetNetEntity(held.Value));
             _guide.ToolAt = _input.MouseScreenPosition.Position;
-            _guide.Tip = _board == null ? new Vector2(6, 26) : _verb switch
-            {
-                SurgeryVerbKind.SawBone => new Vector2(11, 21),
-                SurgeryVerbKind.MendBone => new Vector2(23, 7),
-                SurgeryVerbKind.Retract => new Vector2(5, 16),
-                SurgeryVerbKind.Cauterize => new Vector2(6, 15),
-                SurgeryVerbKind.Drill => new Vector2(2, 12),
-                SurgeryVerbKind.Clamp or SurgeryVerbKind.Stanch => new Vector2(4, 16),
-                SurgeryVerbKind.Inject => new Vector2(9, 22),
-                SurgeryVerbKind.Chop => new Vector2(8, 17),
-                _ => new Vector2(3, 14),
-            };
+            _guide.Tip = _board == null ? new Vector2(6, 26) : ToolTip(_verb);
         }
         _guide.Fill = 0f;
         _guide.Sear.Clear();
@@ -2689,6 +2679,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void OnBodyChanged(Entity<SurgerySiteComponent> ent, ref LimbVisualsUpdatedEvent args)
     {
+        if (_observed.TryGetValue(ent.Owner, out var view))
+            view.Changed = true;
         if (!_severedAtSite.TryGetValue(ent.Owner, out var previous))
             return;
 
@@ -2702,12 +2694,24 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void OnSite(Entity<SurgerySiteComponent> ent, ref AfterAutoHandleStateEvent args)
     {
+        if (ent.Comp.Done || ent.Comp.Layers.Count == 0)
+            _observed.Remove(ent.Owner);
+        else if (_observed.TryGetValue(ent.Owner, out var view))
+        {
+            view.Changed = true;
+            if (view.Stroke is { } stroke && stroke.Revision != ent.Comp.Revision)
+                view.Stroke = null;
+        }
+        else
+            _observed.Add(ent.Owner, new ObservedSite(ent.Comp));
+
         _severedAtSite[ent.Owner] = TryComp<LimbBodyComponent>(ent, out var limbs) ? SeveredMask(limbs) : 0;
         ShowWounds(ent, ent.Comp, Prone(ent));
     }
 
     private void OnSiteGone(Entity<SurgerySiteComponent> ent, ref ComponentShutdown args)
     {
+        _observed.Remove(ent.Owner);
         _severedAtSite.Remove(ent.Owner);
         if (TryComp<SpriteComponent>(ent, out var sprite))
             HideWounds(ent, sprite, []);
