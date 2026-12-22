@@ -227,7 +227,7 @@
     duration: 1
     minimumPlayers: 10
   - type: RandomEntityStorageSpawnRule
-    prototype: MobGingerbreadCloset
+    prototype: MobGingerbreadCloset #DS14
 
 - type: entity
   parent: BaseGameRule
