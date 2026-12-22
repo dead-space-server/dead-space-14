@@ -64,7 +64,8 @@ public sealed partial class CableSystem : EntitySystem
         var ev = new CableAnchorStateChangedEvent(args.Transform, args.Detaching);
         RaiseLocalEvent(uid, ref ev);
 
-        if (args.Anchored)
+        // DS14: a grid split re-anchors cables on the new grid, that must not cut them.
+        if (args.Anchored || args.Reanchoring)
             return; // huh? it wasn't anchored?
 
         // anchor state can change as a result of deletion (detach to null).

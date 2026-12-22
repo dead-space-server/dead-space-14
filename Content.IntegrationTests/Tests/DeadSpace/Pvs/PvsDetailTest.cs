@@ -176,6 +176,42 @@ public sealed class PvsDetailTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The clients must first learn that the item has been put away, and only then lose it from view.</summary>
+    [Test]
+    public async Task PutAwayItemHiddenWithDelay()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var sEntMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid bag = default;
+        EntityUid item = default;
+        await server.WaitPost(() =>
+        {
+            bag = sEntMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            item = sEntMan.SpawnEntity("Crowbar", map.GridCoords);
+        });
+        await pair.RunTicksSync(5);
+
+        bool Hidden() => (sEntMan.GetComponent<MetaDataComponent>(item).Flags & MetaDataFlags.PvsDetail) != 0;
+        await server.WaitAssertion(() =>
+        {
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(containers.Insert(item, containers.GetContainer(bag, StorageComponent.ContainerId)));
+            Assert.That(Hidden(), Is.False);
+        });
+
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Hidden());
+            sEntMan.DeleteEntity(bag);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task UncoveredCableSeenFromFar()
     {
