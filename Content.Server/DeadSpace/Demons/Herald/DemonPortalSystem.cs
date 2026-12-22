@@ -77,7 +77,7 @@ public sealed partial class DemonPortalSystem : EntitySystem
 
     private void OnAnchorChange(EntityUid uid, DemonPortalComponent component, ref AnchorStateChangedEvent args)
     {
-        if (!args.Anchored && !args.Reanchoring)
+        if (!args.Anchored)
         {
             QueueDel(uid);
         }

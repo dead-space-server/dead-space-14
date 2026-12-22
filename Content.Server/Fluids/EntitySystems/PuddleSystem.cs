@@ -87,12 +87,6 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         _changedPuddles.Clear();
     }
 
-    // DS14
-    protected override bool IsReanchoring(in AnchorStateChangedEvent args)
-    {
-        return args.Reanchoring;
-    }
-
     protected override void OnSolutionUpdate(Entity<PuddleComponent> entity, ref SolutionContainerChangedEvent args)
     {
         base.OnSolutionUpdate(entity, ref args);

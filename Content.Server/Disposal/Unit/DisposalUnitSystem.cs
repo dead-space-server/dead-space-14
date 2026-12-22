@@ -19,12 +19,6 @@ public sealed partial class DisposalUnitSystem : SharedDisposalUnitSystem
         SubscribeLocalEvent<DisposalUnitComponent, BeforeExplodeEvent>(OnExploded);
     }
 
-    // DS14
-    protected override bool IsReanchoring(in AnchorStateChangedEvent args)
-    {
-        return args.Reanchoring;
-    }
-
     protected override void HandleAir(EntityUid uid, DisposalUnitComponent component, TransformComponent xform)
     {
         var air = component.Air;

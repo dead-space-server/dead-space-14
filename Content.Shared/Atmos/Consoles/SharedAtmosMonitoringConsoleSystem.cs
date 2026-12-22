@@ -27,10 +27,10 @@ public abstract class SharedAtmosMonitoringConsoleSystem : EntitySystem
 
             foreach (var (origin, chunk) in component.AtmosPipeChunks)
             {
-                chunks.Add(origin, new(chunk.AtmosPipeData)); // DS14: states outlive this tick, do not share live data.
+                chunks.Add(origin, chunk.AtmosPipeData);
             }
 
-            args.State = new AtmosMonitoringConsoleState(chunks, new(component.AtmosDevices)); // DS14
+            args.State = new AtmosMonitoringConsoleState(chunks, component.AtmosDevices);
 
             return;
         }
@@ -42,10 +42,10 @@ public abstract class SharedAtmosMonitoringConsoleSystem : EntitySystem
             if (chunk.LastUpdate < args.FromTick)
                 continue;
 
-            chunks.Add(origin, new(chunk.AtmosPipeData)); // DS14
+            chunks.Add(origin, chunk.AtmosPipeData);
         }
 
-        args.State = new AtmosMonitoringConsoleDeltaState(chunks, new(component.AtmosDevices), new(component.AtmosPipeChunks.Keys)); // DS14
+        args.State = new AtmosMonitoringConsoleDeltaState(chunks, component.AtmosDevices, new(component.AtmosPipeChunks.Keys));
     }
 
     #region: System messages
@@ -95,13 +95,17 @@ public abstract class SharedAtmosMonitoringConsoleSystem : EntitySystem
         {
             var chunks = new Dictionary<Vector2i, Dictionary<AtmosMonitoringConsoleSubnet, ulong>>(state.Chunks.Count);
 
-            // DS14-start: chunks that only exist in the delta were lost.
-            foreach (var index in AllChunks)
+            foreach (var (index, data) in state.Chunks)
             {
-                if (ModifiedChunks.TryGetValue(index, out var data) || state.Chunks.TryGetValue(index, out data))
-                    chunks[index] = new Dictionary<AtmosMonitoringConsoleSubnet, ulong>(data);
+                if (!AllChunks!.Contains(index))
+                    continue;
+
+                if (ModifiedChunks.ContainsKey(index))
+                    chunks[index] = new Dictionary<AtmosMonitoringConsoleSubnet, ulong>(ModifiedChunks[index]);
+
+                else
+                    chunks[index] = new Dictionary<AtmosMonitoringConsoleSubnet, ulong>(state.Chunks[index]);
             }
-            // DS14-end
 
             return new AtmosMonitoringConsoleState(chunks, new(AtmosDevices));
         }

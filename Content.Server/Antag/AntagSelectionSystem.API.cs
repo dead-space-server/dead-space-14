@@ -5,7 +5,6 @@ using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Shared.Antag;
 using Content.Shared.Chat;
-using Content.Shared.GameTicking; // DS14
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Mind;
 using Content.Shared.Preferences;
@@ -426,34 +425,6 @@ public sealed partial class AntagSelectionSystem
         GameTicker.StartGameRule(ruleEnt);
         return (ruleEnt, antag);
     }
-
-    // DS14-start
-    /// <summary>
-    /// Whether a rule added in the middle of a round can get anybody: a ghost role or a suitable player.
-    /// </summary>
-    /// <param name="component">The component of the rule prototype, the rule does not have to exist yet.</param>
-    public bool HasMidroundCandidates(AntagSelectionComponent component)
-    {
-        if (component.Definitions.Count == 0)
-            return true;
-
-        var players = _playerManager.Sessions
-            .Where(x => GameTicker.PlayerGameStatuses.TryGetValue(x.UserId, out var status) &&
-                        status == PlayerGameStatus.JoinedGame)
-            .ToList();
-
-        foreach (var def in component.Definitions)
-        {
-            if (def.SpawnerPrototype != null ||
-                GetPlayerPool((EntityUid.Invalid, component), players, def, 1).Count > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-    // DS14-end
 
     /// <summary>
     /// Get all sessions that have been preselected for antag.

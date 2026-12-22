@@ -47,8 +47,7 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
     {
         // Turn off generator if unanchored while running.
 
-        // DS14: a grid split re-anchors the generator, it keeps running.
-        if (!component.On || args.Anchored || args.Reanchoring)
+        if (!component.On)
             return;
 
         SetFuelGeneratorOn(uid, false, component);

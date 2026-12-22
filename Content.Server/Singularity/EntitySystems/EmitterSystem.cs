@@ -50,7 +50,7 @@ namespace Content.Server.Singularity.EntitySystems
 
         private void OnAnchorStateChanged(EntityUid uid, EmitterComponent component, ref AnchorStateChangedEvent args)
         {
-            if (args.Anchored || args.Reanchoring) // DS14: a grid split only moves it
+            if (args.Anchored)
                 return;
 
             SwitchOff(uid, component);

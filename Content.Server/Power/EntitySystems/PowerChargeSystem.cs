@@ -31,8 +31,7 @@ public sealed partial class PowerChargeSystem : EntitySystem
 
     private void OnAnchorStateChange(EntityUid uid, PowerChargeComponent component, AnchorStateChangedEvent args)
     {
-        // DS14: a grid split re-anchors the machine, it keeps its charge.
-        if (args.Anchored || args.Reanchoring || !TryComp<ApcPowerReceiverComponent>(uid, out var powerReceiverComponent))
+        if (args.Anchored || !TryComp<ApcPowerReceiverComponent>(uid, out var powerReceiverComponent))
             return;
 
         component.Active = false;

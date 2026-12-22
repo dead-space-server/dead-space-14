@@ -248,13 +248,18 @@ public abstract partial class SharedNavMapSystem : EntitySystem
         {
             var chunks = new Dictionary<Vector2i, int[]>(state.Chunks.Count);
 
-            // DS14-start: the copies went the wrong way and new chunks were lost.
-            foreach (var index in AllChunks)
+            foreach (var (index, data) in state.Chunks)
             {
-                if (ModifiedChunks.TryGetValue(index, out var data) || state.Chunks.TryGetValue(index, out data))
-                    chunks[index] = (int[]) data.Clone();
+                if (!AllChunks!.Contains(index))
+                    continue;
+
+                var newData = chunks[index] = new int[ArraySize];
+
+                if (ModifiedChunks.TryGetValue(index, out var updatedData))
+                    Array.Copy(newData, updatedData, ArraySize);
+                else
+                    Array.Copy(newData, data, ArraySize);
             }
-            // DS14-end
 
             return new NavMapState(chunks, new(Beacons), new(Regions));
         }
