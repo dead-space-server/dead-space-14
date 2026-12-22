@@ -630,18 +630,31 @@ public sealed partial class EmergencyShuttleSystem : SharedEmergencyShuttleSyste
 
         for (var attempt = 0; attempt < ShuttlePlacementAttempts; attempt++)
         {
-            if (_shuttle.IsFTLTargetCoordinatesValid(shuttle.Value, new EntityCoordinates(mapUid, new Vector2(500f + ent.Comp2.ShuttleIndex, 0f)), Angle.Zero))
+            var coords = new EntityCoordinates(mapUid, new Vector2(500f + ent.Comp2.ShuttleIndex, 0f));
+            if (_shuttle.IsFTLTargetCoordinatesValid(shuttle.Value.Owner, coords, Angle.Zero))
             {
+                _transformSystem.SetCoordinates(
+                    (shuttle.Value.Owner, Transform(shuttle.Value.Owner), MetaData(shuttle.Value.Owner)),
+                    coords,
+                    rotation: Angle.Zero);
                 clear = true;
                 break;
             }
 
             ent.Comp2.ShuttleIndex += shuttleWidth + ShuttleSpawnBuffer;
-            _transformSystem.SetCoordinates(shuttle.Value, new EntityCoordinates(mapUid, new Vector2(500f + ent.Comp2.ShuttleIndex, 0f)));
         }
 
         if (!clear)
-            Log.Warning($"Unable to find empty space on the centcomm map for emergency shuttle {shuttlePath} for {ToPrettyString(ent)}");
+        {
+            var origin = new Vector2(500f + ent.Comp2.ShuttleIndex, 0f);
+            if (!_shuttle.TryFTLProximity((shuttle.Value.Owner, null), new EntityCoordinates(mapUid, origin)) &&
+                !_shuttle.FTLEmptySpaceFallback(shuttle.Value.Owner, mapUid, origin))
+            {
+                Log.Error($"Unable to find empty space on the centcomm map for emergency shuttle {shuttlePath} for {ToPrettyString(ent)}; deleting it");
+                QueueDel(shuttle.Value.Owner);
+                return;
+            }
+        }
         // DS14-end
 
         ent.Comp2.ShuttleIndex += Comp<MapGridComponent>(shuttle.Value).LocalAABB.Width + ShuttleSpawnBuffer;

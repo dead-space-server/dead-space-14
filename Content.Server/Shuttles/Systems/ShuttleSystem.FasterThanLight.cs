@@ -94,6 +94,9 @@ public sealed partial class ShuttleSystem
     private const int FTLProximityFarAttempts = 32;
     private const float FTLPlacementMargin = 0.5f;
     private const float FTLObstructionMinSize = 1f;
+    private const int FTLEmptySpaceFallbackAttempts = 16;
+    private const float FTLEmptySpaceFallbackMinDistance = 2000f;
+    private const float FTLEmptySpaceFallbackMaxDistance = 4000f;
     // DS14-end
 
     private const float LavalandTendrilFTLExclusionRange = 8f;
@@ -580,6 +583,7 @@ public sealed partial class ShuttleSystem
         QueueDel(entity.Comp1.VisualizerEntity);
         entity.Comp1.VisualizerEntity = null;
 
+        // DS14-start
         if (!Exists(entity.Comp1.TargetCoordinates.EntityId))
         {
             // Uhh good luck
@@ -588,7 +592,14 @@ public sealed partial class ShuttleSystem
             var map = maps.Min(o => o.GetHashCode());
 
             mapId = new MapId(map);
-            TryFTLProximity(uid, _mapSystem.GetMap(mapId));
+            var mapUid = _mapSystem.GetMap(mapId);
+            if (!TryFTLProximity(uid, mapUid) &&
+                !FTLEmptySpaceFallback(uid, mapUid, Vector2.Zero))
+            {
+                Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                QueueDel(uid);
+                return;
+            }
         }
         // Docking FTL
         else if (HasComp<MapGridComponent>(target.EntityId) &&
@@ -596,33 +607,42 @@ public sealed partial class ShuttleSystem
         {
             var config = _dockSystem.GetDockingConfigAt(uid, target.EntityId, target, entity.Comp1.TargetAngle);
             var mapCoordinates = _transform.ToMapCoordinates(target);
+            mapId = mapCoordinates.MapId;
 
             // Couldn't dock somehow so just fallback to regular position FTL.
             if (config == null)
             {
-                TryFTLProximity(uid, target.EntityId);
+                if (!TryFTLProximity(uid, target.EntityId) &&
+                    !FTLEmptySpaceFallback(uid, _mapSystem.GetMap(mapId), mapCoordinates.Position))
+                {
+                    Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                    QueueDel(uid);
+                    return;
+                }
             }
             else
             {
                 FTLDock((uid, xform), config);
             }
-
-            mapId = mapCoordinates.MapId;
         }
         // Position ftl
         else
         {
-            // TODO: This should now use tryftlproximity
             mapId = _transform.GetMapId(target);
 
-            // DS14-start
-            if (IsFTLTargetCoordinatesValid(uid, target, entity.Comp1.TargetAngle) ||
-                !TryFTLProximity((uid, xform), target))
+            if (IsFTLTargetCoordinatesValid(uid, target, entity.Comp1.TargetAngle))
             {
                 _transform.SetCoordinates(uid, xform, target, rotation: entity.Comp1.TargetAngle);
             }
-            // DS14-end
+            else if (!TryFTLProximity((uid, xform), target) &&
+                     !FTLEmptySpaceFallback(uid, _mapSystem.GetMap(mapId), _transform.ToMapCoordinates(target).Position))
+            {
+                Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                QueueDel(uid);
+                return;
+            }
         }
+        // DS14-end
 
         if (_physicsQuery.TryGetComponent(uid, out body))
         {
@@ -1354,6 +1374,51 @@ public sealed partial class ShuttleSystem
         _transform.SetCoordinates(shuttle, shuttle.Comp, coords, rotation: angle);
         return true;
     }
+
+    // DS14-start
+    internal bool FTLEmptySpaceFallback(EntityUid shuttle, EntityUid targetUid)
+    {
+        if (!TryComp(targetUid, out TransformComponent? targetXform) ||
+            targetXform.MapUid == null ||
+            !targetXform.MapUid.Value.IsValid())
+        {
+            return false;
+        }
+
+        return FTLEmptySpaceFallback(shuttle, targetXform.MapUid.Value, _transform.GetWorldPosition(targetXform));
+    }
+
+    internal bool FTLEmptySpaceFallback(EntityUid shuttle, EntityUid mapUid, Vector2 origin)
+    {
+        if (!mapUid.IsValid())
+            return false;
+
+        Log.Warning($"Failed to place {ToPrettyString(shuttle)} near {ToPrettyString(mapUid)}; dumping it far out in empty space");
+
+        var shuttleXform = _xformQuery.GetComponent(shuttle);
+
+        for (var attempt = 0; attempt < FTLEmptySpaceFallbackAttempts; attempt++)
+        {
+            var extraDistance = attempt * 250f;
+            var farCoords = new EntityCoordinates(
+                mapUid,
+                origin + _random.NextAngle().RotateVec(new Vector2(
+                    _random.NextFloat(FTLEmptySpaceFallbackMinDistance + extraDistance,
+                        FTLEmptySpaceFallbackMaxDistance + extraDistance), 0f)));
+
+            if (TryFTLProximity((shuttle, shuttleXform), farCoords))
+                return true;
+
+            if (!IsFTLTargetCoordinatesValid(shuttle, farCoords, Angle.Zero))
+                continue;
+
+            _transform.SetCoordinates(shuttle, shuttleXform, farCoords, rotation: Angle.Zero);
+            return true;
+        }
+
+        return false;
+    }
+    // DS14-end
 
     /// <summary>
     /// Flattens / deletes everything under the grid upon FTL.

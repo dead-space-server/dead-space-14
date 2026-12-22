@@ -87,31 +87,6 @@ public sealed partial class ShuttleSystem
         _mapSystem.DeleteMap(mapId);
     }
 
-    // DS14-start
-    private bool FTLEmptySpaceFallback(EntityUid shuttle, EntityUid targetGrid)
-    {
-        if (!TryComp(targetGrid, out TransformComponent? targetXform) ||
-            targetXform.MapUid == null ||
-            !targetXform.MapUid.Value.IsValid())
-        {
-            return false;
-        }
-
-        Log.Warning($"Failed to place {ToPrettyString(shuttle)} near {ToPrettyString(targetGrid)}; dumping it far out in empty space");
-
-        var farCoords = new EntityCoordinates(
-            targetXform.MapUid.Value,
-            _transform.GetWorldPosition(targetXform) +
-            _random.NextAngle().RotateVec(new Vector2(_random.NextFloat(2000f, 4000f), 0f)));
-
-        if (TryFTLProximity((shuttle, _xformQuery.GetComponent(shuttle)), farCoords))
-            return true;
-
-        _transform.SetCoordinates(shuttle, farCoords);
-        return true;
-    }
-    // DS14-end
-
     private bool TryDungeonSpawn(Entity<MapGridComponent?> targetGrid, DungeonSpawnGroup group, out EntityUid spawned)
     {
         spawned = EntityUid.Invalid;
