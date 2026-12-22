@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Sprites by nikitok007 (Discord)",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+  "states": [
+    {
+        "name": "id-InteQ-base"
+    },
+    {
+        "name": "id-InteQ-com"
+    },
+    {
+        "name": "id-InteQ-med"
+    },
+    {
+        "name": "id-InteQ-ops"
+    }
+  ]
+}
