@@ -257,6 +257,9 @@ public sealed partial class BlobCoreSystem : SharedBlobCoreSystem
             case BlobChemType.ElectromagneticWeb:
                 _damageable.SetDamageModifierSetId(uid, "ElectromagneticWebBlob");
                 break;
+            case BlobChemType.BlazingOil:
+                _damageable.SetDamageModifierSetId(uid, "BlazingOilBlob");
+                break;
             case BlobChemType.ReactiveSpines:
                 _damageable.SetDamageModifierSetId(uid, "ReactiveSpinesBlob");
                 break;

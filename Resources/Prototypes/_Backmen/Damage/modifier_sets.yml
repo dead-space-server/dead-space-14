@@ -6,6 +6,16 @@
     Piercing: 0.25
     Heat: 2.00
 
+# DS14-Start
+- type: damageModifierSet
+  id: BlazingOilBlob
+  coefficients:
+    Blunt: 0.25
+    Slash: 0.25
+    Piercing: 0.25
+    Heat: 0.50
+# DS14-End
+
 - type: damageModifierSet
   id: ElectromagneticWebBlob # Explosive Lattice
   coefficients:

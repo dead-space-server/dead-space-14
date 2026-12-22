@@ -2,7 +2,7 @@
   parent: ClothingBackpackWaterTank
   id: ClothingBackpackSyndieFlametank
   name: огнемётный ранец
-  description: Комбинированный огнемётный ранец с жидким топливом и встроенным кислородным баллоном.
+  description: Комбинированный огнемётный ранец с жидким топливом.
   components:
   - type: Tag
     tags:
@@ -49,7 +49,7 @@
   parent: ClothingBackpackSyndieFlametank
   id: ClothingBackpackSyndieFlametankCBURNFilled
   name: огнемётный ранец РХБЗЗ
-  description: Комбинированный огнемётный ранец с жидким топливом и встроенным кислородным баллоном. Заправлен огнесмесью РХБЗЗ, можно доливать топливо из кувшина.
+  description: Комбинированный огнемётный ранец с жидким топливом. Заправлен огнесмесью РХБЗЗ, можно доливать топливо из кувшина.
   suffix: Заполненный, РХБЗЗ
   components:
   - type: RefillableSolution
@@ -57,12 +57,12 @@
   - type: SolutionContainerManager
     solutions:
       tank:
-        maxVol: 650
+        maxVol: 400
         reagents:
         - ReagentId: Phlogiston
-          Quantity: 65
+          Quantity: 40
         - ReagentId: Napalm
-          Quantity: 585
+          Quantity: 360
 
 - type: entity
   parent: ClothingBackpack

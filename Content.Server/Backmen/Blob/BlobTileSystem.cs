@@ -97,16 +97,16 @@ public sealed partial class BlobTileSystem : SharedBlobTileSystem
         {
             case BlobChemType.ElectromagneticWeb:
             {
-                _empSystem.EmpPulse(_transform.GetMapCoordinates(uid), 5f, 2500f, TimeSpan.FromSeconds(3)); // DS14
+                _empSystem.EmpPulse(_transform.GetMapCoordinates(uid), 3f, 2500f, TimeSpan.FromSeconds(3)); // DS14
 
                 var empDamage = new DamageSpecifier
                 {
                     DamageDict =
                     {
-                        ["Heat"] = FixedPoint2.New(20),
+                        ["Heat"] = FixedPoint2.New(10), // DS14
                     }
                 };
-                foreach (var ent in _lookup.GetEntitiesInRange<DamageableComponent>(_transform.GetMapCoordinates(uid), 5f))
+                foreach (var ent in _lookup.GetEntitiesInRange<DamageableComponent>(_transform.GetMapCoordinates(uid), 3f)) // DS14
                 {
                     if (!HasComp<MobStateComponent>(ent))
                         continue;
