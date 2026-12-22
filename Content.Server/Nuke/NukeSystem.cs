@@ -45,6 +45,7 @@ public sealed partial class NukeSystem : EntitySystem
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     /// <summary>
     ///     Used to calculate when the nuke song should start playing for maximum kino with the nuke sfx
@@ -169,7 +170,12 @@ public sealed partial class NukeSystem : EntitySystem
         {
             // yes, this means technically if you can find a way to unanchor the nuke, you can disarm it
             // without the doafter. but that takes some effort, and it won't allow you to disarm a nuke that can't be disarmed by the doafter.
-            DisarmBomb(uid, component);
+            // DS14: deferred, a grid split re-anchors the nuke and it stays armed.
+            _unanchorEffect.Defer(uid, component, () =>
+            {
+                DisarmBomb(uid, component);
+                UpdateAppearance(uid, component);
+            });
         }
 
         UpdateAppearance(uid, component);
