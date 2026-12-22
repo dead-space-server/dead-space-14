@@ -22,6 +22,7 @@
   - type: Appearance
   - type: AtmosDevice
   - type: BluespaceMiner
+    TeleportRange: 0.5
   - type: Machine
     board: BluespaceMinerMachineCircuitboard
   - type: NodeContainer
@@ -32,7 +33,7 @@
         nodeGroupID: MVPower
   - type: PowerConsumer
     voltage: Medium
-    drawRate: 100000
+    drawRate: 75000
   - type: Fixtures
     fixtures:
       fix1:
