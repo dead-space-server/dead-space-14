@@ -1,6 +1,6 @@
 ﻿using System.Linq;
 using System.Numerics;
-using Content.Shared.DeadSpace.Humanoid.Markings; // DS14
+using Content.Shared.DeadSpace.Humanoid; // DS14
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Robust.Shared.Prototypes;
@@ -21,10 +21,40 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
 
     // DS14-start
     [DataField]
-    public MarkingDye? HairDye { get; set; }
+    public bool HairGradientEnabled;
 
     [DataField]
-    public MarkingDye? BodyDye { get; set; }
+    public Color HairGradientColor = Color.Black;
+
+    [DataField]
+    public GradientStyle HairGradientStyle = GradientStyle.Classic;
+
+    [DataField]
+    public float HairGradientDensity = 0.5f;
+
+    [DataField]
+    public bool FacialHairGradientEnabled;
+
+    [DataField]
+    public Color FacialHairGradientColor = Color.Black;
+
+    [DataField]
+    public GradientStyle FacialHairGradientStyle = GradientStyle.Classic;
+
+    [DataField]
+    public float FacialHairGradientDensity = 0.5f;
+
+    [DataField]
+    public bool BodyGradientEnabled;
+
+    [DataField]
+    public Color BodyGradientColor = Color.Black;
+
+    [DataField]
+    public GradientStyle BodyGradientStyle = GradientStyle.Classic;
+
+    [DataField]
+    public float BodyGradientDensity = 0.5f;
     // DS14-end
 
     [DataField("facialHair")]
@@ -32,11 +62,6 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
 
     [DataField]
     public Color FacialHairColor { get; set; } = Color.Black;
-
-    // DS14-start
-    [DataField]
-    public MarkingDye? FacialHairDye { get; set; }
-    // DS14-end
 
     [DataField]
     public Color EyeColor { get; set; } = Color.Black;
@@ -68,26 +93,53 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
         this(other.HairStyleId, other.HairColor, other.FacialHairStyleId, other.FacialHairColor, other.EyeColor, other.SkinColor, new(other.Markings))
     {
         // DS14-start
-        HairDye = other.HairDye;
-        FacialHairDye = other.FacialHairDye;
-        BodyDye = other.BodyDye;
+        HairGradientEnabled = other.HairGradientEnabled;
+        HairGradientColor = other.HairGradientColor;
+        HairGradientStyle = other.HairGradientStyle;
+        HairGradientDensity = other.HairGradientDensity;
+        FacialHairGradientEnabled = other.FacialHairGradientEnabled;
+        FacialHairGradientColor = other.FacialHairGradientColor;
+        FacialHairGradientStyle = other.FacialHairGradientStyle;
+        FacialHairGradientDensity = other.FacialHairGradientDensity;
+        BodyGradientEnabled = other.BodyGradientEnabled;
+        BodyGradientColor = other.BodyGradientColor;
+        BodyGradientStyle = other.BodyGradientStyle;
+        BodyGradientDensity = other.BodyGradientDensity;
         // DS14-end
     }
 
     // DS14-start
-    public HumanoidCharacterAppearance WithHairDye(MarkingDye? dye)
+    public HumanoidCharacterAppearance WithHairGradient(bool enabled, Color color, GradientStyle style, float density)
     {
-        return new(this) { HairDye = dye };
+        return new(this)
+        {
+            HairGradientEnabled = enabled,
+            HairGradientColor = ClampColor(color),
+            HairGradientStyle = style,
+            HairGradientDensity = Math.Clamp(density, 0f, 1f),
+        };
     }
 
-    public HumanoidCharacterAppearance WithFacialHairDye(MarkingDye? dye)
+    public HumanoidCharacterAppearance WithFacialHairGradient(bool enabled, Color color, GradientStyle style, float density)
     {
-        return new(this) { FacialHairDye = dye };
+        return new(this)
+        {
+            FacialHairGradientEnabled = enabled,
+            FacialHairGradientColor = ClampColor(color),
+            FacialHairGradientStyle = style,
+            FacialHairGradientDensity = Math.Clamp(density, 0f, 1f),
+        };
     }
 
-    public HumanoidCharacterAppearance WithBodyDye(MarkingDye? dye)
+    public HumanoidCharacterAppearance WithBodyGradient(bool enabled, Color color, GradientStyle style, float density)
     {
-        return new(this) { BodyDye = dye };
+        return new(this)
+        {
+            BodyGradientEnabled = enabled,
+            BodyGradientColor = ClampColor(color),
+            BodyGradientStyle = style,
+            BodyGradientDensity = Math.Clamp(density, 0f, 1f),
+        };
     }
     // DS14-end
 
@@ -275,9 +327,18 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
             markingSet.GetForwardEnumerator().ToList())
         {
             // DS14-start
-            HairDye = appearance.HairDye?.Cleaned(),
-            BodyDye = appearance.BodyDye?.Cleaned(),
-            FacialHairDye = appearance.FacialHairDye?.Cleaned(),
+            HairGradientEnabled = appearance.HairGradientEnabled,
+            HairGradientColor = ClampColor(appearance.HairGradientColor),
+            HairGradientStyle = Enum.IsDefined(appearance.HairGradientStyle) ? appearance.HairGradientStyle : GradientStyle.Classic,
+            HairGradientDensity = Math.Clamp(float.IsFinite(appearance.HairGradientDensity) ? appearance.HairGradientDensity : 0.5f, 0f, 1f),
+            FacialHairGradientEnabled = appearance.FacialHairGradientEnabled,
+            FacialHairGradientColor = ClampColor(appearance.FacialHairGradientColor),
+            FacialHairGradientStyle = Enum.IsDefined(appearance.FacialHairGradientStyle) ? appearance.FacialHairGradientStyle : GradientStyle.Classic,
+            FacialHairGradientDensity = Math.Clamp(float.IsFinite(appearance.FacialHairGradientDensity) ? appearance.FacialHairGradientDensity : 0.5f, 0f, 1f),
+            BodyGradientEnabled = appearance.BodyGradientEnabled,
+            BodyGradientColor = ClampColor(appearance.BodyGradientColor),
+            BodyGradientStyle = Enum.IsDefined(appearance.BodyGradientStyle) ? appearance.BodyGradientStyle : GradientStyle.Classic,
+            BodyGradientDensity = Math.Clamp(float.IsFinite(appearance.BodyGradientDensity) ? appearance.BodyGradientDensity : 0.5f, 0f, 1f),
             // DS14-end
         };
     }
@@ -289,9 +350,18 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
         if (HairStyleId != other.HairStyleId) return false;
         if (!HairColor.Equals(other.HairColor)) return false;
         // DS14-start
-        if (!Nullable.Equals(HairDye, other.HairDye)) return false;
-        if (!Nullable.Equals(FacialHairDye, other.FacialHairDye)) return false;
-        if (!Nullable.Equals(BodyDye, other.BodyDye)) return false;
+        if (HairGradientEnabled != other.HairGradientEnabled) return false;
+        if (!HairGradientColor.Equals(other.HairGradientColor)) return false;
+        if (HairGradientStyle != other.HairGradientStyle) return false;
+        if (!HairGradientDensity.Equals(other.HairGradientDensity)) return false;
+        if (FacialHairGradientEnabled != other.FacialHairGradientEnabled) return false;
+        if (!FacialHairGradientColor.Equals(other.FacialHairGradientColor)) return false;
+        if (FacialHairGradientStyle != other.FacialHairGradientStyle) return false;
+        if (!FacialHairGradientDensity.Equals(other.FacialHairGradientDensity)) return false;
+        if (BodyGradientEnabled != other.BodyGradientEnabled) return false;
+        if (!BodyGradientColor.Equals(other.BodyGradientColor)) return false;
+        if (BodyGradientStyle != other.BodyGradientStyle) return false;
+        if (!BodyGradientDensity.Equals(other.BodyGradientDensity)) return false;
         // DS14-end
         if (FacialHairStyleId != other.FacialHairStyleId) return false;
         if (!FacialHairColor.Equals(other.FacialHairColor)) return false;
@@ -308,9 +378,18 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
         return HairStyleId == other.HairStyleId &&
                HairColor.Equals(other.HairColor) &&
                // DS14-start
-               Nullable.Equals(HairDye, other.HairDye) &&
-               Nullable.Equals(FacialHairDye, other.FacialHairDye) &&
-               Nullable.Equals(BodyDye, other.BodyDye) &&
+               HairGradientEnabled == other.HairGradientEnabled &&
+               HairGradientColor.Equals(other.HairGradientColor) &&
+               HairGradientStyle == other.HairGradientStyle &&
+               HairGradientDensity.Equals(other.HairGradientDensity) &&
+               FacialHairGradientEnabled == other.FacialHairGradientEnabled &&
+               FacialHairGradientColor.Equals(other.FacialHairGradientColor) &&
+               FacialHairGradientStyle == other.FacialHairGradientStyle &&
+               FacialHairGradientDensity.Equals(other.FacialHairGradientDensity) &&
+               BodyGradientEnabled == other.BodyGradientEnabled &&
+               BodyGradientColor.Equals(other.BodyGradientColor) &&
+               BodyGradientStyle == other.BodyGradientStyle &&
+               BodyGradientDensity.Equals(other.BodyGradientDensity) &&
                // DS14-end
                FacialHairStyleId == other.FacialHairStyleId &&
                FacialHairColor.Equals(other.FacialHairColor) &&
@@ -330,9 +409,18 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
         var hash = new HashCode();
         hash.Add(HairStyleId);
         hash.Add(HairColor);
-        hash.Add(HairDye);
-        hash.Add(FacialHairDye);
-        hash.Add(BodyDye);
+        hash.Add(HairGradientEnabled);
+        hash.Add(HairGradientColor);
+        hash.Add(HairGradientStyle);
+        hash.Add(HairGradientDensity);
+        hash.Add(FacialHairGradientEnabled);
+        hash.Add(FacialHairGradientColor);
+        hash.Add(FacialHairGradientStyle);
+        hash.Add(FacialHairGradientDensity);
+        hash.Add(BodyGradientEnabled);
+        hash.Add(BodyGradientColor);
+        hash.Add(BodyGradientStyle);
+        hash.Add(BodyGradientDensity);
         hash.Add(FacialHairStyleId);
         hash.Add(FacialHairColor);
         hash.Add(EyeColor);

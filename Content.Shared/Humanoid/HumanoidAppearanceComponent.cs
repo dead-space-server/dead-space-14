@@ -1,5 +1,5 @@
 ﻿using Content.Shared.DeadSpace.TTS;
-using Content.Shared.DeadSpace.Humanoid.Markings; // DS14
+using Content.Shared.DeadSpace.Humanoid; // DS14
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
@@ -113,7 +113,40 @@ public sealed partial class HumanoidAppearanceComponent : Component
 
     // DS14-start
     [DataField, AutoNetworkedField]
-    public MarkingDye? BodyDye;
+    public bool HairGradientEnabled;
+
+    [DataField, AutoNetworkedField]
+    public Color HairGradientColor = Color.Black;
+
+    [DataField, AutoNetworkedField]
+    public GradientStyle HairGradientStyle = GradientStyle.Classic;
+
+    [DataField, AutoNetworkedField]
+    public float HairGradientDensity = 0.5f;
+
+    [DataField, AutoNetworkedField]
+    public bool FacialHairGradientEnabled;
+
+    [DataField, AutoNetworkedField]
+    public Color FacialHairGradientColor = Color.Black;
+
+    [DataField, AutoNetworkedField]
+    public GradientStyle FacialHairGradientStyle = GradientStyle.Classic;
+
+    [DataField, AutoNetworkedField]
+    public float FacialHairGradientDensity = 0.5f;
+
+    [DataField, AutoNetworkedField]
+    public bool BodyGradientEnabled;
+
+    [DataField, AutoNetworkedField]
+    public Color BodyGradientColor = Color.Black;
+
+    [DataField, AutoNetworkedField]
+    public GradientStyle BodyGradientStyle = GradientStyle.Classic;
+
+    [DataField, AutoNetworkedField]
+    public float BodyGradientDensity = 0.5f;
     // DS14-end
 
     /// <summary>

@@ -1,0 +1,13 @@
+gradient-enabled = Градиент
+gradient-reset = Сбросить
+gradient-style-classic = Классический горизонтальный
+gradient-style-classicvertical = Классический вертикальный
+gradient-style-checker = Мелирование
+gradient-style-stripeshorizontal = Полосы (горизонтальные)
+gradient-style-stripesvertical = Полосы (вертикальные)
+gradient-density-classic = Высота перехода: {$value}%
+gradient-density-classicvertical = Ширина перехода: {$value}%
+gradient-density-checker = Размер точек: {$value}%
+gradient-density-stripeshorizontal = Толщина полос: {$value}%
+gradient-density-stripesvertical = Толщина полос: {$value}%
+body-gradient-label = Градиент тела

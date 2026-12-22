@@ -15,7 +15,7 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Construction.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Administration.GamePreset; //DS14
-using Content.Shared.DeadSpace.Humanoid.Markings; // DS14
+using Content.Shared.DeadSpace.Humanoid; // DS14
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Preferences;
@@ -1406,9 +1406,25 @@ namespace Content.Server.Database
         }
 
         // DS14-start
-        private static Color ReadColorWithDye(string packed, out MarkingDye? dye)
+        private static Color ReadColor(string packed)
         {
-            return Color.FromHex(MarkingDyeStore.Unpack(packed, out dye));
+            var cut = packed.IndexOf(',');
+            if (cut >= 0)
+                packed = packed[..cut];
+
+            return Color.TryFromHex(GradientCompat.StripLegacyDye(packed), out var color)
+                ? color
+                : Color.FromHex("#000000");
+        }
+
+        private static GradientStyle ReadGradientStyle(int raw)
+        {
+            return Enum.IsDefined((GradientStyle) raw) ? (GradientStyle) raw : GradientStyle.Classic;
+        }
+
+        private static float ReadGradientDensity(float raw)
+        {
+            return Math.Clamp(float.IsFinite(raw) ? raw : 0.5f, 0f, 1f);
         }
         // DS14-end
 
@@ -1475,15 +1491,9 @@ namespace Content.Server.Database
             }
 
             // DS14-start
-            var hairColor = ReadColorWithDye(profile.HairColor, out var hairDye);
-            var facialHairColor = ReadColorWithDye(profile.FacialHairColor, out var facialHairDye);
-            var skinColor = ReadColorWithDye(profile.SkinColor, out var bodyDye);
-
-            if (hairDye == null && profile.HairGradientEnabled)
-            {
-                hairDye = new MarkingDye(Color.FromHex(
-                    string.IsNullOrEmpty(profile.HairGradientColor) ? "#000000" : profile.HairGradientColor));
-            }
+            var hairColor = ReadColor(profile.HairColor);
+            var facialHairColor = ReadColor(profile.FacialHairColor);
+            var skinColor = ReadColor(profile.SkinColor);
             // DS14-end
 
             return new HumanoidCharacterProfile(
@@ -1505,9 +1515,20 @@ namespace Content.Server.Database
                     markings
                 )
                 {
-                    HairDye = hairDye, // DS14
-                    FacialHairDye = facialHairDye, // DS14
-                    BodyDye = bodyDye, // DS14
+                    // DS14-start
+                    HairGradientEnabled = profile.HairGradientEnabled,
+                    HairGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.HairGradientColor) ? "#000000" : profile.HairGradientColor),
+                    HairGradientStyle = ReadGradientStyle(profile.HairGradientStyle),
+                    HairGradientDensity = ReadGradientDensity(profile.HairGradientDensity),
+                    FacialHairGradientEnabled = profile.FacialHairGradientEnabled,
+                    FacialHairGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.FacialHairGradientColor) ? "#000000" : profile.FacialHairGradientColor),
+                    FacialHairGradientStyle = ReadGradientStyle(profile.FacialHairGradientStyle),
+                    FacialHairGradientDensity = ReadGradientDensity(profile.FacialHairGradientDensity),
+                    BodyGradientEnabled = profile.BodyGradientEnabled,
+                    BodyGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.BodyGradientColor) ? "#000000" : profile.BodyGradientColor),
+                    BodyGradientStyle = ReadGradientStyle(profile.BodyGradientStyle),
+                    BodyGradientDensity = ReadGradientDensity(profile.BodyGradientDensity),
+                    // DS14-end
                 },
                 spawnPriority,
                 jobs,
@@ -1542,11 +1563,21 @@ namespace Content.Server.Database
             profile.EyeColor = appearance.EyeColor.ToHex();
 
             // DS14-start
-            profile.HairColor = MarkingDyeStore.Pack(appearance.HairColor.ToHex(), appearance.HairDye);
-            profile.FacialHairColor = MarkingDyeStore.Pack(appearance.FacialHairColor.ToHex(), appearance.FacialHairDye);
-            profile.SkinColor = MarkingDyeStore.Pack(appearance.SkinColor.ToHex(), appearance.BodyDye);
-            profile.HairGradientEnabled = appearance.HairDye is not null;
-            profile.HairGradientColor = appearance.HairDye?.Colors.FirstOrDefault().ToHex() ?? "#000000";
+            profile.HairColor = appearance.HairColor.ToHex();
+            profile.FacialHairColor = appearance.FacialHairColor.ToHex();
+            profile.SkinColor = appearance.SkinColor.ToHex();
+            profile.HairGradientEnabled = appearance.HairGradientEnabled;
+            profile.HairGradientColor = appearance.HairGradientColor.ToHex();
+            profile.HairGradientStyle = (int) appearance.HairGradientStyle;
+            profile.HairGradientDensity = appearance.HairGradientDensity;
+            profile.FacialHairGradientEnabled = appearance.FacialHairGradientEnabled;
+            profile.FacialHairGradientColor = appearance.FacialHairGradientColor.ToHex();
+            profile.FacialHairGradientStyle = (int) appearance.FacialHairGradientStyle;
+            profile.FacialHairGradientDensity = appearance.FacialHairGradientDensity;
+            profile.BodyGradientEnabled = appearance.BodyGradientEnabled;
+            profile.BodyGradientColor = appearance.BodyGradientColor.ToHex();
+            profile.BodyGradientStyle = (int) appearance.BodyGradientStyle;
+            profile.BodyGradientDensity = appearance.BodyGradientDensity;
             // DS14-end
             profile.SpawnPriority = (int) humanoid.SpawnPriority;
             profile.Markings = markings;

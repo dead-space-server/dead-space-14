@@ -2,7 +2,7 @@
 
 using Content.Shared.Humanoid;
 using Content.Shared.DeadSpace.TTS;
-using Content.Shared.DeadSpace.Humanoid.Markings;
+using Content.Shared.DeadSpace.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
@@ -60,5 +60,14 @@ public sealed partial class NinjaDisguiseAppearance
     public Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo> CustomBaseLayers = new();
 
     [DataField]
-    public MarkingDye? BodyDye;
+    public bool BodyGradientEnabled;
+
+    [DataField]
+    public Color BodyGradientColor = Color.Black;
+
+    [DataField]
+    public GradientStyle BodyGradientStyle = GradientStyle.Classic;
+
+    [DataField]
+    public float BodyGradientDensity = 0.5f;
 }

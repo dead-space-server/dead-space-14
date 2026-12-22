@@ -1,0 +1,77 @@
+uniform highp vec3 baseLab;
+uniform highp vec3 tintLab;
+uniform lowp int dyeStyle;
+uniform highp float dyeDensity;
+uniform highp float dyeJitter;
+uniform highp vec2 dyeBand;
+uniform highp vec2 framePx;
+uniform highp vec4 dirBack;
+
+highp vec3 oklabToLinear(highp vec3 lab) {
+    highp float l = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
+    highp float m = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
+    highp float s = lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z;
+    l = l * l * l;
+    m = m * m * m;
+    s = s * s * s;
+    return vec3(
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+bool frameIs(highp vec4 quad) {
+    return all(greaterThanEqual(UV, quad.xy)) && all(lessThanEqual(UV, quad.zw));
+}
+
+highp float gridNoise(highp float px) {
+    return fract(sin((px + 0.5) * 12.9898) * 43758.5453);
+}
+
+highp float wash(highp float depth, highp float noise) {
+    highp float d = clamp(depth + (noise - 0.5) * dyeJitter, 0.0, 1.0);
+    highp float start = mix(0.9, 0.2, dyeDensity);
+    return smoothstep(start - 0.25, start + 0.25, d);
+}
+
+highp float checker() {
+    highp float cell = 2.0 + floor((1.0 - dyeDensity) * 4.0);
+    highp vec2 tile = floor(vec2(UV2.x, UV2.y) * framePx / cell);
+    return mod(tile.x + tile.y, 2.0);
+}
+
+highp float stripes(highp float coordPx) {
+    highp float period = 4.0 + 2.0 * floor(dyeDensity * 4.0);
+    highp float u = coordPx / period;
+    highp float aa = 1.0 / period;
+    return 1.0 - smoothstep(0.5 - aa, 0.5 + aa, fract(u));
+}
+
+void fragment() {
+    highp vec4 sprite = zTexture(UV);
+    if (sprite.a == 0.0)
+        discard;
+
+    highp float shade = zGrayscale(sprite.rgb);
+    highp float across = frameIs(dirBack) ? 1.0 - UV2.x : UV2.x;
+    highp float depth = clamp((dyeBand.y - UV2.y) / max(dyeBand.y - dyeBand.x, 0.001), 0.0, 1.0);
+    highp float colNoise = gridNoise(floor(UV2.x * framePx.x));
+    highp float rowNoise = gridNoise(floor(UV2.y * framePx.y));
+
+    highp float tint = 0.0;
+
+    if (dyeStyle == 1) {
+        tint = wash(1.0 - across, rowNoise);
+    } else if (dyeStyle == 2) {
+        tint = checker();
+    } else if (dyeStyle == 3) {
+        tint = stripes(UV2.y * framePx.y);
+    } else if (dyeStyle == 4) {
+        tint = stripes(across * framePx.x);
+    } else {
+        tint = wash(depth, colNoise);
+    }
+
+    highp vec3 color = clamp(oklabToLinear(mix(baseLab, tintLab, tint)), 0.0, 1.0);
+    COLOR = vec4(color * shade, sprite.a);
+}

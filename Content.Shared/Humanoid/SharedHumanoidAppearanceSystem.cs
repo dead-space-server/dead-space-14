@@ -447,16 +447,13 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         if (_markingManager.Markings.TryGetValue(hairStyleId, out var hairPrototype) &&
             _markingManager.CanBeApplied(profile.Species, profile.Sex, hairPrototype, _proto))
         {
-            // DS14
             AddMarking(uid, hairStyleId, hairColor, false);
-            SetLastMarkingDye(uid, MarkingCategories.Hair, profile.Appearance.HairDye); // DS14
         }
 
         if (_markingManager.Markings.TryGetValue(profile.Appearance.FacialHairStyleId, out var facialHairPrototype) &&
             _markingManager.CanBeApplied(profile.Species, profile.Sex, facialHairPrototype, _proto))
         {
             AddMarking(uid, profile.Appearance.FacialHairStyleId, facialHairColor, false);
-            SetLastMarkingDye(uid, MarkingCategories.FacialHair, profile.Appearance.FacialHairDye); // DS14
         }
 
         humanoid.MarkingSet.EnsureSpecies(profile.Species, profile.Appearance.SkinColor, _markingManager, _proto);
@@ -475,7 +472,7 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
 
         EnsureDefaultMarkings(uid, humanoid);
         SetTTSVoice(uid, profile.Voice, humanoid, profile.TtsVoices); // DS14
-        humanoid.BodyDye = profile.Appearance.BodyDye?.Cleaned(); // DS14
+        CopyAppearanceGradients(uid, profile.Appearance, humanoid); // DS14
 
         humanoid.Gender = profile.Gender;
         if (TryComp<GrammarComponent>(uid, out var grammar))

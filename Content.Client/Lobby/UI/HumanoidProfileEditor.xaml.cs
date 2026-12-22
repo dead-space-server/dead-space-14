@@ -1,4 +1,5 @@
 using Content.Shared.DeadSpace.TTS;
+using Content.Shared.DeadSpace.Humanoid; // DS14
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -121,7 +122,7 @@ namespace Content.Client.Lobby.UI
         private Direction _previewRotation = Direction.North;
 
         private ColorSelectorSliders _rgbSkinColorSelector;
-        private MarkingDyeEditor? _bodyDyeEditor; // DS14
+        private GradientControl? _bodyGradientControl; // DS14
         private const float PreviewReloadDelay = 0.05f; // DS14
 
         private bool _isDirty;
@@ -277,13 +278,14 @@ namespace Content.Client.Lobby.UI
             };
 
             // DS14-start
-            _bodyDyeEditor = new MarkingDyeEditor();
-            BodyDyeContainer.AddChild(_bodyDyeEditor);
-            _bodyDyeEditor.OnDyeChanged += dye =>
+            _bodyGradientControl = new GradientControl();
+            BodyGradientContainer.AddChild(_bodyGradientControl);
+            _bodyGradientControl.OnGradientChanged += (enabled, color, style, density) =>
             {
                 if (Profile is null || _readOnly)
                     return;
-                Profile = Profile.WithCharacterAppearance(Profile.Appearance.WithBodyDye(dye));
+                Profile = Profile.WithCharacterAppearance(
+                    Profile.Appearance.WithBodyGradient(enabled, color, style, density));
                 RequestPreview(); // DS14
             };
             // DS14-end
@@ -319,15 +321,12 @@ namespace Content.Client.Lobby.UI
             };
 
             // DS14-start
-            HairStylePicker.OnDyeChanged += args =>
+            HairStylePicker.OnGradientChanged += args =>
             {
-                if (Profile is null || _readOnly || args.marking.MarkingColors.Count == 0)
+                if (Profile is null || _readOnly)
                     return;
-                var hair = args.marking.MarkingColors[0];
                 Profile = Profile.WithCharacterAppearance(
-                    Profile.Appearance
-                        .WithHairColor(hair)
-                        .WithHairDye(args.marking.Dye));
+                    Profile.Appearance.WithHairGradient(args.enabled, args.color, args.style, args.density));
                 UpdateCMarkingsHair();
                 RequestPreview(); // DS14
             };
@@ -353,15 +352,12 @@ namespace Content.Client.Lobby.UI
             };
 
             // DS14-start
-            FacialHairPicker.OnDyeChanged += args =>
+            FacialHairPicker.OnGradientChanged += args =>
             {
-                if (Profile is null || _readOnly || args.marking.MarkingColors.Count == 0)
+                if (Profile is null || _readOnly)
                     return;
-                var facialHair = args.marking.MarkingColors[0];
                 Profile = Profile.WithCharacterAppearance(
-                    Profile.Appearance
-                        .WithFacialHairColor(facialHair)
-                        .WithFacialHairDye(args.marking.Dye));
+                    Profile.Appearance.WithFacialHairGradient(args.enabled, args.color, args.style, args.density));
                 UpdateCMarkingsFacialHair();
                 RequestPreview(); // DS14
             };
@@ -373,7 +369,6 @@ namespace Content.Client.Lobby.UI
                     return;
                 Profile = Profile.WithCharacterAppearance(
                     Profile.Appearance.WithHairStyleName(HairStyles.DefaultHairStyle)
-                        .WithHairDye(null) // DS14
                 );
                 UpdateHairPickers();
                 UpdateCMarkingsHair();
@@ -386,7 +381,6 @@ namespace Content.Client.Lobby.UI
                     return;
                 Profile = Profile.WithCharacterAppearance(
                     Profile.Appearance.WithFacialHairStyleName(HairStyles.DefaultFacialHairStyle)
-                        .WithFacialHairDye(null) // DS14
                 );
                 UpdateHairPickers();
                 UpdateCMarkingsFacialHair();
@@ -1815,7 +1809,7 @@ namespace Content.Client.Lobby.UI
                 }
             }
 
-            UpdateBodyDyeControls(); // DS14
+            UpdateBodyGradientControls(); // DS14
             RequestPreview(); // DS14
         }
 
@@ -2052,18 +2046,34 @@ namespace Content.Client.Lobby.UI
                 }
             }
 
-            UpdateBodyDyeControls(); // DS14
+            UpdateBodyGradientControls(); // DS14
         }
 
         // DS14-start
-        private void UpdateBodyDyeControls()
+        private void UpdateBodyGradientControls()
         {
             if (Profile == null)
                 return;
 
             var isSlime = Profile.Species == "SlimePerson";
-            BodyDyeContainer.Visible = isSlime;
-            _bodyDyeEditor?.SetData(isSlime ? Profile.Appearance.BodyDye : null, Profile.Appearance.SkinColor);
+            BodyGradientContainer.Visible = isSlime;
+
+            if (_bodyGradientControl == null)
+                return;
+
+            _bodyGradientControl.HintColor = Profile.Appearance.SkinColor; // DS14
+            if (isSlime)
+            {
+                _bodyGradientControl.SetData(
+                    Profile.Appearance.BodyGradientEnabled,
+                    Profile.Appearance.BodyGradientColor,
+                    Profile.Appearance.BodyGradientStyle,
+                    Profile.Appearance.BodyGradientDensity);
+            }
+            else
+            {
+                _bodyGradientControl.SetData(false, Color.Black, GradientStyle.Classic, 0.5f);
+            }
         }
         // DS14-end
 
@@ -2129,21 +2139,31 @@ namespace Content.Client.Lobby.UI
             var hairId = Profile.Appearance.HairStyleId;
             var hairMarking = hairId == HairStyles.DefaultHairStyle
                 ? new List<Marking>()
-                : new() { new(hairId, new List<Color> { Profile.Appearance.HairColor }) { Dye = Profile.Appearance.HairDye } };
+                : new() { new(hairId, new List<Color> { Profile.Appearance.HairColor }) };
             // DS14-end
 
             var facialHairMarking = Profile.Appearance.FacialHairStyleId == HairStyles.DefaultFacialHairStyle
                 ? new List<Marking>()
-                : new() { new(Profile.Appearance.FacialHairStyleId, new List<Color>() { Profile.Appearance.FacialHairColor }) { Dye = Profile.Appearance.FacialHairDye } }; // DS14
+                : new() { new(Profile.Appearance.FacialHairStyleId, new List<Color>() { Profile.Appearance.FacialHairColor }) }; // DS14
 
             HairStylePicker.UpdateData(
                 hairMarking,
                 Profile.Species,
                 1);
+            HairStylePicker.SetGradient( // DS14
+                Profile.Appearance.HairGradientEnabled, // DS14
+                 Profile.Appearance.HairGradientColor, // DS14
+                Profile.Appearance.HairGradientStyle, // DS14
+                Profile.Appearance.HairGradientDensity); // DS14
             FacialHairPicker.UpdateData(
                 facialHairMarking,
                 Profile.Species,
                 1);
+            FacialHairPicker.SetGradient( // DS14
+                Profile.Appearance.FacialHairGradientEnabled, // DS14
+                 Profile.Appearance.FacialHairGradientColor, // DS14
+                Profile.Appearance.FacialHairGradientStyle, // DS14
+                Profile.Appearance.FacialHairGradientDensity); // DS14
         }
 
         private void UpdateCMarkingsHair()
@@ -2173,7 +2193,7 @@ namespace Content.Client.Lobby.UI
             }
             if (hairColor != null)
             {
-                Markings.HairMarking = new (Profile.Appearance.HairStyleId, new List<Color>() { hairColor.Value }) { Dye = Profile.Appearance.HairDye }; // DS14
+                Markings.HairMarking = new (Profile.Appearance.HairStyleId, new List<Color>() { hairColor.Value }); // DS14
             }
             else
             {
@@ -2207,7 +2227,7 @@ namespace Content.Client.Lobby.UI
             }
             if (facialHairColor != null)
             {
-                Markings.FacialHairMarking = new (Profile.Appearance.FacialHairStyleId, new List<Color>() { facialHairColor.Value }) { Dye = Profile.Appearance.FacialHairDye }; // DS14
+                Markings.FacialHairMarking = new (Profile.Appearance.FacialHairStyleId, new List<Color>() { facialHairColor.Value }); // DS14
             }
             else
             {

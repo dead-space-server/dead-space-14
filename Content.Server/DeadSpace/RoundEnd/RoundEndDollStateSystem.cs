@@ -221,7 +221,10 @@ public sealed partial class RoundEndDollStateSystem : EntitySystem
                 SkinColor = humanoid.SkinColor,
                 Sex = humanoid.Sex,
                 EyeColor = humanoid.EyeColor,
-                BodyDye = humanoid.BodyDye,
+                BodyGradientEnabled = humanoid.BodyGradientEnabled,
+                BodyGradientColor = humanoid.BodyGradientColor,
+                BodyGradientStyle = humanoid.BodyGradientStyle,
+                BodyGradientDensity = humanoid.BodyGradientDensity,
             };
         }
 
@@ -254,7 +257,10 @@ public sealed partial class RoundEndDollStateSystem : EntitySystem
             SkinColor = appearance.SkinColor,
             Sex = appearance.Sex,
             EyeColor = appearance.EyeColor,
-            BodyDye = appearance.BodyDye,
+            BodyGradientEnabled = appearance.BodyGradientEnabled,
+            BodyGradientColor = appearance.BodyGradientColor,
+            BodyGradientStyle = appearance.BodyGradientStyle,
+            BodyGradientDensity = appearance.BodyGradientDensity,
         };
     }
 

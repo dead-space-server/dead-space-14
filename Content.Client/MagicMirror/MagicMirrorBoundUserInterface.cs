@@ -1,4 +1,5 @@
-﻿using Content.Shared.Humanoid.Markings;
+﻿using Content.Shared.DeadSpace.Humanoid; // DS14
+using Content.Shared.Humanoid.Markings;
 using Content.Shared.MagicMirror;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
@@ -25,7 +26,7 @@ public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
         _window.OnHairSlotAdded += delegate () { AddSlot(MagicMirrorCategory.Hair); };
         _window.OnHairSlotRemoved += args => RemoveSlot(MagicMirrorCategory.Hair, args);
         // DS14-start
-        _window.OnDyeSubmitted += args => ChangeDye(args.category, args.marking, args.slot);
+        _window.OnGradientSubmitted += args => ChangeGradient(args.category, args.enabled, args.color, args.style, args.density);
         // DS14-end
 
         _window.OnFacialHairSelected += tuple => SelectHair(MagicMirrorCategory.FacialHair, tuple.id, tuple.slot);
@@ -36,9 +37,9 @@ public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
     }
 
     // DS14-start
-    private void ChangeDye(MagicMirrorCategory category, Marking marking, int slot)
+    private void ChangeGradient(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)
     {
-        SendMessage(new MagicMirrorChangeDyeMessage(category, new(marking.MarkingColors), marking.Dye, slot));
+        SendMessage(new MagicMirrorChangeGradientMessage(category, enabled, color, style, density));
     }
     // DS14-end
 

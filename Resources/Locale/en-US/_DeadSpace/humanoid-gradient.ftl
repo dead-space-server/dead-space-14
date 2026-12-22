@@ -1,0 +1,13 @@
+gradient-enabled = Gradient
+gradient-reset = Reset
+gradient-style-classic = Classic horizontal
+gradient-style-classicvertical = Classic vertical
+gradient-style-checker = Highlighting
+gradient-style-stripeshorizontal = Stripes (horizontal)
+gradient-style-stripesvertical = Stripes (vertical)
+gradient-density-classic = Transition height: {$value}%
+gradient-density-classicvertical = Transition width: {$value}%
+gradient-density-checker = Dot size: {$value}%
+gradient-density-stripeshorizontal = Stripe thickness: {$value}%
+gradient-density-stripesvertical = Stripe thickness: {$value}%
+body-gradient-label = Body gradient

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Content.Client.Stylesheets.Colorspace;
-using Content.Shared.DeadSpace.Humanoid.Markings;
+using Content.Shared.DeadSpace.Humanoid;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
@@ -13,12 +13,13 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Humanoid;
 
-public sealed partial class MarkingDyeSystem : EntitySystem
+public sealed partial class HumanoidGradientSystem : EntitySystem
 {
-    public static readonly ProtoId<ShaderPrototype> ShaderId = "DSMarkingDye";
+    public static readonly ProtoId<ShaderPrototype> ShaderId = "DSHumanGradient";
 
     private const float HeadTop = 0.95f;
     private const float HeadBottom = 0.45f;
+    private const float HeadJitter = 0.12f;
 
     private static readonly HumanoidVisualLayers[] TorsoParts =
     {
@@ -38,11 +39,42 @@ public sealed partial class MarkingDyeSystem : EntitySystem
     [Dependency] private MarkingManager _markings = default!;
     [Dependency] private SpriteSystem _sprites = default!;
 
-    public void ApplyMarkingDye(Entity<HumanoidAppearanceComponent, SpriteComponent> ent,
-        MarkingPrototype proto,
-        Marking marking)
+    private enum GradientZone
     {
-        var skin = ent.Comp1.BodyDye?.Cleaned();
+        Hair,
+        FacialHair,
+        Body,
+    }
+
+    public void ApplyBodyGradient(Entity<HumanoidAppearanceComponent, SpriteComponent> ent)
+    {
+        var humanoid = ent.Comp1;
+        var zone = humanoid.BodyGradientEnabled
+            ? new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity)
+            : (GradientParameters?) null;
+
+        foreach (var part in TorsoParts)
+        {
+            if (!_sprites.LayerMapTryGet((ent.Owner, ent.Comp2), part, out var index, false)
+                || ent.Comp2[index] is not SpriteComponent.Layer layer)
+            {
+                continue;
+            }
+
+            if (zone is not { } value || !layer.Visible)
+            {
+                Remove((ent.Owner, ent.Comp2), index);
+                continue;
+            }
+
+            Paint(ent, index, layer, value, false);
+        }
+    }
+
+    public void ApplyMarkingGradient(Entity<HumanoidAppearanceComponent, SpriteComponent> ent, MarkingPrototype proto)
+    {
+        var humanoid = ent.Comp1;
+        var zone = ZoneOf(humanoid, proto);
 
         foreach (var specifier in proto.Sprites)
         {
@@ -53,68 +85,53 @@ public sealed partial class MarkingDyeSystem : EntitySystem
                 continue;
             }
 
-            if (proto.ForcedColoring)
+            if (zone is not { } value || proto.ForcedColoring || !layer.Visible)
             {
                 Remove((ent.Owner, ent.Comp2), index);
                 continue;
             }
 
-            if (marking.Dye is { } own)
-            {
-                if (layer.Visible)
-                    Paint(ent, index, layer, own.Cleaned(), IsHeadPart(proto.BodyPart));
-
-                continue;
-            }
-
-            if (skin is { } inherited
-                && _markings.MustMatchSkin(ent.Comp1.Species, proto.BodyPart, out _, _prototypes))
-            {
-                if (layer.Visible)
-                    Paint(ent, index, layer, inherited, false);
-
-                continue;
-            }
-
-            Remove((ent.Owner, ent.Comp2), index);
+            Paint(ent, index, layer, value, zone.Value.Zone is GradientZone.Hair or GradientZone.FacialHair);
         }
     }
 
-    public void ApplyBodyDye(Entity<HumanoidAppearanceComponent, SpriteComponent> ent)
+    private GradientParameters? ZoneOf(HumanoidAppearanceComponent humanoid, MarkingPrototype proto)
     {
-        var dye = ent.Comp1.BodyDye?.Cleaned();
+        if (proto.ForcedColoring)
+            return null;
 
-        foreach (var part in TorsoParts)
+        if (proto.MarkingCategory == MarkingCategories.Hair && humanoid.HairGradientEnabled)
         {
-            if (!_sprites.LayerMapTryGet((ent.Owner, ent.Comp2), part, out var index, false)
-                || ent.Comp2[index] is not SpriteComponent.Layer layer)
-            {
-                continue;
-            }
-
-            if (dye is not { } value || !layer.Visible)
-            {
-                Remove((ent.Owner, ent.Comp2), index);
-                continue;
-            }
-
-            Paint(ent, index, layer, value, false);
+            return new GradientParameters(GradientZone.Hair, humanoid.HairGradientColor, humanoid.HairGradientStyle, humanoid.HairGradientDensity);
         }
+
+        if (proto.MarkingCategory == MarkingCategories.FacialHair && humanoid.FacialHairGradientEnabled)
+        {
+            return new GradientParameters(GradientZone.FacialHair, humanoid.FacialHairGradientColor, humanoid.FacialHairGradientStyle, humanoid.FacialHairGradientDensity);
+        }
+
+        if (humanoid.BodyGradientEnabled
+            && _markings.MustMatchSkin(humanoid.Species, proto.BodyPart, out _, _prototypes))
+        {
+            return new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity);
+        }
+
+        return null;
     }
 
     public void Remove(Entity<SpriteComponent> sprite, int index)
     {
-        if (sprite.Comp[index] is not SpriteComponent.Layer layer || layer.Shader == null)
+        if (sprite.Comp[index] is not SpriteComponent.Layer layer || layer.Shader is not { } shader)
             return;
 
-        if (!IsDyeLayer(layer))
+        if (!IsGradientLayer(layer))
             return;
 
         sprite.Comp.LayerSetShader(index, (ShaderInstance?) null);
-        layer.Shader.Dispose();
+        shader.Dispose();
     }
 
-    public static bool IsDyeLayer(SpriteComponent.Layer layer)
+    public static bool IsGradientLayer(SpriteComponent.Layer layer)
     {
         return layer.ShaderPrototype == ShaderId.Id;
     }
@@ -122,19 +139,20 @@ public sealed partial class MarkingDyeSystem : EntitySystem
     private void Paint(Entity<HumanoidAppearanceComponent, SpriteComponent> ent,
         int index,
         SpriteComponent.Layer layer,
-        MarkingDye dye,
+        GradientParameters gradient,
         bool headBand)
     {
         var colors = layer.Color;
         var shader = ShaderOf(layer);
         var baseLab = colors.LabFromSrgb();
+        var tintLab = gradient.Color.LabFromSrgb();
 
         shader.SetParameter("baseLab", new Vector3(baseLab.X, baseLab.Y, baseLab.Z));
-        shader.SetParameter("dyeStack", Stack(dye));
-        shader.SetParameter("dyeSize", dye.Colors.Count);
-        shader.SetParameter("dyePattern", (int) dye.Style);
-        shader.SetParameter("dyeSpread", dye.Offset);
-        shader.SetParameter("dyeBand", headBand ? new Vector2(HeadBottom, HeadTop) : Vector2.One);
+        shader.SetParameter("tintLab", new Vector3(tintLab.X, tintLab.Y, tintLab.Z));
+        shader.SetParameter("dyeStyle", (int) gradient.Style);
+        shader.SetParameter("dyeDensity", gradient.Density);
+        shader.SetParameter("dyeJitter", headBand ? HeadJitter : 0f);
+        shader.SetParameter("dyeBand", headBand ? new Vector2(HeadBottom, HeadTop) : Vector2.UnitY);
         FeedFrames(shader, layer.ActualState);
 
         _sprites.LayerSetColor((ent.Owner, ent.Comp2), index, Color.White.WithAlpha(colors.A));
@@ -145,7 +163,7 @@ public sealed partial class MarkingDyeSystem : EntitySystem
 
     private ShaderInstance ShaderOf(SpriteComponent.Layer layer)
     {
-        if (layer.Shader is { } existing && IsDyeLayer(layer))
+        if (layer.Shader is { } existing && IsGradientLayer(layer))
             return existing;
 
         return _prototypes.Index(ShaderId).InstanceUnique();
@@ -155,48 +173,15 @@ public sealed partial class MarkingDyeSystem : EntitySystem
     {
         if (state is not { } rsi)
         {
-            shader.SetParameter("frameSize", Vector2.One);
+            shader.SetParameter("framePx", Vector2.One);
             shader.SetParameter("dirBack", Vector4.Zero);
             return;
         }
 
-        shader.SetParameter("frameSize", (Vector2) rsi.Size);
+        shader.SetParameter("framePx", (Vector2) rsi.Size);
 
         var sided = rsi.RsiDirections != RsiDirectionType.Dir1 && !rsi.IsAnimated;
         shader.SetParameter("dirBack", sided ? Quad(rsi, RsiDirection.North) : Vector4.Zero);
-    }
-
-    private static float[] Stack(MarkingDye dye)
-    {
-        var lab = new float[MarkingDye.MaxColors * 3];
-
-        for (var i = 0; i < dye.Colors.Count && i < MarkingDye.MaxColors; i++)
-        {
-            var color = dye.Colors[i].LabFromSrgb();
-            var offset = i * 3;
-
-            lab[offset] = color.X;
-            lab[offset + 1] = color.Y;
-            lab[offset + 2] = color.Z;
-        }
-
-        return lab;
-    }
-
-    private static bool IsHeadPart(HumanoidVisualLayers part)
-    {
-        return part switch
-        {
-            HumanoidVisualLayers.Hair
-                or HumanoidVisualLayers.FacialHair
-                or HumanoidVisualLayers.Head
-                or HumanoidVisualLayers.HeadSide
-                or HumanoidVisualLayers.HeadTop
-                or HumanoidVisualLayers.Snout
-                or HumanoidVisualLayers.SnoutCover
-                or HumanoidVisualLayers.Eyes => true,
-            _ => false,
-        };
     }
 
     private static Vector4 Quad(RSI.State state, RsiDirection direction)
@@ -210,4 +195,10 @@ public sealed partial class MarkingDyeSystem : EntitySystem
         var quad = new Vector4(rect.Left, size.Y - rect.Bottom, rect.Right, size.Y - rect.Top);
         return quad / new Vector4(size.X, size.Y, size.X, size.Y);
     }
+
+    private readonly record struct GradientParameters(
+        GradientZone Zone,
+        Color Color,
+        GradientStyle Style,
+        float Density);
 }

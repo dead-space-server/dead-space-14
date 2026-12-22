@@ -159,8 +159,8 @@
                             <Slider HorizontalExpand="True" Name="Skin" MinValue="0" MaxValue="100" Value="20" />
                             <BoxContainer Name="RgbSkinColorContainer" Visible="False" Orientation="Vertical" HorizontalExpand="True"></BoxContainer>
                             <!-- DS14-start -->
-                            <BoxContainer Name="BodyDyeContainer" Visible="False" Orientation="Vertical" HorizontalExpand="True">
-                                <Label Text="{Loc 'body-dye-label'}"/>
+                            <BoxContainer Name="BodyGradientContainer" Visible="False" Orientation="Vertical" HorizontalExpand="True">
+                                <Label Text="{Loc 'body-gradient-label'}"/>
                             </BoxContainer>
                             <!-- DS14-end -->
                         </BoxContainer>

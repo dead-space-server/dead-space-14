@@ -35,9 +35,9 @@
   path: "/Textures/_DeadSpace/Shaders/severed_mask.swsl"
 
 - type: shader
-  id: DSMarkingDye
+  id: DSHumanGradient
   kind: source
-  path: "/Textures/_DeadSpace/Shaders/marking_dye.swsl"
+  path: "/Textures/_DeadSpace/Shaders/hair_gradient.swsl"
 
 - type: shader
   id: ArchitectMvpAdditive

@@ -1,6 +1,6 @@
 ﻿// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Shared.DeadSpace.Humanoid.Markings;
+using Content.Shared.DeadSpace.Humanoid;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid.Prototypes;
@@ -47,7 +47,13 @@ public sealed partial class RoundEndHumanoidAppearance
 
     public Color EyeColor;
 
-    public MarkingDye? BodyDye;
+    public bool BodyGradientEnabled;
+
+    public Color BodyGradientColor = Color.Black;
+
+    public GradientStyle BodyGradientStyle = GradientStyle.Classic;
+
+    public float BodyGradientDensity = 0.5f;
 }
 
 [Serializable, NetSerializable, DataDefinition]

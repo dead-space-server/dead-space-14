@@ -1,4 +1,4 @@
-﻿using Content.Shared.DeadSpace.Humanoid.Markings; // DS14
+﻿using Content.Shared.DeadSpace.Humanoid; // DS14
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -98,6 +98,17 @@ public abstract partial class SharedMagicMirrorSystem : EntitySystem
             facialHair,
             humanoid.MarkingSet.PointsLeft(MarkingCategories.FacialHair) + facialHair.Count);
 
+        // DS14-start
+        state.HairGradientEnabled = humanoid.HairGradientEnabled;
+        state.HairGradientColor = humanoid.HairGradientColor;
+        state.HairGradientStyle = humanoid.HairGradientStyle;
+        state.HairGradientDensity = humanoid.HairGradientDensity;
+        state.FacialHairGradientEnabled = humanoid.FacialHairGradientEnabled;
+        state.FacialHairGradientColor = humanoid.FacialHairGradientColor;
+        state.FacialHairGradientStyle = humanoid.FacialHairGradientStyle;
+        state.FacialHairGradientDensity = humanoid.FacialHairGradientDensity;
+        // DS14-end
+
         // TODO: Component states
         component.Target = targetUid;
         UISystem.SetUiState(mirrorUid, MagicMirrorUiKey.Key, state);
@@ -150,20 +161,22 @@ public sealed partial class MagicMirrorChangeColorMessage : BoundUserInterfaceMe
 
 // DS14-start
 [Serializable, NetSerializable]
-public sealed partial class MagicMirrorChangeDyeMessage : BoundUserInterfaceMessage
+public sealed partial class MagicMirrorChangeGradientMessage : BoundUserInterfaceMessage
 {
-    public MagicMirrorChangeDyeMessage(MagicMirrorCategory category, List<Color> colors, MarkingDye? dye, int slot)
+    public MagicMirrorChangeGradientMessage(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)
     {
         Category = category;
-        Colors = colors;
-        Dye = dye;
-        Slot = slot;
+        Enabled = enabled;
+        Color = color;
+        Style = style;
+        Density = density;
     }
 
     public MagicMirrorCategory Category { get; }
-    public List<Color> Colors { get; }
-    public MarkingDye? Dye { get; }
-    public int Slot { get; }
+    public bool Enabled { get; }
+    public Color Color { get; }
+    public GradientStyle Style { get; }
+    public float Density { get; }
 }
 // DS14-end
 
@@ -225,6 +238,18 @@ public sealed partial class MagicMirrorUiState : BoundUserInterfaceState
 
     public List<Marking> FacialHair;
     public int FacialHairSlotTotal;
+
+    // DS14-start
+    public bool HairGradientEnabled;
+    public Color HairGradientColor = Color.Black;
+    public GradientStyle HairGradientStyle = GradientStyle.Classic;
+    public float HairGradientDensity = 0.5f;
+
+    public bool FacialHairGradientEnabled;
+    public Color FacialHairGradientColor = Color.Black;
+    public GradientStyle FacialHairGradientStyle = GradientStyle.Classic;
+    public float FacialHairGradientDensity = 0.5f;
+    // DS14-end
 }
 
 [Serializable, NetSerializable]
@@ -263,12 +288,13 @@ public sealed partial class MagicMirrorChangeColorDoAfterEvent : DoAfterEvent
 
 // DS14-start
 [Serializable, NetSerializable]
-public sealed partial class MagicMirrorChangeDyeDoAfterEvent : DoAfterEvent
+public sealed partial class MagicMirrorChangeGradientDoAfterEvent : DoAfterEvent
 {
     public override DoAfterEvent Clone() => this;
     public MagicMirrorCategory Category;
-    public int Slot;
-    public List<Color> Colors = new();
-    public MarkingDye? Dye;
+    public bool Enabled;
+    public Color Color = Color.Black;
+    public GradientStyle Style = GradientStyle.Classic;
+    public float Density = 0.5f;
 }
 // DS14-end

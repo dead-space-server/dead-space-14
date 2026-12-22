@@ -1,7 +1,7 @@
 ﻿using System.Linq;
 using Content.Server.DoAfter;
 using Content.Server.Humanoid;
-using Content.Shared.DeadSpace.Humanoid.Markings; // DS14
+using Content.Shared.DeadSpace.Humanoid; // DS14
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -43,7 +43,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
             subs.Event<MagicMirrorChangeColorMessage>(OnTryMagicMirrorChangeColor);
             subs.Event<MagicMirrorAddSlotMessage>(OnTryMagicMirrorAddSlot);
             subs.Event<MagicMirrorRemoveSlotMessage>(OnTryMagicMirrorRemoveSlot);
-            subs.Event<MagicMirrorChangeDyeMessage>(OnTryMagicMirrorChangeDye); // DS14
+            subs.Event<MagicMirrorChangeGradientMessage>(OnTryMagicMirrorChangeGradient); // DS14
         });
 
 
@@ -51,7 +51,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
         SubscribeLocalEvent<MagicMirrorComponent, MagicMirrorChangeColorDoAfterEvent>(OnChangeColorDoAfter);
         SubscribeLocalEvent<MagicMirrorComponent, MagicMirrorRemoveSlotDoAfterEvent>(OnRemoveSlotDoAfter);
         SubscribeLocalEvent<MagicMirrorComponent, MagicMirrorAddSlotDoAfterEvent>(OnAddSlotDoAfter);
-        SubscribeLocalEvent<MagicMirrorComponent, MagicMirrorChangeDyeDoAfterEvent>(OnChangeDyeDoAfter); // DS14
+        SubscribeLocalEvent<MagicMirrorComponent, MagicMirrorChangeGradientDoAfterEvent>(OnChangeGradientDoAfter); // DS14
     }
 
     private void OnMagicMirrorSelect(EntityUid uid, MagicMirrorComponent component, MagicMirrorSelectMessage message)
@@ -120,7 +120,6 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
 
         MarkingCategories category;
         var markingId = args.Marking;
-        MarkingDye? oldDye = null; // DS14
 
         switch (args.Category)
         {
@@ -134,18 +133,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
                 return;
         }
 
-        // DS14-start
-        if (TryComp<HumanoidAppearanceComponent>(component.Target.Value, out var humanoid)
-            && humanoid.MarkingSet.TryGetCategory(category, out var currentMarkings)
-            && args.Slot >= 0 && args.Slot < currentMarkings.Count)
-        {
-            oldDye = currentMarkings[args.Slot].Dye;
-        }
-        // DS14-end
-
         _humanoid.SetMarkingId(component.Target.Value, category, args.Slot, markingId);
-
-        _humanoid.SetMarkingDye(component.Target.Value, category, args.Slot, oldDye); // DS14
 
         UpdateInterface(uid, component.Target.Value, component);
     }
@@ -396,7 +384,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
     }
 
     // DS14-start
-    private void OnTryMagicMirrorChangeDye(EntityUid uid, MagicMirrorComponent component, MagicMirrorChangeDyeMessage message)
+    private void OnTryMagicMirrorChangeGradient(EntityUid uid, MagicMirrorComponent component, MagicMirrorChangeGradientMessage message)
     {
         if (component.Target is not { } target)
             return;
@@ -420,12 +408,13 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
         if (component.Target == message.Actor)
             doafterTime /= 3;
 
-        var doAfter = new MagicMirrorChangeDyeDoAfterEvent()
+        var doAfter = new MagicMirrorChangeGradientDoAfterEvent()
         {
             Category = message.Category,
-            Slot = message.Slot,
-            Colors = message.Colors,
-            Dye = message.Dye,
+            Enabled = message.Enabled,
+            Color = message.Color,
+            Style = message.Style,
+            Density = message.Density,
         };
 
         _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, message.Actor, doafterTime, doAfter, uid, target: target, used: uid)
@@ -447,7 +436,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
         component.DoAfter = doAfterId;
     }
 
-    private void OnChangeDyeDoAfter(EntityUid uid, MagicMirrorComponent component, MagicMirrorChangeDyeDoAfterEvent args)
+    private void OnChangeGradientDoAfter(EntityUid uid, MagicMirrorComponent component, MagicMirrorChangeGradientDoAfterEvent args)
     {
         component.DoAfter = null;
 
@@ -457,21 +446,17 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
         if (component.Target != args.Target)
             return;
 
-        MarkingCategories category;
         switch (args.Category)
         {
             case MagicMirrorCategory.Hair:
-                category = MarkingCategories.Hair;
+                _humanoid.SetHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density);
                 break;
             case MagicMirrorCategory.FacialHair:
-                category = MarkingCategories.FacialHair;
+                _humanoid.SetFacialHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density);
                 break;
             default:
                 return;
         }
-
-        _humanoid.SetMarkingColor(component.Target.Value, category, args.Slot, args.Colors);
-        _humanoid.SetMarkingDye(component.Target.Value, category, args.Slot, args.Dye);
 
         UpdateInterface(uid, component.Target.Value, component);
     }

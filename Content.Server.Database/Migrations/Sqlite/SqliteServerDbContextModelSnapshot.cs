@@ -1174,6 +1174,23 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("age");
 
+                    b.Property<string>("BodyGradientColor")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("body_gradient_color");
+
+                    b.Property<float>("BodyGradientDensity")
+                        .HasColumnType("REAL")
+                        .HasColumnName("body_gradient_density");
+
+                    b.Property<bool>("BodyGradientEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("body_gradient_enabled");
+
+                    b.Property<int>("BodyGradientStyle")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("body_gradient_style");
+
                     b.Property<string>("CharacterName")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1188,6 +1205,23 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("facial_hair_color");
+
+                    b.Property<string>("FacialHairGradientColor")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("facial_hair_gradient_color");
+
+                    b.Property<float>("FacialHairGradientDensity")
+                        .HasColumnType("REAL")
+                        .HasColumnName("facial_hair_gradient_density");
+
+                    b.Property<bool>("FacialHairGradientEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("facial_hair_gradient_enabled");
+
+                    b.Property<int>("FacialHairGradientStyle")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("facial_hair_gradient_style");
 
                     b.Property<string>("FacialHairName")
                         .IsRequired()
@@ -1214,9 +1248,17 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("hair_gradient_color");
 
+                    b.Property<float>("HairGradientDensity")
+                        .HasColumnType("REAL")
+                        .HasColumnName("hair_gradient_density");
+
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("INTEGER")
                         .HasColumnName("hair_gradient_enabled");
+
+                    b.Property<int>("HairGradientStyle")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("hair_gradient_style");
 
                     b.Property<string>("HairName")
                         .IsRequired()

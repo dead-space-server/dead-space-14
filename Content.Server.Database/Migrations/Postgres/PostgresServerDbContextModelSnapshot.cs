@@ -1239,6 +1239,23 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("age");
 
+                    b.Property<string>("BodyGradientColor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body_gradient_color");
+
+                    b.Property<float>("BodyGradientDensity")
+                        .HasColumnType("real")
+                        .HasColumnName("body_gradient_density");
+
+                    b.Property<bool>("BodyGradientEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("body_gradient_enabled");
+
+                    b.Property<int>("BodyGradientStyle")
+                        .HasColumnType("integer")
+                        .HasColumnName("body_gradient_style");
+
                     b.Property<string>("CharacterName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1253,6 +1270,23 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("facial_hair_color");
+
+                    b.Property<string>("FacialHairGradientColor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("facial_hair_gradient_color");
+
+                    b.Property<float>("FacialHairGradientDensity")
+                        .HasColumnType("real")
+                        .HasColumnName("facial_hair_gradient_density");
+
+                    b.Property<bool>("FacialHairGradientEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("facial_hair_gradient_enabled");
+
+                    b.Property<int>("FacialHairGradientStyle")
+                        .HasColumnType("integer")
+                        .HasColumnName("facial_hair_gradient_style");
 
                     b.Property<string>("FacialHairName")
                         .IsRequired()
@@ -1279,9 +1313,17 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("hair_gradient_color");
 
+                    b.Property<float>("HairGradientDensity")
+                        .HasColumnType("real")
+                        .HasColumnName("hair_gradient_density");
+
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("hair_gradient_enabled");
+
+                    b.Property<int>("HairGradientStyle")
+                        .HasColumnType("integer")
+                        .HasColumnName("hair_gradient_style");
 
                     b.Property<string>("HairName")
                         .IsRequired()

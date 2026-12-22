@@ -7,6 +7,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Popups;
 using Content.Shared.Access.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Humanoid;
 using Content.Shared.DeadSpace.RoundEnd;
 using Content.Shared.DeadSpace.Storyteller;
 using Content.Shared.Examine;
@@ -1553,7 +1554,10 @@ public sealed partial class StorytellerSystem : EntitySystem
                 SkinColor = humanoid.SkinColor,
                 Sex = humanoid.Sex,
                 EyeColor = humanoid.EyeColor,
-                BodyDye = humanoid.BodyDye, // DS14
+                BodyGradientEnabled = humanoid.BodyGradientEnabled,
+                BodyGradientColor = humanoid.BodyGradientColor,
+                BodyGradientStyle = humanoid.BodyGradientStyle,
+                BodyGradientDensity = humanoid.BodyGradientDensity,
             };
         }
 

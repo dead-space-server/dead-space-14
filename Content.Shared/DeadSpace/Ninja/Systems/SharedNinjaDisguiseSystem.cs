@@ -106,7 +106,10 @@ public abstract partial class SharedNinjaDisguiseSystem : EntitySystem
             PermanentlyHidden = new HashSet<HumanoidVisualLayers>(humanoid.PermanentlyHidden),
             HiddenLayers = new Dictionary<HumanoidVisualLayers, SlotFlags>(humanoid.HiddenLayers),
             CustomBaseLayers = new Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo>(humanoid.CustomBaseLayers),
-            BodyDye = humanoid.BodyDye,
+            BodyGradientEnabled = humanoid.BodyGradientEnabled,
+            BodyGradientColor = humanoid.BodyGradientColor,
+            BodyGradientStyle = humanoid.BodyGradientStyle,
+            BodyGradientDensity = humanoid.BodyGradientDensity,
         };
     }
 
@@ -128,6 +131,9 @@ public abstract partial class SharedNinjaDisguiseSystem : EntitySystem
         humanoid.Comp.CustomBaseLayers = new Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo>(saved.CustomBaseLayers);
 
         humanoid.Comp.HiddenLayers = new Dictionary<HumanoidVisualLayers, SlotFlags>(saved.HiddenLayers);
-        humanoid.Comp.BodyDye = saved.BodyDye;
+        humanoid.Comp.BodyGradientEnabled = saved.BodyGradientEnabled;
+        humanoid.Comp.BodyGradientColor = saved.BodyGradientColor;
+        humanoid.Comp.BodyGradientStyle = saved.BodyGradientStyle;
+        humanoid.Comp.BodyGradientDensity = saved.BodyGradientDensity;
     }
 }
