@@ -11442,3 +11442,16 @@ Entries:
   changes:
   - type: Add
     message: Портировал Егермейстер с союза по просьбе блюдога
+- id: 1103
+  author: BlueDogDoc
+  time: '2026-12-22T08:15:12.068825+00:00'
+  pr: 3008
+  changes:
+  - type: Tweak
+    message: Неткод хирургии
+  - type: Tweak
+    message: Видимость маркировки
+  - type: Tweak
+    message: Оппорозидон - лечит гниение мозга
+  - type: Tweak
+    message: Банки для мозга в фабе Меда, а не РНД
