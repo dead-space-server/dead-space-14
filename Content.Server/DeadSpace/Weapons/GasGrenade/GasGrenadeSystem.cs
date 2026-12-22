@@ -61,6 +61,7 @@ public sealed partial class GasGrenadeSystem : EntitySystem
                     : "gas-grenade-mode-spray"),
                 Category = category,
                 Disabled = ent.Comp.Mode == target,
+                Selected = ent.Comp.Mode == target,
                 Act = () => SetMode(ent, target, user),
             });
         }

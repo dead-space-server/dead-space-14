@@ -68,6 +68,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
                 Category = VerbCategory.SelectType,
                 Text = modeName,
                 Disabled = i == component.CurrentFireMode,
+                Selected = i == component.CurrentFireMode, // DS14
                 Impact = LogImpact.Medium,
                 DoContactInteraction = true,
                 Act = () =>

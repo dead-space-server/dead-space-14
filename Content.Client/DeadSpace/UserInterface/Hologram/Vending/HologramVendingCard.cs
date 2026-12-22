@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Client.DeadSpace.Stylesheets;
+using Content.Client.DeadSpace.UserInterface.Controls;
 using Content.Client.UserInterface.Controls;
 using Content.Client.VendingMachines.UI;
 using Robust.Client.Graphics;
@@ -19,7 +20,7 @@ public sealed class HologramVendingCard : ContainerButton
     public const float SpriteSize = 64f;
 
     private readonly BoxContainer _content;
-    private readonly Label _name;
+    private readonly MarqueeLabel _name;
     private readonly Label _stock;
 
     private StyleBox? _normal;
@@ -49,10 +50,9 @@ public sealed class HologramVendingCard : ContainerButton
         };
         sprite.SetPrototype(key.Prototype);
 
-        _name = new Label
+        _name = new MarqueeLabel
         {
             Text = name,
-            ClipText = true,
             Align = Label.AlignMode.Center,
             HorizontalExpand = true,
         };

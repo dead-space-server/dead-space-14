@@ -1,4 +1,5 @@
 <BoxContainer xmlns="https://spacestation14.io"
+            xmlns:ds="clr-namespace:Content.Client.DeadSpace.UserInterface.Controls"
             Orientation="Horizontal"
             HorizontalExpand="True"
             SeparationOverride="4">
@@ -11,8 +12,8 @@
             SetSize="32 32"
             />
     <!-- DS14-end -->
-    <Label Name="NameLabel"
+    <!-- DS14: a long name slides instead of being cut -->
+    <ds:MarqueeLabel Name="NameLabel"
             SizeFlagsStretchRatio="3"
-            HorizontalExpand="True"
-            ClipText="True"/>
+            HorizontalExpand="True"/>
 </BoxContainer>

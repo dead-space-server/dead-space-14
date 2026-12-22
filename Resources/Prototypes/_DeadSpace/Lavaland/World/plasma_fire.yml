@@ -17,7 +17,7 @@
   maxStacks: 10
   damage:
     types:
-      Heat: 1
+      Heat: 2
   # Body heat per stack every interval, as much as the ordinary fire gives.
   heatPerStack: 12500
   interval: 1
@@ -25,8 +25,8 @@
   waterToExtinguish: 15
   spinsToExtinguish: 3
   spinGap: 1
-  # Rolling no faster than a turn a second: three turns take three seconds at least.
-  maxSpinsPerSecond: 1
+  # Rolling faster than this counts as this: three turns take a second at least.
+  maxSpinsPerSecond: 3
   spinRequiresCombatMode: true
   # Rolling on the ground: a little turn while walking puts out nothing.
   spinRequiresLying: true
