@@ -202,7 +202,6 @@
     staticPacks:
     - ChemistryStatic
     - SurgeryStatic
-    - GizmoProstheticsStatic # DS14
     dynamicPacks:
     - AdvancedTools
     - ScienceEquipment

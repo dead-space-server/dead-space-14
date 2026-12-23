@@ -10,9 +10,6 @@
   - GizmoCaseBelt
   - GizmoCaseMounted
   - GizmoRobotChassis
-  - GizmoRobotChassisWalker
-  - GizmoRobotChassisSpider
-  - GizmoRobotChassisWheel
   - GizmoDataDisk
   - GizmoGameCartridge
   - GizmoSolderingIron
@@ -46,18 +43,14 @@
   - GizmoPartRemoteCamera
   - GizmoPartMmi
   - GizmoPartUsb
-  - GizmoCaseRemote
-  - GizmoCaseController
   - GizmoCaseScanner
-  - GizmoCaseGate
   - GizmoCaseUndertile
-  - GizmoCaseAirlock
-  - GizmoCaseDispenser
-  - GizmoCaseBank
   - GizmoCaseServer
   - GizmoDroneChassis
-  - GizmoDroneChassisOrb
-  - GizmoDroneChassisManta
+
+- type: latheRecipePack
+  id: GizmoMedicalStatic
+  recipes:
   - GizmoImplant
   - GizmoImplanter
 
@@ -69,6 +62,15 @@
   - GizmoPartHeater
   - GizmoPartFlasher
   - GizmoPartCharge
+  - GizmoPartWeaponMount
+  - GizmoPartTrigger
+  - GizmoPartAmmo
+  - GizmoPartServo
+  - GizmoPartIff
+  - GizmoPartSafety
+  - GizmoPartFanCharge
+  - GizmoCaseTurret
+  - GizmoCaseDirectionalMine
 
 - type: latheRecipePack
   id: GizmoMachineBoardsStatic
@@ -527,19 +529,6 @@
     Plastic: 50
     Steel: 50
 
-- type: latheRecipe
-  id: GizmoCaseRemote
-  result: GizmoCaseRemote
-  completetime: 2
-  materials:
-    Plastic: 75
-
-- type: latheRecipe
-  id: GizmoCaseController
-  result: GizmoCaseController
-  completetime: 3
-  materials:
-    Plastic: 150
 
 - type: latheRecipe
   id: GizmoCaseScanner
@@ -549,13 +538,6 @@
     Plastic: 150
     Glass: 50
 
-- type: latheRecipe
-  id: GizmoCaseGate
-  result: GizmoCaseGate
-  completetime: 8
-  materials:
-    Steel: 500
-    Plastic: 200
 
 - type: latheRecipe
   id: GizmoCaseUndertile
@@ -565,29 +547,7 @@
     Plastic: 100
     Steel: 50
 
-- type: latheRecipe
-  id: GizmoCaseAirlock
-  result: GizmoCaseAirlock
-  completetime: 3
-  materials:
-    Plastic: 100
-    Steel: 50
 
-- type: latheRecipe
-  id: GizmoCaseDispenser
-  result: GizmoCaseDispenser
-  completetime: 6
-  materials:
-    Steel: 300
-    Plastic: 200
-
-- type: latheRecipe
-  id: GizmoCaseBank
-  result: GizmoCaseBank
-  completetime: 6
-  materials:
-    Steel: 400
-    Plastic: 100
 
 - type: latheRecipe
   id: GizmoCaseServer

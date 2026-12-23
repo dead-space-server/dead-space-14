@@ -384,10 +384,6 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     {
     }
 
-    public void Pay(double amount)
-    {
-    }
-
     public void Fire()
     {
     }

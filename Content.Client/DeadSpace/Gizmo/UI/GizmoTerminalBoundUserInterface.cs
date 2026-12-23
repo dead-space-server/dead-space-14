@@ -34,7 +34,20 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
         _window.OnWriteGame += source => SendMessage(new GizmoTerminalWriteGameMessage(source));
         _window.OnEject += what => SendMessage(new GizmoTerminalEjectMessage(what));
         _window.OnCommand += line => SendMessage(new GizmoOsCommandMessage(line));
+        _window.OnTraceAnswer += choice => SendMessage(choice);
+        _window.OnExamineMemory += request => SendMessage(request);
         _window.OnSave += (name, source, game) => SendMessage(new GizmoOsSaveMessage(name, source, game));
+    }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is GizmoOsSaveResult result)
+            _window?.Saved(result);
+        if (message is GizmoDisassembly challenge)
+            _window?.BeginDisassembly(challenge);
+        if (message is GizmoMemoryDump dump)
+            _window?.ReceiveMemory(dump);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -63,6 +76,11 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     public event Action<string>? OnCommand;
     public event Action<string, string, bool>? OnSave;
 
+    public event Action<GizmoDisassemblyChoice>? OnTraceAnswer;
+    public event Action<GizmoExamineMemory>? OnExamineMemory;
+
+    private readonly GizmoDisassemblyShell _trace = new();
+
     private readonly PanelContainer _hackBanner;
     private readonly PanelContainer _boot;
     private readonly Label _bootText;
@@ -73,7 +91,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private readonly Label _shell;
     private readonly ScrollContainer _shellScroll;
     private readonly GizmoCodeEdit _editor;
-    private readonly Label _locked;
     private readonly Label _empty;
     private readonly Control[] _pages;
     private readonly GizmoBlockEditor _blocks;
@@ -96,7 +113,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private StyleBoxFlat? _rootBox;
     private StyleBoxFlat? _barBox;
     private PanelContainer? _windowPanel;
-    private Label? _promptLabel;
+    private readonly Label _promptLabel;
     private HistoryLineEdit? _prompt;
     private Font? _font;
     private string _loadedBlocks = "";
@@ -114,7 +131,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private bool _bootLive;
     private bool _bsod;
     private bool _booted;
-    private bool _unlocked;
     private bool _emptyShown;
 
     public GizmoTerminalWindow()
@@ -202,7 +218,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _shellScroll.AddChild(_shell);
         shellPage.AddChild(_shellScroll);
         var promptRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(10, 4, 10, 8) };
-        _promptLabel = Ink("op@gizmo:~$ ", font);
+        _promptLabel = Ink(_trace.Prompt, font);
         _promptLabel.Margin = new Thickness(0);
         promptRow.AddChild(_promptLabel);
         var prompt = new HistoryLineEdit { HorizontalExpand = true, Stylesheet = PromptSheet(font) };
@@ -212,19 +228,8 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         shellPage.AddChild(promptRow);
 
         var editPage = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, VerticalExpand = true };
-        _locked = new Label
-        {
-            Text = "Editor locked.",
-            FontColorOverride = Amber,
-            FontOverride = font,
-            HorizontalAlignment = HAlignment.Center,
-            VerticalAlignment = VAlignment.Center,
-            VerticalExpand = true,
-        };
-        _gold.Add(_locked);
         _editor = new GizmoCodeEdit();
         _editor.Command += OnEditor;
-        editPage.AddChild(_locked);
         editPage.AddChild(_editor);
 
         var blocksPage = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, VerticalExpand = true, Margin = new Thickness(8) };
@@ -344,10 +349,22 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     public void UpdateState(GizmoTerminalBoundUserInterfaceState state)
     {
         _booted = state.Booted;
-        var unlocked = state.OsUnlocked || !GizmoOs.LockEnabled;
-        _unlocked = unlocked;
+        var restored = _editor.CombatUnlocked && !state.Hacked;
+        _editor.CombatUnlocked = state.Hacked;
+        if (restored)
+        {
+            _stepVm = null;
+            if (GizmoSafety.Restricted(_editor.Text))
+                _editor.SetText("");
+        }
+        if (state.Hacked && _trace.Active)
+        {
+            _trace.Leave();
+            _promptLabel.Text = _trace.Prompt;
+            _prompt?.Clear();
+        }
         _hackBanner.Visible = state.Hacked;
-        _barAuth.Text = unlocked ? "auth open" : "auth sealed";
+        _barAuth.Text = state.Hacked ? "auth open" : "auth sealed";
         if (!_bootLive)
         {
             _bootLive = true;
@@ -363,14 +380,14 @@ public sealed class GizmoTerminalWindow : DefaultWindow
 
         _boot.Visible = !_bootDone;
         SyncLog(state.Log);
-        _locked.Visible = !unlocked;
-        _editor.Visible = unlocked;
+        if (!_parts.Select(p => (p.Name, p.Role, p.Linked)).SequenceEqual(state.Parts.Select(p => (p.Name, p.Role, p.Linked))))
+            _stepVm = null;
         _parts.Clear();
         _parts.AddRange(state.Parts);
         _blocks.SetParts(state.Parts, state.Hacked);
         var programmable = state.HasBoard && state.Stage == GizmoBoardStage.Soldered;
         _uploadBlocks.Disabled = !programmable;
-        _writeGame.Disabled = !state.HasGame || !unlocked;
+        _writeGame.Disabled = !state.HasGame;
         if (state.HasBoard != _hasBoard || state.Blocks != _loadedBlocks)
         {
             _loadedBlocks = state.Blocks;
@@ -390,14 +407,15 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _epoch = state.LoadEpoch;
             _epochSeen = true;
         }
-        else if (state.LoadEpoch != _epoch && state.LoadedSource.Length > 0)
+        else if (state.LoadEpoch != _epoch && state.LoadedName.Length > 0)
         {
             _epoch = state.LoadEpoch;
-            _editor.File = state.LoadedName;
-            _editor.Game = state.LoadedGame;
-            _editor.SetText(state.LoadedSource);
-            if (unlocked)
-                Launch(1);
+            if (_editor.SetText(state.LoadedSource))
+            {
+                _editor.File = state.LoadedName;
+                _editor.Game = state.LoadedGame;
+            }
+            Launch(1);
         }
 
         _diskStatus.Text = state.HasDisk ? "disk: " + DiskName(state.DiskKind) : "no disk";
@@ -451,13 +469,70 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         }
     }
 
+    public void ReceiveMemory(GizmoMemoryDump dump)
+    {
+        if (!_trace.Receive(dump))
+            return;
+
+        _promptLabel.Text = _trace.Prompt;
+        Echo(dump.Line);
+    }
+
+    public void BeginDisassembly(GizmoDisassembly puzzle)
+    {
+        if (_editor.CombatUnlocked)
+            return;
+
+        _trace.Begin(puzzle);
+        _promptLabel.Text = _trace.Prompt;
+        _prompt?.Clear();
+        if (puzzle.Retry)
+            _screen.Add(Loc.GetString("gizmo-disasm-retry"));
+        _screen.Add(Loc.GetString("gizmo-disasm-title") + "  /  " +
+            Loc.GetString("gizmo-disasm-stage", ("stage", puzzle.Stage + 1), ("total", GizmoDisassembly.Total)));
+        _screen.Add("");
+        _screen.AddRange(_trace.Listing());
+        _screen.Add("");
+        Echo(Loc.GetString("gizmo-disasm-input"));
+        if (_page == 0)
+            _prompt?.GrabKeyboardFocus();
+        PaintTitle();
+    }
+
     private void Submit(HistoryLineEdit prompt, string text)
     {
         var line = text.Trim();
         prompt.Clear();
         if (line.Length == 0 || line.Length > GizmoOs.MaxLine)
             return;
-        Echo("op@gizmo:~$ " + line);
+        if (_trace.Waiting)
+            return;
+        Echo(_trace.Prompt + line);
+        if (_trace.Active)
+        {
+            if (line.Equals("x", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_trace.Memory is { } memory)
+                    Echo(memory);
+                else if (_trace.Examine() is { } request)
+                {
+                    _promptLabel.Text = _trace.Prompt;
+                    OnExamineMemory?.Invoke(request);
+                }
+                return;
+            }
+
+            var choice = _trace.Submit(line);
+            _promptLabel.Text = _trace.Prompt;
+            if (choice != null)
+                OnTraceAnswer?.Invoke(choice);
+            else if (_trace.Active)
+                Echo(Loc.GetString("gizmo-disasm-input"));
+            else
+                PaintTitle();
+            return;
+        }
+
         if (line is "blocks" or "play" or "disk" or "set")
         {
             Launch(line == "blocks" ? 2 : line == "play" ? 3 : line == "disk" ? 4 : 5);
@@ -520,7 +595,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         PaintTitle();
         if (page == 0)
             _prompt?.GrabKeyboardFocus();
-        else if (page == 1 && _unlocked)
+        else if (page == 1)
             _editor.GrabKeyboardFocus();
     }
 
@@ -538,7 +613,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
-        var name = TagNames[_page];
+        var name = _page == 0 && _trace.Active ? "sh / GZ-4" : TagNames[_page];
         if (_page == 1)
             name += _editor.Game ? " game" : " board";
         if (_page == 1 && _editor.File.Length > 0)
@@ -546,18 +621,27 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _title.Text = " " + (_page + 1) + ":" + name;
     }
 
+    private (string Name, string Source, bool Game, bool Quit)? _saving;
+
+    public void Saved(GizmoOsSaveResult result)
+    {
+        if (_saving is not { } pending)
+            return;
+        _saving = null;
+        _editor.SetErrors(new[] { result.Message });
+        if (!result.Success || pending.Source != _editor.Text || pending.Game != _editor.Game)
+            return;
+        _editor.File = pending.Name;
+        PaintTitle();
+        if (pending.Quit && _page == 1)
+            CloseApp();
+    }
+
     private void OnEditor(string line)
     {
-        if (line == "q")
+        if (line is "q" or "q!" or "quit")
         {
             CloseApp();
-            return;
-        }
-
-        if (line == "clear")
-        {
-            _editor.SetText("");
-            _editor.SetErrors(Array.Empty<string>());
             return;
         }
 
@@ -631,9 +715,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
-        if (line == "step")
+        if (line == "step" || line.StartsWith("step ") || line.StartsWith("mock "))
         {
-            Step();
+            Step(line);
             return;
         }
 
@@ -651,24 +735,38 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
-        if (line.StartsWith("w "))
+        var args = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (args.Length == 0)
+            return;
+        var name = args.Length == 2 ? args[1].Trim().ToLowerInvariant() : _editor.File;
+        if (args[0] is "w" or "write" or "wq" or "x" or "e" or "edit")
         {
-            var name = line[2..].Trim();
-            _editor.File = name;
-            PaintTitle();
+            if (!GizmoOs.ValidName(name))
+            {
+                _editor.SetErrors(new[] { "Name required. Use :w name or :e name" });
+                return;
+            }
+            if (_saving != null)
+                return;
+            if (args[0] is "e" or "edit")
+            {
+                OnCommand?.Invoke("load " + name);
+                return;
+            }
+            _saving = (name, _editor.Text, _editor.Game, args[0] is "wq" or "x");
             OnSave?.Invoke(name, _editor.Text, _editor.Game);
             return;
         }
-
-        if (line.StartsWith("e "))
-            OnCommand?.Invoke("load " + line[2..].Trim());
+        _editor.SetErrors(new[] { "Unknown command. Use :help" });
     }
 
     private GizmoInterpreter? _stepVm;
     private bool _stepStarted;
     private string _stepText = "";
 
-    private void Step()
+    private readonly QuietHost _stepHost = new();
+
+    private void Step(string command)
     {
         if (_editor.Game)
         {
@@ -680,22 +778,67 @@ public sealed class GizmoTerminalWindow : DefaultWindow
 
         if (_stepText != _editor.Text || _stepVm == null)
         {
+            _stepVm = null;
             _stepText = _editor.Text;
             _stepStarted = false;
-            var program = GizmoParser.Parse(_editor.Text, new Dictionary<string, GizmoPartRole>(), new Dictionary<string, bool>(), out var errors, false, null);
+            var program = GizmoParser.Parse(_editor.Text,
+                _parts.Where(p => p.Linked).ToDictionary(p => p.Name, p => p.Role),
+                _parts.Where(p => p.Linked).ToDictionary(p => p.Name, p => p.Harmful), out var errors);
             if (errors.Count > 0)
             {
                 ShowStep(errors[0].ToString());
                 return;
             }
 
-            _stepVm = new GizmoInterpreter(program, new QuietHost());
+            _stepHost.Fields.Clear();
+            _stepVm = new GizmoInterpreter(program, _stepHost);
+        }
+
+        var args = command.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries);
+        if (args[0] == "mock")
+        {
+            if (args.Length != 4 || !_parts.Any(p => p.Linked && p.Name == args[1]))
+            {
+                ShowStep("mock part field value");
+                return;
+            }
+            _stepHost.Write(args[1], args[2], QuietHost.Parse(args[3]));
+            ShowStep(command);
+            return;
         }
 
         var kind = _stepStarted ? GizmoEventKind.Tick : GizmoEventKind.Start;
+        if (args.Length > 1 && !Enum.TryParse(args[1], true, out kind))
+        {
+            ShowStep("step event [part] [value]");
+            return;
+        }
+        var target = args.Length > 2 ? args[2] : "";
+        if (!_stepVm.Has(kind, target))
+        {
+            _stepStarted |= kind == GizmoEventKind.Start;
+            ShowStep("no handler " + kind + " " + target);
+            return;
+        }
+        if (args.Length == 4)
+        {
+            var variable = kind switch
+            {
+                GizmoEventKind.Signal => "signal",
+                GizmoEventKind.Type => "typed",
+                GizmoEventKind.Hear => "heard",
+                GizmoEventKind.Enter => "item",
+                _ => "value",
+            };
+            _stepVm.Variables[variable] = QuietHost.Parse(args[3]);
+        }
         _stepStarted = true;
-        var failed = _stepVm.Fire(kind);
-        ShowStep(failed?.ToString() ?? kind.ToString().ToLowerInvariant());
+        _stepHost.Trace.Clear();
+        var failed = _stepVm.Fire(kind, target);
+        if (failed != null)
+            ShowStep(failed.ToString());
+        else
+            _editor.SetErrors(new[] { kind + " " + target + "  ops " + _stepVm.Spent }.Concat(_stepHost.Trace).ToList());
     }
 
     private void ShowStep(string result)
@@ -758,10 +901,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         if (line.Length > GizmoOs.MaxLine)
             line = line[..GizmoOs.MaxLine];
         _screen.Add(line);
-        while (_screen.Count > 40)
-            _screen.RemoveAt(0);
-        _shell.Text = string.Join("\n", _screen);
-        _followShell = 3;
+        RefreshShell();
     }
 
     private void BeginBoot()
@@ -789,7 +929,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             next.Add(log[i].Length > GizmoOs.MaxLine ? log[i][..GizmoOs.MaxLine] : log[i]);
         if (next.Count == 0)
         {
-            if (_seen.Count > 0)
+            if (_seen.Count > 0 && !_trace.Active)
             {
                 _screen.Clear();
                 _shell.Text = "";
@@ -822,9 +962,14 @@ public sealed class GizmoTerminalWindow : DefaultWindow
 
         for (var i = overlap; i < next.Count; i++)
             _screen.Add(next[i]);
-        while (_screen.Count > 40)
-            _screen.RemoveAt(0);
         _seen = next;
+        RefreshShell();
+    }
+
+    private void RefreshShell()
+    {
+        if (_screen.Count > 40)
+            _screen.RemoveRange(0, _screen.Count - 40);
         _shell.Text = string.Join("\n", _screen);
         _followShell = 3;
     }
@@ -1130,26 +1275,44 @@ public sealed class GizmoTermButton : PanelContainer
 
 public sealed class QuietHost : IGizmoHost
 {
+    public readonly Dictionary<(string, string), GizmoValue> Fields = new();
+    public readonly List<string> Trace = new();
+
+    public static GizmoValue Parse(string text) => double.TryParse(text, System.Globalization.NumberStyles.Float,
+        System.Globalization.CultureInfo.InvariantCulture, out var value) ? new GizmoValue(value) : new GizmoValue(text);
+
+    private void Log(string text)
+    {
+        if (Trace.Count < 8)
+            Trace.Add(text);
+    }
+
+    public void Write(string part, string key, GizmoValue value)
+    {
+        if (Fields.Count < 128 || Fields.ContainsKey((part, key)))
+            Fields[(part, key)] = value;
+        Log($"write {part} {key} {value}");
+    }
+
     public double Time => 0;
     public double Random(double min, double max) => min;
-    public double ReadInput(string part) => 0;
-    public void Output(string part, GizmoValue value) { }
-    public void Say(string part, string text) { }
-    public void Show(string part, string text) { }
-    public void Beep(string part) { }
-    public void SetTimer(string name, double seconds) { }
-    public void Drive(string part, GizmoDriveMode mode) { }
-    public GizmoValue Read(string part, string field) => GizmoValue.Zero;
-    public void Send(string part, string text) { }
-    public void Tune(string part, double frequency) { }
-    public void Pulse(string part) { }
-    public void Play(string part, string sound) { }
-    public void Point(string part) { }
-    public void Pull(string part, bool start) { }
-    public void Door(string mode) { }
-    public void Dispense() { }
-    public void Pay(double amount) { }
-    public void Fire() { }
-    public void Target(string mode) { }
-    public void Throw(string part) { }
+    public double ReadInput(string part) => Read(part, "value").AsNumber();
+    public void Output(string part, GizmoValue value) => Log($"output {part} {value}");
+    public void Say(string part, string text) => Log($"say {part} {text}");
+    public void Show(string part, string text) => Log($"show {part} {text}");
+    public void Beep(string part) => Log($"beep {part}");
+    public void SetTimer(string name, double seconds) => Log($"settimer {name} {seconds}");
+    public void Drive(string part, GizmoDriveMode mode) => Log($"drive {part} {mode}");
+    public GizmoValue Read(string part, string field) => Fields.GetValueOrDefault((part, field == "" ? "value" : field));
+    public void Send(string part, string text) => Log($"send {part} {text}");
+    public void Tune(string part, double frequency) => Log($"tune {part} {frequency}");
+    public void Pulse(string part) => Log($"pulse {part}");
+    public void Play(string part, string sound) => Log($"play {part} {sound}");
+    public void Point(string part) => Log($"point {part}");
+    public void Pull(string part, bool start) => Log($"pull {part} {start}");
+    public void Door(string mode) => Log($"door {mode}");
+    public void Dispense() => Log($"dispense ");
+    public void Fire() => Log($"fire ");
+    public void Target(string mode) => Log($"target {mode}");
+    public void Throw(string part) => Log($"throw {part}");
 }

@@ -32,7 +32,8 @@ public sealed class GizmoBlockEditor : BoxContainer
         GizmoBlockKind.Out, GizmoBlockKind.Toggle, GizmoBlockKind.Say, GizmoBlockKind.Show, GizmoBlockKind.Beep,
         GizmoBlockKind.Timer, GizmoBlockKind.Drive, GizmoBlockKind.Stop, GizmoBlockKind.Send, GizmoBlockKind.Tune,
         GizmoBlockKind.Pulse, GizmoBlockKind.Play, GizmoBlockKind.Point, GizmoBlockKind.Pull, GizmoBlockKind.Release,
-        GizmoBlockKind.Target, GizmoBlockKind.Door, GizmoBlockKind.Dispense, GizmoBlockKind.Pay, GizmoBlockKind.Fire,
+        GizmoBlockKind.Throw, GizmoBlockKind.Replay,
+        GizmoBlockKind.Target, GizmoBlockKind.Door, GizmoBlockKind.Dispense, GizmoBlockKind.Write, GizmoBlockKind.Fire,
     };
 
     private static readonly string[] Templates = { "flashlight", "alarm", "guard", "companion" };
@@ -87,6 +88,11 @@ public sealed class GizmoBlockEditor : BoxContainer
     public void SetParts(List<GizmoTerminalPartInfo> parts, bool hacked)
     {
         _parts = parts;
+        if (_hacked && !hacked && GizmoSafety.Restricted(GizmoBlocks.Generate(_blocks)))
+        {
+            _blocks.Clear();
+            _selected = -1;
+        }
         _hacked = hacked;
         if (_fire != null)
             _fire.Visible = hacked;
@@ -110,9 +116,9 @@ public sealed class GizmoBlockEditor : BoxContainer
             GizmoBlockKind.If or GizmoBlockKind.Else or GizmoBlockKind.Stop => Color.FromHex("#d68a2e"),
             GizmoBlockKind.Set or GizmoBlockKind.Add => Color.FromHex("#3aa65a"),
             GizmoBlockKind.Timer => Color.FromHex("#2ea3a6"),
-            GizmoBlockKind.Drive or GizmoBlockKind.Pull or GizmoBlockKind.Release => Color.FromHex("#a63a5a"),
+            GizmoBlockKind.Drive or GizmoBlockKind.Pull or GizmoBlockKind.Release or GizmoBlockKind.Throw => Color.FromHex("#a63a5a"),
             GizmoBlockKind.Send or GizmoBlockKind.Tune or GizmoBlockKind.Pulse => Color.FromHex("#2e8aa6"),
-            GizmoBlockKind.Door or GizmoBlockKind.Dispense or GizmoBlockKind.Pay or GizmoBlockKind.Target => Color.FromHex("#8a7a2e"),
+            GizmoBlockKind.Door or GizmoBlockKind.Dispense or GizmoBlockKind.Write or GizmoBlockKind.Target => Color.FromHex("#8a7a2e"),
             GizmoBlockKind.Fire => Color.FromHex("#b02020"),
             _ => Color.FromHex("#3a7ad6"),
         };
@@ -156,8 +162,11 @@ public sealed class GizmoBlockEditor : BoxContainer
                 block.A = "toggle";
             if (kind == GizmoBlockKind.Target)
                 block.A = "nearest";
-            if (kind == GizmoBlockKind.Pay)
-                block.A = "10";
+            if (kind == GizmoBlockKind.Write)
+            {
+                block.B = "key";
+                block.C = "1";
+            }
             if (kind == GizmoBlockKind.If)
             {
                 block.A = "x";
@@ -187,16 +196,18 @@ public sealed class GizmoBlockEditor : BoxContainer
     {
         return kind switch
         {
+            GizmoBlockKind.Write => GizmoPartPrototype.Writable,
             GizmoBlockKind.Out => _hacked
-                ? new[] { GizmoPartRole.Light, GizmoPartRole.Usb, GizmoPartRole.Shocker, GizmoPartRole.Heater, GizmoPartRole.Flasher, GizmoPartRole.Charge }
-                : new[] { GizmoPartRole.Light, GizmoPartRole.Usb },
+                ? GizmoPartPrototype.Writable.Concat(new[] { GizmoPartRole.Shocker, GizmoPartRole.Heater, GizmoPartRole.Flasher, GizmoPartRole.Charge, GizmoPartRole.Trigger, GizmoPartRole.Ammo, GizmoPartRole.Servo, GizmoPartRole.Safety, GizmoPartRole.FanCharge }).ToArray()
+                : GizmoPartPrototype.Writable,
             GizmoBlockKind.Toggle => new[] { GizmoPartRole.Light },
             GizmoBlockKind.Send => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless },
             GizmoBlockKind.Tune => new[] { GizmoPartRole.Radio },
             GizmoBlockKind.Pulse => new[] { GizmoPartRole.StationLink },
             GizmoBlockKind.Play => new[] { GizmoPartRole.SoundBank },
             GizmoBlockKind.Point => new[] { GizmoPartRole.LaserPointer },
-            GizmoBlockKind.Pull or GizmoBlockKind.Release => new[] { GizmoPartRole.Puller },
+            GizmoBlockKind.Replay => new[] { GizmoPartRole.Recorder },
+            GizmoBlockKind.Pull or GizmoBlockKind.Release or GizmoBlockKind.Throw => new[] { GizmoPartRole.Puller },
             GizmoBlockKind.Say or GizmoBlockKind.Beep => new[] { GizmoPartRole.Speaker },
             GizmoBlockKind.Show => new[] { GizmoPartRole.Display },
             GizmoBlockKind.Drive => new[] { GizmoPartRole.Motor },
@@ -276,8 +287,7 @@ public sealed class GizmoBlockEditor : BoxContainer
                 row.AddChild(Field(block.B, v => block.B = v, "gizmo-block-hint-operand"));
                 break;
             case GizmoBlockKind.Out:
-                row.AddChild(PartChoice(Roles(block.Kind), block.A, v => block.A = v));
-                row.AddChild(Field(block.B, v => block.B = v, "gizmo-block-hint-operand"));
+                DeviceFields(row, block);
                 break;
             case GizmoBlockKind.Toggle:
             case GizmoBlockKind.Beep:
@@ -308,6 +318,8 @@ public sealed class GizmoBlockEditor : BoxContainer
             case GizmoBlockKind.Pulse:
             case GizmoBlockKind.Point:
             case GizmoBlockKind.Pull:
+            case GizmoBlockKind.Replay:
+            case GizmoBlockKind.Throw:
             case GizmoBlockKind.Release:
                 row.AddChild(PartChoice(Roles(block.Kind), block.A, v => block.A = v));
                 break;
@@ -321,8 +333,8 @@ public sealed class GizmoBlockEditor : BoxContainer
             case GizmoBlockKind.Target:
                 row.AddChild(Choice(GizmoParser.TargetModes, block.A, v => block.A = v, "gizmo-target-"));
                 break;
-            case GizmoBlockKind.Pay:
-                row.AddChild(Field(block.A, v => block.A = v, "gizmo-block-hint-operand"));
+            case GizmoBlockKind.Write:
+                DeviceFields(row, block);
                 break;
         }
 
@@ -341,14 +353,86 @@ public sealed class GizmoBlockEditor : BoxContainer
         return panel;
     }
 
+    public static string[] OutputActions(GizmoPartRole role) => role switch
+    {
+        GizmoPartRole.Arm => new[] { "grab", "take", "drop", "insert", "use", "north", "east", "south", "west" },
+        GizmoPartRole.Conveyor => new[] { "forward", "reverse", "stop" },
+        GizmoPartRole.DoorControl => GizmoParser.DoorModes,
+        GizmoPartRole.Recorder => new[] { "clear" },
+        GizmoPartRole.Servo => new[] { "north", "east", "south", "west" },
+        GizmoPartRole.Charge or GizmoPartRole.FanCharge => new[] { "disarm", "arm", "trigger" },
+        _ => Array.Empty<string>(),
+    };
+
+    private static string[] WriteKeys(GizmoPartRole role) => role switch
+    {
+        GizmoPartRole.Arm => new[] { "rotate", "grab", "take", "drop", "insert", "use" },
+        GizmoPartRole.Light => new[] { "color", "blink" },
+        GizmoPartRole.Gps => new[] { "save" },
+        GizmoPartRole.Keyboard => new[] { "prompt" },
+        GizmoPartRole.Radio or GizmoPartRole.Wireless => new[] { "address", "to", "channel" },
+        GizmoPartRole.Recorder => new[] { "clear" },
+        GizmoPartRole.Hud => new[] { "color", "1", "2", "3", "4" },
+        GizmoPartRole.Display => new[] { "1", "2", "3", "4" },
+        GizmoPartRole.Intake => new[] { "filter" },
+        GizmoPartRole.Machine or GizmoPartRole.Presence or GizmoPartRole.Conveyor => new[] { "face" },
+        _ => Array.Empty<string>(),
+    };
+
+    private void DeviceFields(BoxContainer row, GizmoBlock block)
+    {
+        var roles = Roles(block.Kind);
+        if (block.A.Length == 0)
+            block.A = DefaultPart(block.Kind);
+
+        row.AddChild(PartChoice(roles, block.A, name =>
+        {
+            block.A = name;
+            Rebuild();
+        }));
+
+        var write = block.Kind == GizmoBlockKind.Write;
+        var part = _parts.FirstOrDefault(p => p.Name == block.A && p.Linked && roles.Contains(p.Role));
+        var field = Field(block.B, v => block.B = v, write ? "gizmo-block-hint-name" : "gizmo-block-hint-operand");
+        if (part != null && (!part.Harmful || _hacked))
+        {
+            var choices = write ? WriteKeys(part.Role) : OutputActions(part.Role);
+            if (choices.Length != 0)
+            {
+                var menu = new OptionButton { MinWidth = 112 };
+                menu.AddItem(Loc.GetString(write ? "gizmo-block-key" : "gizmo-block-action"), 0);
+                for (var i = 0; i < choices.Length; i++)
+                {
+                    var prefix = part.Role == GizmoPartRole.DoorControl ? "gizmo-door-" : "gizmo-action-";
+                    menu.AddItem(write ? choices[i] : Loc.GetString(prefix + choices[i]), i + 1);
+                }
+                menu.OnItemSelected += args =>
+                {
+                    if (args.Id == 0)
+                        return;
+                    var value = choices[args.Id - 1];
+                    block.B = write ? value : $"\"{value}\"";
+                    field.Text = block.B;
+                    menu.SelectId(0);
+                    UpdatePreview();
+                };
+                row.AddChild(menu);
+            }
+        }
+        row.AddChild(field);
+        if (write)
+            row.AddChild(Field(block.C, v => block.C = v, "gizmo-block-hint-operand", 100));
+    }
+
     private static GizmoPartRole[] EventRoles(string ev)
     {
         return ev switch
         {
             "press" => new[] { GizmoPartRole.Button },
             "sense" => new[] { GizmoPartRole.Sensor },
-            "hear" => new[] { GizmoPartRole.Microphone },
-            "signal" => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink },
+            "hear" => new[] { GizmoPartRole.Microphone, GizmoPartRole.Recorder },
+            var e when Array.IndexOf(GizmoParser.DeviceEvents, e) >= 0 => GizmoPartPrototype.Readable,
+            "signal" => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink, GizmoPartRole.Peripheral },
             "type" => new[] { GizmoPartRole.Keyboard },
             _ => Array.Empty<GizmoPartRole>(),
         };

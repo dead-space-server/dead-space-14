@@ -19,15 +19,28 @@ public enum GizmoCaseKind : byte
     Scanner,
     Gate,
     Dispenser,
-    Bank,
+    Wrist,
+    Glasses,
+    Earpiece,
+    Pack,
+    Embedded,
+    Industrial,
+    Boots,
+    Mask,
+    Cart,
+    Ball,
+    Cassette,
+    Manipulator,
     Server,
     Implant,
     Gun,
     Grenade,
     Belt,
+    Turret,
+    DirectionalMine,
 }
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class GizmoCaseComponent : Component
 {
     [DataField]
@@ -61,16 +74,25 @@ public sealed partial class GizmoCaseComponent : Component
     public string MmiSlot = "gizmo_mmi";
 
     [DataField]
-    public EntProtoId Projectile = "BulletPistol";
-
-    [DataField]
     public ProtoId<SourcePortPrototype> PulsePort = "GizmoPulse";
 
     [DataField]
     public ProtoId<SinkPortPrototype> TriggerPort = "GizmoTrigger";
 
     [DataField, AutoNetworkedField]
-    public int Balance;
+    public int Facing;
+    [DataField, AutoNetworkedField]
+    public bool Loaded;
+    [DataField, AutoNetworkedField]
+    public bool Moving;
+    [DataField, AutoNetworkedField]
+    public string Hud = "";
+    [DataField, AutoNetworkedField]
+    public string HudColor = "#92FFB8";
+
+    public EntityUid? Machine;
+    public bool Locked;
+    public string Label = "";
 
     [ViewVariables]
     public EntityUid? LinkedDoor;
@@ -101,6 +123,8 @@ public sealed partial class GizmoDiskComponent : Component
     [DataField]
     public string ProgramName = "";
 
+    public readonly Dictionary<string, string> Data = new();
+
     [DataField]
     public string ProgramSource = "";
 
@@ -113,4 +137,14 @@ public enum GizmoVisuals : byte
 {
     Disk,
     Board,
+}
+
+[RegisterComponent]
+public sealed partial class GizmoEmbeddedComponent : Component
+{
+}
+
+[RegisterComponent]
+public sealed partial class GizmoCassetteComponent : Component
+{
 }

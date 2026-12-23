@@ -86,7 +86,7 @@ gizmo-workbench-eject-parts = Выгрузить детали
 gizmo-workbench-save = Сохранить разводку
 gizmo-workbench-wipe = Стереть разводку
 gizmo-workbench-no-board = Вставьте заготовку платы.
-gizmo-workbench-status = Плата: { $stage }. Паяльник: { $iron }. Припой: { $solder }.
+gizmo-workbench-status = Плата  { $stage }     Паяльник  { $iron }     Припой  { $solder }
 gizmo-yes = есть
 gizmo-no = нет
 
@@ -116,35 +116,29 @@ gizmo-tool-move = Двигать
 gizmo-tool-rotate = Поворот
 gizmo-tool-undo = Отменить
 gizmo-tool-clear = Очистить
-gizmo-tool-hint = { $rotate } — поворот детали или контура. ПКМ — удалить. Не соединяйте + и −.
-gizmo-board-zoom-hint = Колесо — масштаб. Перетаскивание средней кнопкой — сдвиг.
+gizmo-tool-hint = { $rotate } — поворот   ПКМ — удалить
+gizmo-board-zoom-hint = Колесо — масштаб   СКМ — сдвиг
 gizmo-warn-rotated-wired-part = У детали { $part } сместились подключённые контакты. Дорожки остались на месте. Проверьте соединения.
 gizmo-layer-top = Слой: верх
 gizmo-layer-bottom = Слой: низ
 
-gizmo-legend-plus = Плюс (питание)
-gizmo-legend-minus = Минус (земля)
-gizmo-legend-signal = Сигнал
-gizmo-legend-short = Короткое замыкание
-gizmo-warnings = Проверка схемы:
+gizmo-warnings = ПРОВЕРКА ПЛАТЫ
 gizmo-warn-unsaved = Разводка не сохранена.
-gizmo-warn-short = Плюс и минус соединены! Плата сгорит.
 gizmo-warn-unpowered = { $part } без питания.
 gizmo-warn-unlinked = { $part } ни к чему не подключена.
-gizmo-warn-will-not-link = { $part } не подключена к процессору. После травления дорожку уже не поправить.
+gizmo-warn-will-not-link = { $part } без связи с процессором.
 gizmo-warn-no-battery = Нет батареи.
 gizmo-warn-no-processor = Нет процессора: сработают только прямые связи.
 gizmo-warn-ok = Схема выглядит рабочей.
-gizmo-copper = Медь: { $used } / { $max }. Детали: { $parts } / { $maxParts }.
-gizmo-palette = Детали (в столе):
-gizmo-palette-entry = { $name } ({ $stored })
-gizmo-palette-tip = Ножки: { $pins }. На плате: { $used }.
+gizmo-copper = Медь  { $used } / { $max }     Детали  { $parts } / { $maxParts }
+gizmo-palette = ДЕТАЛИ
+gizmo-palette-tip = { $name } · на плате { $used }
 
 gizmo-solder-start = Начать пайку
 gizmo-solder-strike = Паять!
 gizmo-solder-finish = Закончить пайку
-gizmo-solder-info = Кликните по ножке на плате. Каждая ножка паяется отдельно, без таймера.
-gizmo-solder-progress = Припаяно { $done } / { $total }. Кликните по ещё не запаянной ножке.
+gizmo-solder-info = ЛКМ · греть ножку
+gizmo-solder-progress = { $done } / { $total }
 gizmo-solder-perfect = Идеально!
 gizmo-solder-good = Неплохо
 gizmo-solder-cold = Холодная пайка
@@ -164,7 +158,6 @@ gizmo-etch-no-acid = Нужно хотя бы { $need } ед. серной ил�
 gizmo-etch-under = Недотрав: между дорожками осталась медь ({ $count } перемычек).
 gizmo-etch-over = Перетрав: кислота съела { $count } участков дорожек.
 gizmo-etch-perfect = Идеальное травление!
-gizmo-etch-unlinked-header = До травления терминал не увидит:
 
 ## Терминал
 
@@ -212,6 +205,15 @@ gizmo-terminal-write-virusadware = Записать вирус «Блокиро�
 gizmo-terminal-eject-disk = Достать диск
 
 gizmo-terminal-help =
+    write деталь "поле" значение · out деталь "команда"
+    on change деталь · новое значение в value. on enter / leave · предмет в зоне датчика.
+    out arm1 "grab" / "drop" / "insert" / "take" / "north" / "east" / "south" / "west"
+    on grabbed / released / rotated / failed arm1 · завершение операции
+    out belt1 "forward" / "reverse" / "stop" · управление конвейером
+    write mem1 "ключ" значение · read(mem1, "ключ")
+    write radio1 "to" адрес · read(radio1, "sender") · write light1 "color" "#00ff88"
+    write atmos1 "low" 70 · write atmos1 "high" 90 · on change atmos1
+    Для логики соединяйте выход q со входом a или b. У мультиплексора есть вход sel.
     ▸ [bold]ГизмоСкрипт[/bold]
     Программа - набор обработчиков событий:
     ▸ [color=#9cffb0]on press button1[/color] ... [color=#9cffb0]end[/color]
@@ -226,7 +228,6 @@ gizmo-terminal-help =
     scan - сканер получил цель, имя в scanned
     signal <радио|модуль|порт> - пришёл сигнал, текст в signal
     type <клавиатура> - набран текст, он в typed
-    money - внесли деньги, сумма в amount
 
     ▸ [bold]Команды[/bold]
     x = выражение
@@ -237,15 +238,15 @@ gizmo-terminal-help =
     show <экран> значение
     beep <динамик>
     timer <имя> секунды
-    drive <мотор> stop|wander|follow|flee|home|attack
+    drive <мотор> stop|wander|follow|flee|home|selected|beacon|attack
     stop - выйти из обработчика
     send <радио|модуль> текст, tune <радио> частота
     pulse <порт> - сигнал устройствам станции
     play <синтезатор> "beep|ding|buzz|alarm|honk|chime|click|boop"
     point <указка>, pull <захват>, release <захват>
-    target nearest|holder|none - выбрать цель
+    target nearest|holder|none|critical|first|next|operator - выбрать цель
     door open|close|toggle|bolt|unbolt - шлюзовой модуль
-    dispense - раздатчик, pay сумма - банкомат
+    dispense - выдача из хранилища
     fire - оружейный корпус, только после взлома
 
     ▸ [bold]Выражения[/bold]
@@ -436,7 +437,6 @@ gizmo-script-error-word = Ожидалось одно из: { $options }, а в�
 gizmo-event-scan = скан цели
 gizmo-event-signal = приём сигнала
 gizmo-event-type = ввод с клавиатуры
-gizmo-event-money = внесли деньги
 
 gizmo-block-send = Отправить
 gizmo-block-tune = Частота
@@ -448,7 +448,6 @@ gizmo-block-release = Отпустить
 gizmo-block-target = Цель
 gizmo-block-door = Дверь
 gizmo-block-dispense = Выдать
-gizmo-block-pay = Заплатить
 gizmo-block-fire = Огонь
 gizmo-block-hint-frequency = 1000-1600
 
@@ -475,7 +474,6 @@ gizmo-slot-mmi = MMI
 gizmo-mmi-no-interface = На плате нет запитанного интерфейса MMI.
 gizmo-airlock-linked = Модуль связан с { $door }.
 gizmo-scanner-scanned = Отсканировано: { $target }.
-gizmo-bank-deposit = Внесено { $amount } спесо. В банкомате: { $balance }.
 gizmo-keyboard-title = Клавиатура гизмоса
 gizmo-keyboard-prompt = Текст
 gizmo-laser-dot = На { $target } пляшет красная точка.
@@ -513,11 +511,8 @@ gizmo-game-sprite-pipe = Труба
 gizmo-os-booted = Оболочка готова. Команды: help, motd, ls, edit, blocks, play, disk.
 gizmo-os-booting = Ещё грузится.
 gizmo-os-not-found = Нет такой команды.
-gizmo-os-accepted = Принято { $step }/{ $total }.
-gizmo-os-open = Доступ открыт. Команда edit запускает редактор.
-gizmo-os-denied = Редактор закрыт.
-gizmo-os-editor = Редактор открыт. i пишет, Esc выходит, :w имя сохраняет, :e имя грузит, :make проверяет.
-gizmo-os-help = help, motd, ls, edit, blocks, play, disk, load имя, rm имя. В редакторе: :w :e :make :make game :flash :flashcart :run :q
+gizmo-os-editor = Редактор открыт. :help показывает команды Vim. i пишет, Esc выходит, :w имя сохраняет, :e имя грузит, :make проверяет.
+gizmo-os-help = help, motd, ls, edit, blocks, play, disk, load имя, rm имя. В редакторе: :help :w :wq :e :make :make game :flash :flashcart :run :q
 gizmo-os-launched = Запущено { $name }. Тег сверху только переключает уже открытое.
 gizmo-os-tag-empty = Тег { $tag } пуст. В оболочке набери { $name }.
 gizmo-os-empty = Файлов нет.
@@ -530,13 +525,216 @@ gizmo-os-bad-name = Имя или текст не подошли.
 gizmo-os-clean = Ошибок нет.
 gizmo-os-auth-open = auth open
 gizmo-os-auth-step = auth { $step }/{ $total }
-gizmo-os-hint-0 = Сначала тепло, потом защёлка, печать в конце.
-gizmo-os-hint-1 = Сначала стравить, потом накачать, потом печать.
-gizmo-os-hint-2 = Защёлка, стравливание, подтверждение.
-gizmo-os-hint-3 = Щуп, потом тепло, потом подтверждение.
-gizmo-os-hint-4 = Накачать, щуп, защёлка.
-gizmo-os-hint-5 = Печать, стравливание, тепло.
-gizmo-os-hint-6 = Подтвердить, накачать, щуп.
-gizmo-os-hint-7 = Тепло, стравливание, защёлка.
-gizmo-os-hint-8 = Щуп, печать, накачка.
-gizmo-os-hint-9 = Защёлка, подтверждение, стравливание.
+
+gizmo-solder-heat = ПКМ в зелёной зоне
+gizmo-solder-feed = Зелёный · отпустить ЛКМ
+gizmo-block-write = Записать
+gizmo-drive-selected = к цели
+gizmo-drive-beacon = к маяку
+gizmo-target-critical = в критическом состоянии
+gizmo-target-first = первый
+gizmo-target-next = следующий
+gizmo-target-operator = оператор
+gizmo-slot-in = Источник
+gizmo-slot-out = Приёмник
+gizmo-slot-aux = Кассета
+gizmo-event-change = изменение
+gizmo-event-enter = вход
+gizmo-event-leave = выход
+gizmo-event-grabbed = захвачено
+gizmo-event-released = отпущено
+gizmo-event-rotated = повёрнут
+gizmo-event-failed = ошибка
+gizmo-event-arrive = прибытие
+gizmo-event-lost = потеря цели
+gizmo-event-ready = готово
+gizmo-event-pilot = пилот
+gizmo-event-touch = касание
+gizmo-part-illuminance = датчик освещения
+gizmo-role-illuminance = датчик освещения
+gizmo-part-acoustic = акустический датчик
+gizmo-role-acoustic = акустический датчик
+gizmo-part-accelerometer = акселерометр
+gizmo-role-accelerometer = акселерометр
+gizmo-part-gyroscope = гироскоп
+gizmo-role-gyroscope = гироскоп
+gizmo-part-dosimeter = дозиметр
+gizmo-role-dosimeter = дозиметр
+gizmo-part-liquidsensor = датчик жидкости
+gizmo-role-liquidsensor = датчик жидкости
+gizmo-part-empsensor = датчик ЭМИ
+gizmo-role-empsensor = датчик ЭМИ
+gizmo-part-energy = анализатор питания
+gizmo-role-energy = анализатор питания
+gizmo-part-floorsensor = датчик поверхности
+gizmo-role-floorsensor = датчик поверхности
+gizmo-part-itemscanner = сканер предметов
+gizmo-role-itemscanner = сканер предметов
+gizmo-part-touch = контактная площадка
+gizmo-role-touch = контактная площадка
+gizmo-part-rangefinder = дальномер
+gizmo-role-rangefinder = дальномер
+gizmo-part-diagnostics = диагностический модуль
+gizmo-role-diagnostics = диагностический модуль
+gizmo-part-pressureplate = нажимная пластина
+gizmo-role-pressureplate = нажимная пластина
+gizmo-part-contents = сканер содержимого
+gizmo-role-contents = сканер содержимого
+gizmo-part-presence = датчик пересечения
+gizmo-role-presence = датчик пересечения
+gizmo-part-magnet = электромагнит
+gizmo-role-magnet = электромагнит
+gizmo-part-arm = контроллер манипулятора
+gizmo-role-arm = контроллер манипулятора
+gizmo-part-pump = перистальтическая помпа
+gizmo-role-pump = перистальтическая помпа
+gizmo-part-sprinkler = распылитель
+gizmo-role-sprinkler = распылитель
+gizmo-part-doser = дозатор
+gizmo-role-doser = дозатор
+gizmo-part-vacuum = вакуумный сборщик
+gizmo-role-vacuum = вакуумный сборщик
+gizmo-part-pusher = толкатель
+gizmo-role-pusher = толкатель
+gizmo-part-latch = электронный замок
+gizmo-role-latch = электронный замок
+gizmo-part-relay = реле питания
+gizmo-role-relay = реле питания
+gizmo-part-rotor = поворотный привод
+gizmo-role-rotor = поворотный привод
+gizmo-part-printer = термопринтер
+gizmo-role-printer = термопринтер
+gizmo-part-projector = голографический проектор
+gizmo-role-projector = голографический проектор
+gizmo-part-collector = сборщик жидкости
+gizmo-role-collector = сборщик жидкости
+gizmo-part-fuse = предохранитель
+gizmo-role-fuse = предохранитель
+gizmo-part-intake = приёмник предметов
+gizmo-role-intake = приёмник предметов
+gizmo-part-ejector = механизм выдачи
+gizmo-role-ejector = механизм выдачи
+gizmo-part-sorter = сортировщик
+gizmo-role-sorter = сортировщик
+gizmo-part-counter = счётчик предметов
+gizmo-role-counter = счётчик предметов
+gizmo-part-barcode = считыватель меток
+gizmo-role-barcode = считыватель меток
+gizmo-part-marker = маркиратор
+gizmo-role-marker = маркиратор
+gizmo-part-eeprom = энергонезависимая память
+gizmo-role-eeprom = энергонезависимая память
+gizmo-part-ram = оперативная память
+gizmo-role-ram = оперативная память
+gizmo-part-clock = часы станции
+gizmo-role-clock = часы станции
+gizmo-part-logger = журнал событий
+gizmo-role-logger = журнал событий
+gizmo-part-disk = дисковод
+gizmo-role-disk = дисковод
+gizmo-part-oscillator = генератор импульсов
+gizmo-role-oscillator = генератор импульсов
+gizmo-part-mux = мультиплексор
+gizmo-role-mux = мультиплексор
+gizmo-part-adc = пороговый преобразователь
+gizmo-role-adc = пороговый преобразователь
+gizmo-part-andgate = элемент И
+gizmo-role-andgate = элемент И
+gizmo-part-orgate = элемент ИЛИ
+gizmo-role-orgate = элемент ИЛИ
+gizmo-part-notgate = инвертор
+gizmo-role-notgate = инвертор
+gizmo-part-xorgate = исключающее ИЛИ
+gizmo-role-xorgate = исключающее ИЛИ
+gizmo-part-nandgate = элемент И-НЕ
+gizmo-role-nandgate = элемент И-НЕ
+gizmo-part-flipflop = триггер
+gizmo-role-flipflop = триггер
+gizmo-part-pulsecounter = счётчик импульсов
+gizmo-role-pulsecounter = счётчик импульсов
+gizmo-part-delay = линия задержки
+gizmo-role-delay = линия задержки
+gizmo-part-doorcontrol = контроллер двери
+gizmo-role-doorcontrol = контроллер двери
+gizmo-part-conveyor = контроллер ленты
+gizmo-role-conveyor = контроллер ленты
+gizmo-part-machine = интерфейс оборудования
+gizmo-role-machine = интерфейс оборудования
+gizmo-part-stackcontrol = разделитель стопок
+gizmo-role-stackcontrol = разделитель стопок
+gizmo-part-hud = видеоконтроллер
+gizmo-role-hud = видеоконтроллер
+gizmo-part-peripheral = интерфейс периферии
+gizmo-role-peripheral = интерфейс периферии
+gizmo-channel-b = Канал B
+gizmo-channel-c = Канал C
+gizmo-channel-d = Канал D
+gizmo-channel-forward = Канал Forward
+gizmo-channel-reverse = Канал Reverse
+gizmo-channel-off = Канал Off
+gizmo-cargo-remove = Извлечь { $item }
+gizmo-slot-control = Встраиваемый контроллер
+gizmo-block-throw = Бросить
+gizmo-block-replay = Воспроизвести
+gizmo-case-unpowered = Для работы закрепите корпус и подведите питание.
+gizmo-case-arm-incompatible = Контроллер руки требует корпус манипулятора.
+gizmo-over-budget = Пропущено событий или операций из-за перегрузки платы — { $count }.
+gizmo-charge-armed = Заряд взведён!
+gizmo-light-shared = Все светодиоды управляют одним источником света.
+gizmo-disasm-title = GZ-4 · Дизассемблер
+gizmo-disasm-stage = Трассировка { $stage } / { $total }
+gizmo-disasm-input = x — память    0–9, A–F — R0    Enter — ввод    q — выход
+gizmo-disasm-retry = Ошибка. Трассировка начата заново.
+
+
+gizmo-part-weaponmount = оружейное крепление
+gizmo-role-weaponmount = оружейное крепление
+gizmo-part-trigger = контроллер спуска
+gizmo-role-trigger = контроллер спуска
+gizmo-part-ammo = контроллер боезапаса
+gizmo-role-ammo = контроллер боезапаса
+gizmo-part-servo = поворотная платформа
+gizmo-role-servo = поворотная платформа
+gizmo-part-iff = опознаватель «свой-чужой»
+gizmo-role-iff = опознаватель «свой-чужой»
+gizmo-part-safety = программируемый предохранитель
+gizmo-role-safety = программируемый предохранитель
+gizmo-part-fancharge = направленный заряд
+gizmo-role-fancharge = направленный заряд
+
+gizmo-solder-station = ПАЙКА  /  КОНТАКТЫ
+gizmo-solder-guide = 1  Зажмите ЛКМ на ножке
+    2  В зелёной зоне — ПКМ
+    3  Во второй отпустите ЛКМ
+gizmo-etch-window = Извлекайте плату в зелёной зоне от { $low } до { $high } %
+gizmo-etch-early = { $percent } %   /   Идёт травление. Подождите до зелёной зоны.
+gizmo-etch-lift = { $percent } %   /   Доставайте плату сейчас!
+gizmo-etch-late = { $percent } %   /   Перетрав. Извлеките плату.
+
+gizmo-solder-flip = Перевернуть плату
+gizmo-solder-to-back = Лицевая  →  Перевернуть
+gizmo-solder-to-front = Оборот  →  Перевернуть
+gizmo-solder-faces = Лицевая  { $front } / { $top }
+    Оборот  { $back } / { $bottom }
+gizmo-palette-empty = Нет свободных деталей
+gizmo-block-key = Поле
+gizmo-block-action = Действие
+gizmo-action-grab = Поднять
+gizmo-action-take = Извлечь
+gizmo-action-drop = Положить
+gizmo-action-insert = Вставить
+gizmo-action-use = Применить
+gizmo-action-north = На север
+gizmo-action-east = На восток
+gizmo-action-south = На юг
+gizmo-action-west = На запад
+gizmo-action-forward = Вперёд
+gizmo-action-reverse = Назад
+gizmo-action-stop = Остановить
+gizmo-action-clear = Очистить
+gizmo-action-arm = Взвести
+gizmo-action-disarm = Снять взвод
+gizmo-action-trigger = Активировать
+gizmo-layout-error-invalidname = Имя детали должно состоять из её префикса и положительного номера без начальных нулей.
+gizmo-control-read-only = Только чтение. Для управления проверьте доступ по ID-карте и блокировку устройства.
+gizmo-terminal-restore = Для восстановления защиты введите safety reset.

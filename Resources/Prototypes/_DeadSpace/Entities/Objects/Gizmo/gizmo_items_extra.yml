@@ -335,19 +335,6 @@
       gizmo_board: !type:ContainerSlot
       storagebase: !type:Container
 
-- type: entity
-  parent: GizmoCaseMounted
-  id: GizmoCaseBank
-  name: банкомат гизмоса
-  description: Принимает спесо и выдаёт их по команде pay.
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
-    state: bank
-  - type: GizmoCase
-    kind: Bank
-  - type: Item
-    heldPrefix: bank
 
 - type: entity
   parent: GizmoCaseMounted
@@ -369,7 +356,7 @@
   parent: GizmoCaseHandheld
   id: GizmoCaseGun
   name: оружейный корпус гизмоса
-  description: Стреляет по команде fire. Работает только с прошивкой без протоколов безопасности.
+  description: Крепление и спуск встроены. Вставьте прошитую плату и установите оружие. Команда fire расходует его боезапас.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/cases.rsi
@@ -615,6 +602,7 @@
 - type: entity
   parent: BaseItem
   id: GizmoImplant
+  categories: [ HideSpawnMenu ]
   name: имплант-гизмос
   description: Корпус гизмоса размером с зерно риса. Вставьте плату, затем имплантируйте.
   components:
@@ -651,6 +639,7 @@
 - type: entity
   parent: BaseImplantOnlyImplanter
   id: GizmoImplanter
+  categories: [ HideSpawnMenu ]
   name: имплантер гизмоса
   description: Пустой одноразовый имплантер. Вставьте в него имплант-гизмос.
   components:
@@ -666,6 +655,7 @@
 - type: entity
   parent: BaseImplantAction
   id: ActionActivateGizmoImplant
+  categories: [ HideSpawnMenu ]
   name: Активировать имплант-гизмос
   description: Нажимает кнопки импланта-гизмоса.
   components:

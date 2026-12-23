@@ -1,0 +1,1259 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartIlluminance
+  name: датчик освещения
+  description: 'ГизмоСкрипт · lux1 · level'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: illuminance
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: illuminance
+  - type: GizmoPart
+    part: Illuminance
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAcoustic
+  name: акустический датчик
+  description: 'ГизмоСкрипт · noise1 · level, kind, angle'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: acoustic
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: acoustic
+  - type: GizmoPart
+    part: Acoustic
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAccelerometer
+  name: акселерометр
+  description: 'ГизмоСкрипт · accel1 · speed, acceleration, impact, thrown'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: accelerometer
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: accelerometer
+  - type: GizmoPart
+    part: Accelerometer
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartGyroscope
+  name: гироскоп
+  description: 'ГизмоСкрипт · gyro1 · angle'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: gyroscope
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: gyroscope
+  - type: GizmoPart
+    part: Gyroscope
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDosimeter
+  name: дозиметр
+  description: 'ГизмоСкрипт · rad1 · rate, dose'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: dosimeter
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: dosimeter
+  - type: GizmoPart
+    part: Dosimeter
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartLiquidSensor
+  name: датчик жидкости
+  description: 'ГизмоСкрипт · wet1 · volume, list'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: liquidsensor
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: liquidsensor
+  - type: GizmoPart
+    part: LiquidSensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartEmpSensor
+  name: датчик ЭМИ
+  description: 'ГизмоСкрипт · emp1 · power, count'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: empsensor
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: empsensor
+  - type: GizmoPart
+    part: EmpSensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartEnergy
+  name: анализатор питания
+  description: 'ГизмоСкрипт · meter1 · power, charge, load'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: energy
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: energy
+  - type: GizmoPart
+    part: Energy
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartFloorSensor
+  name: датчик поверхности
+  description: 'ГизмоСкрипт · floorprobe1 · tile, space, grille, damage'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: floorsensor
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: floorsensor
+  - type: GizmoPart
+    part: FloorSensor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartItemScanner
+  name: сканер предметов
+  description: 'ГизмоСкрипт · probe1 · name, id, size, count, material'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: itemscanner
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: itemscanner
+  - type: GizmoPart
+    part: ItemScanner
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartTouch
+  name: контактная площадка
+  description: 'ГизмоСкрипт · pad1 · user, item'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: touch
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: touch
+  - type: GizmoPart
+    part: Touch
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRangefinder
+  name: дальномер
+  description: 'ГизмоСкрипт · range1 · distance'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: rangefinder
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: rangefinder
+  - type: GizmoPart
+    part: Rangefinder
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDiagnostics
+  name: диагностический модуль
+  description: 'ГизмоСкрипт · diag1 · damage, power, broken'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: diagnostics
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: diagnostics
+  - type: GizmoPart
+    part: Diagnostics
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPressurePlate
+  name: нажимная пластина
+  description: 'ГизмоСкрипт · plate1 · occupied, count'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: pressureplate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: pressureplate
+  - type: GizmoPart
+    part: PressurePlate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartContents
+  name: сканер содержимого
+  description: 'ГизмоСкрипт · inventory1 · list, count'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: contents
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: contents
+  - type: GizmoPart
+    part: Contents
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPresence
+  name: датчик пересечения
+  description: 'ГизмоСкрипт · detect1 · occupied, name, count, direction'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: presence
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: presence
+  - type: GizmoPart
+    part: Presence
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMagnet
+  name: электромагнит
+  description: 'ГизмоСкрипт · magnet1 · out 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: magnet
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: magnet
+  - type: GizmoPart
+    part: Magnet
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartArm
+  name: контроллер манипулятора
+  description: 'ГизмоСкрипт · arm1 · holding, item, count, busy, direction, error'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: arm
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: arm
+  - type: GizmoPart
+    part: Arm
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPump
+  name: перистальтическая помпа
+  description: 'ГизмоСкрипт · pump1 · out 1..30'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: pump
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: pump
+  - type: GizmoPart
+    part: Pump
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSprinkler
+  name: распылитель
+  description: 'ГизмоСкрипт · spray1 · out 1..10'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: sprinkler
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: sprinkler
+  - type: GizmoPart
+    part: Sprinkler
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDoser
+  name: дозатор
+  description: 'ГизмоСкрипт · dose1 · out 1..30'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: doser
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: doser
+  - type: GizmoPart
+    part: Doser
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartVacuum
+  name: вакуумный сборщик
+  description: 'ГизмоСкрипт · vacuum1 · out 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: vacuum
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: vacuum
+  - type: GizmoPart
+    part: Vacuum
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPusher
+  name: толкатель
+  description: 'ГизмоСкрипт · piston1 · out 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: pusher
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: pusher
+  - type: GizmoPart
+    part: Pusher
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartLatch
+  name: электронный замок
+  description: 'ГизмоСкрипт · lock1 · out 0/1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: latch
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: latch
+  - type: GizmoPart
+    part: Latch
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRelay
+  name: реле питания
+  description: 'ГизмоСкрипт · relay1 · out 0/1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: relay
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: relay
+  - type: GizmoPart
+    part: Relay
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRotor
+  name: поворотный привод
+  description: 'ГизмоСкрипт · turn1 · out 0..3'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: rotor
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: rotor
+  - type: GizmoPart
+    part: Rotor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPrinter
+  name: термопринтер
+  description: 'ГизмоСкрипт · print1 · out "text"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: printer
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: printer
+  - type: GizmoPart
+    part: Printer
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartProjector
+  name: голографический проектор
+  description: 'ГизмоСкрипт · holo1 · out "text"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: projector
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: projector
+  - type: GizmoPart
+    part: Projector
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartCollector
+  name: сборщик жидкости
+  description: 'ГизмоСкрипт · scoop1 · out 1..30'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: collector
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: collector
+  - type: GizmoPart
+    part: Collector
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartFuse
+  name: предохранитель
+  description: 'ГизмоСкрипт · fuse1 · out 0/1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: fuse
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: fuse
+  - type: GizmoPart
+    part: Fuse
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartIntake
+  name: приёмник предметов
+  description: 'ГизмоСкрипт · port1 · out 0/1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: intake
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: intake
+  - type: GizmoPart
+    part: Intake
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartEjector
+  name: механизм выдачи
+  description: 'ГизмоСкрипт · eject1 · out 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: ejector
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: ejector
+  - type: GizmoPart
+    part: Ejector
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSorter
+  name: сортировщик
+  description: 'ГизмоСкрипт · sort1 · out "id"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: sorter
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: sorter
+  - type: GizmoPart
+    part: Sorter
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartCounter
+  name: счётчик предметов
+  description: 'ГизмоСкрипт · stock1 · count, free'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: counter
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: counter
+  - type: GizmoPart
+    part: Counter
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartBarcode
+  name: считыватель меток
+  description: 'ГизмоСкрипт · reader1 · code'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: barcode
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: barcode
+  - type: GizmoPart
+    part: Barcode
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMarker
+  name: маркиратор
+  description: 'ГизмоСкрипт · mark1 · out "code"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: marker
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: marker
+  - type: GizmoPart
+    part: Marker
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartEeprom
+  name: энергонезависимая память
+  description: 'ГизмоСкрипт · mem1 · write mem1 "key" value'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: eeprom
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: eeprom
+  - type: GizmoPart
+    part: Eeprom
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartRam
+  name: оперативная память
+  description: 'ГизмоСкрипт · ram1 · +32'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: ram
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: ram
+  - type: GizmoPart
+    part: Ram
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartClock
+  name: часы станции
+  description: 'ГизмоСкрипт · clock1 · time, shift'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: clock
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: clock
+  - type: GizmoPart
+    part: Clock
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartLogger
+  name: журнал событий
+  description: 'ГизмоСкрипт · log1 · out "text"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: logger
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: logger
+  - type: GizmoPart
+    part: Logger
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDisk
+  name: дисковод
+  description: 'ГизмоСкрипт · drivecard1 · write drivecard1 "key" value'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: disk
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: disk
+  - type: GizmoPart
+    part: Disk
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartOscillator
+  name: генератор импульсов
+  description: 'ГизмоСкрипт · osc1 · out 0..60'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: oscillator
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: oscillator
+  - type: GizmoPart
+    part: Oscillator
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMux
+  name: мультиплексор
+  description: 'ГизмоСкрипт · mux1 · A/B, select'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: mux
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: mux
+  - type: GizmoPart
+    part: Mux
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAdc
+  name: пороговый преобразователь
+  description: 'ГизмоСкрипт · adc1 · A >= B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: adc
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: adc
+  - type: GizmoPart
+    part: Adc
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAndGate
+  name: элемент И
+  description: 'ГизмоСкрипт · gateand1 · A AND B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: andgate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: andgate
+  - type: GizmoPart
+    part: AndGate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartOrGate
+  name: элемент ИЛИ
+  description: 'ГизмоСкрипт · gateor1 · A OR B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: orgate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: orgate
+  - type: GizmoPart
+    part: OrGate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartNotGate
+  name: инвертор
+  description: 'ГизмоСкрипт · gatenot1 · NOT A'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: notgate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: notgate
+  - type: GizmoPart
+    part: NotGate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartXorGate
+  name: исключающее ИЛИ
+  description: 'ГизмоСкрипт · gatexor1 · A XOR B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: xorgate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: xorgate
+  - type: GizmoPart
+    part: XorGate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartNandGate
+  name: элемент И-НЕ
+  description: 'ГизмоСкрипт · gatenand1 · NOT (A AND B)'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: nandgate
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: nandgate
+  - type: GizmoPart
+    part: NandGate
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartFlipFlop
+  name: триггер
+  description: 'ГизмоСкрипт · flip1 · A, reset B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: flipflop
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: flipflop
+  - type: GizmoPart
+    part: FlipFlop
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPulseCounter
+  name: счётчик импульсов
+  description: 'ГизмоСкрипт · countpulse1 · A, reset B'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: pulsecounter
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: pulsecounter
+  - type: GizmoPart
+    part: PulseCounter
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDelay
+  name: линия задержки
+  description: 'ГизмоСкрипт · delay1 · out 0.1..60'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: delay
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: delay
+  - type: GizmoPart
+    part: Delay
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartDoorControl
+  name: контроллер двери
+  description: 'ГизмоСкрипт · doorctl1 · open, bolted'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: doorcontrol
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: doorcontrol
+  - type: GizmoPart
+    part: DoorControl
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartConveyor
+  name: контроллер ленты
+  description: 'ГизмоСкрипт · belt1 · out "forward"/"reverse"/"stop"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: conveyor
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: conveyor
+  - type: GizmoPart
+    part: Conveyor
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartMachine
+  name: интерфейс оборудования
+  description: 'ГизмоСкрипт · machine1 · ready, full, powered, busy'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: machine
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: machine
+  - type: GizmoPart
+    part: Machine
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartStackControl
+  name: разделитель стопок
+  description: 'ГизмоСкрипт · splitstack1 · out 1..30'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: stackcontrol
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: stackcontrol
+  - type: GizmoPart
+    part: StackControl
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartHud
+  name: видеоконтроллер
+  description: 'ГизмоСкрипт · hud1 · out "text"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: hud
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: hud
+  - type: GizmoPart
+    part: Hud
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPeripheral
+  name: интерфейс периферии
+  description: 'ГизмоСкрипт · bus1 · out "text"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: peripheral
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: peripheral
+  - type: GizmoPart
+    part: Peripheral
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseWrist
+  name: наручный терминал
+  description: Сменная плата на 16 деталей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/wrist.rsi
+    state: wrist
+  - type: Item
+    size: Small
+    heldPrefix: wrist
+    sprite: _DeadSpace/Objects/Gizmo/wrist.rsi
+  - type: GizmoCase
+    kind: Wrist
+    maxBoard: 16
+  - type: Clothing
+    slots:
+    - gloves
+    sprite: _DeadSpace/Objects/Gizmo/wrist.rsi
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseGlasses
+  name: программируемые очки
+  description: Показывают строки видеоконтроллера перед глазами.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/glasses.rsi
+    state: glasses
+  - type: Item
+    size: Small
+    heldPrefix: glasses
+    sprite: _DeadSpace/Objects/Gizmo/glasses.rsi
+  - type: GizmoCase
+    kind: Glasses
+    maxBoard: 16
+  - type: Clothing
+    slots:
+    - eyes
+    sprite: _DeadSpace/Objects/Gizmo/glasses.rsi
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseEarpiece
+  name: программируемый наушник
+  description: Сменная плата на 8 деталей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/earpiece.rsi
+    state: earpiece
+  - type: Item
+    size: Small
+    heldPrefix: earpiece
+    sprite: _DeadSpace/Objects/Gizmo/earpiece.rsi
+  - type: GizmoCase
+    kind: Earpiece
+    maxBoard: 8
+  - type: Clothing
+    slots:
+    - ears
+    sprite: _DeadSpace/Objects/Gizmo/earpiece.rsi
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCasePack
+  name: рюкзак-контроллер
+  description: Сменная плата на 32 детали.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/pack.rsi
+    state: pack
+  - type: Item
+    size: Small
+    heldPrefix: pack
+    sprite: _DeadSpace/Objects/Gizmo/pack.rsi
+  - type: GizmoCase
+    kind: Pack
+    maxBoard: 32
+  - type: Clothing
+    slots:
+    - back
+    sprite: _DeadSpace/Objects/Gizmo/pack.rsi
+  - type: ItemSlots
+    slots:
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_in:
+        name: gizmo-slot-in
+        whitelist:
+          components:
+          - DrainableSolution
+      gizmo_out:
+        name: gizmo-slot-out
+        whitelist:
+          components:
+          - RefillableSolution
+      gizmo_aux:
+        name: gizmo-slot-aux
+        whitelist:
+          components:
+          - GizmoCassette
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_in: !type:ContainerSlot
+      gizmo_out: !type:ContainerSlot
+      gizmo_aux: !type:ContainerSlot
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseEmbedded
+  name: встраиваемый контроллер
+  description: Сопрягается с оборудованием через модуль интерфейса.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: embedded
+  - type: Item
+    size: Small
+    heldPrefix: embedded
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Embedded
+    maxBoard: 8
+  - type: GizmoEmbedded
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseIndustrial
+  name: стационарная платформа
+  description: Стационарный контроллер с двумя гнёздами для ёмкостей. Нужны ключ и питание.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: industrial
+  - type: Item
+    size: Huge
+    heldPrefix: industrial
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Industrial
+    maxBoard: 32
+  - type: ApcPowerReceiver
+    powerLoad: 80
+  - type: ExtensionCableReceiver
+  - type: ItemSlots
+    slots:
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_in:
+        name: gizmo-slot-in
+        whitelist:
+          components:
+          - DrainableSolution
+      gizmo_out:
+        name: gizmo-slot-out
+        whitelist:
+          components:
+          - RefillableSolution
+      gizmo_aux:
+        name: gizmo-slot-aux
+        whitelist:
+          components:
+          - GizmoCassette
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_in: !type:ContainerSlot
+      gizmo_out: !type:ContainerSlot
+      gizmo_aux: !type:ContainerSlot
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseBoots
+  name: сенсорные ботинки
+  description: Сменная плата на 16 деталей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/boots.rsi
+    state: boots
+  - type: Item
+    size: Small
+    heldPrefix: boots
+    sprite: _DeadSpace/Objects/Gizmo/boots.rsi
+  - type: GizmoCase
+    kind: Boots
+    maxBoard: 16
+  - type: Clothing
+    slots:
+    - feet
+    sprite: _DeadSpace/Objects/Gizmo/boots.rsi
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseMask
+  name: программируемая маска
+  description: Сменная плата на 8 деталей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/mask.rsi
+    state: mask
+  - type: Item
+    size: Small
+    heldPrefix: mask
+    sprite: _DeadSpace/Objects/Gizmo/mask.rsi
+  - type: GizmoCase
+    kind: Mask
+    maxBoard: 8
+  - type: Clothing
+    slots:
+    - mask
+    sprite: _DeadSpace/Objects/Gizmo/mask.rsi
+  - type: BreathMask
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseCart
+  name: грузовая тележка
+  description: Сменная плата на 32 детали.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: cart
+  - type: Item
+    size: Huge
+    heldPrefix: cart
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Cart
+    maxBoard: 32
+  - type: Pullable
+  - type: ItemSlots
+    slots:
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_in:
+        name: gizmo-slot-in
+        whitelist:
+          components:
+          - DrainableSolution
+      gizmo_out:
+        name: gizmo-slot-out
+        whitelist:
+          components:
+          - RefillableSolution
+      gizmo_aux:
+        name: gizmo-slot-aux
+        whitelist:
+          components:
+          - GizmoCassette
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_in: !type:ContainerSlot
+      gizmo_out: !type:ContainerSlot
+      gizmo_aux: !type:ContainerSlot
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseBall
+  name: сенсорный мяч
+  description: Сменная плата на 8 деталей.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: ball
+  - type: Item
+    size: Small
+    heldPrefix: ball
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Ball
+    maxBoard: 8
+
+- type: entity
+  parent: GizmoCaseHandheld
+  id: GizmoCaseCassette
+  name: сменная кассета
+  description: Устанавливается в гнездо внешнего блока.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: cassette
+  - type: Item
+    size: Small
+    heldPrefix: cassette
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Cassette
+    maxBoard: 8
+  - type: GizmoCassette
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseManipulator
+  name: настольный манипулятор
+  description: Закрепите ключом над кабелем. Берёт предмет с соседней клетки и передаёт на ленту или в машину.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+    state: manipulator
+  - type: Item
+    size: Huge
+    heldPrefix: manipulator
+    sprite: _DeadSpace/Objects/Gizmo/frames.rsi
+  - type: GizmoCase
+    kind: Manipulator
+    maxBoard: 16
+  - type: ApcPowerReceiver
+    powerLoad: 80
+  - type: ExtensionCableReceiver
+
+- type: sourcePort
+  id: GizmoB
+  name: gizmo-channel-b
+  description: signal-port-description-gizmo-pulse
+
+- type: sinkPort
+  id: GizmoInB
+  name: gizmo-channel-b
+  description: signal-port-description-gizmo-trigger
+
+- type: sourcePort
+  id: GizmoC
+  name: gizmo-channel-c
+  description: signal-port-description-gizmo-pulse
+
+- type: sinkPort
+  id: GizmoInC
+  name: gizmo-channel-c
+  description: signal-port-description-gizmo-trigger
+
+- type: sourcePort
+  id: GizmoD
+  name: gizmo-channel-d
+  description: signal-port-description-gizmo-pulse
+
+- type: sinkPort
+  id: GizmoInD
+  name: gizmo-channel-d
+  description: signal-port-description-gizmo-trigger
+
+- type: sourcePort
+  id: GizmoForward
+  name: gizmo-channel-forward
+  description: signal-port-description-gizmo-pulse
+  defaultLinks: [ Forward ]
+
+- type: sourcePort
+  id: GizmoReverse
+  name: gizmo-channel-reverse
+  description: signal-port-description-gizmo-pulse
+  defaultLinks: [ Reverse ]
+
+- type: sourcePort
+  id: GizmoOff
+  name: gizmo-channel-off
+  description: signal-port-description-gizmo-pulse
+  defaultLinks: [ Off ]

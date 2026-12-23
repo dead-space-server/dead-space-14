@@ -3,7 +3,6 @@
 using System.Numerics;
 using System.Text;
 using Content.Client.DeadSpace.PdaArcade;
-using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -19,23 +18,23 @@ public sealed class GizmoCodeEdit : Control
 {
     public event Action<string>? Command;
 
-    private readonly List<string> _lines = new() { "" };
+    private readonly GizmoVimBuffer _buffer = new();
     private readonly List<string> _errors = new();
-    private int _row;
-    private int _col;
-    private int _top;
-    private int _watch = -1;
-    private bool _insert;
-    private bool _visual;
-    private bool _suppressChar;
     private readonly IInputManager _keys;
-    private int _markRow;
-    private int _markCol;
-    private string _register = "";
-    private bool _command;
+    private int _top;
+    private int _left;
+    private int _watch = -1;
+    private int _pageRows = 1;
+    private bool _suppressChar;
+    private char _prompt;
     private string _cmdline = "";
+    private bool _help;
     private string _file = "";
     private float _blink;
+    private int _row => _buffer.Row;
+    private int _col => _buffer.Column;
+    private bool _insert => _buffer.InsertMode;
+    private string[] _lines => _buffer.Lines;
 
     public string File
     {
@@ -55,6 +54,9 @@ public sealed class GizmoCodeEdit : Control
         HorizontalExpand = true;
         MinSize = new Vector2(320, 240);
         _keys = IoCManager.Resolve<IInputManager>();
+        _buffer.Message += message => SetErrors(new[] { message });
+        _buffer.ClipboardRequested += PasteFromClipboard;
+        _buffer.Yanked += text => IoCManager.Resolve<IClipboardManager>().SetText(text);
         OnKeyBindDown += OnKey;
     }
 
@@ -70,43 +72,29 @@ public sealed class GizmoCodeEdit : Control
         base.ExitedTree();
     }
 
-    public string Text
+    public bool CombatUnlocked
     {
-        get
-        {
-            var builder = new StringBuilder();
-            for (var i = 0; i < _lines.Count; i++)
-            {
-                if (i > 0)
-                    builder.Append('\n');
-                builder.Append(_lines[i]);
-            }
-
-            return builder.ToString();
-        }
+        get => _buffer.CombatUnlocked;
+        set => _buffer.CombatUnlocked = value;
     }
 
-    public void SetText(string text)
+    public string Text => _buffer.Text;
+
+    public bool SetText(string text)
     {
-        _lines.Clear();
-        if (text.Length > GizmoGameCartridgeComponent.MaxSource)
-            text = text[..GizmoGameCartridgeComponent.MaxSource];
-        var split = text.Replace("\r", "").Split('\n');
-        var count = Math.Min(split.Length, 400);
-        for (var i = 0; i < count; i++)
-            _lines.Add(split[i].Length > 200 ? split[i][..200] : split[i]);
-        if (_lines.Count == 0)
-            _lines.Add("");
-        _row = 0;
-        _col = 0;
-        _top = 0;
+        if (!_buffer.Load(text))
+            return false;
+        LeaveMode();
+        _top = _left = 0;
+        _watch = -1;
+        _errors.Clear();
+        return true;
     }
 
     public void Mark(int line)
     {
-        _watch = Math.Clamp(line - 1, 0, Math.Max(0, _lines.Count - 1));
-        _row = _watch;
-        _col = 0;
+        _watch = Math.Clamp(line - 1, 0, _lines.Length - 1);
+        _buffer.Place(_watch, 0);
         _top = Math.Max(0, _watch - 2);
     }
 
@@ -123,23 +111,8 @@ public sealed class GizmoCodeEdit : Control
 
     public void Insert(string text)
     {
-        if (text.Length == 0)
-            return;
-        _insert = true;
-        Put(text);
-    }
-
-    private void Put(string text)
-    {
-        foreach (var c in text)
-        {
-            if (c == '\n')
-                BreakLine();
-            else if (c == '\r')
-                continue;
-            else if (c >= ' ')
-                Type(c.ToString());
-        }
+        LeaveMode();
+        _buffer.Type(text);
     }
 
     protected override void KeyboardFocusEntered()
@@ -153,36 +126,16 @@ public sealed class GizmoCodeEdit : Control
     {
         base.KeyboardFocusExited();
         TryTextInput(false);
-        _insert = false;
-        _visual = false;
-        _command = false;
-        _cmdline = "";
+        LeaveMode();
     }
 
-    private void Yank()
+    private async void PasteFromClipboard(bool before, int count)
     {
-        if (!_visual)
+        var original = _buffer.Lines;
+        var text = await IoCManager.Resolve<IClipboardManager>().GetText();
+        if (Disposed || !HasKeyboardFocus() || text == null || original != _buffer.Lines || _prompt != '\0')
             return;
-        var text = Selected();
-        _visual = false;
-        if (text.Length == 0)
-            return;
-        _register = text;
-        IoCManager.Resolve<IClipboardManager>().SetText(text);
-    }
-
-    private async void PasteRegister()
-    {
-        var text = _register;
-        if (text.Length == 0)
-            text = await IoCManager.Resolve<IClipboardManager>().GetText();
-        if (Disposed || text == null || text.Length == 0)
-            return;
-        if (text.Length > GizmoGameCartridgeComponent.MaxSource)
-            text = text[..GizmoGameCartridgeComponent.MaxSource];
-        _visual = false;
-        _insert = false;
-        Put(text);
+        _buffer.PasteExternal(text, before, count);
     }
 
     private void TryTextInput(bool on)
@@ -193,99 +146,153 @@ public sealed class GizmoCodeEdit : Control
             Root?.Window?.TextInputStop();
     }
 
+    private void LeaveMode()
+    {
+        _buffer.Escape();
+        _prompt = '\0';
+        _cmdline = "";
+        _help = false;
+        _suppressChar = false;
+    }
+
     protected override void TextEntered(GUITextEnteredEventArgs args)
     {
         base.TextEntered(args);
-        var text = args.Text;
-        if (text.Length == 0)
-            return;
-        if (_suppressChar)
+        if (_suppressChar || _help)
         {
             _suppressChar = false;
             return;
         }
-
-        if (_command)
+        foreach (var key in args.Text)
         {
-            if (_cmdline.Length < 80)
-                _cmdline += text;
-            return;
-        }
-
-        if (!_insert)
-        {
-            if (!_visual && text == "i")
-                _insert = true;
-            else if (!_visual && text == ":")
+            if (key < ' ')
+                continue;
+            if (_prompt != '\0')
             {
-                _command = true;
-                _cmdline = "";
+                if (_cmdline.Length < 100)
+                    _cmdline += new string(key, 1);
             }
-
-            return;
+            else if (!_insert && key is ':' or '/' or '?' && _buffer.Pending != "r")
+            {
+                _buffer.Escape();
+                _prompt = key;
+            }
+            else
+                _buffer.Key(key);
         }
+    }
 
-        if (text.Length > 1)
+    private void Submit()
+    {
+        if (_prompt == '\0')
         {
-            Insert(text);
+            if (_insert)
+                _buffer.Type("\n");
+            else
+                _buffer.Move('j');
             return;
         }
-
-        Type(text);
+        var prompt = _prompt;
+        var line = _cmdline;
+        LeaveMode();
+        _errors.Clear();
+        if (prompt != ':')
+            _buffer.Find(line, prompt == '?');
+        else if (line.Trim() is "h" or "help")
+            _help = true;
+        else if (line.Length > 0 && !_buffer.Ex(line))
+            Command?.Invoke(line.Trim());
     }
 
     private void OnRawKey(KeyEventArgs args, KeyEventType type)
     {
-        if (type != KeyEventType.Down || !Visible || !HasKeyboardFocus() || _command || _insert)
+        if (type == KeyEventType.Up || !Visible || !HasKeyboardFocus())
             return;
-        switch (args.Key)
+        _suppressChar = false;
+        var key = args.Key;
+        // Consume arrows while the editor has focus, including key repeats.
+        if (key is Keyboard.Key.Left or Keyboard.Key.Right or Keyboard.Key.Up or Keyboard.Key.Down)
         {
-            case Keyboard.Key.V:
-                _visual = !_visual;
-                if (_visual)
-                {
-                    _markRow = _row;
-                    _markCol = _col;
-                }
-
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.Y:
-                if (!_visual)
-                    return;
-                Yank();
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.P:
-                PasteRegister();
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.H:
-                Move(0, -1);
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.J:
-                Move(1, 0);
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.K:
-                Move(-1, 0);
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.L:
-                Move(0, 1);
-                _suppressChar = true;
-                break;
-            case Keyboard.Key.I:
-                _visual = false;
-                _insert = true;
-                _suppressChar = true;
-                break;
-            default:
-                return;
+            args.Handle();
+            return;
         }
-
+        if (args.Control || args.Alt || args.System)
+            return;
+        if (key == Keyboard.Key.Escape)
+        {
+            LeaveMode();
+            args.Handle();
+            return;
+        }
+        if (_help)
+        {
+            if (key is Keyboard.Key.Q or Keyboard.Key.Return)
+                LeaveMode();
+            _suppressChar = true;
+            args.Handle();
+            return;
+        }
+        if (key is Keyboard.Key.Return or Keyboard.Key.NumpadEnter)
+        {
+            Submit();
+            args.Handle();
+            return;
+        }
+        if (key == Keyboard.Key.BackSpace)
+        {
+            if (_prompt != '\0')
+            {
+                if (_cmdline.Length > 0)
+                    _cmdline = _cmdline[..^1];
+                else
+                    LeaveMode();
+            }
+            else
+                _buffer.Backspace();
+            args.Handle();
+            return;
+        }
+        if (_prompt != '\0')
+            return;
+        var movement = key switch
+        {
+            Keyboard.Key.PageUp => 'k',
+            Keyboard.Key.PageDown => 'j',
+            Keyboard.Key.Home => '0',
+            Keyboard.Key.End => '$',
+            _ => '\0',
+        };
+        if (movement != '\0')
+        {
+            if (key is Keyboard.Key.PageUp or Keyboard.Key.PageDown)
+                _buffer.Move(movement, _pageRows);
+            else if (_insert)
+                _buffer.Move(movement);
+            else
+                _buffer.Key(movement);
+        }
+        else if (key == Keyboard.Key.Delete)
+            _buffer.Delete();
+        else if (_insert && key == Keyboard.Key.Tab)
+            _buffer.Type("  ");
+        else if (!_insert && key is >= Keyboard.Key.A and <= Keyboard.Key.Z)
+        {
+            // Normal commands use physical keys even with a Russian input layout.
+            var letter = (char) ((args.Shift ? 'A' : 'a') + (int) key - (int) Keyboard.Key.A);
+            _buffer.Key(letter);
+            _suppressChar = true;
+        }
+        else
+            return;
         args.Handle();
+    }
+
+    private int NumberDigits => Math.Max(3, _lines.Length.ToString().Length);
+
+    private float Gutter(Font font)
+    {
+        var digit = font.GetCharMetrics(new Rune('0'), 1f)?.Advance ?? 12;
+        return 6 + NumberDigits * digit + 16;
     }
 
     private void OnKey(GUIBoundKeyEventArgs args)
@@ -293,172 +300,40 @@ public sealed class GizmoCodeEdit : Control
         if (args.Function == EngineKeyFunctions.UIClick)
         {
             args.Handle();
-            Place(args.RelativePixelPosition);
-            _visual = false;
-            return;
-        }
-
-        if (args.Function == EngineKeyFunctions.TextReleaseFocus)
-        {
-            args.Handle();
-            _insert = false;
-            _visual = false;
-            _command = false;
-            _cmdline = "";
-            return;
-        }
-
-        if (args.Function == EngineKeyFunctions.TextSubmit || args.Function == EngineKeyFunctions.TextNewline)
-        {
-            args.Handle();
-            if (_command)
-            {
-                var line = _cmdline.Trim();
-                _command = false;
-                _cmdline = "";
-                if (line.Length > 0)
-                    Command?.Invoke(line);
+            if (_help || _prompt != '\0')
                 return;
-            }
-
-            if (_insert)
-                BreakLine();
-            return;
+            var font = PdaArcadeArt.Font(14);
+            var height = Math.Max(1f, font.GetLineHeight(1f));
+            var pos = args.RelativePixelPosition;
+            _buffer.Place(_top + (int) ((pos.Y - 4) / height), _left + (int) (Math.Max(0, pos.X - Gutter(font)) / (height * 0.62f)));
         }
-
-        if (args.Function == EngineKeyFunctions.TextBackspace)
+        else if (args.Function == EngineKeyFunctions.TextReleaseFocus)
         {
+            LeaveMode();
             args.Handle();
-            if (_command)
-            {
-                if (_cmdline.Length > 0)
-                    _cmdline = _cmdline[..^1];
-                return;
-            }
-
-            if (!_insert)
-                return;
-            var line = _lines[_row];
-            if (_col > 0)
-            {
-                _lines[_row] = line.Remove(_col - 1, 1);
-                _col--;
-            }
-            else if (_row > 0)
-            {
-                _col = _lines[_row - 1].Length;
-                _lines[_row - 1] += line;
-                _lines.RemoveAt(_row);
-                _row--;
-            }
-
-            return;
         }
-
-        if (args.Function == EngineKeyFunctions.TextCursorLeft
-            || args.Function == EngineKeyFunctions.TextCursorRight
-            || args.Function == EngineKeyFunctions.TextCursorUp
-            || args.Function == EngineKeyFunctions.TextCursorDown)
-            args.Handle();
     }
 
-    private void Type(string text)
+    private static readonly string[] Help =
     {
-        if (text.Length != 1 || text[0] < ' ')
-            return;
-        if (Text.Length >= GizmoGameCartridgeComponent.MaxSource || _lines[_row].Length >= 200)
-            return;
-        var line = _lines[_row];
-        _lines[_row] = line.Insert(_col, text);
-        _col++;
-    }
-
-    private void BreakLine()
-    {
-        if (_lines.Count >= 400)
-            return;
-        var line = _lines[_row];
-        var rest = _col >= line.Length ? "" : line[_col..];
-        _lines[_row] = _col <= 0 ? "" : line[.._col];
-        _row++;
-        _col = 0;
-        _lines.Insert(_row, rest);
-    }
-
-    private void Move(int row, int col)
-    {
-        _row = Math.Clamp(_row + row, 0, _lines.Count - 1);
-        _col = Math.Clamp(_col + col, 0, _lines[_row].Length);
-    }
-
-    private void Place(Vector2 point)
-    {
-        var font = PdaArcadeArt.Font(14);
-        var lineHeight = Math.Max(1f, font.GetLineHeight(1f));
-        var advance = Math.Max(1f, lineHeight * 0.62f);
-        var row = _top + (int) ((point.Y - 4) / lineHeight);
-        var col = (int) ((point.X - 36) / advance);
-        _row = Math.Clamp(row, 0, _lines.Count - 1);
-        _col = Math.Clamp(col, 0, _lines[_row].Length);
-    }
-
-    private void Ordered(out int r0, out int c0, out int r1, out int c1)
-    {
-        r0 = _markRow;
-        c0 = _markCol;
-        r1 = _row;
-        c1 = _col;
-        if (r0 < r1 || (r0 == r1 && c0 <= c1))
-            return;
-        (r0, r1) = (r1, r0);
-        (c0, c1) = (c1, c0);
-    }
-
-    private bool Selected(int row, int col)
-    {
-        if (!_visual)
-            return false;
-        Ordered(out var r0, out var c0, out var r1, out var c1);
-        if (row < r0 || row > r1)
-            return false;
-        var length = _lines[row].Length;
-        if (length == 0)
-            return true;
-        if (r0 == r1)
-            return col >= c0 && col <= c1 && col < length;
-        if (row == r0)
-            return col >= c0 && col < length;
-        if (row == r1)
-            return col <= c1 && col < length;
-        return col < length;
-    }
-
-    private string Selected()
-    {
-        if (!_visual)
-            return "";
-        Ordered(out var r0, out var c0, out var r1, out var c1);
-        if (r0 == r1)
-        {
-            var line = _lines[r0];
-            var start = Math.Clamp(c0, 0, line.Length);
-            var end = Math.Clamp(c1 + 1, start, line.Length);
-            return line[start..end];
-        }
-
-        var builder = new StringBuilder();
-        builder.Append(_lines[r0][Math.Clamp(c0, 0, _lines[r0].Length)..]);
-        for (var row = r0 + 1; row < r1; row++)
-        {
-            builder.Append('\n');
-            builder.Append(_lines[row]);
-        }
-
-        builder.Append('\n');
-        var last = _lines[r1];
-        builder.Append(last[..Math.Clamp(c1 + 1, 0, last.Length)]);
-        return builder.ToString();
-    }
+        "VIM                         Esc / q",
+        "i a I A   insert / append",
+        "o O       open below / above",
+        "h j k l   left down up right",
+        "w b e     word   0 ^ $   line",
+        "gg G 7G   top / end / line 7",
+        "v V       select chars / lines",
+        "y d c     copy / cut / change",
+        "yy dd cc  whole line   3dd  dw",
+        "p P       put after / before",
+        "x r J     delete replace join",
+        ">> <<     indent / unindent",
+        "u :redo . undo / redo / repeat",
+        "/ ? n N   search / repeat",
+        ":%s/a/b/g replace literal text",
+        ":w name   :w  :wq  :e name  :q",
+        ":make  :step  :flash  :flashcart",
+    };
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
@@ -472,39 +347,51 @@ public sealed class GizmoCodeEdit : Control
         var font = PdaArcadeArt.Font(14);
         var lineHeight = font.GetLineHeight(1f);
         var advance = lineHeight * 0.62f;
-        var rows = Math.Max(1, (int) ((PixelSize.Y - lineHeight * 4) / lineHeight));
+        if (_help)
+        {
+            var small = PdaArcadeArt.Font(11);
+            var height = Math.Min(small.GetLineHeight(1f), PixelSize.Y / (float) Help.Length);
+            for (var i = 0; i < Help.Length; i++)
+                handle.DrawString(small, new Vector2(6, i * height), Help[i], i == 0 ? GizmoTermTheme.Accent : GizmoTermTheme.Text);
+            return;
+        }
+        var rows = _pageRows = Math.Max(1, (int) ((PixelSize.Y - lineHeight * 4) / lineHeight));
+        var gutter = Gutter(font);
+        var digits = NumberDigits;
+        var columns = Math.Max(1, (int) ((PixelSize.X - gutter) / advance));
+        _left = Math.Clamp(_left, Math.Max(0, _col - columns + 1), _col);
+        var origin = gutter - _left * advance;
         if (_row < _top)
             _top = _row;
         if (_row >= _top + rows)
             _top = _row - rows + 1;
 
-        for (var i = 0; i < rows && _top + i < _lines.Count; i++)
+        for (var i = 0; i < rows && _top + i < _lines.Length; i++)
         {
             var index = _top + i;
             var y = 4 + i * lineHeight;
             if (index == _watch)
                 handle.DrawRect(new UIBox2(0, y, PixelSize.X, y + lineHeight), GizmoTermTheme.Accent.WithAlpha(0.18f));
-            handle.DrawString(font, new Vector2(4, y), (index + 1).ToString().PadLeft(3), GizmoTermTheme.Muted);
             var span = Math.Max(_lines[index].Length, 1);
-            for (var col = 0; col < span; col++)
+            for (var col = _left; col < Math.Min(span, _left + columns); col++)
             {
-                if (!Selected(index, col) && !(_lines[index].Length == 0 && Selected(index, 0)))
-                    continue;
-                if (_lines[index].Length == 0 && col > 0)
-                    continue;
-                handle.DrawRect(new UIBox2(36 + col * advance, y, 36 + (col + 1) * advance, y + lineHeight - 1), GizmoTermTheme.Text.WithAlpha(0.28f));
+                if (_buffer.Selected(index, col))
+                    handle.DrawRect(new UIBox2(origin + col * advance, y, origin + (col + 1) * advance, y + lineHeight - 1), GizmoTermTheme.Text.WithAlpha(0.28f));
             }
 
-            DrawLine(handle, font, _lines[index], 36, y, advance);
+            DrawLine(handle, font, _lines[index], origin, y, advance);
+            if (_left > 0)
+                handle.DrawRect(new UIBox2(0, y, gutter, y + lineHeight), GizmoTermTheme.Background);
+            handle.DrawString(font, new Vector2(6, y), (index + 1).ToString().PadLeft(digits), GizmoTermTheme.Muted);
             if (HasKeyboardFocus() && index == _row && _blink % 1f < 0.5f)
-                handle.DrawRect(new UIBox2(36 + _col * advance, y, 36 + _col * advance + advance * 0.7f, y + lineHeight - 2), GizmoTermTheme.Text.WithAlpha(_insert ? 0.85f : 0.35f));
+                handle.DrawRect(new UIBox2(origin + _col * advance, y, origin + _col * advance + advance * 0.7f, y + lineHeight - 2), GizmoTermTheme.Text.WithAlpha(_insert ? 0.85f : 0.35f));
         }
 
         var kind = Game ? "GAME  " : "BOARD  ";
-        var mode = _visual ? "-- VISUAL --  " : _insert ? "-- INSERT --  " : "-- NORMAL --  ";
-        var status = _command
-            ? ":" + _cmdline
-            : kind + mode + (_file.Length == 0 ? "[no name]" : _file);
+        var mode = _buffer.LineMode ? "V-LINE" : _buffer.Visual ? "VISUAL" : _insert ? "INSERT" : "NORMAL";
+        var status = _prompt != '\0'
+            ? new string(_prompt, 1) + _cmdline
+            : kind + mode + "  " + (_file.Length == 0 ? "[no name]" : _file) + "  " + _buffer.Pending + "  :help";
         if (!HasKeyboardFocus())
             status = "click here, then i to type";
         handle.DrawRect(new UIBox2(0, PixelSize.Y - lineHeight * 2 - 4, PixelSize.X, PixelSize.Y), GizmoTermTheme.Wash);

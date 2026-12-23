@@ -1,0 +1,138 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartWeaponMount
+  name: оружейное крепление
+  description: 'ГизмоСкрипт · mount1 · name'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: weaponmount
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: weaponmount
+  - type: GizmoPart
+    part: WeaponMount
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartTrigger
+  name: контроллер спуска
+  description: 'ГизмоСкрипт · trigger1 · ready / out trigger1 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: trigger
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: trigger
+  - type: GizmoPart
+    part: Trigger
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartAmmo
+  name: контроллер боезапаса
+  description: 'ГизмоСкрипт · ammo1 · count / spare / out ammo1 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: ammo
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: ammo
+  - type: GizmoPart
+    part: Ammo
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartServo
+  name: поворотная платформа
+  description: 'ГизмоСкрипт · servo1 · direction / out servo1 "east"'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: servo
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: servo
+  - type: GizmoPart
+    part: Servo
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartIff
+  name: опознаватель «свой-чужой»
+  description: 'ГизмоСкрипт · iff1 · friendly'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: iff
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: iff
+  - type: GizmoPart
+    part: Iff
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSafety
+  name: программируемый предохранитель
+  description: 'ГизмоСкрипт · safety1 · armed / out safety1 1'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: safety
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: safety
+  - type: GizmoPart
+    part: Safety
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartFanCharge
+  name: направленный заряд
+  description: 'ГизмоСкрипт · fancharge1 · armed / arm / trigger / disarm'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: fancharge
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: fancharge
+  - type: GizmoPart
+    part: FanCharge
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseTurret
+  name: корпус турели
+  description: Встроенное крепление. Установите контроллер спуска и оружие. По умолчанию смотрит на юг.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: turret
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: turret
+  - type: GizmoCase
+    kind: Turret
+    maxBoard: 16
+
+- type: entity
+  parent: GizmoCaseUndertile
+  id: GizmoCaseDirectionalMine
+  name: корпус направленной мины
+  description: Подпольный корпус для направленного заряда. Сектор задаётся поворотной платформой.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    state: directionalmine
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/combat.rsi
+    heldPrefix: directionalmine
+  - type: GizmoCase
+    kind: DirectionalMine
+    maxBoard: 16

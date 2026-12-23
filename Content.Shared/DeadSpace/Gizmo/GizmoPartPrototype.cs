@@ -49,6 +49,71 @@ public enum GizmoPartRole : byte
     RemoteCamera,
     Mmi,
     Usb,
+    Illuminance,
+    Acoustic,
+    Accelerometer,
+    Gyroscope,
+    Dosimeter,
+    LiquidSensor,
+    EmpSensor,
+    Energy,
+    FloorSensor,
+    ItemScanner,
+    Touch,
+    Rangefinder,
+    Diagnostics,
+    PressurePlate,
+    Contents,
+    Presence,
+    Magnet,
+    Arm,
+    Pump,
+    Sprinkler,
+    Doser,
+    Vacuum,
+    Pusher,
+    Latch,
+    Relay,
+    Rotor,
+    Printer,
+    Projector,
+    Collector,
+    Fuse,
+    Intake,
+    Ejector,
+    Sorter,
+    Counter,
+    Barcode,
+    Marker,
+    Eeprom,
+    Ram,
+    Clock,
+    Logger,
+    Disk,
+    Oscillator,
+    Mux,
+    Adc,
+    AndGate,
+    OrGate,
+    NotGate,
+    XorGate,
+    NandGate,
+    FlipFlop,
+    PulseCounter,
+    Delay,
+    DoorControl,
+    Conveyor,
+    Machine,
+    StackControl,
+    Hud,
+    Peripheral,
+    WeaponMount,
+    Trigger,
+    Ammo,
+    Servo,
+    Iff,
+    Safety,
+    FanCharge,
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -100,13 +165,20 @@ public sealed partial class GizmoPartPrototype : IPrototype
     public List<GizmoPinDef> Pins = new();
 
     public bool IsInput => Role is GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
-        or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.Keyboard or GizmoPartRole.StationLink;
+        or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.Keyboard or GizmoPartRole.StationLink
+        or GizmoPartRole.AtmosSensor or GizmoPartRole.Peripheral or GizmoPartRole.Oscillator or GizmoPartRole.Machine
+        or >= GizmoPartRole.Illuminance and <= GizmoPartRole.Presence;
 
-    public static readonly GizmoPartRole[] Readable =
-    {
-        GizmoPartRole.Button, GizmoPartRole.Sensor, GizmoPartRole.Microphone, GizmoPartRole.Light,
-        GizmoPartRole.Gps, GizmoPartRole.HealthScanner, GizmoPartRole.AtmosSensor, GizmoPartRole.ReagentScanner,
-        GizmoPartRole.MaterialScanner, GizmoPartRole.SpeciesScanner, GizmoPartRole.IdReader, GizmoPartRole.Direction,
-        GizmoPartRole.ViewSensor, GizmoPartRole.Usb, GizmoPartRole.Radio, GizmoPartRole.Keyboard,
-    };
+    public bool IsLogic => Role is >= GizmoPartRole.Mux and <= GizmoPartRole.Delay;
+
+    public static readonly GizmoPartRole[] Readable = Array.FindAll(Enum.GetValues<GizmoPartRole>(),
+        r => r is not (GizmoPartRole.Battery or GizmoPartRole.Processor));
+
+    public static readonly GizmoPartRole[] Writable = Array.FindAll(Readable,
+        r => r is >= GizmoPartRole.Illuminance and <= GizmoPartRole.Sorter or GizmoPartRole.Marker
+            or GizmoPartRole.Eeprom or GizmoPartRole.Logger or GizmoPartRole.Disk or GizmoPartRole.Oscillator
+            or >= GizmoPartRole.Delay and <= GizmoPartRole.Peripheral or GizmoPartRole.Light or GizmoPartRole.Usb or GizmoPartRole.Recorder
+            or GizmoPartRole.RemoteCamera or GizmoPartRole.Display or GizmoPartRole.Radio or GizmoPartRole.Wireless
+            or GizmoPartRole.Keyboard or GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
+            or GizmoPartRole.Gps or GizmoPartRole.StationLink or GizmoPartRole.AtmosSensor);
 }

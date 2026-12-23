@@ -39,6 +39,11 @@
         type: GizmoWorkbenchBoundUserInterface
   - type: ItemSlots
     slots:
+      gizmo_control:
+        name: gizmo-slot-control
+        whitelist:
+          components:
+          - GizmoEmbedded
       gizmo_board:
         name: gizmo-slot-board
         whitelist:
@@ -51,6 +56,7 @@
           - GizmoSolderingIron
   - type: ContainerContainer
     containers:
+      gizmo_control: !type:ContainerSlot
       machine_board: !type:Container
       machine_parts: !type:Container
       gizmo_board: !type:ContainerSlot
@@ -60,6 +66,7 @@
     containers:
     - gizmo_board
     - gizmo_iron
+    - gizmo_control
     - gizmo_parts
   - type: Machine
     board: GizmoWorkbenchMachineCircuitboard
@@ -305,10 +312,26 @@
     runningState: printing
     staticPacks:
     - GizmoPrinterStatic
+    - GizmoExtensionPack
   - type: EmagLatheRecipes
     emagStaticPacks:
     - GizmoPrinterHarmful
   - type: GizmoPrinter
+  - type: ItemSlots
+    slots:
+      gizmo_control:
+        name: gizmo-slot-control
+        whitelist:
+          components:
+          - GizmoEmbedded
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_control: !type:ContainerSlot
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_control
 
 - type: entity
   parent: BaseMachineCircuitboard

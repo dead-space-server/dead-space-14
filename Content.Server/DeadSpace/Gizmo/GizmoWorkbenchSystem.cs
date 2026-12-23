@@ -27,6 +27,8 @@ public sealed class GizmoWorkbenchSystem : EntitySystem
     [Dependency] private readonly SharedStackSystem _stack = default!;
     [Dependency] private readonly UserInterfaceSystem _ui = default!;
 
+    [Dependency] private readonly Robust.Shared.Timing.IGameTiming _clock = default!;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -68,6 +70,10 @@ public sealed class GizmoWorkbenchSystem : EntitySystem
 
     private void OnContainerChanged(EntityUid uid, GizmoWorkbenchComponent comp, ContainerModifiedMessage args)
     {
+        if (args.Container.ID == comp.BoardSlot)
+            comp.Plan = null;
+        if (args.Container.ID == comp.BoardSlot || args.Container.ID == comp.IronSlot)
+            comp.Operator = null;
         UpdateUi((uid, comp));
     }
 
@@ -155,6 +161,47 @@ public sealed class GizmoWorkbenchSystem : EntitySystem
         if (!_container.TryGetContainer(ent, ent.Comp.PartsContainer, out var storage))
             return;
 
+        var bench = ent.Comp;
+        if (bench.Plan?.Layout != board.Comp.Layout)
+            bench.Plan = new GizmoSolderPlan(board.Comp.Layout, _proto);
+        var now = _clock.CurTime;
+        if (args.Step != SolderStep.Finish)
+        {
+            if (args.Joint.Length > 40)
+                return;
+            if (args.Step == SolderStep.Heat)
+            {
+                if (bench.Operator != null && bench.Operator != args.Actor && now - bench.Start < TimeSpan.FromSeconds(4))
+                    return;
+                if (!bench.Plan.Sides.ContainsKey(args.Joint))
+                    return;
+                bench.Operator = args.Actor;
+                bench.Board = board.Owner;
+                bench.Joint = args.Joint;
+                bench.Start = now;
+                bench.Feed = null;
+                return;
+            }
+
+            if (bench.Operator != args.Actor || bench.Board != board.Owner || bench.Joint != args.Joint)
+                return;
+            if (args.Step == SolderStep.Feed)
+                bench.Feed ??= now;
+            else if (args.Step == SolderStep.Lift)
+            {
+                bench.Operator = null;
+                if (bench.Feed is not { } feed || now - feed < TimeSpan.FromSeconds(0.08))
+                    return;
+                board.Comp.Joints[args.Joint] = GizmoSolder.Quality(args.Joint,
+                    (float) (feed - bench.Start).TotalSeconds, (float) (now - feed).TotalSeconds);
+                _ui.ServerSendUiMessage(ent.Owner, GizmoWorkbenchUiKey.Key,
+                    new GizmoJointResultMessage(args.Joint, board.Comp.Joints[args.Joint]));
+            }
+            return;
+        }
+
+        if (bench.Operator != null && now - bench.Start < TimeSpan.FromSeconds(4))
+            return;
         var pool = storage.ContainedEntities.ToList();
         var used = new List<EntityUid>();
         foreach (var placed in board.Comp.Layout.Parts)
@@ -180,15 +227,11 @@ public sealed class GizmoWorkbenchSystem : EntitySystem
         }
 
         var joints = new Dictionary<string, float>();
-        foreach (var placed in board.Comp.Layout.Parts)
+        foreach (var key in bench.Plan.Sides.Keys)
         {
-            if (!_proto.TryIndex<GizmoPartPrototype>(placed.Part, out var proto))
-                continue;
-            foreach (var pin in proto.Pins)
-            {
-                var key = GizmoNetlist.JointKey(placed, pin);
-                joints[key] = Math.Clamp(args.Joints.GetValueOrDefault(key), 0f, 1f);
-            }
+            if (!board.Comp.Joints.TryGetValue(key, out var joint) || !float.IsFinite(joint) || joint <= 0)
+                return;
+            joints[key] = joint;
         }
 
         foreach (var solder in solders)

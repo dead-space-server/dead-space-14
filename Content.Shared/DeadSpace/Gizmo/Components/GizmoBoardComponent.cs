@@ -48,4 +48,7 @@ public sealed partial class GizmoBoardComponent : Component
 
     [DataField]
     public List<string> Trace = new();
+
+    [DataField]
+    public Dictionary<string, string> Memory = new();
 }

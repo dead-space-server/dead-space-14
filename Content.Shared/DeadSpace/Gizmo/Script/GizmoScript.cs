@@ -16,7 +16,18 @@ public enum GizmoEventKind : byte
     Scan,
     Signal,
     Type,
-    Money,
+    Change,
+    Enter,
+    Leave,
+    Grabbed,
+    Released,
+    Rotated,
+    Failed,
+    Arrive,
+    Lost,
+    Ready,
+    Pilot,
+    Touch,
 }
 
 public enum GizmoDriveMode : byte
@@ -27,6 +38,8 @@ public enum GizmoDriveMode : byte
     Flee,
     Home,
     Attack,
+    Selected,
+    Beacon,
 }
 
 public sealed class GizmoArray
@@ -129,7 +142,7 @@ public readonly struct GizmoValue
 
     public GizmoValue(double number)
     {
-        Number = number;
+        Number = double.IsFinite(number) ? number : 0;
         Text = null;
         List = null;
     }
@@ -158,7 +171,7 @@ public readonly struct GizmoValue
             return 0;
         if (Text == null)
             return Number;
-        return double.TryParse(Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+        return double.TryParse(Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed) ? parsed : 0;
     }
 
     public override string ToString()
@@ -192,7 +205,7 @@ public interface IGizmoHost
     void Pull(string part, bool start);
     void Door(string mode);
     void Dispense();
-    void Pay(double amount);
+    void Write(string part, string key, GizmoValue value) { }
     void Fire();
     void Target(string mode);
     void Throw(string part);
@@ -448,7 +461,7 @@ public enum GizmoActionKind : byte
     Release,
     Door,
     Dispense,
-    Pay,
+    Write,
     Fire,
     Target,
     Throw,
@@ -469,6 +482,7 @@ public sealed class GizmoAction : GizmoStmt
     public GizmoExpr? Value;
     public GizmoDriveMode Mode;
     public string Word = "";
+    public GizmoExpr? Key;
 }
 
 public sealed class GizmoReturn : GizmoStmt
@@ -513,12 +527,14 @@ public static class GizmoParser
     {
         "on", "end", "if", "then", "else", "elif", "while", "repeat", "break", "out", "say", "show", "beep", "timer", "drive", "stop",
         "and", "or", "not", "true", "false", "send", "tune", "pulse", "play", "point", "pull", "release",
-        "door", "dispense", "pay", "fire", "target", "throw",
+        "door", "dispense", "write", "fire", "target", "throw",
     };
+
+    public static readonly string[] DeviceEvents = { "change", "enter", "leave", "grabbed", "released", "rotated", "failed", "arrive", "lost", "ready", "pilot", "touch" };
 
     public static readonly string[] DoorModes = { "open", "close", "toggle", "bolt", "unbolt" };
 
-    public static readonly string[] TargetModes = { "nearest", "holder", "none" };
+    public static readonly string[] TargetModes = { "nearest", "holder", "none", "critical", "first", "next", "operator" };
 
     public static readonly string[] Sounds = { "beep", "ding", "buzz", "alarm", "honk", "chime", "click", "boop" };
 
@@ -632,6 +648,7 @@ public static class GizmoParser
                 return name;
             }
 
+            MarkHarm(name);
             if (roles.Length > 0 && Array.IndexOf(roles, role) < 0)
                 Errors.Add(new GizmoScriptError(at.Line, Loc.GetString("gizmo-script-error-wrong-part", ("part", name))));
 
@@ -664,7 +681,7 @@ public static class GizmoParser
                     break;
                 case "hear":
                     handler.Event = GizmoEventKind.Hear;
-                    handler.Target = Part(ev, GizmoPartRole.Microphone);
+                    handler.Target = Part(ev, GizmoPartRole.Microphone, GizmoPartRole.Recorder);
                     break;
                 case "timer":
                     handler.Event = GizmoEventKind.Timer;
@@ -673,12 +690,13 @@ public static class GizmoParser
                 case "scan":
                     handler.Event = GizmoEventKind.Scan;
                     break;
-                case "money":
-                    handler.Event = GizmoEventKind.Money;
+                case var name when !_game && Array.IndexOf(DeviceEvents, name) >= 0:
+                    handler.Event = Enum.Parse<GizmoEventKind>(name, true);
+                    handler.Target = Part(ev, GizmoPartPrototype.Readable);
                     break;
                 case "signal":
                     handler.Event = GizmoEventKind.Signal;
-                    handler.Target = Part(ev, GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink);
+                    handler.Target = Part(ev, GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink, GizmoPartRole.Peripheral);
                     break;
                 case "type":
                     handler.Event = GizmoEventKind.Type;
@@ -819,9 +837,16 @@ public static class GizmoParser
                 case "dispense":
                     Next();
                     return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Dispense };
-                case "pay":
+                case "write":
                     Next();
-                    return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Pay, Value = Expression() };
+                    return new GizmoAction
+                    {
+                        Line = token.Line,
+                        Kind = GizmoActionKind.Write,
+                        Target = Part(token, GizmoPartPrototype.Writable),
+                        Key = Expression(),
+                        Value = Expression(),
+                    };
                 case "fire":
                     Next();
                     _program.Harmful = true;
@@ -832,7 +857,10 @@ public static class GizmoParser
                 case "out":
                 {
                     Next();
-                    var target = Part(token, GizmoPartRole.Light, GizmoPartRole.Shocker, GizmoPartRole.Heater, GizmoPartRole.Flasher, GizmoPartRole.Charge, GizmoPartRole.Usb);
+                    var target = Part(token);
+                    if (_parts.TryGetValue(target, out var output) && !_harmful.GetValueOrDefault(target) &&
+                        Array.IndexOf(GizmoPartPrototype.Writable, output) < 0)
+                        Errors.Add(new GizmoScriptError(token.Line, Loc.GetString("gizmo-script-error-wrong-part", ("part", target))));
                     MarkHarm(target);
                     return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Out, Target = target, Value = Expression() };
                 }
@@ -874,6 +902,8 @@ public static class GizmoParser
                         "follow" => GizmoDriveMode.Follow,
                         "flee" => GizmoDriveMode.Flee,
                         "home" => GizmoDriveMode.Home,
+                        "selected" => GizmoDriveMode.Selected,
+                        "beacon" => GizmoDriveMode.Beacon,
                         "attack" => GizmoDriveMode.Attack,
                         _ => throw Error(modeToken, "gizmo-script-error-drive"),
                     };
@@ -1189,37 +1219,36 @@ public sealed class GizmoInterpreter
     public const int MaxVariables = 64;
     public const int MaxText = 256;
 
-    private readonly GizmoProgram _program;
     private readonly IGizmoHost _host;
     public readonly Dictionary<string, GizmoValue> Variables = new();
     private int _budget;
+    private readonly Dictionary<(GizmoEventKind, string), List<GizmoHandler>> _handlers = new();
+    public int VariableLimit = MaxVariables;
+    public int Spent => OpBudget - _budget;
     private int _loops;
 
     public GizmoInterpreter(GizmoProgram program, IGizmoHost host)
     {
-        _program = program;
         _host = host;
-    }
-
-    public bool Has(GizmoEventKind kind, string target = "")
-    {
-        foreach (var handler in _program.Handlers)
+        foreach (var handler in program.Handlers)
         {
-            if (handler.Event == kind && (target.Length == 0 || handler.Target == target))
-                return true;
+            var key = (handler.Event, handler.Target);
+            if (!_handlers.TryGetValue(key, out var handlers))
+                _handlers[key] = handlers = new();
+            handlers.Add(handler);
         }
-
-        return false;
     }
 
-    public GizmoScriptError? Fire(GizmoEventKind kind, string target = "")
-    {
-        foreach (var handler in _program.Handlers)
-        {
-            if (handler.Event != kind || target.Length > 0 && handler.Target != target)
-                continue;
+    public bool Has(GizmoEventKind kind, string target = "") => _handlers.ContainsKey((kind, target));
 
-            _budget = OpBudget;
+    public GizmoScriptError? Fire(GizmoEventKind kind, string target = "", int budget = OpBudget)
+    {
+        _budget = Math.Min(budget, OpBudget);
+        if (!_handlers.TryGetValue((kind, target), out var handlers))
+            return null;
+
+        foreach (var handler in handlers)
+        {
             try
             {
                 Run(handler.Body);
@@ -1281,7 +1310,7 @@ public sealed class GizmoInterpreter
                     break;
                 }
                 case GizmoAssign assign:
-                    if (!Variables.ContainsKey(assign.Name) && Variables.Count >= MaxVariables)
+                    if (!Variables.ContainsKey(assign.Name) && Variables.Count >= VariableLimit)
                         throw new GizmoScriptException(stmt.Line, Loc.GetString("gizmo-script-error-variables"));
                     Variables[assign.Name] = Eval(assign.Value);
                     break;
@@ -1426,8 +1455,8 @@ public sealed class GizmoInterpreter
             case GizmoActionKind.Dispense:
                 _host.Dispense();
                 break;
-            case GizmoActionKind.Pay:
-                _host.Pay(Math.Clamp(Eval(action.Value!).AsNumber(), 0, 100000));
+            case GizmoActionKind.Write:
+                _host.Write(action.Target, Eval(action.Key!).ToString(), Eval(action.Value!));
                 break;
             case GizmoActionKind.Fire:
                 _host.Fire();
@@ -1578,7 +1607,7 @@ public sealed class GizmoInterpreter
 
     private GizmoValue Call(GizmoCall call)
     {
-        var args = new GizmoValue[call.Args.Count];
+        var args = call.Args.Count == 0 ? Array.Empty<GizmoValue>() : new GizmoValue[call.Args.Count];
         for (var i = 0; i < args.Length; i++)
             args[i] = Eval(call.Args[i]);
 

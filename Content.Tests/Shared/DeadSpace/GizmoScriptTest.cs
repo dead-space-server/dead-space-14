@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Script;
+using Content.Shared.DeadSpace.Gizmo.Components;
 using NUnit.Framework;
 using Robust.Shared.IoC;
 using Robust.Shared.Localization;
@@ -93,7 +94,6 @@ public sealed class GizmoScriptTest : ContentUnitTest
         public void Pull(string part, bool start) => Log.Add($"pull {part} {start}");
         public void Door(string mode) => Log.Add($"door {mode}");
         public void Dispense() => Log.Add("dispense");
-        public void Pay(double amount) => Log.Add($"pay {amount}");
         public void Fire() => Log.Add("fire");
         public void Target(string mode) => Log.Add($"target {mode}");
         public void Throw(string part) => Log.Add($"throw {part}");
@@ -122,6 +122,81 @@ public sealed class GizmoScriptTest : ContentUnitTest
         ["kb1"] = GizmoPartRole.Keyboard,
     };
 
+    [TestCase("on start\n  n = num(read(mem1, \"issues\"))\n  show display1 n\nend\n\non press button1\n  n = n + 1\n  write mem1 \"issues\" n\n  show display1 n\nend")]
+    [TestCase("on start\n  write atmos1 \"field\" \"pressure\"\n  write atmos1 \"low\" 70\n  write atmos1 \"high\" 90\n  write light1 \"color\" \"#ff8040\"\nend\non change atmos1\n  out light1 value\n  if value then\n    send radio1 \"LOW\"\n  else\n    send radio1 \"OK\"\n  end\nend")]
+    [TestCase("on start\n  write radio1 \"address\" \"desk\"\nend\non signal radio1\n  who = read(radio1, \"sender\")\n  show display1 who + \" \" + signal\n  if signal == \"LOW\" then\n    write radio1 \"to\" who\n    send radio1 \"ACK\"\n    write radio1 \"to\" \"\"\n  end\nend")]
+    [TestCase("on start\n  out arm1 \"west\"\nend\non tick\n  if not read(arm1,\"busy\") then\n    if read(arm1,\"holding\") then\n      if read(arm1,\"direction\") == \"east\" then\n        out arm1 \"drop\"\n      else\n        out arm1 \"east\"\n      end\n    elif read(arm1,\"direction\") == \"west\" then\n      if read(detect1,\"occupied\") then\n        out arm1 \"take\"\n      end\n    else\n      out arm1 \"west\"\n    end\n  end\nend\non grabbed arm1\n  out light1 0\n  out arm1 \"east\"\nend\non released arm1\n  out arm1 \"west\"\nend\non failed arm1\n  out light1 1\nend")]
+    [TestCase("on start\n  out arm1 \"west\"\nend\non enter detect1\n  if read(arm1,\"direction\") == \"west\" then\n    out belt1 \"stop\"\n    out arm1 \"grab\"\n  end\nend\non grabbed arm1\n  out arm1 \"east\"\nend\non rotated arm1\n  if read(arm1,\"holding\") then\n    out arm1 \"insert\"\n  else\n    out belt1 \"forward\"\n  end\nend\non released arm1\n  out arm1 \"west\"\nend\non failed arm1\n  show display1 read(arm1,\"error\")\nend")]
+    [TestCase("on press button1\n  target critical\n  if read(health1,\"crit\") then\n    drive motor1 selected\n  else\n    show display1 \"No patient\"\n  end\nend\non arrive motor1\n  drive motor1 stop\n  beep speaker1\nend\non lost motor1\n  show display1 \"Target lost\"\nend")]
+    [TestCase("on start\n  show display1 \"WAIT\"\nend\non change gateand1\n  out light1 value\n  if value then\n    show display1 \"READY\"\n  else\n    show display1 \"WAIT\"\n  end\nend")]
+    public void TextbookExamplesCompile(string source)
+    {
+        var roles = new Dictionary<string, GizmoPartRole>
+        {
+            ["arm1"] = GizmoPartRole.Arm,
+            ["atmos1"] = GizmoPartRole.AtmosSensor,
+            ["belt1"] = GizmoPartRole.Conveyor,
+            ["button1"] = GizmoPartRole.Button,
+            ["detect1"] = GizmoPartRole.Presence,
+            ["display1"] = GizmoPartRole.Display,
+            ["gateand1"] = GizmoPartRole.AndGate,
+            ["health1"] = GizmoPartRole.HealthScanner,
+            ["light1"] = GizmoPartRole.Light,
+            ["mem1"] = GizmoPartRole.Eeprom,
+            ["motor1"] = GizmoPartRole.Motor,
+            ["radio1"] = GizmoPartRole.Radio,
+            ["speaker1"] = GizmoPartRole.Speaker,
+        };
+        GizmoParser.Parse(source, roles, new Dictionary<string, bool>(), out var errors);
+        Assert.That(errors, Is.Empty, string.Join("\n", errors));
+    }
+
+    [Test]
+    public void SolderRequiresBothHeatAndFeed()
+    {
+        Assert.That(GizmoSolder.Quality("button1.s", 0.6f, 0.4f), Is.EqualTo(1));
+        Assert.That(GizmoSolder.Quality("button1.s", 0f, 0.4f), Is.LessThan(GizmoNetlist.ColdJoint));
+        Assert.That(GizmoSolder.Quality("light1.+", 2.5f, 0.8f), Is.LessThan(GizmoNetlist.ColdJoint));
+        Assert.That(GizmoSolder.Quality("light1.-", 0.8f, 0.4f), Is.EqualTo(1));
+        Assert.That(GizmoSolder.Quality("light1.-", 0.8f, 0f), Is.LessThan(GizmoNetlist.ColdJoint));
+    }
+
+    [Test]
+    public void SharedHandlerBudget()
+    {
+        const string tick = "on tick repeat 20 repeat 64 x = 1 end end end ";
+        var program = GizmoParser.Parse(tick + tick, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Not.Null);
+    }
+
+    [Test]
+    public void ManipulatorAndMemoryBlocks()
+    {
+        var devices = new Dictionary<string, GizmoPartRole>
+        {
+            ["arm1"] = GizmoPartRole.Arm,
+            ["mem1"] = GizmoPartRole.Eeprom,
+            ["grab1"] = GizmoPartRole.Puller,
+            ["rec1"] = GizmoPartRole.Recorder,
+        };
+        var source = GizmoBlocks.Generate(new List<GizmoBlock>
+        {
+            new() { Kind = GizmoBlockKind.Event, A = "grabbed", B = "arm1" },
+            new() { Kind = GizmoBlockKind.Throw, A = "grab1", Depth = 1 },
+            new() { Kind = GizmoBlockKind.Replay, A = "rec1", Depth = 1 },
+            new() { Kind = GizmoBlockKind.Write, A = "mem1", B = "count", C = "1", Depth = 1 },
+            new() { Kind = GizmoBlockKind.Out, A = "arm1", B = "\"east\"", Depth = 1 },
+        });
+        var program = GizmoParser.Parse(source, devices, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var host = new Host();
+        var vm = new GizmoInterpreter(program, host);
+        Assert.That(vm.Fire(GizmoEventKind.Grabbed, "arm1"), Is.Null);
+        Assert.That(host.Log, Does.Contain("out arm1 east"));
+    }
+
     [Test]
     public void DevicesAndFunctions()
     {
@@ -136,7 +211,6 @@ on type kb1
 end
 on scan
   target nearest
-  pay 5
   dispense
 end";
 
@@ -153,7 +227,7 @@ end";
         vm.Fire(GizmoEventKind.Scan);
         Assert.That(host.Log, Is.EqualTo(new[]
         {
-            "send radio1 HI gps1:x", "door toggle", "say speaker1 cd2", "pulse link1", "target nearest", "pay 5", "dispense",
+            "send radio1 HI gps1:x", "door toggle", "say speaker1 cd2", "pulse link1", "target nearest", "dispense",
         }));
 
         GizmoParser.Parse("on start\n  fire\nend", Parts, Harmful, out errors);
@@ -466,6 +540,34 @@ end";
         Assert.That(part.QuarterTurns, Is.Zero);
     }
 
+    [TestCase("light0")]
+    [TestCase("light01")]
+    [TestCase("LIGHT1")]
+    [TestCase("light")]
+    [TestCase("light-2")]
+    [TestCase("light1.s")]
+    [TestCase("light1\n")]
+    [TestCase("light١")]
+    [TestCase("light123456789012")]
+    [TestCase("shock1")]
+    [TestCase("attack")]
+    public void RejectsInvalidPartName(string name)
+    {
+        var layout = Flashlight();
+        layout.Parts[1].Name = name;
+        Assert.That(GizmoNetlist.Validate(layout, 14, 10, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.InvalidName));
+    }
+
+    [Test]
+    public void PartNumbersMayHaveGapsButNotDuplicates()
+    {
+        var layout = Flashlight();
+        layout.Parts[1].Name = "light23";
+        Assert.That(GizmoNetlist.Validate(layout, 14, 10, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.None));
+        layout.Parts.Add(new GizmoPlacedPart("TestLight", "light23", 9, 2));
+        Assert.That(GizmoNetlist.Validate(layout, 14, 10, 90, 6, _proto), Is.EqualTo(GizmoLayoutError.DuplicateName));
+    }
+
     [Test]
     public void PowersPartsAndFindsShorts()
     {
@@ -482,6 +584,30 @@ end";
         layout.Vias.Add(new Vector2i(1, 0));
         net = new GizmoNetlist(layout, 14, 10, _proto);
         Assert.That(net.HasShort, Is.True);
+    }
+
+    [Test]
+    public void SolderFollowsEachCopperFace()
+    {
+        var layout = new GizmoBoardLayout();
+        layout.Parts.Add(new GizmoPlacedPart("TestBattery", "bat1", 1, 1));
+        layout.Traces.Add(new GizmoTrace(0, 0, 1, 1, 1));
+        layout.Traces.Add(new GizmoTrace(1, 2, 1, 3, 1));
+        var plan = new GizmoSolderPlan(layout, _proto);
+        Assert.That(plan.Sides.Count, Is.EqualTo(2));
+        Assert.That(plan.Pads[(1, 1, 0)], Is.EqualTo("bat1.+"));
+        Assert.That(plan.Pads[(2, 1, 1)], Is.EqualTo("B:bat1.-"));
+        Assert.That(plan.Pads.ContainsKey((2, 1, 0)), Is.False);
+        layout.Traces.Add(new GizmoTrace(0, 2, 1, 2, 2));
+        plan = new GizmoSolderPlan(layout, _proto);
+        Assert.That(plan.Sides.Count, Is.EqualTo(3));
+        Assert.That(plan.Pads[(2, 1, 0)], Is.EqualTo("bat1.-"));
+        var joints = new Dictionary<string, float> { ["bat1.+"] = 1f, ["bat1.-"] = 1f, ["B:bat1.-"] = 0.1f };
+        var net = new GizmoNetlist(layout, 5, 5, _proto, joints);
+        Assert.That(net.NetOfNode(1, 3, 1), Is.Not.EqualTo(net.NetOfNode(0, 2, 2)));
+        joints["B:bat1.-"] = 1f;
+        net = new GizmoNetlist(layout, 5, 5, _proto, joints);
+        Assert.That(net.NetOfNode(1, 3, 1), Is.EqualTo(net.NetOfNode(0, 2, 2)));
     }
 
     [Test]
@@ -571,7 +697,6 @@ end";
         public void Pull(string part, bool start) { }
         public void Door(string mode) { }
         public void Dispense() { }
-        public void Pay(double amount) { }
         public void Fire() { }
         public void Target(string mode) { }
         public void Throw(string part) { }

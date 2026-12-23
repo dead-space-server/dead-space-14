@@ -3,6 +3,9 @@
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
+using Robust.Client.Player;
+using Robust.Client.ResourceManagement;
 
 namespace Content.Client.DeadSpace.Gizmo;
 
@@ -10,9 +13,32 @@ public sealed class GizmoItemVisualsSystem : EntitySystem
 {
     [Dependency] private readonly SpriteSystem _sprite = default!;
 
+    [Dependency] private readonly IOverlayManager _overlays = default!;
+    [Dependency] private readonly IPlayerManager _players = default!;
+    [Dependency] private readonly IResourceCache _cache = default!;
+
+    public override void Shutdown()
+    {
+        _overlays.RemoveOverlay<GizmoHudOverlay>();
+        base.Shutdown();
+    }
+
+    private void OnCaseState(Entity<GizmoCaseComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (ent.Comp.Kind == GizmoCaseKind.Manipulator)
+            SetState(ent, "arm" + ent.Comp.Facing + (ent.Comp.Loaded ? "-loaded" : "") + (ent.Comp.Moving ? "-moving" : ""));
+        else if (ent.Comp.Kind is GizmoCaseKind.Turret or GizmoCaseKind.DirectionalMine)
+        {
+            var name = ent.Comp.Kind == GizmoCaseKind.Turret ? "turret" : "directionalmine";
+            SetState(ent, ent.Comp.Facing == 0 ? name : name + ent.Comp.Facing);
+        }
+    }
+
     public override void Initialize()
     {
         base.Initialize();
+        _overlays.AddOverlay(new GizmoHudOverlay(EntityManager, _players, _cache));
+        SubscribeLocalEvent<GizmoCaseComponent, AfterAutoHandleStateEvent>(OnCaseState);
         SubscribeLocalEvent<GizmoBoardComponent, ComponentStartup>(OnBoardStartup);
         SubscribeLocalEvent<GizmoBoardComponent, AfterAutoHandleStateEvent>(OnBoardState);
         SubscribeLocalEvent<GizmoDiskComponent, ComponentStartup>(OnDiskStartup);

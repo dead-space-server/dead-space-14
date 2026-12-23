@@ -10,6 +10,8 @@ using Robust.Client.UserInterface;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+using Role = Content.Shared.DeadSpace.Gizmo.GizmoPartRole;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
@@ -32,13 +34,14 @@ public sealed class PcbBoardControl : Control
     private static readonly Color Silk = Color.FromHex("#d9e8d0");
     private static readonly Color TopCopper = Color.FromHex("#d48a3c");
     private static readonly Color BottomCopper = Color.FromHex("#5f86c9");
-    private static readonly Color PlusColor = Color.FromHex("#ff5a3c");
-    private static readonly Color MinusColor = Color.FromHex("#3c9bff");
-    private static readonly Color SignalColor = Color.FromHex("#ffd23c");
+    private static readonly Color PlusColor = Color.FromHex("#d87358");
+    private static readonly Color MinusColor = Color.FromHex("#649fd1");
+    private static readonly Color SignalColor = Color.FromHex("#d7b659");
     private static readonly Color ShortColor = Color.FromHex("#ff3cf0");
-    private static readonly Color Gold = Color.FromHex("#e8c35a");
 
     private readonly Font _font;
+    private readonly RSI _pads;
+    private readonly Texture _iron;
     private readonly Font _small;
     private readonly List<GizmoBoardLayout> _undo = new();
     private readonly Random _sparkRandom = new();
@@ -53,6 +56,23 @@ public sealed class PcbBoardControl : Control
     public byte ActiveLayer;
     public string? PlacePart;
     public bool Soldering;
+    public GizmoSolderPlan? Plan;
+    public byte SolderSide { get; private set; }
+    private bool Flipped => Soldering && SolderSide == 1;
+
+    public void SetSolderSide(byte side)
+    {
+        if (SolderSide == side)
+            return;
+        Lift?.Invoke();
+        SolderSide = side;
+        _pan.X = -_pan.X;
+        _hover = null;
+    }
+
+    public bool Feeding;
+    public event Action? Feed;
+    public event Action? Lift;
     public Dictionary<string, int> Stock = new();
     public event Action<string>? JointPicked;
     public float EtchProgress = -1f;
@@ -83,6 +103,8 @@ public sealed class PcbBoardControl : Control
     {
         IoCManager.InjectDependencies(this);
         var cache = IoCManager.Resolve<IResourceCache>();
+        _pads = cache.GetResource<RSIResource>(new ResPath("/Textures/_DeadSpace/Objects/Gizmo/packages.rsi")).RSI;
+        _iron = cache.GetResource<RSIResource>(new ResPath("/Textures/_DeadSpace/Objects/Gizmo/soldering_iron.rsi")).RSI["icon"].Frame0;
         _font = new VectorFont(cache.GetResource<FontResource>("/EngineFonts/NotoSans/NotoSans-Regular.ttf"), 10);
         _small = new VectorFont(cache.GetResource<FontResource>("/EngineFonts/NotoSans/NotoSans-Regular.ttf"), 8);
         MouseFilter = MouseFilterMode.Stop;
@@ -111,9 +133,11 @@ public sealed class PcbBoardControl : Control
         Rebuild();
     }
 
+    public bool BathView { get; init; }
+
     public void Rebuild()
     {
-        Net = new GizmoNetlist(Layout, BoardWidth, BoardHeight, _proto, Joints);
+        Net = BathView ? null : new GizmoNetlist(Layout, BoardWidth, BoardHeight, _proto, Joints);
     }
 
     public int CopperUsed => GizmoNetlist.CopperCost(Layout);
@@ -168,31 +192,20 @@ public sealed class PcbBoardControl : Control
         return Vector2.Clamp(pan, -limit, limit);
     }
 
-    private Vector2 NodePos(int x, int y) => Origin + new Vector2((x + 0.5f) * Cell, (y + 0.5f) * Cell);
+    private Vector2 NodePos(int x, int y)
+    {
+        var point = Origin + new Vector2((Flipped ? BoardWidth - x - 0.5f : x + 0.5f) * Cell, (y + 0.5f) * Cell);
+        return new Vector2(MathF.Round(point.X), MathF.Round(point.Y));
+    }
 
     private Vector2 NodePos(Vector2i node) => NodePos(node.X, node.Y);
 
     private string? JointAt(Vector2 pixel)
     {
-        string? nearest = null;
-        var best = Cell * 0.42f;
-        foreach (var part in Layout.Parts)
-        {
-            if (!_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
-                continue;
-
-            foreach (var pin in proto.Pins)
-            {
-                var distance = (NodePos(part.PinPosition(proto, pin)) - pixel).Length();
-                if (distance > best)
-                    continue;
-
-                best = distance;
-                nearest = GizmoNetlist.JointKey(part, pin);
-            }
-        }
-
-        return nearest;
+        if (Plan == null || NodeAt(pixel) is not { } node ||
+            (NodePos(node) - pixel).Length() > Cell * 0.42f)
+            return null;
+        return Plan.Pads.GetValueOrDefault((node.X, node.Y, SolderSide));
     }
 
     private Vector2i? NodeAt(Vector2 pixel)
@@ -202,7 +215,7 @@ public sealed class PcbBoardControl : Control
         var y = (int) MathF.Floor(local.Y);
         if (x < 0 || y < 0 || x >= BoardWidth || y >= BoardHeight)
             return null;
-        return new Vector2i(x, y);
+        return new Vector2i(Flipped ? BoardWidth - 1 - x : x, y);
     }
 
     private UIBox2 PartBox(GizmoPlacedPart part, GizmoPartPrototype proto)
@@ -211,7 +224,7 @@ public sealed class PcbBoardControl : Control
         var size = part.Size(proto);
         var b = NodePos(part.X + size.X - 1, part.Y + size.Y - 1);
         var pad = Cell * 0.42f;
-        return new UIBox2(a.X - pad, a.Y - pad, b.X + pad, b.Y + pad);
+        return new UIBox2(MathF.Min(a.X, b.X) - pad, a.Y - pad, MathF.Max(a.X, b.X) + pad, b.Y + pad);
     }
 
     #endregion
@@ -356,6 +369,12 @@ public sealed class PcbBoardControl : Control
         if (_panPointer != null)
             return;
 
+        if (Soldering && args.Function == EngineKeyFunctions.UIRightClick)
+        {
+            args.Handle();
+            Feed?.Invoke();
+            return;
+        }
         if (Soldering && args.Function == EngineKeyFunctions.UIClick)
         {
             args.Handle();
@@ -451,6 +470,8 @@ public sealed class PcbBoardControl : Control
     protected override void KeyBindUp(GUIBoundKeyEventArgs args)
     {
         base.KeyBindUp(args);
+        if (Soldering && args.Function == EngineKeyFunctions.UIClick)
+            Lift?.Invoke();
         if (ZoomEnabled && args.Function == ContentKeyFunctions.MouseMiddle)
         {
             _panPointer = null;
@@ -470,6 +491,8 @@ public sealed class PcbBoardControl : Control
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
         base.MouseMove(args);
+        if (HighlightJoint != null && JointAt(args.RelativePixelPosition) != HighlightJoint)
+            Lift?.Invoke();
         if (_panPointer is { } pointer)
         {
             _pan = ClampPan(ClampPan(_pan) + args.RelativePixelPosition - pointer);
@@ -510,6 +533,7 @@ public sealed class PcbBoardControl : Control
     protected override void MouseExited()
     {
         base.MouseExited();
+        Lift?.Invoke();
         _hover = null;
         _panPointer = null;
         _drawing = false;
@@ -544,18 +568,28 @@ public sealed class PcbBoardControl : Control
         _time += args.DeltaSeconds;
     }
 
-    private static void Thick(DrawingHandleScreen handle, Vector2 a, Vector2 b, float width, Color color)
-    {
-        var d = b - a;
-        var length = d.Length();
-        if (length < 0.01f)
-            return;
+    // The tool, pads and copper all use the same pixel scale.
+    private float PixelStep => MathF.Max(1f, MathF.Floor((Cell + 6f) / 18f));
 
-        var n = new Vector2(-d.Y, d.X) / length * (width / 2f);
-        var verts = new List<Vector2> { a + n, b + n, b - n, a + n, b - n, a - n };
-        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, verts, color);
-        handle.DrawCircle(a, width / 2f, color);
-        handle.DrawCircle(b, width / 2f, color);
+    private void Thick(DrawingHandleScreen handle, Vector2 a, Vector2 b, float width, Color color)
+    {
+        var half = new Vector2(width / 2f);
+        if (a.X == b.X || a.Y == b.Y)
+        {
+            handle.DrawRect(new UIBox2(Vector2.Min(a, b) - half, Vector2.Max(a, b) + half), color);
+            return;
+        }
+
+        // Use stepped pixels for the solder wire.
+        var delta = b - a;
+        var step = PixelStep;
+        var count = Math.Max(1, (int) MathF.Ceiling(MathF.Max(MathF.Abs(delta.X), MathF.Abs(delta.Y)) / step));
+        for (var i = 0; i <= count; i++)
+        {
+            var offset = delta * (i / (float) count) / step;
+            var center = a + new Vector2(MathF.Round(offset.X), MathF.Round(offset.Y)) * step;
+            handle.DrawRect(new UIBox2(center - half, center + half), color);
+        }
     }
 
     private Color NetColor(int net, byte layer)
@@ -565,7 +599,7 @@ public sealed class PcbBoardControl : Control
 
         var kind = Net.NetKind(net);
         if (kind == null)
-            return MathF.Sin(_time * 14f) > 0 ? ShortColor : Color.White;
+            return MathF.Sin(_time * 14f) > 0 ? ShortColor : BottomCopper;
 
         var hasPins = Net.PinsInNet(net).Any();
         if (!hasPins)
@@ -601,14 +635,19 @@ public sealed class PcbBoardControl : Control
         for (var x = 0; x < BoardWidth; x++)
         {
             for (var y = 0; y < BoardHeight; y++)
-                handle.DrawCircle(NodePos(x, y), MathF.Max(1f, cell * 0.05f), Silk.WithAlpha(0.25f));
+            {
+                var point = NodePos(x, y);
+                handle.DrawRect(UIBox2.FromDimensions(point, new Vector2(PixelStep)), Silk.WithAlpha(0.25f));
+            }
         }
 
         handle.DrawRect(new UIBox2(board.Left + 3, board.Top + 3, board.Left + 8, board.Top + 8), Silk.WithAlpha(0.6f), false);
 
-        DrawLayer(handle, ActiveLayer == 0 ? (byte) 1 : (byte) 0, 0.35f);
-        DrawParts(handle);
-        DrawLayer(handle, ActiveLayer, 1f);
+        if (!Soldering)
+            DrawLayer(handle, ActiveLayer == 0 ? (byte) 1 : (byte) 0, 0.35f);
+        if (!BathView)
+            DrawParts(handle);
+        DrawLayer(handle, Soldering ? SolderSide : ActiveLayer, 1f);
         DrawVias(handle);
         DrawPins(handle);
         DrawShorts(handle);
@@ -616,61 +655,49 @@ public sealed class PcbBoardControl : Control
         if (_hover is { } hover && Editable)
         {
             var pos = NodePos(hover.X, hover.Y);
-            handle.DrawCircle(pos, cell * 0.3f, Color.White.WithAlpha(0.35f), false);
+            var half = new Vector2(PixelStep * 7);
+            handle.DrawRect(new UIBox2(pos - half, pos + half), Color.White.WithAlpha(0.35f), false);
             if (Tool == PcbTool.Place && PlacePart != null && _proto.TryIndex<GizmoPartPrototype>(PlacePart, out var ghost))
             {
                 var preview = new GizmoPlacedPart(ghost.ID, "", hover.X, hover.Y, _placeQuarterTurns);
                 var box = PartBox(preview, ghost);
-                handle.DrawRect(box, ghost.Color.WithAlpha(0.4f));
+                handle.DrawRect(box, ghost.Color.WithAlpha(0.5f));
                 handle.DrawRect(box, Silk.WithAlpha(0.7f), false);
                 foreach (var pin in ghost.Pins)
-                    handle.DrawCircle(NodePos(preview.PinPosition(ghost, pin)), cell * 0.2f, PinColor(pin.Kind));
+                    DrawStamp(handle, Pad(pin.Kind), NodePos(preview.PinPosition(ghost, pin)), PixelStep * 16);
             }
         }
     }
 
     private void DrawLayer(DrawingHandleScreen handle, byte layer, float alpha)
     {
-        var cell = Cell;
-        var width = MathF.Max(2f, cell * 0.18f);
+        var width = PixelStep * 2f;
         var eaten = EtchProgress > EtchHigh ? Math.Clamp((EtchProgress - EtchHigh) * 2.5f, 0f, 0.9f) : 0f;
         var index = 0;
         foreach (var trace in Layout.Traces)
         {
             index++;
-            if (trace.Layer != layer || Net == null)
+            if (trace.Layer != layer)
                 continue;
 
             var a = NodePos(trace.AX, trace.AY);
             var b = NodePos(trace.BX, trace.BY);
-            var net = Net.NetOfNode(layer, trace.AX, trace.AY);
-            var color = EtchProgress >= 0 ? (layer == 0 ? TopCopper : BottomCopper) : NetColor(net, layer);
+            var color = Net == null || EtchProgress >= 0
+                ? (layer == 0 ? TopCopper : BottomCopper)
+                : NetColor(Net.NetOfNode(layer, trace.AX, trace.AY), layer);
             if (eaten > 0 && (index * 37 % 100) / 100f < eaten)
                 continue;
 
-            Thick(handle, a, b, width + 2f, Color.Black.WithAlpha(0.35f * alpha));
             Thick(handle, a, b, width, color.WithAlpha(alpha));
-
-            if (alpha < 1f || EtchProgress >= 0 || Net.HasShort)
-                continue;
-
-            var kind = Net.NetKind(net);
-            if (kind is not (GizmoPinKind.Positive or GizmoPinKind.Signal) || !Net.PowerNets.Contains(net) && kind == GizmoPinKind.Positive)
-                continue;
-
-            var t = (_time * 1.6f + index * 0.37f) % 1f;
-            handle.DrawCircle(Vector2.Lerp(a, b, t), width * 0.45f, Color.White.WithAlpha(0.85f));
         }
     }
 
     private void DrawVias(DrawingHandleScreen handle)
     {
-        var cell = Cell;
         foreach (var via in Layout.Vias)
         {
             var pos = NodePos(via.X, via.Y);
-            handle.DrawCircle(pos, cell * 0.24f, Gold);
-            handle.DrawCircle(pos, cell * 0.1f, SubstrateEdge);
+            DrawStamp(handle, "via", pos, PixelStep * 12);
         }
     }
 
@@ -683,22 +710,32 @@ public sealed class PcbBoardControl : Control
                 continue;
 
             var box = PartBox(part, proto);
-            handle.DrawRect(new UIBox2(box.TopLeft + new Vector2(2, 3), box.BottomRight + new Vector2(2, 3)), Color.Black.WithAlpha(0.4f));
-            handle.DrawRect(box, proto.Color);
-            handle.DrawRect(box, Silk.WithAlpha(0.8f), false);
+            var face = !Flipped && (Soldering || ActiveLayer == 0);
+            if (face && EtchProgress < 0)
+            {
+                handle.DrawRect(new UIBox2(box.TopLeft + new Vector2(2, 3), box.BottomRight + new Vector2(2, 3)), Color.Black.WithAlpha(0.4f));
+                handle.DrawRect(box, proto.Color);
+                handle.DrawLine(box.TopLeft + Vector2.One, box.TopRight + new Vector2(-1, 1), Silk.WithAlpha(0.25f));
+            }
+            handle.DrawRect(box, Silk.WithAlpha(face ? 0.8f : 0.4f), false);
             if (proto.Harmful)
             {
                 for (var x = box.Left; x < box.Right - 4; x += 8)
                     handle.DrawLine(new Vector2(x, box.Bottom - 2), new Vector2(x + 4, box.Bottom - 6), Color.FromHex("#ffcc00"));
             }
 
-            var label = part.Name;
-            var dims = handle.GetDimensions(_font, label, 1f);
-            var at = box.Center - dims / 2f;
-            if (dims.X < box.Width - 4)
-                handle.DrawString(_font, at, label, Silk);
-            else
-                handle.DrawString(_small, box.TopLeft + new Vector2(2, 1), label, Silk);
+            var font = Cell > 28 ? _font : _small;
+            var dims = handle.GetDimensions(font, part.Name, 1f);
+            var inside = proto.Role == Role.Processor && dims.X < Cell * 1.4f;
+            var at = inside ? box.Center - dims / 2f : new Vector2(box.Center.X - dims.X * 0.5f, box.Top - dims.Y - 1);
+            if (at.Y < 0)
+                at.Y = box.Bottom + 1;
+            if (Cell >= 17 || _hover is { } hover && box.Contains(NodePos(hover)))
+            {
+                if (!inside)
+                    handle.DrawRect(new UIBox2(at - Vector2.UnitX * 2, at + dims + Vector2.UnitX * 2), SubstrateEdge);
+                handle.DrawString(font, at, part.Name, Silk);
+            }
 
             if (Net != null)
             {
@@ -709,61 +746,74 @@ public sealed class PcbBoardControl : Control
                     3 => box.TopLeft + new Vector2(5, 5),
                     _ => box.TopRight + new Vector2(-5, 5),
                 };
-                handle.DrawCircle(led, 2.5f, Net.Powered[i] ? Color.FromHex("#55ff66") : Color.FromHex("#552222"));
+                var lamp = new Vector2(PixelStep);
+                handle.DrawRect(new UIBox2(led - lamp, led + lamp), Net.Powered[i] ? Color.FromHex("#55ff66") : Color.FromHex("#552222"));
             }
         }
+    }
+
+    private static string Pad(GizmoPinKind kind) => kind switch
+    {
+        GizmoPinKind.Positive => "plus",
+        GizmoPinKind.Negative => "minus",
+        _ => "pad",
+    };
+
+    private void DrawStamp(DrawingHandleScreen handle, string stateName, Vector2 center, float size)
+    {
+        if (!_pads.TryGetState(stateName, out var state))
+            return;
+        var half = new Vector2(MathF.Max(2, MathF.Round(size / 2)));
+        handle.DrawTextureRect(state.Frame0, new UIBox2(center - half, center + half));
     }
 
     private void DrawPins(DrawingHandleScreen handle)
     {
         var cell = Cell;
+        Vector2? iron = null;
         foreach (var part in Layout.Parts)
         {
             if (!_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
                 continue;
-
             foreach (var pin in proto.Pins)
             {
-                var pos = NodePos(part.PinPosition(proto, pin));
-                var ring = PinColor(pin.Kind);
-
-                var key = GizmoNetlist.JointKey(part, pin);
-                handle.DrawCircle(pos, cell * 0.26f, Gold);
-                handle.DrawCircle(pos, cell * 0.26f, ring, false);
-                if (Joints != null && Joints.TryGetValue(key, out var quality))
+                var node = part.PinPosition(proto, pin);
+                var pos = NodePos(node);
+                var key = Soldering ? Plan?.Pads.GetValueOrDefault((node.X, node.Y, SolderSide)) :
+                    Joints != null ? GizmoNetlist.JointKey(part, pin) : null;
+                if (Soldering && key == null)
                 {
-                    var blob = quality >= GizmoNetlist.FlakyJoint ? Color.FromHex("#e6edf2")
-                        : quality >= GizmoNetlist.ColdJoint ? Color.FromHex("#9aa3a8") : Color.FromHex("#5a5f62");
-                    handle.DrawCircle(pos, cell * 0.2f, blob);
-                    if (quality >= GizmoNetlist.FlakyJoint)
-                        handle.DrawCircle(pos - new Vector2(cell * 0.06f), cell * 0.06f, Color.White);
+                    var size = new Vector2(cell * 0.1f);
+                    handle.DrawRect(new UIBox2(pos - size, pos + size), Silk.WithAlpha(0.4f), false);
+                    continue;
                 }
-                else
-                {
-                    handle.DrawCircle(pos, cell * 0.09f, SubstrateEdge);
-                }
-
-                if (HighlightJoint == key)
-                    handle.DrawCircle(pos, cell * (0.34f + 0.06f * MathF.Sin(_time * 8f)), Color.White, false);
-
-                var sign = pin.Kind switch
-                {
-                    GizmoPinKind.Positive => "+",
-                    GizmoPinKind.Negative => "-",
-                    _ => "",
-                };
-                if (sign.Length > 0)
-                    handle.DrawString(_small, pos + new Vector2(cell * 0.22f, -cell * 0.5f), sign, ring);
+                var stamp = BathView ? "via" : Pad(pin.Kind);
+                if (key != null && Joints != null &&
+                    (Joints.TryGetValue(key, out var quality) ||
+                     !Soldering && Joints.TryGetValue(GizmoSolderPlan.Back(key), out quality)))
+                    stamp = quality >= GizmoNetlist.FlakyJoint ? "joint" : "bad";
+                DrawStamp(handle, stamp, pos, PixelStep * 16);
+                if (key != null && HighlightJoint == key)
+                    iron = pos;
             }
         }
-    }
 
-    private static Color PinColor(GizmoPinKind kind) => kind switch
-    {
-        GizmoPinKind.Positive => PlusColor,
-        GizmoPinKind.Negative => MinusColor,
-        _ => SignalColor,
-    };
+        if (iron is not { } tip)
+            return;
+        var half = new Vector2(PixelStep * 7);
+        handle.DrawRect(new UIBox2(tip - half, tip + half), Silk, false);
+        // The hot pixel in the 32x32 inventory sprite is (24, 10).
+        // Flip the handle towards the board interior at the edges.
+        var step = PixelStep;
+        var scale = new Vector2(tip.X + 21 * step > PixelSize.X ? step : -step, tip.Y < 21 * step ? step : -step);
+        var origin = tip - new Vector2(24.5f, 10.5f) * scale;
+        if (Feeding)
+        {
+            Thick(handle, tip, tip + new Vector2(scale.X * 10, scale.Y * 5), step, Silk);
+            DrawStamp(handle, "joint", tip, PixelStep * 16);
+        }
+        handle.DrawTextureRect(_iron, new UIBox2(origin, origin + scale * 32f));
+    }
 
     private void DrawShorts(DrawingHandleScreen handle)
     {

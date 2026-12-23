@@ -9,6 +9,13 @@ namespace Content.Shared.DeadSpace.Gizmo.Components;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class GizmoWorkbenchComponent : Component
 {
+    public GizmoSolderPlan? Plan;
+    public EntityUid? Operator;
+    public EntityUid? Board;
+    public string Joint = "";
+    public TimeSpan Start;
+    public TimeSpan? Feed;
+
     [DataField]
     public string BoardSlot = "gizmo_board";
 
@@ -78,12 +85,21 @@ public sealed class GizmoWorkbenchSaveLayoutMessage : BoundUserInterfaceMessage
 [Serializable, NetSerializable]
 public sealed class GizmoWorkbenchSolderMessage : BoundUserInterfaceMessage
 {
-    public readonly Dictionary<string, float> Joints;
+    public readonly SolderStep Step;
+    public readonly string Joint;
 
-    public GizmoWorkbenchSolderMessage(Dictionary<string, float> joints)
+    public GizmoWorkbenchSolderMessage(SolderStep step, string joint)
     {
-        Joints = joints;
+        Step = step;
+        Joint = joint;
     }
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoJointResultMessage(string joint, float quality) : BoundUserInterfaceMessage
+{
+    public readonly string Joint = joint;
+    public readonly float Quality = quality;
 }
 
 [Serializable, NetSerializable]
@@ -108,4 +124,27 @@ public sealed class GizmoWorkbenchEjectMessage : BoundUserInterfaceMessage
 [Serializable, NetSerializable]
 public sealed class GizmoWorkbenchWipeMessage : BoundUserInterfaceMessage
 {
+}
+
+[Serializable, NetSerializable]
+public enum SolderStep : byte
+{
+    Heat,
+    Feed,
+    Lift,
+    Finish,
+}
+
+public static class GizmoSolder
+{
+    public static float Mass(string key) => key.EndsWith(".+") || key.EndsWith(".-") ? 1.35f : 1f;
+
+    public static float Quality(string key, float heat, float feed)
+    {
+        var preheat = heat / Mass(key);
+        var cold = MathF.Max(0, 0.48f - preheat) * 3;
+        var burnt = MathF.Max(0, preheat + feed - 1.4f) * 1.8f;
+        var excess = MathF.Max(0, MathF.Abs(feed - 0.38f) - 0.16f) * 4;
+        return Math.Clamp(1 - cold - burnt - excess, 0.02f, 1);
+    }
 }

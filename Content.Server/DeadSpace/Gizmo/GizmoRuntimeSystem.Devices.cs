@@ -7,6 +7,7 @@ using Content.Server.Administration;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeviceLinking.Systems;
 using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Server.Singularity.EntitySystems;
 using Content.Server.Stack;
 using Content.Server.SurveillanceCamera;
@@ -41,6 +42,8 @@ using Content.Shared.Stacks;
 using Content.Shared.SurveillanceCamera.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Containers;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -51,6 +54,7 @@ public sealed partial class GizmoRuntimeSystem
 {
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
     [Dependency] private readonly DeviceLinkSystem _deviceLink = default!;
+    [Dependency] private readonly PowerStateSystem _powerState = default!;
     [Dependency] private readonly EmitterSystem _emitter = default!;
     [Dependency] private readonly ExamineSystemShared _examine = default!;
     [Dependency] private readonly GunSystem _gun = default!;
@@ -80,14 +84,16 @@ public sealed partial class GizmoRuntimeSystem
         ["boop"] = new SoundPathSpecifier("/Audio/Machines/beep.ogg"),
     };
 
-    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value);
+    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence);
 
     private readonly List<Queued> _queue = new();
     private readonly List<Queued> _processing = new();
-    private readonly Dictionary<EntityUid, TimeSpan> _gateCooldown = new();
+    private readonly Dictionary<(EntityUid, EntityUid), TimeSpan> _gateCooldown = new();
 
     private void InitializeDevices()
     {
+        SubscribeLocalEvent<GizmoRuntimeComponent, EndCollideEvent>(EndContact);
+        SubscribeLocalEvent<GizmoRuntimeComponent, Content.Shared.Emp.EmpPulseEvent>(OnEmp);
         SubscribeLocalEvent<GizmoCaseComponent, SignalReceivedEvent>(OnSignal);
         SubscribeLocalEvent<GizmoCaseComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<GizmoCaseComponent, InteractUsingEvent>(OnInteractUsing);
@@ -95,10 +101,17 @@ public sealed partial class GizmoRuntimeSystem
         SubscribeLocalEvent<GizmoCaseComponent, ActivateImplantEvent>(OnImplantActivated);
     }
 
-    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default)
+    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default, EntityUid? subject = null, string sender = "", int sequence = 0)
     {
-        if (_queue.Count < 256)
-            _queue.Add(new Queued(gizmo, kind, target, variable, value));
+        if (!TryComp<GizmoRuntimeComponent>(gizmo, out var r) || r.Vm == null || !r.Vm.Has(kind, target))
+            return;
+        if (_queue.Count >= (kind == GizmoEventKind.Signal ? 192 : 512) || r.Queued >= 32)
+        {
+            r.Dropped++;
+            return;
+        }
+        r.Queued++;
+        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence));
     }
 
     private void ProcessQueue()
@@ -113,6 +126,24 @@ public sealed partial class GizmoRuntimeSystem
         {
             if (!TryComp<GizmoRuntimeComponent>(item.Gizmo, out var runtime))
                 continue;
+            if (runtime != item.Runtime)
+                continue;
+            runtime.Queued--;
+            if (item.Subject is { } subject)
+            {
+                if (TerminatingOrDeleted(subject))
+                    continue;
+                runtime.Target = subject;
+                runtime.Samples.Clear();
+            }
+            if (item.Kind == GizmoEventKind.Hear)
+                runtime.Settings[item.Target + ".source"] = new GizmoValue(item.Sender);
+            if (item.Kind == GizmoEventKind.Signal)
+            {
+                runtime.Sender = item.Sender;
+                runtime.ReceivedSequence = item.Sequence;
+                runtime.Message = item.Value.ToString();
+            }
             if (item.Variable.Length > 0 && runtime.Vm != null)
                 runtime.Vm.Variables[item.Variable] = item.Value;
             Fire((item.Gizmo, runtime), item.Kind, item.Target);
@@ -179,6 +210,8 @@ public sealed partial class GizmoRuntimeSystem
             return;
 
         _mind.TransferTo(mindId, ent, true, mind: mind);
+        foreach (var port in PartsOf(ent, GizmoPartRole.Mmi))
+            Enqueue(ent, GizmoEventKind.Pilot, port, "value", GizmoValue.One);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(mind.OwnedEntity):player} took control of gizmo robot {ToPrettyString(ent):robot} through an MMI");
     }
 
@@ -193,13 +226,14 @@ public sealed partial class GizmoRuntimeSystem
 
     private void OnSignal(Entity<GizmoCaseComponent> ent, ref SignalReceivedEvent args)
     {
-        if (args.Port != ent.Comp.TriggerPort || !TryComp<GizmoRuntimeComponent>(ent, out var runtime))
+        if (!Operational(ent, ent.Comp) || args.Port is not ("GizmoTrigger" or "GizmoInB" or "GizmoInC" or "GizmoInD") || !TryComp<GizmoRuntimeComponent>(ent, out var runtime))
             return;
 
-        foreach (var part in PartsOf((ent, runtime), GizmoPartRole.StationLink))
+        var channel = args.Port switch { "GizmoInB" => "2", "GizmoInC" => "3", "GizmoInD" => "4", _ => "1" };
+        foreach (var part in PartsOf((ent, runtime), GizmoPartRole.StationLink).Concat(PartsOf((ent, runtime), GizmoPartRole.Peripheral)))
         {
             Direct((ent, runtime), runtime.Parts[part], 1);
-            Enqueue(ent, GizmoEventKind.Signal, part, "signal", new GizmoValue("1"));
+            Enqueue(ent, GizmoEventKind.Signal, part, "signal", new GizmoValue(channel), sender: args.Trigger?.ToString() ?? "");
         }
     }
 
@@ -208,39 +242,68 @@ public sealed partial class GizmoRuntimeSystem
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
 
-        if (ent.Comp.Kind == GizmoCaseKind.Airlock && HasComp<DoorComponent>(target))
+        if (!TryComp<GizmoRuntimeComponent>(ent, out var binding))
+            return;
+
+        if ((ent.Comp.Kind == GizmoCaseKind.Airlock || binding.Roles.ContainsKey(GizmoPartRole.DoorControl)) &&
+            HasComp<DoorComponent>(target))
         {
             ent.Comp.LinkedDoor = target;
-            _popup.PopupEntity(Loc.GetString("gizmo-airlock-linked", ("door", target)), ent, args.User);
+            binding.DoorGrant = InReach(ent, target) ? Authorize(args.User, target) : null;
+            var text = binding.DoorGrant == null ? Loc.GetString("gizmo-control-read-only") :
+                Loc.GetString("gizmo-airlock-linked", ("door", target));
+            _popup.PopupEntity(text, ent, args.User);
             args.Handled = true;
             return;
         }
 
-        if (ent.Comp.Kind != GizmoCaseKind.Scanner || !TryComp<GizmoRuntimeComponent>(ent, out var runtime))
+        if (ent.Comp.Kind != GizmoCaseKind.Manipulator && binding.Roles.Keys.Any(k =>
+            k is GizmoPartRole.Machine or GizmoPartRole.Usb or GizmoPartRole.Relay or GizmoPartRole.Diagnostics
+                or GizmoPartRole.Latch or GizmoPartRole.Conveyor or GizmoPartRole.Energy or GizmoPartRole.Arm))
+        {
+            ent.Comp.Machine = target;
+            binding.Target = target;
+            binding.Samples.Clear();
+            binding.PowerGrant = null;
+            var message = Name(target);
+            if (ent.Comp.Kind != GizmoCaseKind.Embedded && HasComp<ApcPowerReceiverComponent>(target) &&
+                HasPowerOutput(binding))
+            {
+                binding.PowerGrant = InReach(ent, target) && CanSwitch(target) ? Authorize(args.User, target) : null;
+                if (binding.PowerGrant == null)
+                    message = Loc.GetString("gizmo-control-read-only");
+            }
+            _popup.PopupEntity(message, ent, args.User);
+            args.Handled = true;
+        }
+
+        if (ent.Comp.Kind != GizmoCaseKind.Scanner && !binding.Roles.ContainsKey(GizmoPartRole.ItemScanner))
             return;
 
         args.Handled = true;
-        Scan((ent, runtime), target);
+        Scan((ent, binding), target);
         _popup.PopupEntity(Loc.GetString("gizmo-scanner-scanned", ("target", target)), ent, args.User);
     }
 
     private void Scan(Entity<GizmoRuntimeComponent> ent, EntityUid target)
     {
         ent.Comp.Target = target;
-        Enqueue(ent, GizmoEventKind.Scan, "", "scanned", new GizmoValue(Name(target)));
+        ent.Comp.Samples.Clear();
+        Enqueue(ent, GizmoEventKind.Scan, "", "scanned", new GizmoValue(Name(target)), target);
     }
 
     private void OnCollide(Entity<GizmoCaseComponent> ent, ref StartCollideEvent args)
     {
+        Collision(ent, args.OtherEntity);
         if (ent.Comp.Kind != GizmoCaseKind.Gate || !HasComp<MobStateComponent>(args.OtherEntity) ||
             !TryComp<GizmoRuntimeComponent>(ent, out var runtime))
             return;
 
         var now = _timing.CurTime;
-        if (_gateCooldown.TryGetValue(args.OtherEntity, out var next) && now < next)
+        if (_gateCooldown.TryGetValue((ent.Owner, args.OtherEntity), out var next) && now < next)
             return;
 
-        _gateCooldown[args.OtherEntity] = now + TimeSpan.FromSeconds(2);
+        _gateCooldown[(ent.Owner, args.OtherEntity)] = now + TimeSpan.FromSeconds(2);
         if (_gateCooldown.Count > 128)
             _gateCooldown.Clear();
         Scan((ent, runtime), args.OtherEntity);
@@ -248,19 +311,8 @@ public sealed partial class GizmoRuntimeSystem
 
     private void OnInteractUsing(Entity<GizmoCaseComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || ent.Comp.Kind != GizmoCaseKind.Bank || !TryComp<StackComponent>(args.Used, out var stack) ||
-            stack.StackTypeId != "Credit")
-            return;
-
-        args.Handled = true;
-        var amount = stack.Count;
-        ent.Comp.Balance += amount;
-        Dirty(ent);
-        QueueDel(args.Used);
-        _popup.PopupEntity(Loc.GetString("gizmo-bank-deposit", ("amount", amount), ("balance", ent.Comp.Balance)), ent, args.User);
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.User):user} deposited {amount} spesos into gizmo {ToPrettyString(ent):gizmo}");
-        if (HasComp<GizmoRuntimeComponent>(ent))
-            Enqueue(ent, GizmoEventKind.Money, "", "amount", new GizmoValue(amount));
+        if (!args.Handled && !MountItem(ent, ref args))
+            HandleContact(ent, ref args);
     }
 
     private void OnImplantActivated(Entity<GizmoCaseComponent> ent, ref ActivateImplantEvent args)
@@ -278,13 +330,33 @@ public sealed partial class GizmoRuntimeSystem
             return false;
 
         var gizmo = ent.Owner;
-        _dialog.OpenDialog<string>(actor.PlayerSession, Loc.GetString("gizmo-keyboard-title"), Loc.GetString("gizmo-keyboard-prompt"), text =>
+        _dialog.OpenDialog<string>(actor.PlayerSession, Loc.GetString("gizmo-keyboard-title"), ent.Comp.Prompt.Length > 0 ? ent.Comp.Prompt : Loc.GetString("gizmo-keyboard-prompt"), text =>
         {
             if (!TryComp<GizmoRuntimeComponent>(gizmo, out var live))
                 return;
+            if (live != ent.Comp || !_examine.InRangeUnOccluded(user, gizmo, 2f))
+                return;
             var clipped = text.Length > 120 ? text[..120] : text;
+            var numeric = Setting(ent, keyboard, "mode").ToString() == "number";
+            var number = 0d;
+            if (numeric && (!double.TryParse(clipped, NumberStyles.Float, CultureInfo.InvariantCulture, out number) || !double.IsFinite(number)))
+            {
+                live.KeyboardStatus = "invalid";
+                live.Samples.Clear();
+                Enqueue(gizmo, GizmoEventKind.Failed, keyboard, "result", new GizmoValue("invalid"));
+                return;
+            }
             live.Typed = clipped;
-            Enqueue(gizmo, GizmoEventKind.Type, keyboard, "typed", new GizmoValue(clipped));
+            live.KeyboardStatus = "ok";
+            live.Samples.Clear();
+            Enqueue(gizmo, GizmoEventKind.Type, keyboard, "typed", numeric ? new GizmoValue(number) : new GizmoValue(clipped));
+        }, () =>
+        {
+            if (!TryComp<GizmoRuntimeComponent>(gizmo, out var live) || live != ent.Comp)
+                return;
+            live.KeyboardStatus = "cancel";
+            live.Samples.Clear();
+            Enqueue(gizmo, GizmoEventKind.Failed, keyboard, "result", new GizmoValue("cancel"));
         });
         return true;
     }
@@ -295,14 +367,17 @@ public sealed partial class GizmoRuntimeSystem
 
     private EntityUid? ResolveTarget(Entity<GizmoRuntimeComponent> ent, float range = 3f)
     {
-        if (ent.Comp.Target is { } target && !TerminatingOrDeleted(target))
+        if (ent.Comp.Target != null)
+            return ValidTarget(ent, range <= TouchRange ? TouchRange : ScanRange);
+        if (_timing.CurTime >= ent.Comp.NextNearest && AccessWorld(ent.Comp))
         {
-            var distance = (_transform.GetWorldPosition(target) - _transform.GetWorldPosition(ent)).Length();
-            if (distance <= ScanRange && Transform(target).MapID == Transform(ent).MapID)
-                return target;
+            ent.Comp.NextNearest = _timing.CurTime + TimeSpan.FromSeconds(0.25);
+            ent.Comp.NearestMob = Nearest(ent, ScanRange);
         }
-
-        return Nearest(ent, range);
+        if (ent.Comp.NearestMob is not { } mob || TerminatingOrDeleted(mob))
+            return null;
+        return Vector2.DistanceSquared(_transform.GetWorldPosition(mob), _transform.GetWorldPosition(ent)) <= range * range
+            ? mob : null;
     }
 
     private string Name(EntityUid uid) => MetaData(uid).EntityName;
@@ -313,11 +388,47 @@ public sealed partial class GizmoRuntimeSystem
             return GizmoValue.Zero;
 
         field = field.ToLowerInvariant();
-        switch (proto.Role)
+        var r = ent.Comp;
+        if (proto.Role >= GizmoPartRole.WeaponMount)
+            return CombatRead(ent, proto.Role, field);
+        if (field == "armed" && proto.Role == GizmoPartRole.Charge)
+            return Flag(r.Armed);
+        if (field == "result")
+            return Setting(ent, part, "result");
+        if (field == "source" && proto.Role == GizmoPartRole.Microphone)
+            return Setting(ent, part, "source");
+        if (field == "ready" && proto.Harmful)
+            return new GizmoValue(r.Unlocked && !r.Discharged && r.Cooldowns.GetValueOrDefault(part) <= _timing.CurTime ? 1 : 0);
+        if (field == "cooldown")
+            return new GizmoValue(Math.Max(0, (r.Cooldowns.GetValueOrDefault(part) - _timing.CurTime).TotalSeconds));
+        if (proto.Role >= GizmoPartRole.Magnet && proto.Role is not (GizmoPartRole.Barcode or GizmoPartRole.Machine) || proto.Role is GizmoPartRole.Motor or GizmoPartRole.Puller
+            or GizmoPartRole.Mmi or GizmoPartRole.RemoteCamera or GizmoPartRole.Recorder or GizmoPartRole.Display
+            or GizmoPartRole.Wireless or GizmoPartRole.StationLink or GizmoPartRole.Sensor || proto.Role == GizmoPartRole.Radio && field != "")
+            return ModuleRead(ent, part, proto.Role, field);
+        if (_timing.CurTime >= r.NextSample)
+        {
+            r.Samples.Clear();
+            r.NextSample = _timing.CurTime + TimeSpan.FromSeconds(0.25);
+        }
+        if (r.Samples.TryGetValue((part, field), out var cached))
+            return cached;
+        if (!AccessWorld(r))
+            return GizmoValue.Zero;
+        return r.Samples[(part, field)] = Sample(ent, part, proto.Role, field);
+    }
+
+    private GizmoValue Sample(Entity<GizmoRuntimeComponent> ent, string part, GizmoPartRole role, string field)
+    {
+        switch (role)
         {
             case GizmoPartRole.Gps:
             {
                 var map = _transform.GetMapCoordinates(ent);
+                if (field is "gridx" or "gridy")
+                {
+                    var pos = _transform.GetMoverCoordinates(ent).Position;
+                    return new GizmoValue(Math.Round(field == "gridx" ? pos.X : pos.Y, 1));
+                }
                 var x = Math.Round(map.Position.X);
                 var y = Math.Round(map.Position.Y);
                 return field switch
@@ -336,20 +447,24 @@ public sealed partial class GizmoRuntimeSystem
                     return GizmoValue.Zero;
                 return field switch
                 {
+                    "present" => GizmoValue.One,
                     "temp" or "temperature" => new GizmoValue(Math.Round(mixture.Temperature, 1)),
                     "oxygen" => Share(mixture, Gas.Oxygen),
                     "nitrogen" => Share(mixture, Gas.Nitrogen),
                     "co2" => Share(mixture, Gas.CarbonDioxide),
                     "plasma" => Share(mixture, Gas.Plasma),
-                    _ => new GizmoValue(Math.Round(mixture.Pressure, 1)),
+                    "" or "pressure" => new GizmoValue(Math.Round(mixture.Pressure, 1)),
+                    _ => new GizmoValue(""),
                 };
             }
             case GizmoPartRole.ReagentScanner:
                 return ReadReagents(ent, field);
             case GizmoPartRole.MaterialScanner:
             {
-                if (ResolveTarget(ent) is not { } target || !TryComp<PhysicalCompositionComponent>(target, out var composition))
-                    return new GizmoValue("");
+                if ((Cargo(ent) ?? ResolveTarget(ent)) is not { } target || !TryComp<PhysicalCompositionComponent>(target, out var composition))
+                    return field == "present" ? GizmoValue.Zero : new GizmoValue("");
+                if (field == "present")
+                    return GizmoValue.One;
                 var count = TryComp<StackComponent>(target, out var stack) ? stack.Count : 1;
                 if (field.Length > 0)
                     return new GizmoValue(composition.MaterialComposition.FirstOrDefault(m => m.Key.ToString().Equals(field, StringComparison.OrdinalIgnoreCase)).Value * count);
@@ -370,36 +485,55 @@ public sealed partial class GizmoRuntimeSystem
                 if (ResolveTarget(ent, ScanRange) is not { } target)
                     return GizmoValue.Zero;
                 var delta = _transform.GetWorldPosition(target) - _transform.GetWorldPosition(ent);
-                return field == "distance"
-                    ? new GizmoValue(Math.Round(delta.Length(), 1))
-                    : new GizmoValue(Math.Round(Math.Atan2(delta.Y, delta.X) * 180 / Math.PI));
+                if (field == "present")
+                    return GizmoValue.One;
+                if (field == "distance")
+                    return new GizmoValue(Math.Round(delta.Length(), 1));
+                var angle = Math.Atan2(delta.Y, delta.X) * 180 / Math.PI;
+                if (field == "relative")
+                    angle = Math.IEEERemainder(angle + 90 - _transform.GetWorldRotation(ent).Theta * 180 / Math.PI, 360);
+                return new GizmoValue(Math.Round(angle));
             }
             case GizmoPartRole.ViewSensor:
             {
-                _mobs.Clear();
-                _lookup.GetEntitiesInRange(Transform(ent).Coordinates, 7f, _mobs);
-                var seen = _mobs.Where(m => m.Owner != ent.Owner && _mobState.IsAlive(m, m.Comp) && _examine.InRangeUnOccluded(ent, m, 7f)).ToList();
+                var seen = View(ent);
+                seen.RemoveAll(uid => TerminatingOrDeleted(uid));
+                var split = field.IndexOf(':');
+                if (split > 0 && int.TryParse(field.AsSpan(split + 1), out var slot) && slot is >= 1 and <= 12 && slot <= seen.Count)
+                {
+                    var mob = seen[slot - 1];
+                    return field[..split] switch
+                    {
+                        "name" => new GizmoValue(Name(mob)),
+                        "distance" => new GizmoValue(Math.Round(Vector2.Distance(_transform.GetWorldPosition(ent), _transform.GetWorldPosition(mob)), 1)),
+                        "crit" => Flag(_mobState.IsCritical(mob)),
+                        _ => GizmoValue.Zero,
+                    };
+                }
                 return field switch
                 {
+                    "selected" => new GizmoValue(ent.Comp.Target is { } chosen ? seen.IndexOf(chosen) + 1 : 0),
                     "names" => new GizmoValue(string.Join(",", seen.Take(12).Select(m => Name(m)))),
                     _ => new GizmoValue(seen.Count),
                 };
             }
             case GizmoPartRole.Usb:
             {
-                if (UsbTarget(ent) is not { } machine)
+                if (UsbReadTarget(ent) is not { } machine)
                     return GizmoValue.Zero;
                 if (field == "name")
                     return new GizmoValue(Name(machine));
+                if (field == "broken")
+                    return Flag(HasComp<MachineMalfunctionComponent>(machine));
                 return TryComp<ApcPowerReceiverComponent>(machine, out var receiver) && receiver.Powered ? GizmoValue.One : GizmoValue.Zero;
             }
             case GizmoPartRole.Radio:
                 return new GizmoValue(ent.Comp.Frequencies.GetValueOrDefault(part, DefaultFrequency));
             case GizmoPartRole.Keyboard:
-                return new GizmoValue(ent.Comp.Typed);
+                return new GizmoValue(field == "status" ? ent.Comp.KeyboardStatus : ent.Comp.Typed);
         }
 
-        return new GizmoValue(ReadInput(ent, part));
+        return ModuleRead(ent, part, role, field);
     }
 
     private static GizmoValue Share(GasMixture mixture, Gas gas)
@@ -416,6 +550,8 @@ public sealed partial class GizmoRuntimeSystem
         if (field == "name")
             return new GizmoValue(Name(target));
 
+        if (field == "present")
+            return Flag(HasComp<MobStateComponent>(target));
         if (TryComp<MobStateComponent>(target, out var state))
         {
             switch (field)
@@ -443,19 +579,32 @@ public sealed partial class GizmoRuntimeSystem
 
     private GizmoValue ReadReagents(Entity<GizmoRuntimeComponent> ent, string field)
     {
-        var target = ent.Comp.Target is { } scanned && !TerminatingOrDeleted(scanned) ? scanned : (EntityUid?) null;
+        var target = _itemSlots.GetItemOrNull(ent, "gizmo_in") ?? Cargo(ent) ?? ValidTarget(ent);
         if (target == null && Holder(ent) is { } holder && _hands.GetActiveItem(holder) is { } held && held != ent.Owner)
             target = held;
         if (target == null)
             return field.Length > 0 && field != "list" ? GizmoValue.Zero : new GizmoValue("");
 
         var totals = new Dictionary<string, double>();
+        var index = 0;
+        var capacity = 0d;
         foreach (var (_, solution) in _solutions.EnumerateSolutions(target.Value))
         {
+            index++;
+            var liquid = solution.Comp.Solution;
+            capacity += liquid.MaxVolume.Double();
+            if (field == "temp" || field == "temp:" + index)
+                return new GizmoValue(Math.Round(liquid.Temperature, 1));
+            if (field == "volume:" + index)
+                return new GizmoValue(liquid.Volume.Double());
             foreach (var reagent in solution.Comp.Solution.Contents)
                 totals[reagent.Reagent.Prototype] = totals.GetValueOrDefault(reagent.Reagent.Prototype) + reagent.Quantity.Double();
         }
 
+        if (field == "capacity")
+            return new GizmoValue(capacity);
+        if (field == "count")
+            return new GizmoValue(index);
         if (field == "list")
             return new GizmoValue(string.Join(",", totals.Select(t => $"{t.Key}:{Math.Round(t.Value, 1)}")));
         if (field.Length > 0)
@@ -465,9 +614,13 @@ public sealed partial class GizmoRuntimeSystem
 
     private GizmoValue ReadId(Entity<GizmoRuntimeComponent> ent, string field)
     {
-        var target = ent.Comp.Target is { } scanned && !TerminatingOrDeleted(scanned) ? scanned : Holder(ent) ?? ResolveTarget(ent);
+        var target = ent.Comp.Target != null ? ValidTarget(ent) : Holder(ent) ?? ResolveTarget(ent);
         if (target == null || !_idCard.TryFindIdCard(target.Value, out var id))
-            return field.StartsWith("access:") ? GizmoValue.Zero : new GizmoValue("");
+            return field.StartsWith("access:") || field == "present" ? GizmoValue.Zero : new GizmoValue("");
+        if (field == "present")
+            return GizmoValue.One;
+        if (field == "source")
+            return new GizmoValue(ent.Comp.Target != null ? "scan" : target == Holder(ent) ? "holder" : "near");
 
         if (field.StartsWith("access:"))
         {
@@ -500,16 +653,22 @@ public sealed partial class GizmoRuntimeSystem
         var frequency = ent.Comp.Frequencies.GetValueOrDefault(part, DefaultFrequency);
         var gridWide = proto.Role == GizmoPartRole.Wireless && ServerOnGrid(xform.GridUid);
 
-        var query = EntityQueryEnumerator<GizmoRuntimeComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var other, out var otherXform))
+        var sequence = ++ent.Comp.Sent;
+        var receivers = proto.Role == GizmoPartRole.Wireless ? _wireless : _bands.GetValueOrDefault((int) Math.Round(frequency * 10));
+        if (receivers == null)
+            return;
+        foreach (var uid in receivers.ToArray())
         {
-            if (uid == ent.Owner || otherXform.MapID != xform.MapID)
+            if (uid == ent.Owner || !TryComp<GizmoRuntimeComponent>(uid, out var other) ||
+                !Exists(uid) || Transform(uid).MapID != xform.MapID ||
+                ent.Comp.Recipient != "" && other.Address != ent.Comp.Recipient ||
+                proto.Role == GizmoPartRole.Wireless && ent.Comp.Channel != other.Channel)
                 continue;
 
             if (proto.Role == GizmoPartRole.Wireless)
             {
-                var near = (_transform.GetWorldPosition(otherXform) - origin).Length() <= WirelessRange;
-                if (!near && !(gridWide && otherXform.GridUid == xform.GridUid))
+                var near = (_transform.GetWorldPosition(uid) - origin).Length() <= WirelessRange;
+                if (!near && !(gridWide && Transform(uid).GridUid == xform.GridUid))
                     continue;
             }
 
@@ -519,7 +678,7 @@ public sealed partial class GizmoRuntimeSystem
                     continue;
 
                 Direct((uid, other), other.Parts[receiver], 1);
-                Enqueue(uid, GizmoEventKind.Signal, receiver, "signal", new GizmoValue(text));
+                Enqueue(uid, GizmoEventKind.Signal, receiver, "signal", new GizmoValue(text), sender: ent.Comp.Address, sequence: sequence);
             }
         }
     }
@@ -529,10 +688,9 @@ public sealed partial class GizmoRuntimeSystem
         if (grid == null)
             return false;
 
-        var query = EntityQueryEnumerator<GizmoRuntimeComponent, GizmoCaseComponent, TransformComponent>();
-        while (query.MoveNext(out _, out _, out var gizmo, out var xform))
+        foreach (var server in _servers)
         {
-            if (gizmo.Kind == GizmoCaseKind.Server && xform.GridUid == grid && xform.Anchored)
+            if (Exists(server) && Transform(server).GridUid == grid && Transform(server).Anchored)
                 return true;
         }
 
@@ -541,8 +699,11 @@ public sealed partial class GizmoRuntimeSystem
 
     private void Tune(Entity<GizmoRuntimeComponent> ent, string part, double frequency)
     {
-        if (Usable(ent, part, out _))
+        if (Usable(ent, part, out _) && Ready(ent, part, 0.1f))
+        {
             ent.Comp.Frequencies[part] = Math.Clamp(Math.Round(frequency, 1), 1000, 1600);
+            RegisterRadio(ent);
+        }
     }
 
     private void Pulse(Entity<GizmoRuntimeComponent> ent, string part)
@@ -563,8 +724,11 @@ public sealed partial class GizmoRuntimeSystem
             return;
         }
 
-        if (proto.Role == GizmoPartRole.SoundBank && SoundBank.TryGetValue(sound.ToLowerInvariant(), out var specifier))
-            _audio.PlayPvs(specifier, ent);
+        if (proto.Role != GizmoPartRole.SoundBank || ent.Comp.Tones.Count != 0)
+            return;
+        foreach (var tone in sound.ToLowerInvariant().Split(',', 9).Take(8))
+            if (SoundBank.ContainsKey(tone.Trim()))
+                ent.Comp.Tones.Enqueue(tone.Trim());
     }
 
     private void Point(Entity<GizmoRuntimeComponent> ent, string part)
@@ -578,7 +742,7 @@ public sealed partial class GizmoRuntimeSystem
 
     private void Pull(Entity<GizmoRuntimeComponent> ent, string part, bool start)
     {
-        if (!Usable(ent, part, out _) || !TryComp<PullerComponent>(ent, out var puller))
+        if (!Usable(ent, part, out _) || !TryComp<PullerComponent>(ent, out var puller) || !AccessWorld(ent.Comp))
             return;
 
         if (!start)
@@ -590,11 +754,14 @@ public sealed partial class GizmoRuntimeSystem
 
         if (ResolveTarget(ent, TouchRange) is { } target)
             _pulling.TryStartPull(ent, target, puller);
+        var success = puller.Pulling != null;
+        ent.Comp.Settings[part + ".result"] = Flag(success);
+        Enqueue(ent, success ? GizmoEventKind.Grabbed : GizmoEventKind.Failed, part, "result", Flag(success));
     }
 
     private void Throw(Entity<GizmoRuntimeComponent> ent, string part)
     {
-        if (!Usable(ent, part, out var proto) || proto.Role != GizmoPartRole.Puller)
+        if (!Usable(ent, part, out var proto) || proto.Role != GizmoPartRole.Puller || !Ready(ent, "$throw", 0.5f))
             return;
         if (!TryComp<PullerComponent>(ent, out var puller) || puller.Pulling is not { } pulled || pulled == ent.Owner)
             return;
@@ -609,33 +776,29 @@ public sealed partial class GizmoRuntimeSystem
 
     private void Door(Entity<GizmoRuntimeComponent> ent, string mode)
     {
-        if (!TryComp<GizmoCaseComponent>(ent, out var gizmo) || gizmo.Kind != GizmoCaseKind.Airlock ||
-            gizmo.LinkedDoor is not { } door || TerminatingOrDeleted(door) || !TryComp<DoorComponent>(door, out var doorComp) ||
-            !Ready(ent, "door", 0.5f))
+        if (ent.Comp.DoorGrant is not { } grant || !TryComp<GizmoCaseComponent>(ent, out var gizmo) ||
+            gizmo.LinkedDoor != grant.Target || gizmo.Kind != GizmoCaseKind.Airlock && !Has(ent, GizmoPartRole.DoorControl, out _) ||
+            !Ready(ent, "door", 0.5f) || !InReach(ent, grant.Target) || !TryComp<DoorComponent>(grant.Target, out var door))
             return;
 
-        switch (mode)
-        {
-            case "open":
-                _doors.TryOpen(door, doorComp);
-                break;
-            case "close":
-                _doors.TryClose(door, doorComp);
-                break;
-            case "toggle":
-                if (doorComp.State == DoorState.Closed)
-                    _doors.TryOpen(door, doorComp);
-                else
-                    _doors.TryClose(door, doorComp);
-                break;
-            case "bolt":
-            case "unbolt":
-                if (TryComp<DoorBoltComponent>(door, out var bolts))
-                    _doors.SetBoltsDown((door, bolts), mode == "bolt");
-                break;
-        }
+        var bolting = mode is "bolt" or "unbolt";
+        if (!CanControl(grant, bolting))
+            return;
 
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"Gizmo {ToPrettyString(ent):gizmo} used {mode} on {ToPrettyString(door):door}");
+        if (mode == "toggle")
+            mode = door.State == DoorState.Closed ? "open" : "close";
+
+        var changed = mode switch
+        {
+            "open" => _doors.TryOpen(grant.Target, door, grant.Card),
+            "close" => _doors.TryClose(grant.Target, door, grant.Card),
+            "bolt" or "unbolt" => TryComp<DoorBoltComponent>(grant.Target, out var bolts) &&
+                _doors.TrySetBoltDown((grant.Target, bolts), mode == "bolt", grant.Card),
+            _ => false
+        };
+        if (changed)
+            _adminLog.Add(LogType.Action, bolting ? LogImpact.High : LogImpact.Low,
+                $"Gizmo {ToPrettyString(ent):gizmo} used {mode} on {ToPrettyString(grant.Target):door} authorized by {ToPrettyString(grant.User):user} with {ToPrettyString(grant.Card):card}");
     }
 
     private void Dispense(Entity<GizmoRuntimeComponent> ent)
@@ -650,62 +813,43 @@ public sealed partial class GizmoRuntimeSystem
         _transform.SetCoordinates(item, Transform(ent).Coordinates);
     }
 
-    private void Pay(Entity<GizmoRuntimeComponent> ent, double amount)
-    {
-        var sum = (int) amount;
-        if (!TryComp<GizmoCaseComponent>(ent, out var gizmo) || gizmo.Kind != GizmoCaseKind.Bank || sum <= 0 ||
-            gizmo.Balance < sum || !Ready(ent, "pay", 0.5f))
-            return;
-
-        gizmo.Balance -= sum;
-        Dirty(ent, gizmo);
-        _stack.SpawnMultipleAtPosition(new EntProtoId("SpaceCash"), sum, Transform(ent).Coordinates);
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"Gizmo {ToPrettyString(ent):gizmo} paid out {sum} spesos (operator {ToPrettyString(ent.Comp.Operator):user})");
-    }
-
-    private void Fire(Entity<GizmoRuntimeComponent> ent)
-    {
-        if (!ent.Comp.Unlocked || !TryComp<GizmoCaseComponent>(ent, out var gizmo) || gizmo.Kind != GizmoCaseKind.Gun ||
-            !Ready(ent, "fire", 1.5f))
-            return;
-
-        var origin = _transform.GetMapCoordinates(ent);
-        Vector2 direction;
-        if (ResolveTarget(ent, ScanRange) is { } target && target != Holder(ent))
-            direction = _transform.GetWorldPosition(target) - origin.Position;
-        else if (Holder(ent) is { } holder)
-            direction = _transform.GetWorldRotation(holder).ToWorldVec();
-        else
-            direction = _transform.GetWorldRotation(ent).ToWorldVec();
-
-        if (direction.LengthSquared() < 0.01f)
-            return;
-
-        var shooter = Holder(ent) ?? ent.Owner;
-        var bullet = Spawn(gizmo.Projectile, origin.Offset(Vector2.Normalize(direction) * 0.6f));
-        _gun.ShootProjectile(bullet, Vector2.Normalize(direction), Vector2.Zero, ent, shooter);
-        _audio.PlayPvs(new SoundPathSpecifier("/Audio/Weapons/Guns/Gunshots/pistol.ogg"), ent);
-        LogHarm(ent, "gun");
-    }
-
     private void Target(Entity<GizmoRuntimeComponent> ent, string mode)
     {
+        if (!AccessWorld(ent.Comp))
+            return;
+        ent.Comp.Samples.Clear();
+        var visible = mode is "first" or "next" or "critical" && ent.Comp.Roles.ContainsKey(GizmoPartRole.ViewSensor) ? View(ent) : null;
+        visible?.RemoveAll(uid => TerminatingOrDeleted(uid));
         ent.Comp.Target = mode switch
         {
-            "nearest" => Nearest(ent, ScanRange),
+            "first" when visible?.Count > 0 => visible[0],
+            "next" when visible?.Count > 0 => visible[(visible.IndexOf(ent.Comp.Target ?? default) + 1) % visible.Count],
+            "critical" when visible != null => visible.Cast<EntityUid?>().FirstOrDefault(m => m != null && _mobState.IsCritical(m.Value)),
+            "operator" => ent.Comp.Operator,
+            "nearest" => ResolveNearest(ent),
             "holder" => Holder(ent),
             _ => null,
         };
     }
 
-    private EntityUid? UsbTarget(Entity<GizmoRuntimeComponent> ent)
+    private EntityUid? ResolveNearest(Entity<GizmoRuntimeComponent> ent)
     {
+        ent.Comp.Target = null;
+        return ResolveTarget(ent, ScanRange);
+    }
+
+    private EntityUid? UsbReadTarget(Entity<GizmoRuntimeComponent> ent)
+    {
+        if (Kind(ent) == GizmoCaseKind.Embedded && Machine(ent) is { } host && HasComp<ApcPowerReceiverComponent>(host))
+            return host;
+        if (Comp<GizmoCaseComponent>(ent).Machine is { } machine)
+            return InReach(ent, machine) && HasComp<ApcPowerReceiverComponent>(machine) ? machine : null;
         var coords = Transform(ent).Coordinates;
         EntityUid? best = null;
         var bestDistance = float.MaxValue;
         foreach (var other in _lookup.GetEntitiesInRange<ApcPowerReceiverComponent>(coords, 1.5f))
         {
-            if (other.Owner == ent.Owner || !Transform(other).Anchored)
+            if (other.Owner == ent.Owner || !Transform(other).Anchored || !InReach(ent, other))
                 continue;
             var distance = (_transform.GetWorldPosition(other) - _transform.GetWorldPosition(ent)).LengthSquared();
             if (distance >= bestDistance)
@@ -719,23 +863,43 @@ public sealed partial class GizmoRuntimeSystem
 
     private void UsbOut(Entity<GizmoRuntimeComponent> ent, bool on)
     {
-        if (!Ready(ent, "usb", 0.5f) || UsbTarget(ent) is not { } machine)
+        if (ent.Comp.PowerGrant is not { } grant || !Ready(ent, "usb", 0.5f))
+            return;
+
+        var machine = grant.Target;
+        if (Kind(ent) == GizmoCaseKind.Embedded)
+        {
+            if (!_container.TryGetContainingContainer((ent.Owner, null, null), out var slot) ||
+                slot.ID != "gizmo_control" || slot.Owner != machine)
+                return;
+        }
+        else if (Comp<GizmoCaseComponent>(ent).Machine != machine || !InReach(ent, machine))
+            return;
+
+        if (!TryComp<ApcPowerReceiverComponent>(machine, out var receiver) || !CanSwitch(machine))
             return;
 
         if (TryComp<EmitterComponent>(machine, out var emitter))
         {
+            if (_powerState.GetWorkingState(machine) == on || !Transform(machine).Anchored ||
+                !TryComp<PhysicsComponent>(machine, out var physics) || physics.BodyType != BodyType.Static ||
+                !CanControl(grant))
+                return;
             if (on)
                 _emitter.SwitchOn(machine, emitter);
             else
                 _emitter.SwitchOff(machine, emitter);
-            _adminLog.Add(LogType.Action, LogImpact.High, $"Gizmo {ToPrettyString(ent):gizmo} switched emitter {ToPrettyString(machine):emitter} {(on ? "on" : "off")} (operator {ToPrettyString(ent.Comp.Operator):user})");
-            return;
+        }
+        else
+        {
+            if (receiver.PowerDisabled != on || !CanControl(grant))
+                return;
+
+            _power.SetPowerDisabled(machine, !on);
         }
 
-        if (HasComp<MachineMalfunctionComponent>(machine))
-            return;
-
-        _power.SetPowerDisabled(machine, !on);
+        _adminLog.Add(LogType.Action, LogImpact.High,
+            $"Gizmo {ToPrettyString(ent):gizmo} switched {ToPrettyString(machine):machine} {(on ? "on" : "off")} authorized by {ToPrettyString(grant.User):user} with {ToPrettyString(grant.Card):card}");
     }
 
     #endregion

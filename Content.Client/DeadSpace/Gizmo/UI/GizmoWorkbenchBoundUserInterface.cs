@@ -9,7 +9,6 @@ using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
@@ -28,8 +27,15 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
         _window = this.CreateWindow<GizmoWorkbenchWindow>();
         _window.OnSave += layout => SendMessage(new GizmoWorkbenchSaveLayoutMessage(layout));
         _window.OnWipe += () => SendMessage(new GizmoWorkbenchWipeMessage());
-        _window.OnSolder += joints => SendMessage(new GizmoWorkbenchSolderMessage(joints));
+        _window.OnSolder += (step, key) => SendMessage(new GizmoWorkbenchSolderMessage(step, key));
         _window.OnEject += what => SendMessage(new GizmoWorkbenchEjectMessage(what));
+    }
+
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+        if (message is GizmoJointResultMessage result)
+            _window?.SetJoint(result);
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -40,14 +46,15 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
     }
 }
 
-public sealed class GizmoWorkbenchWindow : DefaultWindow
+public sealed class GizmoWorkbenchWindow : GizmoLabWindow
 {
     [Dependency] private readonly IPrototypeManager _proto = default!;
     [Dependency] private readonly IInputManager _input = default!;
 
     public event Action<GizmoBoardLayout>? OnSave;
     public event Action? OnWipe;
-    public event Action<Dictionary<string, float>>? OnSolder;
+    public event Action<SolderStep, string>? OnSolder;
+    private readonly SolderGaugeControl _gauge = new();
     public event Action<GizmoWorkbenchEject>? OnEject;
 
     private readonly PcbBoardControl _board;
@@ -55,6 +62,11 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
     private readonly Label _copper;
     private readonly Label _zoomHint;
     private readonly BoxContainer _palette;
+    private readonly PanelContainer _inventory;
+    private readonly BoxContainer _checks;
+    private readonly PanelContainer _side;
+    private readonly Label _empty;
+    private readonly Label _stockEmpty;
     private readonly BoxContainer _warnings;
     private readonly BoxContainer _tools;
     private readonly BoxContainer _drawButtons;
@@ -63,7 +75,7 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
     private readonly Button _solderFinish;
     private readonly Button _layerButton;
     private readonly Dictionary<PcbTool, Button> _toolButtons = new();
-    private readonly List<string> _jointOrder = new();
+    private readonly Button _flip;
     private readonly Dictionary<string, float> _joints = new();
 
     private GizmoWorkbenchBoundUserInterfaceState? _state;
@@ -73,23 +85,23 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
     {
         IoCManager.InjectDependencies(this);
         Title = Loc.GetString("gizmo-workbench-title");
-        MinSize = SetSize = new Vector2(1040, 680);
+        MinSize = SetSize = new Vector2(1040, 660);
 
-        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6, VerticalExpand = true };
+        var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, VerticalExpand = true };
 
         var top = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        _status = new Label { HorizontalExpand = true, FontColorOverride = Color.FromHex("#bfe3c4") };
+        _status = new Label { HorizontalExpand = true, FontColorOverride = GizmoChrome.Text };
         top.AddChild(_status);
         top.AddChild(Btn("gizmo-workbench-eject-board", () => OnEject?.Invoke(GizmoWorkbenchEject.Board)));
         top.AddChild(Btn("gizmo-workbench-eject-iron", () => OnEject?.Invoke(GizmoWorkbenchEject.Iron)));
         top.AddChild(Btn("gizmo-workbench-eject-parts", () => OnEject?.Invoke(GizmoWorkbenchEject.Parts)));
-        root.AddChild(top);
+        root.AddChild(GizmoChrome.Card(GizmoChrome.Mint, top));
 
         _tools = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 4 };
         var group = new ButtonGroup();
         foreach (var tool in Enum.GetValues<PcbTool>())
         {
-            var button = new Button
+            var button = new GizmoLabButton()
             {
                 Text = Loc.GetString("gizmo-tool-" + tool.ToString().ToLowerInvariant()),
                 ToggleMode = true,
@@ -103,6 +115,7 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         }
 
         _layerButton = Btn("gizmo-layer-top", ToggleLayer);
+        _tools.AddChild(new Control { HorizontalExpand = true });
         _tools.AddChild(_layerButton);
         _tools.AddChild(Btn("gizmo-tool-undo", () => _board!.Undo()));
         _tools.AddChild(Btn("gizmo-tool-clear", () => _board!.Clear()));
@@ -110,14 +123,9 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
 
         var middle = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 8, VerticalExpand = true };
 
-        var paletteScroll = new ScrollContainer { MinWidth = 200, VerticalExpand = true, HScrollEnabled = false };
-        _palette = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 3 };
-        paletteScroll.AddChild(_palette);
-        middle.AddChild(paletteScroll);
-
         var boardPanel = new PanelContainer
         {
-            PanelOverride = new StyleBoxFlat(Color.FromHex("#0b1410")),
+            PanelOverride = GizmoChrome.Frame(Color.FromHex("#0b171b"), GizmoChrome.Edge),
             HorizontalExpand = true,
             VerticalExpand = true,
         };
@@ -130,34 +138,69 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
                 RebuildPalette(_state);
         };
         _board.JointPicked += OnJointPicked;
+        _board.Feed += _gauge.Feed;
+        _board.Lift += _gauge.Lift;
+        _gauge.Step += (step, key) =>
+        {
+            _board.HighlightJoint = step == SolderStep.Lift ? null : key;
+            _board.Feeding = step == SolderStep.Feed;
+            OnSolder?.Invoke(step, key);
+        };
         boardPanel.AddChild(_board);
+        _empty = new Label
+        {
+            Text = Loc.GetString("gizmo-workbench-no-board"),
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center,
+            FontColorOverride = GizmoChrome.Dim,
+        };
+        boardPanel.AddChild(_empty);
         var boardColumn = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 4 };
         boardColumn.AddChild(boardPanel);
-        _zoomHint = new Label { Text = Loc.GetString("gizmo-board-zoom-hint"), FontColorOverride = Color.Gray, Visible = false };
-        boardColumn.AddChild(_zoomHint);
+        _zoomHint = new Label { Text = Loc.GetString("gizmo-board-zoom-hint"), FontColorOverride = GizmoChrome.Dim, Visible = false };
+        var readout = new BoxContainer { SeparationOverride = 8 };
+        _zoomHint.HorizontalExpand = true;
+        readout.AddChild(_zoomHint);
+        _copper = new Label { FontColorOverride = GizmoChrome.Dim };
+        readout.AddChild(_copper);
+        boardColumn.AddChild(readout);
+        _inventory = SidePanel(282);
+        var parts = SideColumn("gizmo-palette");
+        var inventoryScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
+        _palette = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 3 };
+        _stockEmpty = new Label { Text = Loc.GetString("gizmo-palette-empty"), FontColorOverride = GizmoChrome.Dim };
+        inventoryScroll.AddChild(_palette);
+        parts.AddChild(inventoryScroll);
+        _inventory.AddChild(parts);
+        middle.AddChild(_inventory);
         middle.AddChild(boardColumn);
 
-        var side = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, SetWidth = 240 };
-        _copper = new Label();
-        side.AddChild(_copper);
-        side.AddChild(Legend("#ff5a3c", "gizmo-legend-plus"));
-        side.AddChild(Legend("#3c9bff", "gizmo-legend-minus"));
-        side.AddChild(Legend("#ffd23c", "gizmo-legend-signal"));
-        side.AddChild(Legend("#ff3cf0", "gizmo-legend-short"));
-        side.AddChild(GizmoChrome.Header(Loc.GetString("gizmo-warnings")));
+        _side = SidePanel(210);
+        _checks = SideColumn("gizmo-warnings");
         var warnScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
-        _warnings = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+        _warnings = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4 };
         warnScroll.AddChild(_warnings);
-        side.AddChild(warnScroll);
+        _checks.AddChild(warnScroll);
+        _side.AddChild(_checks);
 
-        _solderPanel = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 4, Visible = false };
+        _solderPanel = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 12, Margin = new Thickness(10), Visible = false };
         _solderInfo = new Label { HorizontalExpand = true };
-        _solderFinish = Btn("gizmo-solder-finish", FinishSolder);
+        _solderFinish = Btn("gizmo-solder-finish", FinishSolder, true);
         _solderFinish.Disabled = true;
+        _solderPanel.AddChild(GizmoChrome.Header(Loc.GetString("gizmo-solder-station")));
+        _flip = Btn("gizmo-solder-flip", () =>
+        {
+            _board.SetSolderSide((byte) (1 - _board.SolderSide));
+            AdvanceInfo();
+        });
         _solderPanel.AddChild(_solderInfo);
+        _solderPanel.AddChild(_flip);
+        _solderPanel.AddChild(GizmoChrome.Card(GizmoChrome.Mint, _gauge));
+        _solderPanel.AddChild(new Label { Text = Loc.GetString("gizmo-solder-guide"), FontColorOverride = Color.FromHex("#b9c9d0") });
+        _solderPanel.AddChild(new Control { VerticalExpand = true });
         _solderPanel.AddChild(_solderFinish);
-        side.AddChild(_solderPanel);
-        middle.AddChild(side);
+        _side.AddChild(_solderPanel);
+        middle.AddChild(_side);
         root.AddChild(middle);
 
         _drawButtons = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
@@ -165,35 +208,45 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         {
             _dirty = false;
             OnSave?.Invoke(_board.Layout.Clone());
-        });
-        save.StyleClasses.Add("OpenRight");
-        _drawButtons.AddChild(save);
-        _drawButtons.AddChild(Btn("gizmo-workbench-wipe", () => OnWipe?.Invoke()));
+        }, true);
         var rotateKey = _input.GetKeyFunctionButtonString(ContentKeyFunctions.RotateObjectClockwise);
         _drawButtons.AddChild(new Label
         {
             Text = Loc.GetString("gizmo-tool-hint", ("rotate", rotateKey)),
-            FontColorOverride = Color.Gray,
-            Margin = new Thickness(8, 0, 0, 0),
+            FontColorOverride = GizmoChrome.Dim,
+            HorizontalExpand = true,
         });
+        _drawButtons.AddChild(Btn("gizmo-workbench-wipe", () => OnWipe?.Invoke()));
+        _drawButtons.AddChild(save);
         root.AddChild(_drawButtons);
 
         Contents.AddChild(root);
     }
 
-    private static Button Btn(string loc, Action act)
+    private static PanelContainer SidePanel(int width) => new()
     {
-        var button = new Button { Text = Loc.GetString(loc) };
-        button.OnPressed += _ => act();
-        return button;
+        PanelOverride = GizmoChrome.Frame(GizmoChrome.Inset, GizmoChrome.Edge),
+        SetWidth = width,
+        VerticalExpand = true,
+    };
+
+    private static BoxContainer SideColumn(string title)
+    {
+        var column = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            SeparationOverride = 6,
+            Margin = new Thickness(10),
+        };
+        column.AddChild(GizmoChrome.Header(Loc.GetString(title)));
+        return column;
     }
 
-    private static Control Legend(string color, string loc)
+    private static Button Btn(string loc, Action act, bool primary = false)
     {
-        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        row.AddChild(new PanelContainer { PanelOverride = new StyleBoxFlat(Color.FromHex(color)), MinSize = new Vector2(14, 14), VerticalAlignment = VAlignment.Center });
-        row.AddChild(new Label { Text = Loc.GetString(loc) });
-        return row;
+        var button = new GizmoLabButton(primary) { Text = Loc.GetString(loc) };
+        button.OnPressed += _ => act();
+        return button;
     }
 
     private void SetTool(PcbTool tool)
@@ -233,6 +286,12 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         _board.Soldering = soldering;
         _board.Visible = state.HasBoard;
         _zoomHint.Visible = state.HasBoard;
+        _copper.Visible = state.HasBoard;
+        _empty.Visible = !state.HasBoard;
+        _inventory.Visible = editable;
+        _checks.Visible = editable;
+        _side.SetWidth = soldering ? 266 : 210;
+        _side.Visible = editable || soldering;
         _tools.Visible = editable;
         _drawButtons.Visible = editable;
         _solderPanel.Visible = soldering;
@@ -242,36 +301,66 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
             BeginSolder(state);
         }
         else if (!soldering)
+        {
+            _gauge.Lift();
+            _board.SetSolderSide(0);
+            _board.Plan = null;
             _board.Joints = state.Stage == GizmoBoardStage.Soldered ? state.Joints : null;
+        }
+        if (soldering)
+        {
+            _joints.Clear();
+            foreach (var (key, quality) in state.Joints)
+                _joints[key] = quality;
+            _board.Rebuild();
+            AdvanceInfo();
+        }
 
-        RebuildPalette(state);
+        if (editable)
+            RebuildPalette(state);
         RefreshInfo();
     }
 
     private void RebuildPalette(GizmoWorkbenchBoundUserInterfaceState state)
     {
         _palette.RemoveAllChildren();
-        _palette.AddChild(GizmoChrome.Header(Loc.GetString("gizmo-palette")));
         if (_board.PlacePart != null && Remaining(_board.PlacePart) <= 0)
             _board.PlacePart = null;
 
         foreach (var proto in _proto.EnumeratePrototypes<GizmoPartPrototype>().OrderBy(p => p.Harmful).ThenBy(p => p.Role))
         {
-            var stored = state.Stored.GetValueOrDefault(proto.ID);
             var left = Remaining(proto.ID);
             if (left <= 0)
                 continue;
 
             var used = _board.Layout.Parts.Count(p => p.Part == proto.ID);
-            var button = new Button
+            var name = Loc.GetString(proto.Name);
+            var button = new GizmoLabButton
             {
-                Text = Loc.GetString("gizmo-palette-entry", ("name", Loc.GetString(proto.Name)), ("stored", left)),
                 ToggleMode = true,
                 Pressed = _board.PlacePart == proto.ID,
-                ToolTip = Loc.GetString("gizmo-palette-tip", ("pins", string.Join(", ", proto.Pins.Select(p => p.Name))), ("used", used), ("stored", stored)),
+                ToolTip = Loc.GetString("gizmo-palette-tip", ("name", name), ("used", used)),
                 HorizontalExpand = true,
             };
-            button.Label.FontColorOverride = proto.Harmful ? Color.FromHex("#ff8a6a") : Color.White;
+            button.Label.Visible = false;
+            var entry = new BoxContainer
+            {
+                HorizontalExpand = true,
+                MouseFilter = MouseFilterMode.Ignore,
+                Margin = new Thickness(6, 4),
+                SeparationOverride = 6,
+            };
+            var title = new RichTextLabel { HorizontalExpand = true, MouseFilter = MouseFilterMode.Ignore };
+            title.SetMessage(name, proto.Harmful ? Color.FromHex("#ff8a6a") : GizmoChrome.Text);
+            entry.AddChild(title);
+            entry.AddChild(new Label
+            {
+                Text = left.ToString(),
+                FontColorOverride = GizmoChrome.Mint,
+                VerticalAlignment = VAlignment.Top,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+            button.AddChild(entry);
             var id = proto.ID;
             button.OnPressed += _ =>
             {
@@ -282,6 +371,9 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
             };
             _palette.AddChild(button);
         }
+
+        if (_palette.ChildCount == 0)
+            _palette.AddChild(_stockEmpty);
     }
 
     private void RefreshInfo()
@@ -291,15 +383,13 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         _copper.FontColorOverride = _board.CopperUsed > _board.Copper * 0.9f ? Color.FromHex("#ffb36a") : Color.White;
 
         _warnings.RemoveAllChildren();
-        if (_board.Net is not { } net)
+        if (!_board.Editable || _board.Net is not { } net)
             return;
 
         if (_dirty)
-            Warn(Loc.GetString("gizmo-warn-unsaved"), "#ffd23c");
+            Warn(Loc.GetString("gizmo-warn-unsaved"), "#64cfb9");
         if (_board.RotatedWiredPart is { } rotated)
-            Warn(Loc.GetString("gizmo-warn-rotated-wired-part", ("part", rotated)), "#ffd23c");
-        if (net.HasShort)
-            Warn(Loc.GetString("gizmo-warn-short"), "#ff3cf0");
+            Warn(Loc.GetString("gizmo-warn-rotated-wired-part", ("part", rotated)), "#64cfb9");
 
         var hasBattery = false;
         var hasProcessor = false;
@@ -314,14 +404,14 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
                 Warn(Loc.GetString("gizmo-warn-unpowered", ("part", name)), "#ff9a6a");
             if (proto.Role is not (GizmoPartRole.Battery or GizmoPartRole.Processor) &&
                 proto.Pins.Any(p => p.Kind == GizmoPinKind.Signal) && !net.LinkedToProcessor(i))
-                Warn(Loc.GetString("gizmo-warn-will-not-link", ("part", name)), "#ffd23c");
+                Warn(Loc.GetString("gizmo-warn-will-not-link", ("part", name)), "#64cfb9");
         }
 
         if (!hasBattery && _board.Layout.Parts.Count > 0)
             Warn(Loc.GetString("gizmo-warn-no-battery"), "#ff9a6a");
         if (!hasProcessor && _board.Layout.Parts.Count > 0)
             Warn(Loc.GetString("gizmo-warn-no-processor"), "#c8c8c8");
-        if (_warnings.ChildCount == 0 && _board.Layout.Parts.Count > 0)
+        if (!net.HasShort && _warnings.ChildCount == 0 && _board.Layout.Parts.Count > 0)
             Warn(Loc.GetString("gizmo-warn-ok"), "#7dff8a");
     }
 
@@ -338,33 +428,56 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
         return stored - _board.Layout.Parts.Count(part => part.Part == id);
     }
 
-    private void BeginSolder(GizmoWorkbenchBoundUserInterfaceState state)
+    public void SetJoint(GizmoJointResultMessage result)
     {
-        _jointOrder.Clear();
-        _joints.Clear();
-        foreach (var part in state.Layout.Parts)
-        {
-            if (!_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
-                continue;
-            foreach (var pin in proto.Pins)
-                _jointOrder.Add(GizmoNetlist.JointKey(part, pin));
-        }
-
-        _board.Joints = _joints;
-        _board.HighlightJoint = null;
+        if (!_board.Soldering || _board.Plan?.Sides.ContainsKey(result.Joint) != true)
+            return;
+        _joints[result.Joint] = result.Quality;
         _board.Rebuild();
         AdvanceInfo();
     }
 
+    private void BeginSolder(GizmoWorkbenchBoundUserInterfaceState state)
+    {
+        _joints.Clear();
+        _board.Plan = new GizmoSolderPlan(state.Layout, _proto);
+        _board.SetSolderSide(0);
+        _board.Joints = _joints;
+        _board.HighlightJoint = null;
+    }
+
     private void AdvanceInfo()
     {
-        _solderInfo.Text = Loc.GetString("gizmo-solder-progress", ("done", _joints.Count), ("total", _jointOrder.Count));
-        _solderFinish.Disabled = _jointOrder.Count == 0 || _joints.Count < _jointOrder.Count;
+        if (_board.Plan is not { } plan)
+            return;
+        var front = 0;
+        var back = 0;
+        var frontDone = 0;
+        var backDone = 0;
+        foreach (var (key, side) in plan.Sides)
+        {
+            if (side == 0)
+            {
+                front++;
+                if (_joints.ContainsKey(key))
+                    frontDone++;
+            }
+            else
+            {
+                back++;
+                if (_joints.ContainsKey(key))
+                    backDone++;
+            }
+        }
+        _flip.Text = Loc.GetString(_board.SolderSide == 0 ? "gizmo-solder-to-back" : "gizmo-solder-to-front");
+        _solderInfo.Text = Loc.GetString("gizmo-solder-faces", ("front", frontDone), ("top", front),
+            ("back", backDone), ("bottom", back));
+        _solderFinish.Disabled = plan.Sides.Count == 0 || frontDone < front || backDone < back;
     }
 
     private void OnJointPicked(string key)
     {
-        if (_state is not { Stage: GizmoBoardStage.Etched } || !_jointOrder.Contains(key) || _joints.ContainsKey(key))
+        if (_state is not { Stage: GizmoBoardStage.Etched } || _board.Plan?.Sides.GetValueOrDefault(key, byte.MaxValue) != _board.SolderSide)
             return;
 
         if (!_state.HasIron)
@@ -373,16 +486,14 @@ public sealed class GizmoWorkbenchWindow : DefaultWindow
             return;
         }
 
-        _joints[key] = 1f;
-        _board.HighlightJoint = key;
-        AdvanceInfo();
+        _gauge.Begin(key);
     }
 
     private void FinishSolder()
     {
-        if (_jointOrder.Count == 0 || _joints.Count < _jointOrder.Count)
+        if (_solderFinish.Disabled)
             return;
 
-        OnSolder?.Invoke(new Dictionary<string, float>(_joints));
+        OnSolder?.Invoke(SolderStep.Finish, "");
     }
 }

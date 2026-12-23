@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "illuminance"
+    },
+    {
+      "name": "illuminance-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "illuminance-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "acoustic"
+    },
+    {
+      "name": "acoustic-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "acoustic-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "accelerometer"
+    },
+    {
+      "name": "accelerometer-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "accelerometer-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "gyroscope"
+    },
+    {
+      "name": "gyroscope-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "gyroscope-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "dosimeter"
+    },
+    {
+      "name": "dosimeter-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "dosimeter-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "liquidsensor"
+    },
+    {
+      "name": "liquidsensor-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "liquidsensor-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "empsensor"
+    },
+    {
+      "name": "empsensor-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "empsensor-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "energy"
+    },
+    {
+      "name": "energy-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "energy-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "floorsensor"
+    },
+    {
+      "name": "floorsensor-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "floorsensor-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "itemscanner"
+    },
+    {
+      "name": "itemscanner-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "itemscanner-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "touch"
+    },
+    {
+      "name": "touch-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "touch-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "rangefinder"
+    },
+    {
+      "name": "rangefinder-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "rangefinder-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "diagnostics"
+    },
+    {
+      "name": "diagnostics-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "diagnostics-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "pressureplate"
+    },
+    {
+      "name": "pressureplate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "pressureplate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "contents"
+    },
+    {
+      "name": "contents-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "contents-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "presence"
+    },
+    {
+      "name": "presence-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "presence-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "magnet"
+    },
+    {
+      "name": "magnet-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "magnet-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "arm"
+    },
+    {
+      "name": "arm-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "arm-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "pump"
+    },
+    {
+      "name": "pump-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "pump-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "sprinkler"
+    },
+    {
+      "name": "sprinkler-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "sprinkler-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "doser"
+    },
+    {
+      "name": "doser-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "doser-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "vacuum"
+    },
+    {
+      "name": "vacuum-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "vacuum-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "pusher"
+    },
+    {
+      "name": "pusher-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "pusher-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "latch"
+    },
+    {
+      "name": "latch-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "latch-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "relay"
+    },
+    {
+      "name": "relay-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "relay-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "rotor"
+    },
+    {
+      "name": "rotor-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "rotor-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "printer"
+    },
+    {
+      "name": "printer-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "printer-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "projector"
+    },
+    {
+      "name": "projector-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "projector-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "collector"
+    },
+    {
+      "name": "collector-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "collector-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "fuse"
+    },
+    {
+      "name": "fuse-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "fuse-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "intake"
+    },
+    {
+      "name": "intake-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "intake-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "ejector"
+    },
+    {
+      "name": "ejector-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "ejector-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "sorter"
+    },
+    {
+      "name": "sorter-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "sorter-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "counter"
+    },
+    {
+      "name": "counter-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "counter-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "barcode"
+    },
+    {
+      "name": "barcode-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "barcode-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "marker"
+    },
+    {
+      "name": "marker-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "marker-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "eeprom"
+    },
+    {
+      "name": "eeprom-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "eeprom-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "ram"
+    },
+    {
+      "name": "ram-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "ram-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "clock"
+    },
+    {
+      "name": "clock-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "clock-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "logger"
+    },
+    {
+      "name": "logger-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "logger-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "disk"
+    },
+    {
+      "name": "disk-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "disk-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "oscillator"
+    },
+    {
+      "name": "oscillator-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "oscillator-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "mux"
+    },
+    {
+      "name": "mux-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "mux-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "adc"
+    },
+    {
+      "name": "adc-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "adc-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "andgate"
+    },
+    {
+      "name": "andgate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "andgate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "orgate"
+    },
+    {
+      "name": "orgate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "orgate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "notgate"
+    },
+    {
+      "name": "notgate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "notgate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "xorgate"
+    },
+    {
+      "name": "xorgate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "xorgate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "nandgate"
+    },
+    {
+      "name": "nandgate-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "nandgate-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "flipflop"
+    },
+    {
+      "name": "flipflop-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "flipflop-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "pulsecounter"
+    },
+    {
+      "name": "pulsecounter-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "pulsecounter-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "delay"
+    },
+    {
+      "name": "delay-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "delay-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "doorcontrol"
+    },
+    {
+      "name": "doorcontrol-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "doorcontrol-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "conveyor"
+    },
+    {
+      "name": "conveyor-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "conveyor-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "machine"
+    },
+    {
+      "name": "machine-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "machine-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "stackcontrol"
+    },
+    {
+      "name": "stackcontrol-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "stackcontrol-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "hud"
+    },
+    {
+      "name": "hud-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "hud-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "peripheral"
+    },
+    {
+      "name": "peripheral-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "peripheral-inhand-right",
+      "directions": 4
+    }
+  ]
+}

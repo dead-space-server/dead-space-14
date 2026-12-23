@@ -18,6 +18,7 @@ public enum GizmoLayoutError : byte
     CopperBudget,
     TooManyParts,
     InvalidRotation,
+    InvalidName,
 }
 
 public readonly record struct GizmoPinRef(int Part, int Pin);
@@ -41,9 +42,18 @@ public sealed class GizmoNetlist
     public readonly HashSet<GizmoPinRef> FlakyPins = new();
     public readonly HashSet<int> ShortNets = new();
     public readonly HashSet<int> PowerNets = new();
-    public readonly HashSet<int> GroundNets = new();
+    public readonly HashSet<int> NegativeNets = new();
     public readonly HashSet<int> UsedNodes = new();
     public readonly bool[] Powered;
+    private readonly Dictionary<int, List<(int Part, int Pin)>> _routes = new();
+    private readonly HashSet<int> _linked = new();
+
+    public IEnumerable<(int Part, int Pin)> Routes(int part)
+    {
+        if (_routes.TryGetValue(part, out var routes))
+            return routes;
+        return Array.Empty<(int, int)>();
+    }
 
     public GizmoNetlist(GizmoBoardLayout layout, int width, int height, IPrototypeManager protos, IReadOnlyDictionary<string, float>? joints = null)
     {
@@ -112,16 +122,23 @@ public sealed class GizmoNetlist
                     continue;
 
                 var reference = new GizmoPinRef(i, p);
-                if (joints != null && joints.TryGetValue(JointKey(part, pin), out var quality) && quality > 0f)
+                if (joints is { Count: > 0 })
                 {
-                    if (quality < ColdJoint)
+                    var key = JointKey(part, pin);
+                    var front = joints.GetValueOrDefault(key);
+                    var back = joints.GetValueOrDefault(GizmoSolderPlan.Back(key));
+                    var frontCold = front is > 0 and < ColdJoint;
+                    var backCold = back is > 0 and < ColdJoint;
+                    if (front is >= ColdJoint and < FlakyJoint || back is >= ColdJoint and < FlakyJoint)
+                        FlakyPins.Add(reference);
+                    if (frontCold || backCold)
                     {
-                        ColdPins.Add(reference);
+                        if (front >= ColdJoint || back >= ColdJoint)
+                            PinNet[reference] = Node(frontCold ? 1 : 0, x, y);
+                        else
+                            ColdPins.Add(reference);
                         continue;
                     }
-
-                    if (quality < FlakyJoint)
-                        FlakyPins.Add(reference);
                 }
 
                 Union(Node(0, x, y), Node(1, x, y));
@@ -145,7 +162,7 @@ public sealed class GizmoNetlist
                 if (!InBounds(x, y))
                     continue;
 
-                PinNet[reference] = Find(Node(0, x, y));
+                PinNet[reference] = Find(PinNet.GetValueOrDefault(reference, Node(0, x, y)));
             }
         }
 
@@ -166,7 +183,7 @@ public sealed class GizmoNetlist
             if (pin.Kind == GizmoPinKind.Positive)
                 PowerNets.Add(net);
             else if (pin.Kind == GizmoPinKind.Negative)
-                GroundNets.Add(net);
+                NegativeNets.Add(net);
         }
 
         foreach (var net in positive)
@@ -194,10 +211,40 @@ public sealed class GizmoNetlist
                     break;
                 }
 
-                ok = pin.Kind == GizmoPinKind.Positive ? PowerNets.Contains(net) : GroundNets.Contains(net);
+                ok = pin.Kind == GizmoPinKind.Positive ? PowerNets.Contains(net) : NegativeNets.Contains(net);
             }
 
             Powered[i] = ok && !ShortNets.Contains(PinNet.GetValueOrDefault(new GizmoPinRef(i, 0), -1));
+        }
+
+        foreach (var group in PinNet.Where(pair =>
+                     Protos[pair.Key.Part]!.Pins[pair.Key.Pin].Kind == GizmoPinKind.Signal).GroupBy(pair => pair.Value))
+        {
+            var pins = group.Select(p => p.Key).ToArray();
+            if (pins.Any(pin => Powered[pin.Part] && Protos[pin.Part]!.Role == GizmoPartRole.Processor))
+            {
+                foreach (var pin in pins)
+                    if (Powered[pin.Part] && Protos[pin.Part]!.Role != GizmoPartRole.Processor)
+                        _linked.Add(pin.Part);
+                continue;
+            }
+
+            foreach (var source in pins)
+            {
+                var from = Protos[source.Part]!;
+                if (from.IsLogic ? from.Pins[source.Pin].Name != "q" : !from.IsInput)
+                    continue;
+                foreach (var sink in pins)
+                {
+                    var to = Protos[sink.Part]!;
+                    if (sink.Part == source.Part || !Powered[sink.Part] || to.IsInput ||
+                        to.IsLogic && to.Pins[sink.Pin].Name == "q")
+                        continue;
+                    if (!_routes.TryGetValue(source.Part, out var targets))
+                        _routes[source.Part] = targets = new();
+                    targets.Add((sink.Part, sink.Pin));
+                }
+            }
         }
     }
 
@@ -219,7 +266,7 @@ public sealed class GizmoNetlist
             return null;
         if (PowerNets.Contains(net))
             return GizmoPinKind.Positive;
-        if (GroundNets.Contains(net))
+        if (NegativeNets.Contains(net))
             return GizmoPinKind.Negative;
 
         foreach (var (reference, pinNet) in PinNet)
@@ -257,41 +304,27 @@ public sealed class GizmoNetlist
         }
     }
 
-    public bool LinkedToProcessor(int part)
-    {
-        foreach (var net in SignalNets(part))
-        {
-            foreach (var other in PinsInNet(net))
-            {
-                if (other.Part != part && Protos[other.Part]?.Role == GizmoPartRole.Processor && Powered[other.Part])
-                    return true;
-            }
-        }
+    public bool LinkedToProcessor(int part) => _linked.Contains(part);
 
-        return false;
-    }
-
-    public IEnumerable<int> DirectOutputs(int input)
-    {
-        var seen = new HashSet<int>();
-        foreach (var net in SignalNets(input))
-        {
-            if (PinsInNet(net).Any(r => Protos[r.Part]?.Role == GizmoPartRole.Processor))
-                continue;
-
-            foreach (var other in PinsInNet(net))
-            {
-                if (other.Part == input || Protos[other.Part] is not { } proto || proto.IsInput)
-                    continue;
-                if (seen.Add(other.Part))
-                    yield return other.Part;
-            }
-        }
-    }
+    public IEnumerable<int> DirectOutputs(int input) => Routes(input).Select(r => r.Part).Distinct();
 
     public bool IsFlaky(int part) => FlakyPins.Any(p => p.Part == part);
 
     public static int CopperCost(GizmoBoardLayout layout) => layout.Traces.Count + layout.Vias.Count * ViaCost;
+
+    public static bool ValidPartName(string name, string prefix)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > 16 || string.IsNullOrEmpty(prefix) ||
+            name.Length <= prefix.Length || !name.StartsWith(prefix, StringComparison.Ordinal) ||
+            name[prefix.Length] == '0')
+            return false;
+
+        for (var i = prefix.Length; i < name.Length; i++)
+            if (name[i] is < '0' or > '9')
+                return false;
+
+        return true;
+    }
 
     public static GizmoLayoutError Validate(GizmoBoardLayout layout, int width, int height, int copper, int maxParts, IPrototypeManager protos)
     {
@@ -303,14 +336,16 @@ public sealed class GizmoNetlist
 
         var footprint = new int[width * height];
         Array.Fill(footprint, -1);
-        var names = new HashSet<string>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pins = new HashSet<Vector2i>();
         for (var i = 0; i < layout.Parts.Count; i++)
         {
             var part = layout.Parts[i];
             if (!protos.TryIndex<GizmoPartPrototype>(part.Part, out var proto))
                 return GizmoLayoutError.UnknownPart;
-            if (string.IsNullOrEmpty(part.Name) || part.Name.Length > 16 || !names.Add(part.Name))
+            if (!ValidPartName(part.Name, proto.Prefix))
+                return GizmoLayoutError.InvalidName;
+            if (!names.Add(part.Name))
                 return GizmoLayoutError.DuplicateName;
             if (part.QuarterTurns > 3)
                 return GizmoLayoutError.InvalidRotation;

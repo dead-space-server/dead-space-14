@@ -1,13 +1,11 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using System.Linq;
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
@@ -37,9 +35,9 @@ public sealed class GizmoEtchBathBoundUserInterface : BoundUserInterface
     }
 }
 
-public sealed class GizmoEtchBathWindow : DefaultWindow
+public sealed class GizmoEtchBathWindow : GizmoLabWindow
 {
-    private const float MeterAreaHeight = 38f;
+    private const float MeterAreaHeight = 48f;
 
     [Dependency] private readonly IGameTiming _timing = default!;
 
@@ -50,7 +48,8 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
     private readonly PcbBoardControl _board;
     private readonly EtchMeter _meter;
     private readonly Label _status;
-    private readonly BoxContainer _unlinked;
+    private readonly Label _phase = new();
+    private int _percent = -1;
     private readonly Button _start;
     private readonly Button _pull;
     private readonly Button _eject;
@@ -60,22 +59,20 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
     {
         IoCManager.InjectDependencies(this);
         Title = Loc.GetString("gizmo-etch-title");
-        MinSize = SetSize = new Vector2(640, 560);
+        MinSize = SetSize = new Vector2(700, 600);
 
         var root = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6, VerticalExpand = true };
-        _status = new Label();
-        root.AddChild(GizmoChrome.Card(GizmoChrome.Gold, _status));
-        _unlinked = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        root.AddChild(_unlinked);
+        _status = new Label { FontColorOverride = GizmoChrome.Text };
+        root.AddChild(GizmoChrome.Card(GizmoChrome.Mint, _status));
 
         var bath = new PanelContainer
         {
-            PanelOverride = new StyleBoxFlat(Color.FromHex("#1c2a18")),
+            PanelOverride = GizmoChrome.Frame(Color.FromHex("#102329"), GizmoChrome.Edge),
             VerticalExpand = true,
             HorizontalExpand = true,
         };
         var layers = new LayoutContainer { VerticalExpand = true, HorizontalExpand = true };
-        _board = new PcbBoardControl { Editable = false };
+        _board = new PcbBoardControl { Editable = false, BathView = true };
         _meter = new EtchMeter();
         layers.AddChild(_board);
         layers.AddChild(_meter);
@@ -84,14 +81,16 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
         LayoutContainer.SetAnchorPreset(_meter, LayoutContainer.LayoutPreset.Wide);
         bath.AddChild(layers);
         root.AddChild(bath);
+        root.AddChild(GizmoChrome.Card(GizmoChrome.Gold, _phase));
 
         var buttons = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
-        _start = new Button { Text = Loc.GetString("gizmo-etch-start") };
+        _start = new GizmoLabButton { Text = Loc.GetString("gizmo-etch-start") };
         _start.OnPressed += _ => OnStart?.Invoke();
-        _pull = new Button { Text = Loc.GetString("gizmo-etch-pull") };
+        _pull = new GizmoLabButton(true) { Text = Loc.GetString("gizmo-etch-pull") };
         _pull.OnPressed += _ => OnPull?.Invoke();
-        _eject = new Button { Text = Loc.GetString("gizmo-etch-eject") };
+        _eject = new GizmoLabButton { Text = Loc.GetString("gizmo-etch-eject") };
         _eject.OnPressed += _ => OnEject?.Invoke();
+        _pull.HorizontalExpand = true;
         buttons.AddChild(_start);
         buttons.AddChild(_pull);
         buttons.AddChild(_eject);
@@ -112,46 +111,20 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
         _board.Visible = state.HasBoard && state.Layout != null;
         if (state.Layout != null)
             _board.SetLayout(state.Layout, state.Width, state.Height, int.MaxValue, int.MaxValue);
-        ShowUnlinked(state.Stage);
         _board.EtchLow = state.IdealLow;
         _board.EtchHigh = state.IdealHigh;
         _board.EtchProgress = state.Stage == GizmoBoardStage.Drawn || state.Running ? 0f : -1f;
 
+        _percent = -1;
+        _phase.FontColorOverride = GizmoChrome.Gold;
+        _phase.Text = Loc.GetString("gizmo-etch-window", ("low", (int) Math.Round(state.IdealLow * 100)),
+            ("high", (int) Math.Round(state.IdealHigh * 100)));
         _meter.Low = state.IdealLow;
         _meter.High = state.IdealHigh;
         _meter.Running = state.Running;
         _start.Disabled = !state.HasBoard || state.Running || state.Stage != GizmoBoardStage.Drawn || state.Acid < state.MinAcid;
         _pull.Disabled = !state.Running;
         _eject.Disabled = !state.HasBoard || state.Running;
-    }
-
-    private void ShowUnlinked(GizmoBoardStage stage)
-    {
-        _unlinked.RemoveAllChildren();
-        if (stage != GizmoBoardStage.Drawn || _board.Net is not { } net)
-            return;
-
-        var names = new List<string>();
-        for (var i = 0; i < net.Layout.Parts.Count; i++)
-        {
-            if (net.Protos[i] is not { } proto || proto.Role is GizmoPartRole.Battery or GizmoPartRole.Processor)
-                continue;
-            if (!proto.Pins.Any(p => p.Kind == GizmoPinKind.Signal) || net.LinkedToProcessor(i))
-                continue;
-            names.Add(net.Layout.Parts[i].Name);
-        }
-
-        if (names.Count == 0)
-            return;
-
-        _unlinked.AddChild(GizmoChrome.Header(Loc.GetString("gizmo-etch-unlinked-header")));
-        foreach (var name in names)
-        {
-            _unlinked.AddChild(GizmoChrome.Card(Color.FromHex("#ffd23c"), new Label
-            {
-                Text = Loc.GetString("gizmo-warn-will-not-link", ("part", name)),
-            }));
-        }
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -161,6 +134,14 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
             return;
 
         var progress = (float) (_timing.CurTime - state.StartTime).TotalSeconds * state.Rate;
+        var percent = (int) (progress * 100);
+        if (percent != _percent)
+        {
+            _percent = percent;
+            var phase = progress < state.IdealLow ? "early" : progress > state.IdealHigh ? "late" : "lift";
+            _phase.FontColorOverride = Color.FromHex(phase == "early" ? "#ffba70" : phase == "late" ? "#ff8277" : "#7ff0c7");
+            _phase.Text = Loc.GetString("gizmo-etch-" + phase, ("percent", percent));
+        }
         _meter.Progress = progress;
         _board.EtchProgress = progress;
     }
@@ -202,14 +183,14 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
             var size = PixelSize;
             var bathBottom = MathF.Round(size.Y - MeterAreaHeight * UIScale);
             if (Running)
-                handle.DrawRect(new UIBox2(0, 0, size.X, bathBottom), Color.FromHex("#9cff5a").WithAlpha(0.08f));
+                handle.DrawRect(new UIBox2(0, 0, size.X, bathBottom), Color.FromHex("#50d6ae").WithAlpha(0.08f));
 
             foreach (var bubble in _bubbles)
             {
                 var radius = 2f + bubble.Z * 4f;
                 var position = new Vector2(bubble.X * size.X, bubble.Y * bathBottom);
                 if (position.Y + radius <= bathBottom)
-                    handle.DrawCircle(position, radius, Color.FromHex("#d8ffb8").WithAlpha(0.35f), false);
+                    handle.DrawCircle(position, radius, Color.FromHex("#a7fff1").WithAlpha(0.35f), false);
             }
 
             var margin = MathF.Round(12f * UIScale);
@@ -217,16 +198,17 @@ public sealed class GizmoEtchBathWindow : DefaultWindow
             var top = MathF.Round((bathBottom + size.Y - height) / 2f);
             var border = MathF.Max(1f, MathF.Round(UIScale));
             var bar = new UIBox2(margin, top, size.X - margin, top + height);
-            handle.DrawRect(bar, Color.FromHex("#858a81"));
+            handle.DrawRect(bar, Color.FromHex("#516773"));
             bar = new UIBox2(bar.TopLeft + new Vector2(border), bar.BottomRight - new Vector2(border));
-            handle.DrawRect(bar, Color.FromHex("#101410"));
+            handle.DrawRect(bar, Color.FromHex("#101a21"));
             const float scale = 1.3f;
             float X(float t) => bar.Left + MathF.Round(bar.Width * Math.Clamp(t / scale, 0f, 1f));
-            handle.DrawRect(new UIBox2(X(Low), bar.Top, X(High), bar.Bottom), Color.FromHex("#3cff6a").WithAlpha(0.6f));
+            handle.DrawRect(new UIBox2(X(Low), bar.Top, X(High), bar.Bottom), Color.FromHex("#42e8bd").WithAlpha(0.6f));
             handle.DrawRect(new UIBox2(X(High), bar.Top, X(scale), bar.Bottom), Color.FromHex("#ff3c3c").WithAlpha(0.25f));
             if (Running)
             {
-                var fill = Progress >= Low && Progress <= High ? Color.FromHex("#9cff9c") : Color.FromHex("#e8c35a");
+                var fill = Progress >= Low && Progress <= High ? Color.FromHex("#7ff0c7") : Color.FromHex("#e8c35a");
+                handle.DrawLine(new Vector2(X(Progress), bar.Top - 5), new Vector2(X(Progress), bar.Bottom + 5), Color.White);
                 var inset = MathF.Round(bar.Height / 4f);
                 handle.DrawRect(new UIBox2(bar.Left, bar.Top + inset, X(Progress), bar.Bottom - inset), fill);
             }

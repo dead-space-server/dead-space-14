@@ -30,9 +30,11 @@ public enum GizmoBlockKind : byte
     Release,
     Door,
     Dispense,
-    Pay,
+    Write,
     Fire,
     Target,
+    Throw,
+    Replay,
 }
 
 public sealed class GizmoBlock
@@ -63,9 +65,9 @@ public static class GizmoBlocks
 
     public static readonly string[] Comparisons = { "==", "!=", "<", ">", "<=", ">=" };
 
-    public static readonly string[] DriveModes = { "stop", "wander", "follow", "flee", "home", "attack" };
+    public static readonly string[] DriveModes = { "stop", "wander", "follow", "flee", "home", "selected", "beacon", "attack" };
 
-    public static readonly string[] Events = { "start", "tick", "press", "sense", "hear", "timer", "scan", "signal", "type", "money" };
+    public static readonly string[] Events = { "start", "tick", "press", "sense", "hear", "timer", "scan", "signal", "type", "change", "enter", "leave", "grabbed", "released", "rotated", "failed", "arrive", "lost", "ready", "pilot", "touch" };
 
     public static string Serialize(IEnumerable<GizmoBlock> blocks)
     {
@@ -156,7 +158,7 @@ public static class GizmoBlocks
                 case GizmoBlockKind.Event:
                 {
                     var ev = Array.IndexOf(Events, block.A) >= 0 ? block.A : "start";
-                    var target = ev is "press" or "sense" or "hear" or "timer" or "signal" or "type" ? " " + Id(block.B) : "";
+                    var target = ev is "press" or "sense" or "hear" or "timer" or "signal" or "type" || Array.IndexOf(GizmoParser.DeviceEvents, ev) >= 0 ? " " + Id(block.B) : "";
                     Line(builder, 0, $"on {ev}{target}");
                     open.Push(new GizmoBlock { Depth = 0, Kind = GizmoBlockKind.Event });
                     inEvent = true;
@@ -220,6 +222,12 @@ public static class GizmoBlocks
                 case GizmoBlockKind.Pulse:
                     Line(builder, indent, $"pulse {Id(block.A)}");
                     break;
+                case GizmoBlockKind.Throw:
+                    Line(builder, indent, $"throw {Id(block.A)}");
+                    break;
+                case GizmoBlockKind.Replay:
+                    Line(builder, indent, $"play {Id(block.A)}");
+                    break;
                 case GizmoBlockKind.Play:
                     Line(builder, indent, $"play {Id(block.A)} {Text(Array.IndexOf(GizmoParser.Sounds, block.B) >= 0 ? block.B : "beep")}");
                     break;
@@ -238,8 +246,8 @@ public static class GizmoBlocks
                 case GizmoBlockKind.Dispense:
                     Line(builder, indent, "dispense");
                     break;
-                case GizmoBlockKind.Pay:
-                    Line(builder, indent, $"pay {Op(block.A)}");
+                case GizmoBlockKind.Write:
+                    Line(builder, indent, $"write {Id(block.A)} {Text(block.B)} {Op(block.C)}");
                     break;
                 case GizmoBlockKind.Fire:
                     Line(builder, indent, "fire");

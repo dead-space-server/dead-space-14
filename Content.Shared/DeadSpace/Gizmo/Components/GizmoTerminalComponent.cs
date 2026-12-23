@@ -3,6 +3,7 @@
 using Content.Shared.Tools;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -41,29 +42,17 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public SoundSpecifier ErrorSound = new SoundPathSpecifier("/Audio/Machines/buzz-sigh.ogg");
 
-    [DataField]
-    public int HackVariant = -1;
+    public bool CombatUnlocked;
+    public NetUserId? LastUnlockedBy;
 
-    [DataField]
-    public int HackStep;
+    public bool RestoreSafety()
+    {
+        if (!PanelOpen || !CombatUnlocked)
+            return false;
 
-    [DataField]
-    public int Dial0;
-
-    [DataField]
-    public int Dial1;
-
-    [DataField]
-    public int Dial2;
-
-    [DataField]
-    public int LastDial;
-
-    [DataField]
-    public bool PuzzleSeeded;
-
-    [DataField]
-    public bool OsUnlocked;
+        CombatUnlocked = false;
+        return true;
+    }
 
     [DataField]
     public bool Booted;
@@ -153,8 +142,6 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
     public readonly bool HasGame;
     public readonly string GameSource;
     public readonly bool Booted;
-    public readonly bool OsUnlocked;
-    public readonly int HackStep;
     public readonly List<string> Files;
     public readonly List<string> Log;
     public readonly int LoadEpoch;
@@ -164,7 +151,7 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
 
     public GizmoTerminalBoundUserInterfaceState(bool hasBoard, GizmoBoardStage stage, List<GizmoTerminalPartInfo> parts,
         string source, string blocks, List<string> errors, bool panelOpen, bool hacked, bool hasDisk, GizmoDiskKind diskKind, bool shorted,
-        bool hasGame, string gameSource, bool booted, bool osUnlocked, int hackStep, List<string> files, List<string> log,
+        bool hasGame, string gameSource, bool booted, List<string> files, List<string> log,
         int loadEpoch, string loadedName, string loadedSource, bool loadedGame)
     {
         HasBoard = hasBoard;
@@ -181,8 +168,6 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
         HasGame = hasGame;
         GameSource = gameSource;
         Booted = booted;
-        OsUnlocked = osUnlocked;
-        HackStep = hackStep;
         Files = files;
         Log = log;
         LoadEpoch = loadEpoch;
@@ -244,6 +229,13 @@ public sealed class GizmoOsCommandMessage : BoundUserInterfaceMessage
     {
         Line = line;
     }
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoOsSaveResult(bool success, string message) : BoundUserInterfaceMessage
+{
+    public readonly bool Success = success;
+    public readonly string Message = message;
 }
 
 [Serializable, NetSerializable]
