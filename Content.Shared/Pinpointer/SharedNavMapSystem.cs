@@ -173,7 +173,7 @@ public abstract partial class SharedNavMapSystem : EntitySystem
         }
 
         //DS-14 start
-        var keys = System.Threading.Volatile.Read(ref component.ChunkKeysSnapshot);
+        var keys = System.Threading.Interlocked.CompareExchange(ref component.ChunkKeysSnapshot, null, null);
         if (keys == null)
         {
             var snapshot = new HashSet<Vector2i>(component.Chunks.Keys);
