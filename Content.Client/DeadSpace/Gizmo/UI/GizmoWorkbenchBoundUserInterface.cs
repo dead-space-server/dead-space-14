@@ -46,10 +46,10 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
     }
 }
 
-public sealed class GizmoWorkbenchWindow : GizmoLabWindow
+public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IInputManager _input = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IInputManager _input = default!;
 
     public event Action<GizmoBoardLayout>? OnSave;
     public event Action? OnWipe;

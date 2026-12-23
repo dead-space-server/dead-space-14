@@ -39,8 +39,8 @@ internal readonly record struct GizmoWeaponScan(bool Gun, bool Melee, bool Explo
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly TagSystem _tags = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private TagSystem _tags = default!;
 
     private static readonly ProtoId<TagPrototype>[] GrenadeTags = { "HandGrenade", "Grenade", "GrenadeFlashBang" };
     private static readonly ProtoId<TagPrototype>[] MeleeTags = { "CombatKnife", "Knife", "Spear", "BaseballBat", "FireAxe" };

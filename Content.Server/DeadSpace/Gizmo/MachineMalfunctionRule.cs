@@ -43,13 +43,13 @@ public sealed partial class MachineMalfunctionRuleComponent : Component
     public SoundSpecifier BreakSound = new SoundCollectionSpecifier("sparks");
 }
 
-public sealed class MachineMalfunctionRule : StationEventSystem<MachineMalfunctionRuleComponent>
+public sealed partial class MachineMalfunctionRule : StationEventSystem<MachineMalfunctionRuleComponent>
 {
-    [Dependency] private readonly MachineMalfunctionSystem _malfunction = default!;
-    [Dependency] private readonly SharedJobSystem _jobs = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private MachineMalfunctionSystem _malfunction = default!;
+    [Dependency] private SharedJobSystem _jobs = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     protected override void Started(EntityUid uid, MachineMalfunctionRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
     {

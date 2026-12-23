@@ -9,13 +9,13 @@ using Robust.Client.ResourceManagement;
 
 namespace Content.Client.DeadSpace.Gizmo;
 
-public sealed class GizmoItemVisualsSystem : EntitySystem
+public sealed partial class GizmoItemVisualsSystem : EntitySystem
 {
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
-    [Dependency] private readonly IOverlayManager _overlays = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IResourceCache _cache = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IResourceCache _cache = default!;
 
     public override void Shutdown()
     {

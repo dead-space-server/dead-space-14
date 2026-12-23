@@ -31,7 +31,7 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly PaperSystem _paper = default!;
+    [Dependency] private PaperSystem _paper = default!;
 
     private Dictionary<string, string>? Memory(Device ent, string part, Role role)
     {

@@ -16,18 +16,18 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
-public sealed class GizmoWorkbenchSystem : EntitySystem
+public sealed partial class GizmoWorkbenchSystem : EntitySystem
 {
-    [Dependency] private readonly IAdminLogManager _adminLog = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly AudioSystem _audio = default!;
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedStackSystem _stack = default!;
-    [Dependency] private readonly UserInterfaceSystem _ui = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStackSystem _stack = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
-    [Dependency] private readonly Robust.Shared.Timing.IGameTiming _clock = default!;
+    [Dependency] private Robust.Shared.Timing.IGameTiming _clock = default!;
 
     public override void Initialize()
     {

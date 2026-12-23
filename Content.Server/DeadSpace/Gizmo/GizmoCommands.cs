@@ -11,9 +11,9 @@ using Robust.Shared.Console;
 namespace Content.Server.DeadSpace.Gizmo;
 
 [AdminCommand(AdminFlags.Fun)]
-public sealed class GizmoMalfunctionCommand : IConsoleCommand
+public sealed partial class GizmoMalfunctionCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "gizmomalfunction";
     public string Description => "Вызывает сбой оборудования.";
@@ -61,9 +61,9 @@ public sealed class GizmoMalfunctionCommand : IConsoleCommand
 }
 
 [AdminCommand(AdminFlags.Fun)]
-public sealed class GizmoInfectCommand : IConsoleCommand
+public sealed partial class GizmoInfectCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "gizmoinfect";
     public string Description => "Заражает машину вирусом.";
@@ -105,9 +105,9 @@ public sealed class GizmoInfectCommand : IConsoleCommand
 }
 
 [AdminCommand(AdminFlags.Fun)]
-public sealed class GizmoCureCommand : IConsoleCommand
+public sealed partial class GizmoCureCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "gizmocure";
     public string Description => "Убирает вирус с машины.";

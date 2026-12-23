@@ -12,14 +12,14 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
-public sealed class GizmoVirusSystem : EntitySystem
+public sealed partial class GizmoVirusSystem : EntitySystem
 {
-    [Dependency] private readonly IAdminLogManager _adminLog = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     private static readonly TimeSpan SpreadInterval = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan Immunity = TimeSpan.FromMinutes(10);

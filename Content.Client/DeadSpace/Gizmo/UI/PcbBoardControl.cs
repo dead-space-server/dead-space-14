@@ -25,9 +25,9 @@ public enum PcbTool : byte
     Rotate,
 }
 
-public sealed class PcbBoardControl : Control
+public sealed partial class PcbBoardControl : Control
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     private static readonly Color Substrate = Color.FromHex("#0f3a26");
     private static readonly Color SubstrateEdge = Color.FromHex("#0a2a1b");

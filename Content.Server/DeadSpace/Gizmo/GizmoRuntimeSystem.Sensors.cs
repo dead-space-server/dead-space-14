@@ -36,9 +36,9 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly SharedBatterySystem _battery = default!;
-    [Dependency] private readonly SharedGameTicker _ticker = default!;
-    [Dependency] private readonly Content.Server.Fluids.EntitySystems.PuddleSystem _puddles = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
+    [Dependency] private SharedGameTicker _ticker = default!;
+    [Dependency] private Content.Server.Fluids.EntitySystems.PuddleSystem _puddles = default!;
 
     private static V Flag(bool value) => value ? V.One : V.Zero;
 

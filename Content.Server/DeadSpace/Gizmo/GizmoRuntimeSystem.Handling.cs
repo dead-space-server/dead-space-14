@@ -32,11 +32,11 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly Robust.Shared.Physics.Systems.SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedInteractionSystem _interact = default!;
-    [Dependency] private readonly MaterialStorageSystem _materials = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
-    [Dependency] private readonly LockSystem _locks = default!;
+    [Dependency] private Robust.Shared.Physics.Systems.SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedInteractionSystem _interact = default!;
+    [Dependency] private MaterialStorageSystem _materials = default!;
+    [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private LockSystem _locks = default!;
     private static readonly string[] Directions = { "south", "west", "north", "east" };
     private static readonly Vector2[] Offsets = { -Vector2.UnitY, -Vector2.UnitX, Vector2.UnitY, Vector2.UnitX };
 

@@ -35,11 +35,11 @@ public sealed class GizmoEtchBathBoundUserInterface : BoundUserInterface
     }
 }
 
-public sealed class GizmoEtchBathWindow : GizmoLabWindow
+public sealed partial class GizmoEtchBathWindow : GizmoLabWindow
 {
     private const float MeterAreaHeight = 48f;
 
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public event Action? OnStart;
     public event Action? OnPull;

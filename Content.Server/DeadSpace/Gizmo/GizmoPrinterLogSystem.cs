@@ -8,10 +8,10 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
-public sealed class GizmoPrinterLogSystem : EntitySystem
+public sealed partial class GizmoPrinterLogSystem : EntitySystem
 {
-    [Dependency] private readonly IComponentFactory _factory = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
+    [Dependency] private IComponentFactory _factory = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     public override void Initialize()
     {

@@ -52,21 +52,21 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly AtmosphereSystem _atmos = default!;
-    [Dependency] private readonly DeviceLinkSystem _deviceLink = default!;
-    [Dependency] private readonly PowerStateSystem _powerState = default!;
-    [Dependency] private readonly EmitterSystem _emitter = default!;
-    [Dependency] private readonly ExamineSystemShared _examine = default!;
-    [Dependency] private readonly GunSystem _gun = default!;
-    [Dependency] private readonly PullingSystem _pulling = default!;
-    [Dependency] private readonly QuickDialogSystem _dialog = default!;
-    [Dependency] private readonly SharedDoorSystem _doors = default!;
-    [Dependency] private readonly SharedIdCardSystem _idCard = default!;
-    [Dependency] private readonly SharedMindSystem _mind = default!;
-    [Dependency] private readonly SharedPowerReceiverSystem _power = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly StackSystem _stack = default!;
-    [Dependency] private readonly SurveillanceCameraSystem _camera = default!;
+    [Dependency] private AtmosphereSystem _atmos = default!;
+    [Dependency] private DeviceLinkSystem _deviceLink = default!;
+    [Dependency] private PowerStateSystem _powerState = default!;
+    [Dependency] private EmitterSystem _emitter = default!;
+    [Dependency] private ExamineSystemShared _examine = default!;
+    [Dependency] private GunSystem _gun = default!;
+    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private QuickDialogSystem _dialog = default!;
+    [Dependency] private SharedDoorSystem _doors = default!;
+    [Dependency] private SharedIdCardSystem _idCard = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private StackSystem _stack = default!;
+    [Dependency] private SurveillanceCameraSystem _camera = default!;
 
     private const float WirelessRange = 10f;
     private const float ScanRange = 8f;

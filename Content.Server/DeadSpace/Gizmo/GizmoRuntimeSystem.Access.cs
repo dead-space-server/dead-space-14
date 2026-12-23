@@ -13,7 +13,7 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoRuntimeSystem
 {
-    [Dependency] private readonly AccessReaderSystem _access = default!;
+    [Dependency] private AccessReaderSystem _access = default!;
 
     private GizmoControlGrant? Authorize(EntityUid user, EntityUid target)
     {

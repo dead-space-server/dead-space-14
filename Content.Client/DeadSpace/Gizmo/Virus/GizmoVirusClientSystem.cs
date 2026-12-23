@@ -8,10 +8,10 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Gizmo.Virus;
 
-public sealed class GizmoVirusClientSystem : EntitySystem
+public sealed partial class GizmoVirusClientSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IUserInterfaceManager _ui = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
 
     private static readonly TimeSpan BindWindow = TimeSpan.FromSeconds(2);
 

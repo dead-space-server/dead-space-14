@@ -6,9 +6,9 @@ using Content.Shared.DeadSpace.Gizmo.Components;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
-public sealed class GizmoGameCartridgeSystem : EntitySystem
+public sealed partial class GizmoGameCartridgeSystem : EntitySystem
 {
-    [Dependency] private readonly CartridgeLoaderSystem _loader = default!;
+    [Dependency] private CartridgeLoaderSystem _loader = default!;
 
     public override void Initialize()
     {

@@ -11,13 +11,13 @@ using Robust.Shared.Random;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
-public sealed class JobSpawnFallbackSystem : EntitySystem
+public sealed partial class JobSpawnFallbackSystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly GameTicker _ticker = default!;
-    [Dependency] private readonly StationSystem _station = default!;
-    [Dependency] private readonly StationSpawningSystem _spawning = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private StationSpawningSystem _spawning = default!;
 
     public override void Initialize()
     {
