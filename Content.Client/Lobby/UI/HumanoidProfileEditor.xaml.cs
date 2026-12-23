@@ -71,7 +71,7 @@ namespace Content.Client.Lobby.UI
         private TextEdit? _flavorTextEdit;
 
         // One at a time.
-        private LoadoutEditorWindow? _loadoutWindow; // DS14
+        private global::Content.Client.UserInterface.Controls.FancyWindow? _loadoutWindow; // DS14: LoadoutEditorWindow in the Dead Space style, LoadoutWindow in others
         private AppearanceEditorControl? _appearanceScreen; // DS14: the appearance tab in the Dead Space style
         // DS14-start: the loadout screen shown in the jobs tab in the Dead Space style, and its job
         private LoadoutEditorControl? _jobScreen;
@@ -1680,39 +1680,48 @@ namespace Content.Client.Lobby.UI
             // DS14-start
             previousWindow?.Dispose();
             var profile = Profile;
+            var title = Loc.GetString("loadout-window-title-loadout", ("job", $"{jobProto?.LocalizedName}"));
+
+            if (!DeadSpaceStylePalette.Hologram)
+            {
+                OpenClassicLoadoutWindow(title, profile, roleLoadout, roleLoadoutProto, session, collection, () => JobOverride = null);
+                UpdateJobPriorities();
+                return;
+            }
+
             if (!TryOpenLoadoutWindow(() => new LoadoutEditorWindow(profile, roleLoadout, roleLoadoutProto, session, collection, jobProto, null)
                 {
-                    Title = Loc.GetString("loadout-window-title-loadout", ("job", $"{jobProto?.LocalizedName}")),
-                }, roleLoadout, session, collection))
+                    Title = title,
+                }, roleLoadout, session, collection, out var window))
             {
                 return;
             }
-            _loadoutWindow.OnJobSelected += OpenJobLoadout;
-            _loadoutWindow.OnAntagSelected += OpenAntagLoadout;
-            _loadoutWindow.OnSaveRequested += () => Save?.Invoke();
-            _loadoutWindow.OnResetRequested += ResetToDefault;
+            window.OnJobSelected += OpenJobLoadout;
+            window.OnAntagSelected += OpenAntagLoadout;
+            window.OnSaveRequested += () => Save?.Invoke();
+            window.OnResetRequested += ResetToDefault;
             UpdateSaveButton();
             // DS14-end
 
-            _loadoutWindow.OnNameChanged += name =>
+            window.OnNameChanged += name =>
             {
                 roleLoadout.EntityName = name;
                 Profile = Profile.WithLoadout(roleLoadout);
                 SetDirty();
             };
 
-            _loadoutWindow.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
+            window.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
             {
                 roleLoadout.AddLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-                _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
+                window.RefreshLoadouts(roleLoadout, session, collection);
                 Profile = Profile?.WithLoadout(roleLoadout);
                 ReloadPreview();
             };
 
-            _loadoutWindow.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
+            window.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
             {
                 roleLoadout.RemoveLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-                _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
+                window.RefreshLoadouts(roleLoadout, session, collection);
                 Profile = Profile?.WithLoadout(roleLoadout);
                 ReloadPreview();
             };
@@ -1720,7 +1729,7 @@ namespace Content.Client.Lobby.UI
             JobOverride = jobProto;
             ReloadPreview();
 
-            _loadoutWindow.OnClose += () =>
+            window.OnClose += () =>
             {
                 JobOverride = null;
                 ReloadPreview();
@@ -1758,41 +1767,53 @@ namespace Content.Client.Lobby.UI
 
             previousWindow?.Dispose();
             var profile = Profile;
+            var title = Loc.GetString("loadout-window-title-loadout", ("job", Loc.GetString(antag.Name)));
+
+            if (!DeadSpaceStylePalette.Hologram)
+            {
+                OpenClassicLoadoutWindow(title, profile, roleLoadout, roleLoadoutProto, session, collection, () =>
+                {
+                    _antagPreviewOverride = null;
+                    _antagPreviewLoadout = null;
+                });
+                return;
+            }
+
             if (!TryOpenLoadoutWindow(() => new LoadoutEditorWindow(profile, roleLoadout, roleLoadoutProto, session, collection, null, antag)
                 {
-                    Title = Loc.GetString("loadout-window-title-loadout", ("job", Loc.GetString(antag.Name))),
-                }, roleLoadout, session, collection))
+                    Title = title,
+                }, roleLoadout, session, collection, out var window))
             {
                 _antagPreviewOverride = null;
                 _antagPreviewLoadout = null;
                 return;
             }
-            _loadoutWindow.OnJobSelected += OpenJobLoadout;
-            _loadoutWindow.OnAntagSelected += OpenAntagLoadout;
-            _loadoutWindow.OnSaveRequested += () => Save?.Invoke();
-            _loadoutWindow.OnResetRequested += ResetToDefault;
+            window.OnJobSelected += OpenJobLoadout;
+            window.OnAntagSelected += OpenAntagLoadout;
+            window.OnSaveRequested += () => Save?.Invoke();
+            window.OnResetRequested += ResetToDefault;
             UpdateSaveButton();
 
-            _loadoutWindow.OnNameChanged += name =>
+            window.OnNameChanged += name =>
             {
                 roleLoadout.EntityName = name;
                 Profile = Profile.WithLoadout(roleLoadout);
                 SetDirty();
             };
 
-            _loadoutWindow.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
+            window.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
             {
                 roleLoadout.AddLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-                _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
+                window.RefreshLoadouts(roleLoadout, session, collection);
                 Profile = Profile?.WithLoadout(roleLoadout);
                 SetDirty();
                 ReloadPreview();
             };
 
-            _loadoutWindow.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
+            window.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
             {
                 roleLoadout.RemoveLoadout(loadoutGroup, loadoutProto, _prototypeManager);
-                _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
+                window.RefreshLoadouts(roleLoadout, session, collection);
                 Profile = Profile?.WithLoadout(roleLoadout);
                 SetDirty();
                 ReloadPreview();
@@ -1800,7 +1821,7 @@ namespace Content.Client.Lobby.UI
 
             ReloadPreview();
 
-            _loadoutWindow.OnClose += () =>
+            window.OnClose += () =>
             {
                 _antagPreviewOverride = null;
                 _antagPreviewLoadout = null;
@@ -1808,27 +1829,83 @@ namespace Content.Client.Lobby.UI
             };
         }
 
+        /// <summary>The stock loadout window, used by every style but Dead Space.</summary>
+        private void OpenClassicLoadoutWindow(
+            string title,
+            HumanoidCharacterProfile profile,
+            RoleLoadout roleLoadout,
+            RoleLoadoutPrototype roleLoadoutProto,
+            global::Robust.Shared.Player.ICommonSession session,
+            IDependencyCollection collection,
+            Action clearPreview)
+        {
+            var window = new LoadoutWindow(profile, roleLoadout, roleLoadoutProto, session, collection) { Title = title };
+            _loadoutWindow = window;
+
+            // Refresh the buttons etc.
+            window.RefreshLoadouts(roleLoadout, session, collection);
+            window.OpenCenteredLeft();
+
+            window.OnNameChanged += name =>
+            {
+                roleLoadout.EntityName = name;
+                Profile = Profile?.WithLoadout(roleLoadout);
+                SetDirty();
+            };
+
+            window.OnLoadoutPressed += (loadoutGroup, loadoutProto) =>
+            {
+                roleLoadout.AddLoadout(loadoutGroup, loadoutProto, _prototypeManager);
+                OnChanged();
+            };
+
+            window.OnLoadoutUnpressed += (loadoutGroup, loadoutProto) =>
+            {
+                roleLoadout.RemoveLoadout(loadoutGroup, loadoutProto, _prototypeManager);
+                OnChanged();
+            };
+
+            window.OnClose += () =>
+            {
+                clearPreview();
+                ReloadPreview();
+            };
+
+            ReloadPreview();
+
+            void OnChanged()
+            {
+                window.RefreshLoadouts(roleLoadout, session, collection);
+                Profile = Profile?.WithLoadout(roleLoadout);
+                SetDirty();
+                ReloadPreview();
+            }
+        }
+
         /// <summary>
         /// Builds, fills and opens the loadout screen. A failure is logged instead of silently leaving no window.
         /// </summary>
-        [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(_loadoutWindow))]
         private bool TryOpenLoadoutWindow(
             Func<LoadoutEditorWindow> create,
             RoleLoadout roleLoadout,
             global::Robust.Shared.Player.ICommonSession session,
-            IDependencyCollection collection)
+            IDependencyCollection collection,
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out LoadoutEditorWindow? window)
         {
+            window = null;
             try
             {
-                _loadoutWindow = create();
-                _loadoutWindow.RefreshLoadouts(roleLoadout, session, collection);
-                _loadoutWindow.OpenFitted();
+                window = create();
+                _loadoutWindow = window;
+                window.RefreshLoadouts(roleLoadout, session, collection);
+                window.OpenFitted();
                 return true;
             }
             catch (Exception e)
             {
                 _sawmill.Error($"Failed to open the loadout screen for {roleLoadout.Role}: {e}");
-                _loadoutWindow?.Dispose();
+                window?.Dispose();
+                window = null;
                 _loadoutWindow = null;
                 return false;
             }
@@ -2789,7 +2866,7 @@ namespace Content.Client.Lobby.UI
             // DS14-start
             SaveButton.Disabled = _readOnly || Profile is null || !IsDirty;
             ResetButton.Disabled = _readOnly || Profile is null || !IsDirty;
-            _loadoutWindow?.SetUnsaved(!SaveButton.Disabled);
+            (_loadoutWindow as LoadoutEditorWindow)?.SetUnsaved(!SaveButton.Disabled);
             // DS14-end
         }
 

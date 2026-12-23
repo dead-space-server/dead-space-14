@@ -13,7 +13,7 @@ namespace Content.Client.DeadSpace.UserInterface.Controls;
 /// A label that takes whatever width it is given. Text that doesn't fit slides to its end and back, so it can be read
 /// in full; text that fits stands still.
 /// </summary>
-public sealed class MarqueeLabel : Label
+public sealed partial class MarqueeLabel : Label
 {
     /// <summary>UI units a second.</summary>
     private const float Speed = 30f;
