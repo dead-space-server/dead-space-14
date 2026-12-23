@@ -232,7 +232,7 @@
     size: Small
   - type: GizmoSolderingIron
   - type: StaticPrice
-    price: 40
+    price: 0
 
 - type: stack
   parent: BaseMediumStack

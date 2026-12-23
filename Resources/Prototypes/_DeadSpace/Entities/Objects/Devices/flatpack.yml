@@ -196,6 +196,8 @@
   id: BaseGizmoFlatpack
   description: Поставьте упаковку на свободную клетку и разверните оборудование мультитулом.
   components:
+  - type: StaticPrice
+    price: 0
   - type: Sprite
     layers:
     - state: base

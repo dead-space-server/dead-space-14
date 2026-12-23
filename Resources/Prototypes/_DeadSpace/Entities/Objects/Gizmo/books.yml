@@ -6,6 +6,8 @@
   name: коробка «Гизмосы для чайников»
   description: Четыре книги для мастерской НИО. Если вы впервые держите паяльник, откройте зелёный том.
   components:
+  - type: StaticPrice
+    price: 0
   - type: Sprite
     layers:
     - state: box_science
