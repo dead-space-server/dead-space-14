@@ -21,6 +21,7 @@
     - id: SolarFlare
     - id: SnailMigrationLowPop
     - id: LowVirusPandemic
+    - id: MachineMalfunctionEvent
 
 - type: entityTable
   id: SurvivalStandardDerelictBorgEventTable

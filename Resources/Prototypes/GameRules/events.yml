@@ -26,6 +26,7 @@
     - id: VentClog
     # DS14-start
     - id: LowVirusPandemic
+    - id: MachineMalfunctionEvent
     # DS14-end
 
 - type: entityTable

@@ -127,6 +127,7 @@
   - Scientist
   - ResearchAssistant
   - SeniorResearcher
+  - TechEngineer # DS14
   accountNumber: 1321  #backmen: currency
 
 - type: department

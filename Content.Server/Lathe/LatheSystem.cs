@@ -36,6 +36,15 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.Lathe
 {
+    //DS-14 start
+    [ByRefEvent]
+    public struct LatheQueueLogEvent(LatheRecipePrototype recipe)
+    {
+        public readonly LatheRecipePrototype Recipe = recipe;
+        public LogImpact Impact = LogImpact.Low;
+    }
+    //DS-14 end
+
     [UsedImplicitly]
     public sealed partial class LatheSystem : SharedLatheSystem
     {
@@ -545,11 +554,16 @@ namespace Content.Server.Lathe
         {
             if (_proto.TryIndex(args.ID, out LatheRecipePrototype? recipe))
             {
-                if (TryAddToQueue(uid, recipe, args.Quantity, component))
+                var quantity = Math.Min(args.Quantity, MaxItemsPerRequest); //DS-14
+                if (TryAddToQueue(uid, recipe, quantity, component)) //DS-14
                 {
+                    //DS-14 start
+                    var log = new LatheQueueLogEvent(recipe);
+                    RaiseLocalEvent(uid, ref log);
                     _adminLogger.Add(LogType.Action,
-                        LogImpact.Low,
-                        $"{ToPrettyString(args.Actor):player} queued {args.Quantity} {GetRecipeName(recipe)} at {ToPrettyString(uid):lathe}");
+                        log.Impact,
+                        $"{ToPrettyString(args.Actor):player} queued {quantity} {GetRecipeName(recipe)} at {ToPrettyString(uid):lathe}");
+                    //DS-14 end
                 }
             }
             TryStartProducing(uid, component);

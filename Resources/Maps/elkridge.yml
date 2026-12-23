@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/17/2026 18:29:08
-  entityCount: 17199
+  entityCount: 17200
 maps:
 - 1
 grids:
@@ -101934,6 +101934,13 @@ entities:
     - type: Transform
       parent: 2
       pos: 34.5,-10.5
+- proto: SpawnPointTechEngineer
+  entities:
+  - uid: 17200
+    components:
+    - type: Transform
+      parent: 2
+      pos: -25.5,14.5
 - proto: SpawnPointTechnicalAssistant
   entities:
   - uid: 13500
