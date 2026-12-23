@@ -624,15 +624,15 @@ namespace Content.Server.Database
                 return;
             }
 
+            // Another external UUID already merged into this same MK UUID is expected.
+            // A conflict is a source that already went elsewhere, a source that is itself
+            // a merge target, or a target that was already migrated onward.
             var conflictingMigration = await db.UserIdLoginMigrations
                 .AsNoTracking()
                 .Where(migration =>
-                    (migration.OldUserId == oldUserId ||
-                     migration.NewUserId == oldUserId ||
-                     migration.OldUserId == newUserId ||
-                     migration.NewUserId == newUserId) &&
-                    (migration.OldUserId != oldUserId ||
-                     migration.NewUserId != newUserId))
+                    (migration.OldUserId == oldUserId && migration.NewUserId != newUserId) ||
+                    migration.NewUserId == oldUserId ||
+                    migration.OldUserId == newUserId)
                 .Select(migration => new { migration.OldUserId, migration.NewUserId })
                 .FirstOrDefaultAsync(cancel);
 

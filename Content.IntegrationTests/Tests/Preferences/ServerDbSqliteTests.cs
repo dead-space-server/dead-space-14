@@ -577,10 +577,14 @@ namespace Content.IntegrationTests.Tests.Preferences
             await db.UpdatePlayerRecord(conflictOldUser, "ConflictOld", IPAddress.Loopback, null);
             await db.InitPrefsAsync(conflictOldUser, CharlieCharlieson());
 
-            var conflictApply = await db.ApplyUserIdLoginMigrationAsync(conflictOldUser.UserId, concurrentNewUser.UserId);
-            Assert.That(conflictApply.CanApply, Is.False);
-            Assert.That(conflictApply.Errors.Single(), Does.Contain("conflicts with already processed migration"));
-            Assert.That(await db.GetPlayerPreferencesAsync(conflictOldUser), Is.Not.Null);
+            var secondSourceApply = await db.ApplyUserIdLoginMigrationAsync(conflictOldUser.UserId, concurrentNewUser.UserId);
+            Assert.That(secondSourceApply.CanApply, Is.True);
+            Assert.That(secondSourceApply.Applied, Is.True);
+            Assert.That(await db.GetPlayerPreferencesAsync(conflictOldUser), Is.Null);
+            Assert.That(await db.GetPlayerPreferencesAsync(concurrentNewUser), Is.Not.Null);
+            Assert.That(
+                (await db.GetPlayerRecordByUserId(conflictOldUser, CancellationToken.None))!.LastSeenUserName,
+                Is.EqualTo("migrated-" + conflictOldUser.UserId.ToString("N")));
 
             var reverseConflictApply = await db.ApplyUserIdLoginMigrationAsync(concurrentNewUser.UserId, concurrentOldUser.UserId);
             Assert.That(reverseConflictApply.CanApply, Is.False);

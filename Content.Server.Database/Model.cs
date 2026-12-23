@@ -321,9 +321,9 @@ namespace Content.Server.Database
                 .HasIndex(migration => migration.OldUserId)
                 .IsUnique();
 
+            // Several external UUIDs (Wizard and Luna) merge into one MK UUID.
             modelBuilder.Entity<UserIdLoginMigration>()
-                .HasIndex(migration => migration.NewUserId)
-                .IsUnique();
+                .HasIndex(migration => migration.NewUserId);
             // DS14-End
         }
 
