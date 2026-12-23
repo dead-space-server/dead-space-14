@@ -582,7 +582,6 @@
 - type: entity
   parent: GizmoProstheticBase
   id: GizmoProstheticArmBase
-  categories: [ HideSpawnMenu ]
   name: основа механического протеза руки
   description: Каркас руки с гнездом для платы управления.
   components:
@@ -594,7 +593,6 @@
 - type: entity
   parent: GizmoProstheticBase
   id: GizmoProstheticLegBase
-  categories: [ HideSpawnMenu ]
   name: основа механического протеза ноги
   description: Каркас ноги с гнездом для платы управления.
   components:
@@ -606,7 +604,6 @@
 - type: entity
   parent: GizmoProstheticBase
   id: GizmoProstheticHeartBase
-  categories: [ HideSpawnMenu ]
   name: основа электронного сердца
   description: Насос с гнездом для платы, которая будет задавать ритм.
   components:
@@ -618,7 +615,6 @@
 - type: entity
   parent: GizmoProstheticBase
   id: GizmoProstheticEyeBase
-  categories: [ HideSpawnMenu ]
   name: основа электронного глаза
   description: Оптический модуль с гнездом для платы обработки изображения.
   components:

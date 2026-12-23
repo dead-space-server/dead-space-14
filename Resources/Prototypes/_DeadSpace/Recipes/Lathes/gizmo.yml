@@ -7,7 +7,6 @@
   - GizmoCaseHandheld
   - GizmoCaseHeavy
   - GizmoCaseGrenade
-  - GizmoCaseBelt
   - GizmoCaseMounted
   - GizmoRobotChassis
   - GizmoDataDisk
@@ -44,6 +43,7 @@
   - GizmoPartMmi
   - GizmoPartUsb
   - GizmoCaseScanner
+  - GizmoCaseGate
   - GizmoCaseUndertile
   - GizmoCaseServer
   - GizmoDroneChassis
@@ -79,14 +79,6 @@
   - GizmoEtchBathMachineCircuitboard
   - GizmoTerminalMachineCircuitboard
   - GizmoPrinterMachineCircuitboard
-
-- type: latheRecipePack
-  id: GizmoProstheticsStatic
-  recipes:
-  - GizmoProstheticArmBase
-  - GizmoProstheticLegBase
-  - GizmoProstheticHeartBase
-  - GizmoProstheticEyeBase
 
 - type: latheRecipe
   id: GizmoBoardSmall
@@ -133,14 +125,6 @@
   completetime: 3
   materials:
     Plastic: 100
-    Steel: 50
-
-- type: latheRecipe
-  id: GizmoCaseBelt
-  result: GizmoCaseBelt
-  completetime: 3
-  materials:
-    Plastic: 200
     Steel: 50
 
 - type: latheRecipe
@@ -333,42 +317,6 @@
   result: GizmoPrinterMachineCircuitboard
 
 - type: latheRecipe
-  abstract: true
-  id: BaseGizmoProstheticRecipe
-  completetime: 10
-  materials:
-    Steel: 500
-    Plastic: 250
-
-- type: latheRecipe
-  parent: BaseGizmoProstheticRecipe
-  id: GizmoProstheticArmBase
-  result: GizmoProstheticArmBase
-
-- type: latheRecipe
-  parent: BaseGizmoProstheticRecipe
-  id: GizmoProstheticLegBase
-  result: GizmoProstheticLegBase
-
-- type: latheRecipe
-  parent: BaseGizmoProstheticRecipe
-  id: GizmoProstheticHeartBase
-  result: GizmoProstheticHeartBase
-  materials:
-    Steel: 300
-    Plastic: 300
-    Silver: 100
-
-- type: latheRecipe
-  parent: BaseGizmoProstheticRecipe
-  id: GizmoProstheticEyeBase
-  result: GizmoProstheticEyeBase
-  materials:
-    Steel: 200
-    Glass: 300
-    Gold: 50
-
-- type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartGps
   result: GizmoPartGps
@@ -529,6 +477,15 @@
     Plastic: 50
     Steel: 50
 
+
+- type: latheRecipe
+  id: GizmoCaseGate
+  result: GizmoCaseGate
+  completetime: 4
+  materials:
+    Steel: 250
+    Plastic: 100
+    Glass: 100
 
 - type: latheRecipe
   id: GizmoCaseScanner

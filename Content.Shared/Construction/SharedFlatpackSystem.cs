@@ -83,7 +83,11 @@ public abstract class SharedFlatpackSystem : EntitySystem
         // TODO FLATPAK
         // Make this logic smarter. This should eventually allow for shit like building microwaves on tables and such.
         // Also: make it ignore ghosts
-        if (_entityLookup.AnyEntitiesIntersecting(coords, LookupFlags.Dynamic | LookupFlags.Static))
+        //DS-14 start
+        var obstacles = _entityLookup.GetEntitiesIntersecting(coords, LookupFlags.Dynamic | LookupFlags.Static);
+        obstacles.Remove(uid);
+        if (obstacles.Count != 0)
+        //DS-14 end
         {
             // this popup is on the server because the predicts on the intersection is crazy
             if (_net.IsServer)

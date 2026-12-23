@@ -137,6 +137,21 @@
 
 - type: entity
   parent: GizmoPartBase
+  id: GizmoPartMetalDetector
+  name: металлодетектор
+  description: 'В рамке проверяет вещи проходящего. В обработчике on scan читайте detector1. Поля gun, melee, explosive, ammo, weapon и count.'
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    state: metaldetector
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/extensions.rsi
+    heldPrefix: metaldetector
+  - type: GizmoPart
+    part: MetalDetector
+
+- type: entity
+  parent: GizmoPartBase
   id: GizmoPartItemScanner
   name: сканер предметов
   description: 'ГизмоСкрипт · probe1 · name, id, size, count, material'

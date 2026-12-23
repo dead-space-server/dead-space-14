@@ -264,6 +264,8 @@
   - type: Item
     heldPrefix: gate
     size: Huge
+  - type: CollisionWake
+    enabled: false
   - type: Physics
     bodyType: Static
     canCollide: true
@@ -274,10 +276,8 @@
           !type:PhysShapeAabb
           bounds: "-0.4,-0.4,0.4,0.4"
         hard: false
-        mask:
-        - MobMask
         layer:
-        - MobLayer
+        - LowImpassable
 
 - type: entity
   parent: GizmoCaseMounted

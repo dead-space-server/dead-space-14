@@ -12,6 +12,7 @@
   - GizmoPartEmpSensor
   - GizmoPartEnergy
   - GizmoPartFloorSensor
+  - GizmoPartMetalDetector
   - GizmoPartItemScanner
   - GizmoPartTouch
   - GizmoPartRangefinder
@@ -61,14 +62,8 @@
   - GizmoPartStackControl
   - GizmoPartHud
   - GizmoPartPeripheral
-  - GizmoCaseWrist
-  - GizmoCaseGlasses
-  - GizmoCaseEarpiece
-  - GizmoCasePack
   - GizmoCaseEmbedded
   - GizmoCaseIndustrial
-  - GizmoCaseBoots
-  - GizmoCaseMask
   - GizmoCaseCart
   - GizmoCaseBall
   - GizmoCaseCassette
@@ -118,6 +113,11 @@
   parent: BaseGizmoPartRecipe
   id: GizmoPartFloorSensor
   result: GizmoPartFloorSensor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMetalDetector
+  result: GizmoPartMetalDetector
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
@@ -365,42 +365,6 @@
   result: GizmoPartPeripheral
 
 - type: latheRecipe
-  id: GizmoCaseWrist
-  result: GizmoCaseWrist
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
-  id: GizmoCaseGlasses
-  result: GizmoCaseGlasses
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
-  id: GizmoCaseEarpiece
-  result: GizmoCaseEarpiece
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
-  id: GizmoCasePack
-  result: GizmoCasePack
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
   id: GizmoCaseEmbedded
   result: GizmoCaseEmbedded
   completetime: 3
@@ -412,24 +376,6 @@
 - type: latheRecipe
   id: GizmoCaseIndustrial
   result: GizmoCaseIndustrial
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
-  id: GizmoCaseBoots
-  result: GizmoCaseBoots
-  completetime: 3
-  materials:
-    Steel: 250
-    Glass: 100
-    Plastic: 100
-
-- type: latheRecipe
-  id: GizmoCaseMask
-  result: GizmoCaseMask
   completetime: 3
   materials:
     Steel: 250

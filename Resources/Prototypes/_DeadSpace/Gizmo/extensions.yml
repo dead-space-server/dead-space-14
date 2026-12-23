@@ -127,6 +127,20 @@
   - { name: "s", kind: Signal, x: 2, y: 0 }
 
 - type: gizmoPart
+  id: MetalDetector
+  name: gizmo-part-metaldetector
+  prefix: detector
+  item: GizmoPartMetalDetector
+  role: MetalDetector
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
   id: ItemScanner
   name: gizmo-part-itemscanner
   prefix: probe

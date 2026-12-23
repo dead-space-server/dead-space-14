@@ -156185,6 +156185,13 @@ entities:
     - type: Transform
       pos: -114.5,-17.5
       parent: 2
+- proto: SpawnPointTechEngineer
+  entities:
+  - uid: 27686
+    components:
+    - type: Transform
+      pos: -120.5,-50.5
+      parent: 2
 - proto: SpawnPointTechnicalAssistant
   entities:
   - uid: 22449

@@ -6,7 +6,7 @@
   requirements:
     - !type:DepartmentTimeRequirement
       department: Science
-      time: 18000 # 5 hours
+      time: 5h
   startingGear: TechEngineerGear
   icon: "JobIconTechEngineer"
   supervisors: job-supervisors-rd
@@ -23,7 +23,7 @@
 - type: startingGear
   id: TechEngineerGear
   equipment:
-    ears: ClothingHeadsetScience
+    ears: ClothingHeadsetTechEngineer
     id: TechEngineerPDA
     socks: ClothingUnderwearSocksScientist
   storage:
@@ -39,6 +39,19 @@
     - GizmoEtchBathMachineCircuitboard
     - GizmoTerminalMachineCircuitboard
     - GizmoPrinterMachineCircuitboard
+
+- type: entity
+  parent: ClothingHeadsetScience
+  id: ClothingHeadsetTechEngineer
+  name: гарнитура техника-инженера
+  description: Научная гарнитура с дополнительным ключом инженерного отдела.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyScience
+      - EncryptionKeyCommon
+      - EncryptionKeyEngineering
 
 - type: chameleonOutfit
   id: TechEngineerChameleonOutfit
@@ -72,8 +85,8 @@
   parent: JobIcon
   id: JobIconTechEngineer
   icon:
-    sprite: /Textures/Interface/Misc/job_icons.rsi
-    state: Scientist
+    sprite: /Textures/_DeadSpace/Interface/Misc/job_icons.rsi
+    state: techengineer
   jobName: job-name-tech-engineer
 
 - type: playTimeTracker

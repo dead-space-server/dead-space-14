@@ -118,6 +118,17 @@
       "directions": 4
     },
     {
+      "name": "metaldetector"
+    },
+    {
+      "name": "metaldetector-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "metaldetector-inhand-right",
+      "directions": 4
+    },
+    {
       "name": "touch"
     },
     {

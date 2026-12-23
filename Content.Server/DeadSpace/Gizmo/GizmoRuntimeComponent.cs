@@ -11,6 +11,7 @@ internal readonly record struct GizmoControlGrant(EntityUid Target, EntityUid Ca
 [RegisterComponent]
 public sealed partial class GizmoRuntimeComponent : Component
 {
+    internal GizmoWeaponScan WeaponScan;
     internal GizmoControlGrant? DoorGrant;
     internal GizmoControlGrant? PowerGrant;
     internal (EntityUid Host, EntityUid User, TimeSpan Time)? PendingInstall;

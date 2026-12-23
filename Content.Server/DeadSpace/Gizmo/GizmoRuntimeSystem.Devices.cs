@@ -84,7 +84,7 @@ public sealed partial class GizmoRuntimeSystem
         ["boop"] = new SoundPathSpecifier("/Audio/Machines/beep.ogg"),
     };
 
-    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence);
+    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence, GizmoWeaponScan WeaponScan);
 
     private readonly List<Queued> _queue = new();
     private readonly List<Queued> _processing = new();
@@ -111,7 +111,7 @@ public sealed partial class GizmoRuntimeSystem
             return;
         }
         r.Queued++;
-        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence));
+        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence, r.WeaponScan));
     }
 
     private void ProcessQueue()
@@ -146,7 +146,12 @@ public sealed partial class GizmoRuntimeSystem
             }
             if (item.Variable.Length > 0 && runtime.Vm != null)
                 runtime.Vm.Variables[item.Variable] = item.Value;
+            // Several people may cross one gate before its event queue is drained.
+            var latest = runtime.WeaponScan;
+            if (item.Kind == GizmoEventKind.Scan)
+                runtime.WeaponScan = item.WeaponScan;
             Fire((item.Gizmo, runtime), item.Kind, item.Target);
+            runtime.WeaponScan = latest;
         }
     }
 
@@ -306,6 +311,7 @@ public sealed partial class GizmoRuntimeSystem
         _gateCooldown[(ent.Owner, args.OtherEntity)] = now + TimeSpan.FromSeconds(2);
         if (_gateCooldown.Count > 128)
             _gateCooldown.Clear();
+        DetectWeapons((ent, runtime), args.OtherEntity);
         Scan((ent, runtime), args.OtherEntity);
     }
 
@@ -389,7 +395,9 @@ public sealed partial class GizmoRuntimeSystem
 
         field = field.ToLowerInvariant();
         var r = ent.Comp;
-        if (proto.Role >= GizmoPartRole.WeaponMount)
+        if (proto.Role == GizmoPartRole.MetalDetector)
+            return r.WeaponScan.Read(field);
+        if (proto.Role is >= GizmoPartRole.WeaponMount and <= GizmoPartRole.FanCharge)
             return CombatRead(ent, proto.Role, field);
         if (field == "armed" && proto.Role == GizmoPartRole.Charge)
             return Flag(r.Armed);

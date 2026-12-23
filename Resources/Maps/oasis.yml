@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: b0b05bf190529033ad14b4679ec42a93af47d1da
   time: 10/10/2026 22:55:44
-  entityCount: 28171
+  entityCount: 28173
 maps:
 - 1
 grids:
@@ -167904,6 +167904,18 @@ entities:
     components:
     - type: Transform
       pos: 4.5,51.5
+      parent: 2
+- proto: SpawnPointTechEngineer
+  entities:
+  - uid: 28172
+    components:
+    - type: Transform
+      pos: -3.5,-44.5
+      parent: 2
+  - uid: 28173
+    components:
+    - type: Transform
+      pos: -7.5,-49.5
       parent: 2
 - proto: SpawnPointTechnicalAssistant
   entities:

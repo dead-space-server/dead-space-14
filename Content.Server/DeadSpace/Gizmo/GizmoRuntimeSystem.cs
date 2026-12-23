@@ -796,7 +796,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (!Usable(ent, part, out var proto) || ent.Comp.Tripped && proto.Role != GizmoPartRole.Fuse)
             return;
 
-        if (proto.Role >= GizmoPartRole.WeaponMount)
+        if (proto.Role is >= GizmoPartRole.WeaponMount and <= GizmoPartRole.FanCharge)
         {
             CombatOutput(ent, proto.Role, value);
             return;

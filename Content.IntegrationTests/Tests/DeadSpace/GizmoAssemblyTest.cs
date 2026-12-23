@@ -11,6 +11,10 @@ using Content.Shared.Doors.Components;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Lock;
 using Content.Shared.Inventory;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Storage;
+using Content.Shared.Paper;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -21,8 +25,13 @@ using Content.Shared.Conveyor;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.Verbs;
+using Content.Shared.VendingMachines;
+using Content.Shared.Radio.Components;
+using Content.Shared.Roles;
+using Content.Shared.Preferences.Loadouts;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -33,6 +42,11 @@ namespace Content.IntegrationTests.Tests.DeadSpace;
 [TestFixture]
 public sealed class GizmoAssemblyTest
 {
+    private static readonly ProtoId<JobPrototype> Technician = "TechEngineer";
+    private static readonly ProtoId<JobPrototype> Scientist = "Scientist";
+    private static readonly ProtoId<RoleLoadoutPrototype> TechnicianLoadout = "JobTechEngineer";
+    private static readonly ProtoId<VendingMachineInventoryPrototype> Robotics = "RoboticsInventory";
+
     private static EntityUid Board(IEntityManager entities, EntityCoordinates at, string program,
         params (string Id, string Name)[] modules)
     {
@@ -68,6 +82,216 @@ public sealed class GizmoAssemblyTest
         }
         board.Source = program;
         return uid;
+    }
+
+    [Test]
+    public async Task GateScansCarriedEquipment()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var gates = new EntityUid[4];
+        var people = new EntityUid[gates.Length];
+        await server.WaitAssertion(() =>
+        {
+            var inventory = server.System<InventorySystem>();
+            var storage = server.System<SharedStorageSystem>();
+            var hands = server.System<SharedHandsSystem>();
+            var slots = server.System<ItemSlotsSystem>();
+            for (var x = 0; x < 3 * gates.Length; x++)
+            {
+                var tile = new EntityCoordinates(map.Grid.Owner, x + 0.5f, 0.5f);
+                server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, tile, map.Tile.Tile);
+            }
+            for (var i = 0; i < gates.Length; i++)
+            {
+                var cell = new EntityCoordinates(map.Grid.Owner, i * 3 + 0.5f, 0.5f);
+                EntityUid Spawn(string id) => entities.SpawnEntity(id, cell);
+                gates[i] = Spawn("GizmoCaseGate");
+                server.System<SharedTransformSystem>().AnchorEntity(gates[i]);
+                var board = Board(entities, cell, """
+                    on scan
+                      crossings = crossings + 1
+                      alarm = read(detector1, "weapon")
+                      guns = read(detector1, "gun")
+                      blades = read(detector1, "melee")
+                      bombs = read(detector1, "explosive")
+                      rounds = read(detector1, "ammo")
+                      total = read(detector1, "count")
+                      found = found + total
+                    end
+                    """, ("MetalDetector", "detector1"));
+                Assert.That(slots.TryInsert(gates[i], "gizmo_board", board, null), Is.True);
+                var person = people[i] = entities.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, i * 3 + 1.5f, 0.5f));
+                if (i == 0)
+                {
+                    Assert.That(hands.TryPickupAnyHand(person, Spawn("Wrench")), Is.True);
+                    Assert.That(hands.TryPickupAnyHand(person, Spawn("MagazinePistolEmpty")), Is.True);
+                }
+                else if (i == 1)
+                {
+                    Assert.That(hands.TryPickupAnyHand(person, Spawn("WeaponPistolMk58")), Is.True);
+                }
+                else if (i == 2)
+                {
+                    Assert.That(inventory.TryEquip(person, Spawn("CartridgePistol"), "pocket1", force: true), Is.True);
+                }
+                else
+                {
+                    var pack = Spawn("ClothingBackpack");
+                    var belt = Spawn("ClothingBeltSecurity");
+                    Assert.That(inventory.TryEquip(person, pack, "back", force: true), Is.True);
+                    Assert.That(inventory.TryEquip(person, belt, "belt", force: true), Is.True);
+                    Assert.That(storage.Insert(pack, Spawn("ExGrenade"), out _), Is.True);
+                    Assert.That(storage.Insert(pack, Spawn("MagazinePistol"), out _), Is.True);
+                    Assert.That(storage.Insert(belt, Spawn("CombatKnife"), out _), Is.True);
+                }
+            }
+        });
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            for (var i = 0; i < gates.Length; i++)
+                server.System<SharedTransformSystem>().SetCoordinates(people[i], new EntityCoordinates(map.Grid.Owner, i * 3 + 0.5f, 0.5f));
+        });
+        await server.WaitRunTicks(20);
+        await server.WaitAssertion(() =>
+        {
+            void Check(int i, int alarm, int guns, int blades, int bombs, int rounds, int total)
+            {
+                var vm = entities.GetComponent<GizmoRuntimeComponent>(gates[i]).Vm;
+                Assert.That(vm, Is.Not.Null);
+                Assert.That(vm.Variables.ContainsKey("scanned"), Is.True, $"gate {i} missed a crossing");
+                var fields = new[] { "alarm", "guns", "blades", "bombs", "rounds", "total" };
+                Assert.That(fields.Select(field => vm.Variables[field].Number),
+                    Is.EqualTo(new[] { alarm, guns, blades, bombs, rounds, total }), $"gate {i}");
+            }
+            Check(0, 0, 0, 0, 0, 0, 0);
+            Check(1, 1, 1, 0, 0, 0, 1);
+            Check(2, 0, 0, 0, 0, 1, 1);
+            Check(3, 1, 0, 1, 1, 1, 3);
+
+            // A second group crosses the same gate in one tick. Only one of them carries a weapon.
+            var crossing = new EntityCoordinates(map.Grid.Owner, 9.5f, 0.5f);
+            for (var i = 0; i < 2; i++)
+            {
+                server.System<Robust.Shared.Physics.Systems.SharedPhysicsSystem>().WakeBody(people[i]);
+                server.System<SharedTransformSystem>().SetCoordinates(people[i], crossing);
+            }
+        });
+        await server.WaitRunTicks(10);
+        await server.WaitAssertion(() =>
+        {
+            var vm = entities.GetComponent<GizmoRuntimeComponent>(gates[3]).Vm;
+            var runtime = entities.GetComponent<GizmoRuntimeComponent>(gates[3]);
+            Assert.That(vm.Variables["crossings"].Number, Is.EqualTo(3),
+                $"target={runtime.Target} queued={runtime.Queued} dropped={runtime.Dropped} trace={string.Join(",", entities.GetComponent<GizmoBoardComponent>(runtime.Board).Trace)}");
+            Assert.That(vm.Variables["found"].Number, Is.EqualTo(4));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RoboticsBookSet()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var stock = prototypes.Index(Robotics).StartingInventory;
+            Assert.That(stock["BoxGizmoBooks"], Is.EqualTo(1));
+            var box = entities.SpawnEntity("BoxGizmoBooks", map.GridCoords);
+            var books = entities.GetComponent<StorageComponent>(box).Container.ContainedEntities;
+            Assert.That(books.Select(id => entities.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID),
+                Is.EquivalentTo(new[] { "BookGizmoCircuits", "BookGizmoLanguage", "BookGizmoReference", "BookGizmoViruses" }));
+            var modules = prototypes.EnumeratePrototypes<GizmoPartPrototype>().ToArray();
+            var parts = modules.ToDictionary(p => p.Prefix + "1", p => p.Role);
+            var harmful = modules.ToDictionary(p => p.Prefix + "1", p => p.Harmful);
+            var examples = 0;
+            foreach (var book in books)
+            {
+                var paper = entities.GetComponent<PaperComponent>(book);
+                Assert.That(paper.Content.Length, Is.InRange(1000, paper.ContentSize),
+                    entities.GetComponent<MetaDataComponent>(book).EntityName);
+                foreach (var section in paper.Content.Split("[mono]").Skip(1))
+                {
+                    Assert.That(section, Does.Contain("[/mono]"));
+                    var code = section.Split("[/mono]")[0];
+                    GizmoParser.Parse(code, parts, harmful, out var errors);
+                    Assert.That(errors, Is.Empty, code);
+                    Assert.That(GizmoSafety.Restricted(code), Is.False, code);
+                    examples++;
+                }
+            }
+            Assert.That(examples, Is.GreaterThanOrEqualTo(6));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RoboticsFlatpacks()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid;
+        var ground = server.System<SharedMapSystem>();
+        var machines = new[] { "GizmoPrinter", "GizmoTerminal", "GizmoEtchBath", "GizmoWorkbench" };
+
+        await server.WaitAssertion(() =>
+        {
+            var job = prototypes.Index(Technician);
+            Assert.That(job.SetPreference, Is.True);
+            Assert.That(job.Access, Is.EquivalentTo(prototypes.Index(Scientist).Access));
+            Assert.That(prototypes.HasIndex(TechnicianLoadout), Is.True);
+
+            var gear = prototypes.Index(job.StartingGear!.Value);
+            var headset = entities.SpawnEntity(gear.Equipment["ears"], map.GridCoords);
+            var keys = entities.GetComponent<EncryptionKeyHolderComponent>(headset);
+            Assert.That(keys.Channels.Select(channel => channel.Id), Is.EquivalentTo(new[] { "Science", "Common", "Engineering" }));
+            Assert.That(keys.DefaultChannel, Is.EqualTo("Science"));
+
+            var stock = prototypes.Index(Robotics).StartingInventory;
+            Assert.That(stock["GizmoSolder"], Is.EqualTo(5));
+            Assert.That(stock["GizmoSolderingIron"], Is.EqualTo(1));
+            var user = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var tool = entities.SpawnEntity("Multitool", map.GridCoords);
+            var occupied = new EntityCoordinates(grid.Owner, 0.5f, 0.5f);
+            entities.SpawnEntity("WallSolid", occupied);
+            var blocked = entities.SpawnEntity("GizmoPrinterFlatpack", occupied);
+            entities.EventBus.RaiseLocalEvent(blocked, new InteractUsingEvent(user, tool, blocked, occupied));
+            Assert.That(entities.IsQueuedForDeletion(blocked), Is.False);
+            entities.DeleteEntity(blocked);
+
+            for (var i = 0; i < machines.Length; i++)
+            {
+                var id = machines[i] + "Flatpack";
+                Assert.That(stock[id], Is.EqualTo(1));
+                var pos = new EntityCoordinates(grid.Owner, i + 1.5f, 0.5f);
+                ground.SetTile(grid.Owner, grid.Comp, pos, map.Tile.Tile);
+                var pack = entities.SpawnEntity(id, pos);
+                var use = new InteractUsingEvent(user, tool, pack, pos);
+                entities.EventBus.RaiseLocalEvent(pack, use);
+                Assert.That(use.Handled, Is.True, id);
+            }
+        });
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            var ids = entities.EntityQuery<MetaDataComponent>().Select(meta => meta.EntityPrototype?.ID).ToArray();
+            foreach (var machine in machines)
+            {
+                Assert.That(ids, Does.Contain(machine));
+                Assert.That(ids, Does.Not.Contain(machine + "Flatpack"));
+            }
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]

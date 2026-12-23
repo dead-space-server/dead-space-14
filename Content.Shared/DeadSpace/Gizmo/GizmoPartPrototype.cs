@@ -114,6 +114,7 @@ public enum GizmoPartRole : byte
     Iff,
     Safety,
     FanCharge,
+    MetalDetector,
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -166,7 +167,7 @@ public sealed partial class GizmoPartPrototype : IPrototype
 
     public bool IsInput => Role is GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
         or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.Keyboard or GizmoPartRole.StationLink
-        or GizmoPartRole.AtmosSensor or GizmoPartRole.Peripheral or GizmoPartRole.Oscillator or GizmoPartRole.Machine
+        or GizmoPartRole.AtmosSensor or GizmoPartRole.Peripheral or GizmoPartRole.Oscillator or GizmoPartRole.Machine or GizmoPartRole.MetalDetector
         or >= GizmoPartRole.Illuminance and <= GizmoPartRole.Presence;
 
     public bool IsLogic => Role is >= GizmoPartRole.Mux and <= GizmoPartRole.Delay;
