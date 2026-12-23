@@ -105,10 +105,10 @@ public sealed partial class TriggerSystem
         var query = EntityQueryEnumerator<TriggerOnProximityComponent>();
         while (query.MoveNext(out var uid, out var trigger))
         {
-            if (curTime >= trigger.NextVisualUpdate)
+            if (trigger.NextVisualUpdate is { } visualUpdate && curTime >= visualUpdate) //DS-14
             {
                 // Update the visual state once the animation is done.
-                trigger.NextVisualUpdate = TimeSpan.MaxValue;
+                trigger.NextVisualUpdate = null; //DS-14
                 Dirty(uid, trigger);
                 SetProximityAppearance((uid, trigger));
             }

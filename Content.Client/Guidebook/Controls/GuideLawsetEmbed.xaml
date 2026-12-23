@@ -1,6 +1,6 @@
 <Control xmlns="https://spacestation14.io"
         xmlns:customControls="clr-namespace:Content.Client.Administration.UI.CustomControls">
-    <PanelContainer Name="NameBackground" HorizontalExpand="True" Margin="5 5 5 5" StyleClasses="DeadSpaceSurface"> <!-- DS14 -->
+    <PanelContainer Name="NameBackground" HorizontalExpand="True" Margin="5 5 5 5" StyleClasses="DeadSpaceSurface DeadSpaceGuideCard"> <!-- DS14 -->
         <BoxContainer Orientation="Vertical" Margin="5 5 5 5" Name="LawsetContainer">
             <RichTextLabel Name="LawsetName" HorizontalAlignment="Center"
                            StyleClasses="DeadSpaceSectionTitle"/> <!-- DS14 -->

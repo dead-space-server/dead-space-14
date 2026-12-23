@@ -12,7 +12,7 @@ namespace Content.Client.Communications.UI.Widgets;
 public sealed partial class ShuttleControls : Control
 {
     // DS14: the current engine still uses the pre-source-generator IoC pattern.
-    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private bool _canCall;
     private bool _countdownStarted;
@@ -65,5 +65,10 @@ public sealed partial class ShuttleControls : Control
     {
         EmergencyShuttleCallButton.Disabled = !(_canCall && !_countdownStarted);
         EmergencyShuttleRecallButton.Disabled = !(_canCall && _countdownStarted);
+        // DS14-start
+        ShuttleStatusLabel.Text = Loc.GetString(_countdownStarted
+            ? "hologram-comms-shuttle-en-route"
+            : "hologram-comms-shuttle-not-called");
+        // DS14-end
     }
 }

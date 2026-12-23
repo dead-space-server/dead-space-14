@@ -1,3 +1,4 @@
+using Robust.Shared.Map; //DS-14
 using System.Numerics;
 using Content.Shared.Interaction;
 using Content.Shared.Whitelist;
@@ -13,22 +14,23 @@ namespace Content.Client.Outline;
 /// <summary>
 ///     System used to indicate whether an entity is a valid target based on some criteria.
 /// </summary>
-public sealed class TargetOutlineSystem : EntitySystem
+public sealed partial class TargetOutlineSystem : EntitySystem
 {
     private static readonly ProtoId<ShaderPrototype> ShaderTargetValid = "SelectionOutlineInrange";
     private static readonly ProtoId<ShaderPrototype> ShaderTargetInvalid = "SelectionOutline";
 
-    [Dependency] private readonly IEyeManager _eyeManager = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly IInputManager _inputManager = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly SharedInteractionSystem _interactionSystem = default!;
-    [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
-    [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
+    [Dependency] private IEyeManager _eyeManager = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IInputManager _inputManager = default!;
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private SharedInteractionSystem _interactionSystem = default!;
+    [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private SharedTransformSystem _transformSystem = default!;
 
     private bool _enabled = false;
+    public Func<MapCoordinates, EntityUid?>? FocusTarget; //DS-14
 
     /// <summary>
     ///     Whitelist that the target must satisfy.
@@ -92,6 +94,7 @@ public sealed class TargetOutlineSystem : EntitySystem
             return;
 
         _enabled = false;
+        FocusTarget = null; //DS-14
         RemoveHighlights();
     }
 
@@ -127,7 +130,21 @@ public sealed class TargetOutlineSystem : EntitySystem
 
         // find possible targets on screen
         // TODO: Duplicated in SpriteSystem and DragDropSystem. Should probably be cached somewhere for a frame?
-        var mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition).Position;
+        //DS-14 start
+        var cursor = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
+        if (FocusTarget != null)
+        {
+            if (FocusTarget(cursor) is { } uid && TryComp<SpriteComponent>(uid, out var focus) && focus.PostShader == null)
+            {
+                focus.PostShader = _shaderTargetValid;
+                focus.RenderOrder = EntityManager.CurrentTick.Value;
+                _highlightedSprites.Add(focus);
+            }
+            return;
+        }
+
+        var mousePos = cursor.Position;
+        //DS-14 end
         var bounds = new Box2(mousePos - LookupVector, mousePos + LookupVector);
         var pvsEntities = _lookup.GetEntitiesIntersecting(_eyeManager.CurrentEye.Position.MapId, bounds, LookupFlags.Approximate | LookupFlags.Static);
         var spriteQuery = GetEntityQuery<SpriteComponent>();

@@ -6,15 +6,17 @@ using Content.Server.GameTicking;
 using Content.Shared.Administration;
 using Content.Shared.DeadSpace.Administration.GameRules;
 using Content.Shared.GameTicking;
+using Content.Shared.GameTicking.Components;
+using Content.Shared.Prototypes;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Administration.GameRules;
 
-public sealed class GameRulesServerSystem : EntitySystem
+public sealed partial class GameRulesServerSystem : EntitySystem
 {
-    [Dependency] private readonly GameTicker _ticker = default!;
-    [Dependency] private readonly IAdminManager _adminManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
+    [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IAdminManager _adminManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
 
     private readonly Dictionary<(TimeSpan, string), EntityUid> _ruleEntities = new();
     private readonly Dictionary<EntityUid, string> _addedByAdmin = new();
@@ -37,7 +39,8 @@ public sealed class GameRulesServerSystem : EntitySystem
             return;
         }
 
-        if (!_prototypeManager.HasIndex<EntityPrototype>(msg.RuleId))
+        if (!_prototypeManager.TryIndex<EntityPrototype>(msg.RuleId, out var prototype) || prototype.Abstract ||
+            !prototype.HasComponent<GameRuleComponent>(EntityManager.ComponentFactory))
             return;
 
         var entity = _ticker.AddGameRule(msg.RuleId);
@@ -45,6 +48,8 @@ public sealed class GameRulesServerSystem : EntitySystem
             return;
 
         _addedByAdmin[entity] = args.SenderSession.Name;
+        if (_ticker.RunLevel == GameRunLevel.InRound)
+            _ticker.StartGameRule(entity);
     }
 
     private void OnRequestGameRulesList(RequestGameRulesListMessage msg, EntitySessionEventArgs args)
@@ -52,6 +57,7 @@ public sealed class GameRulesServerSystem : EntitySystem
         if (!_adminManager.HasAdminFlag(args.SenderSession, AdminFlags.Admin))
             return;
 
+        const string pendingSuffix = " (Pending)";
         var allRules = _ticker.AllPreviousGameRules;
         var entries = new List<RuleEntry>();
 
@@ -60,12 +66,16 @@ public sealed class GameRulesServerSystem : EntitySystem
             var sorted = allRules.OrderBy(rule => rule.Item1).ToList();
             foreach (var (time, rule) in sorted)
             {
-                var cleanRule = rule.EndsWith(" (Pending)") ? rule[..^9].Trim() : rule.Trim();
+                var displayRule = rule;
                 string? admin = null;
                 if (_ruleEntities.TryGetValue((time, rule), out var entity))
+                {
                     _addedByAdmin.TryGetValue(entity, out admin);
+                    if (rule.EndsWith(pendingSuffix, StringComparison.Ordinal) && HasComp<EndedGameRuleComponent>(entity))
+                        displayRule = rule[..^pendingSuffix.Length] + " (Cancelled)";
+                }
 
-                entries.Add(new RuleEntry(time, rule, admin));
+                entries.Add(new RuleEntry(time, displayRule, admin));
             }
         }
 

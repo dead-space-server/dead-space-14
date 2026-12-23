@@ -20,6 +20,8 @@ using Content.Shared.Weather;
 using Content.Client.Communications.UI.Widgets;
 using Content.Client.DeadSpace.Photocopier.UI;
 using Content.Client.DeadSpace.Stylesheets;
+using Content.Client.DeadSpace.Vampire;
+using Content.Shared.DeadSpace.Vampire;
 using Content.Client.DeadSpace.UserInterface.Controls;
 using Content.Client.Fax.UI;
 using Content.Client.LateJoin;
@@ -61,15 +63,15 @@ namespace Content.Client.DeadSpace.UserInterface.Testing;
 /// Developer-only deterministic UI fixture renderer. The runner launches one fixture per client process.
 /// </summary>
 [AnyCommand]
-public sealed class DeadSpaceUiRenderCommand : IConsoleCommand
+public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 {
     private static readonly ResPath OutputDirectory = new("/Screenshots/DS14UI");
 
-    [Dependency] private readonly IClyde _clyde = default!;
-    [Dependency] private readonly IGameController _gameController = default!;
-    [Dependency] private readonly IResourceCache _resourceCache = default!;
-    [Dependency] private readonly IResourceManager _resourceManager = default!;
-    [Dependency] private readonly IUserInterfaceManager _ui = default!;
+    [Dependency] private IClyde _clyde = default!;
+    [Dependency] private IGameController _gameController = default!;
+    [Dependency] private IResourceCache _resourceCache = default!;
+    [Dependency] private IResourceManager _resourceManager = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
 
     private BaseWindow? _window;
     private IConsoleShell? _shell;
@@ -79,7 +81,7 @@ public sealed class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <gizmo-bench|gizmo-bath|gizmo-solder|gizmo-vim|gizmo-blocks|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat> [output-name]";
+    public string Help => "ds14_ui_render <gizmo-bench|gizmo-bath|gizmo-solder|gizmo-vim|gizmo-blocks|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -143,8 +145,29 @@ public sealed class DeadSpaceUiRenderCommand : IConsoleCommand
             "communications" => CreateCommunicationsFixture(),
             "centcomm-transfer" => CreateCentCommTransferFixture(),
             "chat" => CreateChatFixture(),
+            "vampire-clans" => CreateVampireFixture(null),
+            "vampire-grimoire" => CreateVampireFixture("Tremere", VampireBranch.Thaumaturgy, "VampireBloodTithe"),
+            "vampire-grimoire-wards" => CreateVampireFixture("Tremere", VampireBranch.Wards, "VampireWard"),
+            "vampire-grimoire-dominion" => CreateVampireFixture("Nosferatu", VampireBranch.Dominion, "VampireKeeperMend", insight: 0),
+            "vampire-grimoire-brujah" => CreateVampireFixture("Brujah", VampireBranch.Potence, "VampireFrenzy"),
+            "vampire-grimoire-nosferatu" => CreateVampireFixture("Nosferatu", VampireBranch.Obfuscation, "VampireShadowStep"),
             _ => throw new ArgumentException($"Unknown fixture '{fixture}'.", nameof(fixture)),
         };
+    }
+
+    private static VampireCodexWindow CreateVampireFixture(ProtoId<VampireClanPrototype>? clan,
+        VampireBranch branch = VampireBranch.Vitality, ProtoId<VampireLessonPrototype>? selection = null, int insight = 42)
+    {
+        var window = new VampireCodexWindow();
+        window.Present(clan.HasValue
+            ? new VampireCodexState(clan, 51, 65, insight,
+                new List<ProtoId<VampireLessonPrototype>> { "VampireRiteBind", "VampireBloodHex", "VampireEruption",
+                    "VampireStrike", "VampireObfuscate" },
+                false, 3, clanThralls: 8, clanFollowers: 2, personalThralls: 3)
+            : new VampireCodexState(null, 35, 0, 0, new List<ProtoId<VampireLessonPrototype>>(), false));
+        if (clan.HasValue)
+            window.SelectBranch(branch, selection);
+        return window;
     }
 
     private static BaseWindow CreateCentCommTransferFixture()
@@ -1129,7 +1152,7 @@ public sealed class DeadSpaceUiRenderCommand : IConsoleCommand
         return string.IsNullOrWhiteSpace(safe) ? "fixture" : safe;
     }
 
-    private sealed class FixtureContainerButton : ContainerButton
+    private sealed partial class FixtureContainerButton : ContainerButton
     {
         public void ForcePseudo(string pseudo)
         {
@@ -1138,7 +1161,7 @@ public sealed class DeadSpaceUiRenderCommand : IConsoleCommand
     }
 }
 
-internal sealed class DeadSpaceUiFixtureWindow : DefaultWindow
+internal sealed partial class DeadSpaceUiFixtureWindow : DefaultWindow
 {
     public DeadSpaceUiFixtureWindow(string fixture)
     {
@@ -1376,7 +1399,7 @@ internal sealed class DeadSpaceUiFixtureWindow : DefaultWindow
         };
     }
 
-    private sealed class FixtureButton : Button
+    private sealed partial class FixtureButton : Button
     {
         public void ForcePseudo(string pseudo)
         {

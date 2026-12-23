@@ -3,6 +3,7 @@ using Content.Server.Access.Systems;
 using Content.Shared.Access.Components;
 using Content.Shared.Forensics.Components;
 using Content.Shared.GameTicking;
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.Preferences;
@@ -34,13 +35,13 @@ namespace Content.Server.StationRecords.Systems;
 ///     depend on this general record being created. This is subject
 ///     to change.
 /// </summary>
-public sealed class StationRecordsSystem : SharedStationRecordsSystem
+public sealed partial class StationRecordsSystem : SharedStationRecordsSystem
 {
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly StationRecordKeyStorageSystem _keyStorage = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IdCardSystem _idCard = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private StationRecordKeyStorageSystem _keyStorage = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IdCardSystem _idCard = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override void Initialize()
     {
@@ -83,7 +84,7 @@ public sealed class StationRecordsSystem : SharedStationRecordsSystem
         }
     }
 
-    private void CreateGeneralRecord(EntityUid station, EntityUid player, HumanoidCharacterProfile profile,
+    public void CreateGeneralRecord(EntityUid station, EntityUid player, HumanoidCharacterProfile profile, //DS-14
         string? jobId, StationRecordsComponent records)
     {
         // TODO make PlayerSpawnCompleteEvent.JobId a ProtoId
@@ -97,7 +98,7 @@ public sealed class StationRecordsSystem : SharedStationRecordsSystem
         TryComp<FingerprintComponent>(player, out var fingerprintComponent);
         TryComp<DnaComponent>(player, out var dnaComponent);
 
-        CreateGeneralRecord(station, idUid.Value, profile.Name, profile.Age, profile.Species, profile.Gender, jobId, fingerprintComponent?.Fingerprint, dnaComponent?.DNA, profile, records);
+        CreateGeneralRecord(station, idUid.Value, Name(player), profile.Age, profile.Species, profile.Gender, jobId, fingerprintComponent?.Fingerprint, dnaComponent?.DNA, profile, records); // DS14
     }
 
 
@@ -361,7 +362,7 @@ public sealed class StationRecordsSystem : SharedStationRecordsSystem
             StationRecordFilterType.Job =>
                 !someRecord.JobTitle.ToLower().Contains(filterLowerCaseValue),
             StationRecordFilterType.Species =>
-                !someRecord.Species.ToLower().Contains(filterLowerCaseValue),
+                !IsSpeciesMatch(someRecord.Species, filterLowerCaseValue),
             StationRecordFilterType.Prints => someRecord.Fingerprint != null
                 && IsFilterWithSomeCodeValue(someRecord.Fingerprint, filterLowerCaseValue),
             StationRecordFilterType.DNA => someRecord.DNA != null
@@ -369,6 +370,17 @@ public sealed class StationRecordsSystem : SharedStationRecordsSystem
             _ => throw new IndexOutOfRangeException(nameof(filter.Type)),
         };
     }
+
+    // DS14-start
+    private bool IsSpeciesMatch(string species, string filter)
+    {
+        if (species.ToLower().Contains(filter))
+            return true;
+
+        return _prototypeManager.TryIndex<SpeciesPrototype>(species, out var prototype) &&
+               Loc.GetString(prototype.Name).ToLower().Contains(filter);
+    }
+    // DS14-end
 
     private bool IsFilterWithSomeCodeValue(string value, string filter)
     {
@@ -400,7 +412,7 @@ public sealed class StationRecordsSystem : SharedStationRecordsSystem
 /// <summary>
 /// Base event for station record events
 /// </summary>
-public abstract class StationRecordEvent : EntityEventArgs
+public abstract partial class StationRecordEvent : EntityEventArgs
 {
     public readonly StationRecordKey Key;
     public EntityUid Station => Key.OriginStation;
@@ -417,7 +429,7 @@ public abstract class StationRecordEvent : EntityEventArgs
 ///     listening to this event, as it contains the character's record key.
 ///     Also stores the general record reference, to save some time.
 /// </summary>
-public sealed class AfterGeneralRecordCreatedEvent : StationRecordEvent
+public sealed partial class AfterGeneralRecordCreatedEvent : StationRecordEvent
 {
     public readonly GeneralStationRecord Record;
     /// <summary>
@@ -441,7 +453,7 @@ public sealed class AfterGeneralRecordCreatedEvent : StationRecordEvent
 ///     that store record keys can then remove the key from their internal
 ///     fields.
 /// </summary>
-public sealed class RecordRemovedEvent : StationRecordEvent
+public sealed partial class RecordRemovedEvent : StationRecordEvent
 {
     public RecordRemovedEvent(StationRecordKey key) : base(key)
     {
@@ -453,7 +465,7 @@ public sealed class RecordRemovedEvent : StationRecordEvent
 ///     inform other systems that records stored in this key
 ///     may have changed.
 /// </summary>
-public sealed class RecordModifiedEvent : StationRecordEvent
+public sealed partial class RecordModifiedEvent : StationRecordEvent
 {
     public RecordModifiedEvent(StationRecordKey key) : base(key)
     {

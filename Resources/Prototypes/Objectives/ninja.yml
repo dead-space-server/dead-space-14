@@ -175,7 +175,7 @@
   - type: NinjaAiHackCondition
 
 - type: entity
-  parent: [BaseNinjaObjective, BaseCodeObjective]
+  parent: [BaseNinjaObjective]
   id: NinjaInfoScanObjective
   name: Сканирование целей
   description: Просканируйте необходимые объекты или персонал станции с помощью своего инфо-сканера для сбора разведданных.
@@ -185,9 +185,32 @@
       sprite: _DeadSpace/Objects/Devices/pinpointer.rsi
       state: pinpointer-black
   - type: NinjaInfoCondition
+    filters: 
+    - !type:BlacklistedJobsMindFilter
+      blacklist:
+      - Passenger
+      - TaipanAtmosphericsEngineer
+      - TaipanBotanist
+      - TaipanCargotech
+      - TaipanChef
+      - TaipanCommunicationsOfficer
+      - TaipanMedic
+      - TaipanParamedic
+      - TaipanRecruit
+      - TaipanResearchDirector
+      - TaipanResearcher
+      - TaipanTechnician
+      - TaipanTechnicalOperationsSupervisor
+      - CentralCommandOperator
+      - CentralCommandSpecialOperationsOfficer
+      - CentralCommandOfficer
+      - CentralCommandOfficerAlt
+      - CentralCommandOfficerArmored
+      - CentralCommandAdministrator
+      - Magistrat
 
 - type: entity
-  parent: [BaseNinjaObjective, BaseCodeObjective]
+  parent: [BaseNinjaObjective]
   id: NinjaStealMoneyObjective
   components:
   - type: Objective
@@ -195,4 +218,15 @@
       sprite: Objects/Tools/thief_beacon.rsi
       state: extraction_point
   - type: NinjaStealMoneyCondition
+
+- type: entity
+  parent: [BaseNinjaObjective, BaseCodeObjective]
+  id: MixJibsObjective
+  name: Взлом станционного учета
+  description: Используйте перчатки на консоли станционного учёта, чтобы перемешать данные в учётных записях ID-карт экипажа.
+  components:
+  - type: Objective
+    icon:
+      sprite: Structures/Machines/computers.rsi
+      state: computer
 # DS14-end

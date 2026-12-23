@@ -7,6 +7,7 @@ using Content.Server.Weapons.Ranged.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Weapons.Akimbo; // DS14
+using Content.Shared.DeadSpace.Weapons.Ranged; // DS14
 using Content.Shared.DeadSpace.Player;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee;
@@ -26,9 +27,9 @@ namespace Content.Server.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem : SharedGunSystem
 {
-    [Dependency] private readonly AkimboSystem _akimbo = default!; // DS14
-    [Dependency] private readonly PricingSystem _pricing = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
+    [Dependency] private AkimboSystem _akimbo = default!; // DS14
+    [Dependency] private PricingSystem _pricing = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
     // DS14-start
     private readonly Dictionary<EntityUid, BallisticConstructionTransferData> _ballisticConstructionTransfers = new();
@@ -144,6 +145,7 @@ public sealed partial class GunSystem : SharedGunSystem
         // I must be high because this was getting tripped even when true.
         // DebugTools.Assert(direction != Vector2.Zero);
         var shotProjectiles = new List<EntityUid>(ammo.Count);
+        var parallelIndex = 0; // DS14
 
         foreach (var (ent, shootable) in ammo)
         {
@@ -234,11 +236,32 @@ public sealed partial class GunSystem : SharedGunSystem
                         shotProjectiles.Add(newuid);
                 }
             }
+            // DS14-start: side-by-side bullets, all flying in the shot direction; each comes from its own round
+            else if (TryComp<GunParallelShotComponent>(gun, out var parallel) && parallel.Count > 1)
+            {
+                var side = new Vector2(-mapDirection.Y, mapDirection.X).Normalized();
+                // fromEnt is relative to the grid (or map), so turn the map-space offset into its frame.
+                var localSide = (-TransformSystem.GetWorldRotation(fromEnt.EntityId)).RotateVec(side);
+                var slot = parallelIndex % parallel.Count;
+                var offset = localSide * (parallel.Spacing * (slot - (parallel.Count - 1) / 2f));
+                TransformSystem.SetCoordinates(ammoEnt, fromEnt.Offset(offset));
+                if (ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user))
+                    shotProjectiles.Add(ammoEnt);
+            }
+            // DS14-end
             else
             {
                 if (ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, user))
                     shotProjectiles.Add(ammoEnt);
             }
+
+            // DS14-start: bullets fired side by side make one shot, so one flash and one bang
+            var firstOfShot = !TryComp<GunParallelShotComponent>(gun, out var group) || group.Count <= 1 ||
+                              parallelIndex % group.Count == 0;
+            parallelIndex++;
+            if (!firstOfShot)
+                return;
+            // DS14-end
 
             if (ammoComp != null && !firedHitscan)
                 MuzzleFlash(gun, ammoComp, mapDirection.ToAngle(), user);
@@ -249,7 +272,7 @@ public sealed partial class GunSystem : SharedGunSystem
 
     private bool ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, Entity<GunComponent> gun, EntityUid? user)
     {
-        ApplyExecutionShotDamage(uid, gun); // DS14
+        ApplyExecutionShotDamage(uid, gun, user); // DS14
 
         // DS14-start: cartridge-spawned hitscans bypass projectile physics entirely.
         if (HasComp<HitscanAmmoComponent>(uid))
@@ -261,6 +284,8 @@ public sealed partial class GunSystem : SharedGunSystem
                 Gun = gun,
                 Shooter = user,
                 Target = gun.Comp.Target,
+                // DS14
+                ExecutionTarget = HasComp<GunExecutionShotComponent>(gun) ? gun.Comp.Target ?? user : null,
             };
 
             RaiseLocalEvent(uid, ref hitscanEv);
@@ -290,7 +315,7 @@ public sealed partial class GunSystem : SharedGunSystem
     }
 
     // DS14-start
-    private void ApplyExecutionShotDamage(EntityUid uid, Entity<GunComponent> gun)
+    private void ApplyExecutionShotDamage(EntityUid uid, Entity<GunComponent> gun, EntityUid? user)
     {
         if (!HasComp<GunExecutionShotComponent>(gun))
             return;
@@ -307,6 +332,10 @@ public sealed partial class GunSystem : SharedGunSystem
             hitscan.Damage *= executionDamageMultiplier;
             hitscan.IgnoreResistances = true;
         }
+
+        var execution = EnsureComp<GunExecutionProjectileComponent>(uid);
+        execution.Target = gun.Comp.Target ?? user;
+        Dirty(uid, execution);
     }
     // DS14-end
 

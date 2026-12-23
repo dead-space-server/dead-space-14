@@ -23,13 +23,17 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.UserInterface.Systems.Storage.Controls;
 
-public sealed class StorageWindow : BaseWindow
+public sealed partial class StorageWindow : BaseWindow
 {
-    [Dependency] private readonly IEntityManager _entity = default!;
+    [Dependency] private IEntityManager _entity = default!;
     private readonly StorageUIController _storageController;
-    [Dependency] private readonly IPlayerManager _playerManager = default!; // DS14
+    [Dependency] private IPlayerManager _playerManager = default!; // DS14
 
     public EntityUid? StorageEntity;
+
+    // DS14-start
+    private bool _pendingOverlapCheck;
+    // DS14-end
 
     private readonly GridContainer _pieceGrid;
     private readonly GridContainer _backgroundGrid;
@@ -205,6 +209,8 @@ public sealed class StorageWindow : BaseWindow
         }
 
         BuildGridRepresentation();
+
+        _pendingOverlapCheck = true; // DS14
     }
 
     private void CloseParent()
@@ -571,6 +577,14 @@ public sealed class StorageWindow : BaseWindow
         if (!IsOpen)
             return;
 
+        // DS14-start
+        if (_pendingOverlapCheck && Visible && Parent != null && Size.X > 0 && Size.Y > 0 && Parent.Size.X > 0)
+        {
+            _pendingOverlapCheck = false;
+            AvoidOverlapWithOtherWindows();
+        }
+        // DS14-end
+
         if (_isDirty)
         {
             _isDirty = false;
@@ -706,13 +720,86 @@ public sealed class StorageWindow : BaseWindow
         if (_storageController.StaticStorageUIEnabled)
             return DragMode.None;
 
-        if (_sidebar.SizeBox.Contains(relativeMousePos - _sidebar.Position))
-        {
+        // DS14-start
+        if (IsInDragGrip(_sidebar, relativeMousePos))
             return DragMode.Move;
-        }
+
+        if (_titleContainer.Visible && IsInDragGrip(_titleContainer, relativeMousePos))
+            return DragMode.Move;
+        // DS14-end
 
         return DragMode.None;
     }
+
+    // DS14-start
+    private const float DragGripMargin = 10f;
+
+    private bool IsInDragGrip(Control control, Vector2 relativeMousePos)
+    {
+        var local = control.GlobalPosition - GlobalPosition;
+        var box = new UIBox2(
+            local - new Vector2(DragGripMargin, DragGripMargin),
+            local + control.Size + new Vector2(DragGripMargin, DragGripMargin));
+        return box.Contains(relativeMousePos);
+    }
+
+    /// <summary>
+    /// Moves the window to the nearest spot clear of the other storage windows; none - it stays where it is.
+    /// </summary>
+    private void AvoidOverlapWithOtherWindows()
+    {
+        if (_storageController.StaticStorageUIEnabled || Parent == null)
+            return;
+
+        // A nested storage's parent is hidden by now, so the child keeps its place.
+        var others = Parent.Children
+            .Where(sibling => sibling != this && sibling is StorageWindow { Visible: true })
+            .Select(sibling => UIBox2.FromDimensions(sibling.Position, sibling.Size))
+            .ToList();
+
+        var current = Position;
+        if (IsFree(current))
+            return;
+
+        // Any free spot can be slid against window or screen edges, so only those are worth checking.
+        var limit = Parent.Size - Size;
+        var xs = new List<float> { current.X, 0f, limit.X };
+        var ys = new List<float> { current.Y, 0f, limit.Y };
+        foreach (var other in others)
+        {
+            xs.Add(other.Right);
+            xs.Add(other.Left - Size.X);
+            ys.Add(other.Bottom);
+            ys.Add(other.Top - Size.Y);
+        }
+
+        Vector2? best = null;
+        foreach (var x in xs)
+        {
+            foreach (var y in ys)
+            {
+                var spot = new Vector2(x, y);
+                if (x < 0f || y < 0f || x > limit.X || y > limit.Y || !IsFree(spot))
+                    continue;
+
+                if (best == null || (spot - current).LengthSquared() < (best.Value - current).LengthSquared())
+                    best = spot;
+            }
+        }
+
+        if (best != null)
+            LayoutContainer.SetPosition(this, best.Value);
+
+        return;
+
+        bool IsFree(Vector2 spot)
+        {
+            // Shrunk by a pixel: windows side by side touch, but do not overlap.
+            var box = UIBox2.FromDimensions(spot + Vector2.One, Size - new Vector2(2f, 2f));
+            return !others.Any(other => other.Intersects(box));
+        }
+    }
+    // DS14-end
 
     public Vector2i GetMouseGridPieceLocation(Entity<ItemComponent?> entity, ItemStorageLocation location)
     {

@@ -19,10 +19,13 @@
     whitelist:
       components:
         - MobState
+        - Celestial
+    # The mark of the kinetic marker capsule (its 18 Blunt, 4 Slash plus the capsule's own 12 Blunt), orange.
     damage:
       types:
-        Blunt: 25
-        Slash: 25
+        Blunt: 30
+        Slash: 4
+    color: "#ff8a26"
   - type: Projectile
     impactEffect: BulletImpactEffectKinetic
     damage:
@@ -46,9 +49,8 @@
   - type: Projectile
     damage:
       types:
-        Blunt: 30
+        Blunt: 35
         Structural: 45
-        Slash: 30
   - type: StaminaDamageOnCollide
     damage: 40
   - type: TimedDespawn

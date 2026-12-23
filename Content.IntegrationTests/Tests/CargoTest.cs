@@ -151,7 +151,7 @@ public sealed class CargoTest
 
         var entManager = server.ResolveDependency<IEntityManager>();
         var mapSystem = server.System<SharedMapSystem>();
-        var mapManager = server.ResolveDependency<IMapManager>();
+        var mapManager = server.System<SharedMapSystem>();
         var protoManager = server.ResolveDependency<IPrototypeManager>();
         var componentFactory = server.ResolveDependency<IComponentFactory>();
         var whitelist = entManager.System<EntityWhitelistSystem>();
@@ -184,6 +184,10 @@ public sealed class CargoTest
                     // Check each entry in the bounty
                     foreach (var entry in bounty.Entries)
                     {
+                        // DS14: reagent entries count units, and slicing only splits them.
+                        if (entry.Reagent != null)
+                            continue;
+
                         // See if the entity counts as part of this bounty entry
                         if (!cargo.IsValidBountyEntry(ent, entry))
                             continue;

@@ -1,5 +1,7 @@
 upgradeable-gun-popup-already-present = Upgrade already installed!
-upgradeable-gun-popup-upgrade-limit = Max upgrades reached!
+upgradeable-gun-popup-no-capacity = Not enough capacity: { $cost }% needed, { $free }% free.
+upgradeable-gun-examine-capacity = Upgrade capacity: [color=gold]{ $used }%[/color] of { $capacity }% used.
+gun-upgrade-examine-cost = Takes up [color=gold]{ $cost }%[/color] of capacity.
 gun-upgrade-popup-insert = Inserted {THE($upgrade)} into {THE($gun)}!
 gun-upgrade-popup-remove = Removed {THE($upgrade)} from {THE($gun)}.
 

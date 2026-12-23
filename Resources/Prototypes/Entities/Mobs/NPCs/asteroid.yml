@@ -339,13 +339,15 @@
     state: boiled
   - type: Item
     size: Normal
-  - type: Perishable
-    rotAfter: 120 # rot after 2 minutes
-    molsPerSecondPerUnitMass: 0
-    forceRotProgression: true
-  - type: RotInto
-    entity: FoodHivelordRemainsInert
-    stage: 1
+  # DS14-start: the remains do not rot away into inert ones
+  # - type: Perishable
+  #   rotAfter: 120 # rot after 2 minutes
+  #   molsPerSecondPerUnitMass: 0
+  #   forceRotProgression: true
+  # - type: RotInto
+  #   entity: FoodHivelordRemainsInert
+  #   stage: 1
+  # DS14-end
   - type: StaticPrice
     price: 5000
   - type: Tag
@@ -454,5 +456,6 @@
     - id: DiamondOre1
       amount: 1
       maxAmount: 3
-    - id: PKAUpgradeExplosiveLavaland #DS14
-      prob: 0.01
+    # DS14: the explosive modkit now drops only from the minibosses
+    # - id: PKAUpgradeExplosiveLavaland
+    #   prob: 0.01

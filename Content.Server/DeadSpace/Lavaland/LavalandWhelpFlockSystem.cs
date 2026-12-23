@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
@@ -19,16 +20,15 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// Flocks of little whelps (<see cref="LavalandWhelpFlockTriggerComponent"/>): they appear just off a player's
 /// screen, mill about, and the moment the player sees them the whole flock scatters in all directions and flies off.
 /// </summary>
-public sealed class LavalandWhelpFlockSystem : EntitySystem
+public sealed partial class LavalandWhelpFlockSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
     private static readonly TimeSpan TriggerInterval = TimeSpan.FromSeconds(0.5);
 
@@ -73,7 +73,7 @@ public sealed class LavalandWhelpFlockSystem : EntitySystem
         _viewers.Clear();
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;
@@ -160,7 +160,7 @@ public sealed class LavalandWhelpFlockSystem : EntitySystem
     /// <summary>A floor tile with nothing solid on it: no rock, no wall.</summary>
     private bool IsOpenGround(MapCoordinates coords)
     {
-        if (!_mapManager.TryFindGridAt(coords, out var gridUid, out var grid))
+        if (!_map.TryFindGridAt(coords, out var gridUid, out var grid))
             return false;
 
         var tile = _map.TileIndicesFor(gridUid, grid, coords);

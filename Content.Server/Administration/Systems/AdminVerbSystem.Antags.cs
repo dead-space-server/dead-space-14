@@ -1,6 +1,7 @@
 using Content.Server.Antag;
 using Content.Server.Antag.Components;
 using Content.Server.DeadSpace.Traitor;
+using Content.Server.DeadSpace.Vampire; //DS-14
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Zombies;
@@ -26,13 +27,14 @@ namespace Content.Server.Administration.Systems;
 
 public sealed partial class AdminVerbSystem
 {
-    [Dependency] private readonly AntagSelectionSystem _antag = default!;
-    [Dependency] private readonly ZombieSystem _zombie = default!;
-    [Dependency] private readonly GameTicker _gameTicker = default!;
-    [Dependency] private readonly OutfitSystem _outfit = default!;
+    [Dependency] private AntagSelectionSystem _antag = default!;
+    [Dependency] private ZombieSystem _zombie = default!;
+    [Dependency] private GameTicker _gameTicker = default!;
+    [Dependency] private OutfitSystem _outfit = default!;
     // DS14-start
-    [Dependency] private readonly TraitorUltraRuleSystem _traitorUltra = default!;
-    [Dependency] private readonly UnitologyRuleSystem _unitologyRule = default!;
+    [Dependency] private TraitorUltraRuleSystem _traitorUltra = default!;
+    [Dependency] private UnitologyRuleSystem _unitologyRule = default!;
+    [Dependency] private VampireRuleSystem _vampireRule = default!;
     // DS14-end
 
     private static readonly EntProtoId DefaultTraitorRule = "Traitor";
@@ -388,6 +390,21 @@ public sealed partial class AdminVerbSystem
             Message = string.Join(": ", wizardName, Loc.GetString("admin-verb-make-wizard")),
         };
         args.Verbs.Add(wizard);
+
+        //DS-14 start
+        if (_vampireRule.CanAssignAdminVampire(args.Target))
+        {
+            args.Verbs.Add(new Verb
+            {
+                Text = Loc.GetString("admin-verb-text-make-vampire"),
+                Category = VerbCategory.Antag,
+                Icon = new SpriteSpecifier.Rsi(new("/Textures/_DeadSpace/Vampire/discipline.rsi"), "feed"),
+                Act = () => _vampireRule.AssignAdminVampire(args.Target, targetPlayer),
+                Impact = LogImpact.High,
+                Message = Loc.GetString("admin-verb-make-vampire"),
+            });
+        }
+        //DS-14 end
 
         var ninjaName = Loc.GetString("admin-verb-text-make-space-ninja");
         Verb ninja = new()

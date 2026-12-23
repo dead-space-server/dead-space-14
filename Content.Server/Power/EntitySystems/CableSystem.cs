@@ -13,10 +13,11 @@ namespace Content.Server.Power.EntitySystems;
 
 public sealed partial class CableSystem : EntitySystem
 {
-    [Dependency] private readonly ITileDefinitionManager _tileManager = default!;
-    [Dependency] private readonly SharedToolSystem _toolSystem = default!;
-    [Dependency] private readonly StackSystem _stack = default!;
-    [Dependency] private readonly ElectrocutionSystem _electrocutionSystem = default!;
+    [Dependency] private ITileDefinitionManager _tileManager = default!;
+    [Dependency] private SharedToolSystem _toolSystem = default!;
+    [Dependency] private StackSystem _stack = default!;
+    [Dependency] private ElectrocutionSystem _electrocutionSystem = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     public override void Initialize()
     {
@@ -74,7 +75,11 @@ public sealed partial class CableSystem : EntitySystem
 
         // This entity should not be un-anchorable. But this can happen if the grid-tile is deleted (RCD, explosion,
         // etc). In that case: behave as if the cable had been cut.
-        Spawn(cable.CableDroppedOnCutPrototype, Transform(uid).Coordinates);
-        QueueDel(uid);
+        // DS14: deferred, a grid split re-anchors cables on the new grid and must not cut them.
+        _unanchorEffect.Defer(uid, cable, () =>
+        {
+            Spawn(cable.CableDroppedOnCutPrototype, Transform(uid).Coordinates);
+            QueueDel(uid);
+        });
     }
 }

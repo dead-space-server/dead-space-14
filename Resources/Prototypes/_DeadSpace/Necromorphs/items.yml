@@ -50,7 +50,7 @@
     sprite: _DeadSpace/Items/stoper.rsi
     state: ano01
   product: CrateObeliskStoper
-  cost: 10000
+  cost: 3500
   category: cargoproduct-category-name-science
   group: science
 
@@ -365,7 +365,7 @@
   - type: PaperVisuals
     backgroundImagePath: "/Textures/Interface/Paper/paper_background_perforated.svg.96dpi.png"
     headerImagePath: "/Textures/Interface/Paper/paper_heading_virus.svg.96dpi.png"
-    headerMargin: 0.0, 0.0, 0.0, 6.0
+    headerMargin: 0.0, 6.0, 0.0, 0.0
     backgroundImageTile: true
     backgroundPatchMargin: 0.0, 6.0, 0.0, 6.0
     contentMargin: 30.0, 0.0, 30.0, 0.0

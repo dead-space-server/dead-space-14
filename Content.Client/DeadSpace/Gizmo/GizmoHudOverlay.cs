@@ -33,11 +33,12 @@ public sealed class GizmoHudOverlay : Overlay
             || !_entities.TryGetComponent<GizmoCaseComponent>(glasses, out var panel) || panel.Hud == "")
             return;
         var handle = args.ScreenHandle;
+        var color = Color.TryFromHex(panel.HudColor, out var parsed) ? parsed : Color.White;
         var y = 110f;
         foreach (var line in panel.Hud.Split('\n'))
         {
             handle.DrawString(_font, new Vector2(49, y + 1), line, Color.Black);
-            handle.DrawString(_font, new Vector2(48, y), line, Color.TryFromHex(panel.HudColor) ?? Color.White);
+            handle.DrawString(_font, new Vector2(48, y), line, color);
             y += 22;
         }
     }

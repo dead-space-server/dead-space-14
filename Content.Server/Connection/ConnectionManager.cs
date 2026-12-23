@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using Content.Server.Administration.Managers;
@@ -55,26 +56,28 @@ namespace Content.Server.Connection
     /// </summary>
     public sealed partial class ConnectionManager : IConnectionManager
     {
-        [Dependency] private readonly IPlayerManager _plyMgr = default!;
-        [Dependency] private readonly IServerNetManager _netMgr = default!;
-        [Dependency] private readonly IServerDbManager _db = default!;
-        [Dependency] private readonly IConfigurationManager _cfg = default!;
-        [Dependency] private readonly ILocalizationManager _loc = default!;
-        [Dependency] private readonly ServerDbEntryManager _serverDbEntry = default!;
-        [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-        [Dependency] private readonly IGameTiming _gameTiming = default!;
-        [Dependency] private readonly ILogManager _logManager = default!;
-        [Dependency] private readonly IChatManager _chatManager = default!;
-        [Dependency] private readonly IHttpClientHolder _http = default!;
-        [Dependency] private readonly IAdminManager _adminManager = default!;
-        [Dependency] private readonly IEntityManager _entityManager = default!;
-        [Dependency] private readonly UserIdAutoMigrationManager _userIdMigration = default!;
+        [Dependency] private IPlayerManager _plyMgr = default!;
+        [Dependency] private IServerNetManager _netMgr = default!;
+        [Dependency] private IServerDbManager _db = default!;
+        [Dependency] private IConfigurationManager _cfg = default!;
+        [Dependency] private ILocalizationManager _loc = default!;
+        [Dependency] private ServerDbEntryManager _serverDbEntry = default!;
+        [Dependency] private IPrototypeManager _prototypeManager = default!;
+        [Dependency] private IGameTiming _gameTiming = default!;
+        [Dependency] private ILogManager _logManager = default!;
+        [Dependency] private IChatManager _chatManager = default!;
+        [Dependency] private IHttpClientHolder _http = default!;
+        [Dependency] private IAdminManager _adminManager = default!;
+        [Dependency] private IEntityManager _entityManager = default!;
+        [Dependency] private UserIdAutoMigrationManager _userIdMigration = default!;
         private IServerSponsorsManager? _sponsorsManager; // DS14-sponsors
 
         private GameTicker? _ticker;
 
         private ISawmill _sawmill = default!;
         private readonly Dictionary<NetUserId, TimeSpan> _temporaryBypasses = [];
+        private readonly Dictionary<NetUserId, string> _reservedVisibleNames = [];
+        private readonly SemaphoreSlim _visibleNameLock = new(1, 1);
         private IPIntel.IPIntel _ipintel = default!;
 
         public void PostInit()
@@ -148,6 +151,9 @@ namespace Content.Server.Connection
             else
                 deny = await ShouldDeny(e);
 
+            if (deny == null)
+                await AssignUniqueVisibleName(e);
+
             var addr = e.IP.Address;
             var userId = e.UserId;
 
@@ -158,6 +164,7 @@ namespace Content.Server.Connection
 
             if (deny != null)
             {
+                ReleaseReservedVisibleName(userId);
                 var (reason, msg, banHits) = deny.Value;
 
                 var properties = new Dictionary<string, object>();
@@ -191,11 +198,111 @@ namespace Content.Server.Connection
             }
         }
 
+        private async Task AssignUniqueVisibleName(NetConnectingArgs e)
+        {
+            var requested = e.UserData.UserName;
+            await _visibleNameLock.WaitAsync();
+            try
+            {
+                var assigned = await ChooseUniqueVisibleName(e.UserId, requested);
+                _reservedVisibleNames[e.UserId] = assigned;
+                if (!string.Equals(assigned, requested, StringComparison.Ordinal))
+                {
+                    e.UserData = e.UserData with { UserName = assigned };
+                    _sawmill.Info(
+                        "Assigned unique visible name {AssignedName} to {UserId}; account name is {RequestedName}.",
+                        assigned,
+                        e.UserId,
+                        requested);
+                }
+            }
+            catch (Exception ex)
+            {
+                _sawmill.Error(
+                    "Failed to assign a unique visible name for {UserName} ({UserId}): {Exception}",
+                    requested,
+                    e.UserId,
+                    ex);
+            }
+            finally
+            {
+                _visibleNameLock.Release();
+            }
+        }
+
+        private async Task<string> ChooseUniqueVisibleName(NetUserId userId, string requested)
+        {
+            // A suffix is temporary. If the account name is free again, give it back.
+            if (!await IsVisibleNameTaken(requested, userId))
+                return requested;
+
+            var ownRecord = await _db.GetPlayerRecordByUserId(userId);
+            if (ownRecord != null &&
+                UniqueVisibleName.IsPinnedVariant(requested, ownRecord.LastSeenUserName) &&
+                !string.Equals(ownRecord.LastSeenUserName, requested, StringComparison.Ordinal) &&
+                !await IsVisibleNameTaken(ownRecord.LastSeenUserName, userId))
+            {
+                return ownRecord.LastSeenUserName;
+            }
+
+            for (var suffix = 2; suffix < 1000; suffix++)
+            {
+                var candidate = UniqueVisibleName.WithSuffix(requested, suffix);
+                if (!await IsVisibleNameTaken(candidate, userId))
+                    return candidate;
+            }
+
+            for (var suffix = 1000; suffix < 10000; suffix++)
+            {
+                var candidate = UniqueVisibleName.WithSuffix(requested, suffix);
+                if (!await IsVisibleNameTaken(candidate, userId))
+                    return candidate;
+            }
+
+            return UniqueVisibleName.WithSuffix(userId.UserId.ToString("N"), 1);
+        }
+
+        private async Task<bool> IsVisibleNameTaken(string name, NetUserId userId)
+        {
+            foreach (var (reservedUserId, reservedName) in _reservedVisibleNames)
+            {
+                if (reservedUserId != userId &&
+                    string.Equals(reservedName, name, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            if (_plyMgr.TryGetSessionByUsername(name, out var session) && session.UserId != userId)
+                return true;
+
+            var record = await _db.GetPlayerRecordByUserName(name);
+            if (record == null || record.UserId == userId)
+                return false;
+
+            if (UniqueVisibleName.IsRetiredMigratedName(record.LastSeenUserName))
+                return false;
+
+            // Login migration keeps the old player row for history. After the UUID
+            // is merged, that leftover row must not keep holding the visible nick.
+            var migratedTo = await _db.GetUserIdLoginMigrationTargetAsync(record.UserId.UserId);
+            return migratedTo != userId.UserId;
+        }
+
+        private void ReleaseReservedVisibleName(NetUserId userId)
+        {
+            _reservedVisibleNames.Remove(userId);
+        }
+
         private async void PlayerStatusChanged(object? sender, SessionStatusEventArgs args)
         {
             if (args.NewStatus == SessionStatus.Connected)
             {
                 AdminAlertIfSharedConnection(args.Session);
+            }
+            else if (args.NewStatus == SessionStatus.Disconnected)
+            {
+                ReleaseReservedVisibleName(args.Session.UserId);
             }
         }
 

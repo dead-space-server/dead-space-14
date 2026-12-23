@@ -14,12 +14,12 @@ namespace Content.Client.DeadSpace.Lavaland.Bosses;
 /// Draws <see cref="LavalandSpriteMotionComponent"/>: the sprite flies along its way, spinning and fading.
 /// Also spawns the things of the boss intros on this client only.
 /// </summary>
-public sealed class LavalandSpriteMotionSystem : EntitySystem
+public sealed partial class LavalandSpriteMotionSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
-    [Dependency] private readonly SpriteTreeSystem _spriteTree = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private SpriteTreeSystem _spriteTree = default!;
 
     /// <summary>The sprite as the prototype made it, before any motion.</summary>
     private readonly Dictionary<EntityUid, (Vector2 Offset, Color Color, Angle Rotation)> _base = new();
@@ -42,6 +42,13 @@ public sealed class LavalandSpriteMotionSystem : EntitySystem
             _sprite.SetRotation((ent.Owner, sprite), EndRotation(ent.Comp, original.Rotation));
             _spriteTree.QueueTreeUpdate((ent.Owner, sprite));
         }
+    }
+
+    private static Vector2 AlongPath(List<Vector2> path, float along)
+    {
+        var at = along * (path.Count - 1);
+        var index = Math.Min((int) at, path.Count - 2);
+        return Vector2.Lerp(path[index], path[index + 1], at - index);
     }
 
     private static Angle EndRotation(LavalandSpriteMotionComponent motion, Angle original)
@@ -77,6 +84,7 @@ public sealed class LavalandSpriteMotionSystem : EntitySystem
         motion.FadeOut = fx.FadeOut;
         motion.FadeIn = fx.FadeIn;
         motion.Accelerate = fx.Accelerate;
+        motion.Path = fx.Path;
     }
 
     public override void FrameUpdate(float frameTime)
@@ -106,7 +114,7 @@ public sealed class LavalandSpriteMotionSystem : EntitySystem
                 : Math.Clamp((float) (now - motion.Start).TotalSeconds / motion.Duration, 0f, 1f);
             var along = motion.Accelerate ? progress * progress : progress;
 
-            var offset = Vector2.Lerp(motion.From, motion.To, along) +
+            var offset = (motion.Path is { Count: > 1 } path ? AlongPath(path, along) : Vector2.Lerp(motion.From, motion.To, along)) +
                          new Vector2(0f, motion.Arc * 4f * progress * (1f - progress));
             _sprite.SetOffset((uid, sprite), original.Offset + offset);
 

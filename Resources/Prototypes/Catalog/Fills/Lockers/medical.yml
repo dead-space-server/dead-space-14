@@ -122,9 +122,14 @@
     - id: ClothingOuterHardsuitVoidParamed
     - id: ClothingBeltMedicalEMTFilled
     - id: Defibrillator # DS14
+    - id: SurgeryPocketDefibrillator # DS14
+    - id: SurgeryPortableVentilator # DS14
     - id: JetInjector
     - id: HandheldHealthAnalyzer
     - id: BoxBodyBag
+    - id: SurgeryFieldKitFilled # DS14
+    - id: SurgeryOrganCooler # DS14
+    - id: ChemistryBottleHemostatin #ds14
     - !type:GroupSelector
       children:
       - id: RollerBedSpawnFolded

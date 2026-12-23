@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
     xmlns:at="clr-namespace:Content.Client.Administration.UI.Tabs.AdminTab"
-    Margin="4"
+    Margin="0 6 0 0"
     MinSize="50 50">
     <BoxContainer Orientation="Vertical">
         <GridContainer Columns="3">
@@ -16,6 +16,7 @@
             <cc:CommandButton Command="adminlogs" Text="{Loc admin-player-actions-window-admin-logs}"/>
             <cc:CommandButton Command="playglobalsoundui" Text="{Loc admin-global-sound-open}"/>
             <cc:CommandButton Command="faxui" Text="{Loc admin-player-actions-window-admin-fax}"/>
+            <cc:CommandButton Command="centcommfax" Text="{Loc centcomm-fax-admin-button}"/> <!-- DS14 -->
             <cc:CommandButton Command="achatwindow" Text="{Loc admin-player-actions-window-admin-chat}"/>
             <cc:CommandButton Command="votecallui" Text="{Loc administration-ui-round-tab-call-vote}" />
             <cc:CommandButton Command="gamerulesui" Text="{Loc admin-ui-manage-gamerules}" />

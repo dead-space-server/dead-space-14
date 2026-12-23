@@ -17,14 +17,15 @@ namespace Content.Server.Power.Generator;
 /// <seealso cref="FuelGeneratorComponent"/>
 /// <seealso cref="ChemicalFuelGeneratorAdapterComponent"/>
 /// <seealso cref="SolidFuelGeneratorAdapterComponent"/>
-public sealed class GeneratorSystem : SharedGeneratorSystem
+public sealed partial class GeneratorSystem : SharedGeneratorSystem
 {
-    [Dependency] private readonly AppearanceSystem _appearance = default!;
-    [Dependency] private readonly AmbientSoundSystem _ambientSound = default!;
-    [Dependency] private readonly MaterialStorageSystem _materialStorage = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutionContainer = default!;
-    [Dependency] private readonly PopupSystem _popup = default!;
-    [Dependency] private readonly PuddleSystem _puddle = default!;
+    [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private AmbientSoundSystem _ambientSound = default!;
+    [Dependency] private MaterialStorageSystem _materialStorage = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
+    [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private PuddleSystem _puddle = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     public override void Initialize()
     {
@@ -47,10 +48,11 @@ public sealed class GeneratorSystem : SharedGeneratorSystem
     {
         // Turn off generator if unanchored while running.
 
-        if (!component.On)
+        if (!component.On || args.Anchored) // DS14
             return;
 
-        SetFuelGeneratorOn(uid, false, component);
+        // DS14: deferred, a grid split re-anchors the generator and it keeps running.
+        _unanchorEffect.Defer(uid, component, () => SetFuelGeneratorOn(uid, false, component));
     }
 
     private void OnEjectFuel(EntityUid uid, FuelGeneratorComponent component, PortableGeneratorEjectFuelMessage args)
@@ -286,7 +288,7 @@ public record struct GeneratorUseFuel(float FuelUsed);
 /// <summary>
 /// Raised by <see cref="GeneratorSystem"/> to empty a generator of its fuel contents.
 /// </summary>
-public sealed class GeneratorEmpty
+public sealed partial class GeneratorEmpty
 {
     public static readonly GeneratorEmpty Instance = new();
 }

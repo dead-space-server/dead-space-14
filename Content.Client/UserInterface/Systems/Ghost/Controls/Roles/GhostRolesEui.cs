@@ -5,6 +5,7 @@ using Content.Shared.Eui;
 using Content.Shared.Ghost.Roles;
 using JetBrains.Annotations;
 using Robust.Client.GameObjects;
+using Content.Client.DeadSpace.GhostRoles; // DS14
 
 namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
 {
@@ -13,11 +14,29 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
     {
         private readonly GhostRolesWindow _window;
         private GhostRoleRulesWindow? _windowRules = null;
+        private GhostRoleCharacterPickerWindow? _windowCharacterPicker = null; // DS14
         private uint _windowRulesId = 0;
 
         public GhostRolesEui()
         {
             _window = new GhostRolesWindow();
+
+            // DS14-start
+            _window.OnSelectCharacterPressed += () =>
+            {
+                if (_windowCharacterPicker != null)
+                {
+                    _windowCharacterPicker.MoveToFront();
+                    return;
+                }
+
+                _windowCharacterPicker = new GhostRoleCharacterPickerWindow();
+                _windowCharacterPicker.OnClose += () => _windowCharacterPicker = null;
+                _windowCharacterPicker.OnCharacterSelected += slot =>
+                    SendMessage(new SelectGhostRoleCharacterMessage(slot));
+                _windowCharacterPicker.OpenCentered();
+            };
+            // DS14-end
 
             _window.OnRoleRequestButtonClicked += info =>
             {
@@ -68,6 +87,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
             base.Closed();
             _window.Close();
             _windowRules?.Close();
+            _windowCharacterPicker?.Close(); // DS14
         }
 
         public override void HandleState(EuiStateBase state)
@@ -96,8 +116,9 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                     Name: role.Name.Split("(")[0], // DS14
                     role.Description,
                     role.Category, // DS14
+                    role.SpawnGroup, //DS-14
                     //  Check the prototypes for role requirements and bans
-                    requirementsManager.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason),
+                    HasAccess: requirementsManager.IsAllowed(role.RolePrototypes.Item1, role.RolePrototypes.Item2, null, out var reason), //DS-14
                     reason));
 
             // Add a new entry for each role group
@@ -107,7 +128,7 @@ namespace Content.Client.UserInterface.Systems.Ghost.Controls.Roles
                 var name = group.Key.Name;
                 var description = group.Key.Description;
                 var category = group.Key.Category; // DS14
-                var prototypesAllowed = group.Key.Item4; // DS14
+                var prototypesAllowed = group.Key.HasAccess; //DS-14
 
                 // Adding a new role
                 _window.AddEntry(name, description, category,prototypesAllowed, reason, group, spriteSystem);

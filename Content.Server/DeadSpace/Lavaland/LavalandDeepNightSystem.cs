@@ -22,6 +22,7 @@ using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
+using Content.Shared.Whitelist;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
@@ -36,25 +37,26 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// lights die quickly and go on cooldown, flashlights drain their battery, and players out of any light get burnt.
 /// Released lantern wisps are the exception: they shine brightly and lead home.
 /// </summary>
-public sealed class LavalandDeepNightSystem : EntitySystem
+public sealed partial class LavalandDeepNightSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly AttachmentSystem _attachment = default!;
-    [Dependency] private readonly LavalandChromiteCavesSystem _caves = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly HandheldLightSystem _handheldLight = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly PowerCellSystem _powerCell = default!;
-    [Dependency] private readonly SharedBatterySystem _battery = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
-    [Dependency] private readonly SharedPointLightSystem _pointLight = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedStackSystem _stack = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly UnpoweredFlashlightSystem _unpoweredFlashlight = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private AttachmentSystem _attachment = default!;
+    [Dependency] private LavalandChromiteCavesSystem _caves = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private HandheldLightSystem _handheldLight = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private PowerCellSystem _powerCell = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedPointLightSystem _pointLight = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStackSystem _stack = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private UnpoweredFlashlightSystem _unpoweredFlashlight = default!;
 
     private static readonly TimeSpan EquipmentInterval = TimeSpan.FromSeconds(0.2);
     private static readonly TimeSpan DarknessCheckInterval = TimeSpan.FromSeconds(1);
@@ -71,7 +73,7 @@ public sealed class LavalandDeepNightSystem : EntitySystem
     private readonly Dictionary<EntityUid, (float Radius, float Energy)> _wisps = new();
     private readonly HashSet<Entity<PointLightComponent>> _nearbyLights = new();
 
-    private sealed class LightState
+    private sealed partial class LightState
     {
         /// <summary>When it was switched on this time.</summary>
         public TimeSpan? OnSince;
@@ -86,7 +88,7 @@ public sealed class LavalandDeepNightSystem : EntitySystem
         public TimeSpan CooldownUntil;
     }
 
-    private sealed class DarkState
+    private sealed partial class DarkState
     {
         public TimeSpan DarkSince;
         public TimeSpan NextBurn;
@@ -163,6 +165,13 @@ public sealed class LavalandDeepNightSystem : EntitySystem
             if (_caves.TryGetDeepNight(uid, out var deep))
                 _deepMaps[uid] = deep;
         }
+
+        // Arenas that are always in the deep night (the wendigo's lair): keyed by their grid.
+        var arenas = EntityQueryEnumerator<LavalandArenaDeepNightComponent>();
+        while (arenas.MoveNext(out var uid, out var arena))
+        {
+            _deepMaps[uid] = arena.Config;
+        }
     }
 
     /// <summary>The deep night the entity is in right now (lavaland, or the chromite caves while it is day above).</summary>
@@ -174,7 +183,11 @@ public sealed class LavalandDeepNightSystem : EntitySystem
     private bool TryGetDeep(EntityUid uid, out LavalandDeepNightConfig deep)
     {
         deep = default!;
-        return Transform(uid).MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
+        var xform = Transform(uid);
+        if (xform.GridUid is { } grid && _deepMaps.TryGetValue(grid, out deep!))
+            return true;
+
+        return xform.MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
     }
 
     #region Equipment
@@ -543,7 +556,7 @@ public sealed class LavalandDeepNightSystem : EntitySystem
                 continue;
             }
 
-            if (deepMaps != null && Transform(wisp).MapUid is { } map && deepMaps.ContainsKey(map))
+            if (deepMaps != null && TryGetDeep(wisp, out _))
                 continue;
 
             _wisps.Remove(wisp);
@@ -597,11 +610,12 @@ public sealed class LavalandDeepNightSystem : EntitySystem
     private bool IsLit(EntityUid uid, TransformComponent xform, LavalandDeepNightConfig deep)
     {
         // A light he carries himself - a flashlight in hand (directional ones too), a helmet lamp, a lit gun -
-        // always counts: the lookup does not always reach items in hands and slots.
+        // always counts: the lookup does not always reach items in hands and slots. Weak flames never do.
         foreach (var item in _inventory.GetHandOrInventoryEntities(uid))
         {
             if (TryComp<PointLightComponent>(item, out var carried) &&
-                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f)
+                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f &&
+                !_whitelist.IsValid(deep.WeakLights, item))
             {
                 return true;
             }
@@ -624,8 +638,11 @@ public sealed class LavalandDeepNightSystem : EntitySystem
             }
 
             var lightPosition = _transform.GetMapCoordinates(light);
-            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius)
+            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius &&
+                !_whitelist.IsValid(deep.WeakLights, light.Owner))
+            {
                 return true;
+            }
         }
 
         return false;

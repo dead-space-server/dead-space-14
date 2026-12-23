@@ -15,6 +15,18 @@
     clothingPrototype: ClothingHeadHelmetHardsuitCriticalForceMedic
   - type: Tag
     tags: []
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
+        Heat: 0.6
+        Radiation: 0.6
+        Caustic: 0.5
+  - type: ClothingSpeedModifier
+    walkModifier: 1
+    sprintModifier: 1
 
 - type: entity
   parent: ClothingOuterHardsuitBrigmedic
@@ -33,9 +45,21 @@
     clothingPrototype: ClothingHeadHelmetHardsuitCriticalForceSecurity
   - type: Tag
     tags: []
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
+        Heat: 0.6
+        Radiation: 0.6
+        Caustic: 0.5
+  - type: ClothingSpeedModifier
+    walkModifier: 1
+    sprintModifier: 1
 
 - type: entity
-  parent: [ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase]
+  parent: ClothingHeadHelmetHardsuitDominator
   id: ClothingHeadHelmetHardsuitCriticalForceMedic
   categories: [ HideSpawnMenu ]
   name: шлем скафандра офицера CriticalForce Apollo
@@ -51,16 +75,11 @@
     bodyLayers:
     - Hair
     - FacialHair
-  - type: PressureProtection
-    highPressureMultiplier: 0.08
-    lowPressureMultiplier: 1000
-  - type: FireProtection
-    reduction: 0.2
   - type: Tag
     tags: []
 
 - type: entity
-  parent: [ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase]
+  parent: ClothingHeadHelmetHardsuitDominator
   id: ClothingHeadHelmetHardsuitCriticalForceSecurity
   categories: [ HideSpawnMenu ]
   name: шлем скафандра офицера CriticalForce Security
@@ -76,10 +95,5 @@
     bodyLayers:
     - Hair
     - FacialHair
-  - type: PressureProtection
-    highPressureMultiplier: 0.08
-    lowPressureMultiplier: 1000
-  - type: FireProtection
-    reduction: 0.2
   - type: Tag
     tags: []

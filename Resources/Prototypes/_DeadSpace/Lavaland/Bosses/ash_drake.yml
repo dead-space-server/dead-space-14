@@ -1,12 +1,12 @@
 - type: lavalandBossArena
   id: LavalandAshDrakeArena
-  arenaName: арена пепельного дракона
+  arenaName: арена плазменного дракона
   bossPrototype: MobLavalandAshDrake
   floorTile: FloorAshDrakeArena
   wallPrototype: WallAshDrakeArena
   lightPrototype: LavalandAshDrakeArenaLight
   cave:
-    # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of basalt over the land.
+    # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of rock over the land.
     thickness: 3
     shell: 3
     surround: 3
@@ -22,29 +22,29 @@
     oreVeinMin: 3
     oreVeinMax: 7
     ores:
-      WallRockBasaltTin: 30
-      WallRockBasaltCoal: 30
-      WallRockBasaltPlasma: 15
-      WallRockBasaltQuartz: 15
-      WallRockBasaltSalt: 10
-      WallRockBasaltSilver: 10
-      WallRockBasaltGold: 8
-      WallRockBasaltUranium: 6
-      WallRockBasaltDiamond: 3
-      WallRockBasaltGibtonite: 3
-      WallRockBasaltMagmite: 2
-      WallRockBasaltBluespaceCrystal: 2
-      WallRockBasaltArtifactFragment: 2
+      WallRockSnowTin: 30
+      WallRockSnowCoal: 30
+      WallRockSnowPlasma: 15
+      WallRockSnowQuartz: 15
+      WallRockSnowSalt: 10
+      WallRockSnowSilver: 10
+      WallRockSnowGold: 8
+      WallRockSnowUranium: 6
+      WallRockSnowDiamond: 3
+      WallRockSnowGibtonite: 3
+      WallRockSnowMagmite: 2
+      WallRockSnowBluespaceCrystal: 2
+      WallRockSnowArtifactFragment: 2
   decorations:
-  # Ash trees along the walls, like on the land around.
-  - prototype: FloraTreeLavalandAsh
+  # Trees along the walls, like on the land around.
+  - prototype: FloraTreeSnow
     count: 7
     spawnAttempts: 120
     minDistance: 15
     maxDistance: 21
     edgePadding: 1
     minSeparation: 3
-  - prototype: FloorLavaEntity
+  - prototype: FloorLiquidPlasmaEntity
     pool: true
     count: 34
     spawnAttempts: 80
@@ -61,13 +61,21 @@
     maxDistance: 20
     edgePadding: 3
     minSeparation: 3
-  - prototype: BasaltRandom
-    count: 85
-    spawnAttempts: 100
-    minDistance: 5
-    maxDistance: 21
-    edgePadding: 2
-    minSeparation: 1
+  # White grass in patches over the snow; lies last, so it keeps off the plasma, the trees and the rocks.
+  - decals:
+    - grasssnow
+    - grasssnow02
+    - grasssnow03
+    - grasssnow05
+    - grasssnow07
+    - grasssnow08
+    - grasssnow09
+    - grasssnow10
+    count: 480
+    clusterSize: 26
+    clusterRadius: 1
+    edgePadding: 1
+    avoidEntrances: false
   size: 45
   spawnAttempts: 180
   minDistance: 180
@@ -82,6 +90,7 @@
   emptyResetHealFraction: 5
   emptyResetMinHeal: 450
   intro:
+    titleColor: "#a96bff"
     roarSound: /Audio/_DeadSpace/Lavaland/AshDrake/demon_dies.ogg
     landSound: /Audio/_DeadSpace/Lavaland/AshDrake/meteorimpact.ogg
     subtitle: lavaland-boss-intro-ash-drake
@@ -89,28 +98,28 @@
 - type: tile
   id: FloorAshDrakeArena
   name: tiles-ash-drake-arena-floor
-  parent: FloorBasalt
+  parent: FloorSnow
   weather: false
 
 - type: entity
   parent: WallRockBasaltLavalandBoundary
   id: WallAshDrakeArena
-  name: базальт
-  description: Неразрушимая базальтовая стена, отделяющая логово от остального Лаваленда.
+  name: заснеженная порода
+  description: Неразрушимая заснеженная стена, отделяющая логово от остального Тау Волантис.
   suffix: Lavaland, Indestructible
 
 - type: entity
   id: LavalandAshDrakeArenaLight
-  name: свет арены пепельного дракона
+  name: свет арены плазменного дракона
   categories: [ HideSpawnMenu ]
   components:
   - type: Transform
     noRot: true
   - type: PointLight
     radius: 28
-    energy: 1.45
+    energy: 0.8
     softness: 1
-    color: "#ff8a4b"
+    color: "#8f7be0"
     castShadows: false
   - type: Tag
     tags:
@@ -136,13 +145,13 @@
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeCageBarrier
-  name: барьер клетки пепельного дракона
+  name: барьер клетки плазменного дракона
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeFire.rsi
-    color: "#ff0000"
+    color: "#c46bff"
     layers:
     - state: fire
       shader: unshaded
@@ -168,18 +177,17 @@
   - type: PointLight
     radius: 2.0
     energy: 1.4
-    color: "#ff1200"
+    color: "#8a3dff"
 
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeCageFire
-  name: огонь клетки пепельного дракона
+  name: огонь клетки плазменного дракона
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeFire.rsi
-    color: "#ff6b2d"
     layers:
     - state: fire
       shader: unshaded
@@ -188,7 +196,7 @@
   - type: PointLight
     radius: 2.0
     energy: 1.4
-    color: "#ff5a25"
+    color: "#b45aff"
 
 - type: entity
   parent: LavalandAshDrakeEffectBase
@@ -208,13 +216,13 @@
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeTarget
-  name: метка пепельного дракона
+  name: метка плазменного дракона
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeTarget.rsi
-    color: "#ff4f2d"
+    color: "#c46bff"
     layers:
     - state: sniper_zoom
       shader: unshaded
@@ -224,7 +232,7 @@
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeFireball
-  name: огненный шар пепельного дракона
+  name: огненный шар плазменного дракона
   components:
   - type: Sprite
     noRot: false
@@ -238,18 +246,17 @@
   - type: PointLight
     radius: 2.5
     energy: 1.4
-    color: "#ff5a25"
+    color: "#b45aff"
 
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeFire
-  name: пламя пепельного дракона
+  name: пламя плазменного дракона
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeFire.rsi
-    color: "#ff6b2d"
     layers:
     - state: fire
       shader: unshaded
@@ -259,18 +266,17 @@
   - type: PointLight
     radius: 2
     energy: 1.1
-    color: "#ff5a25"
+    color: "#b45aff"
 
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeLanding
-  name: удар пепельного дракона
+  name: удар плазменного дракона
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeLanding.rsi
-    color: "#ff3d1f"
     layers:
     - state: landing
       shader: unshaded
@@ -279,12 +285,12 @@
   - type: PointLight
     radius: 4
     energy: 2
-    color: "#ff4f2d"
+    color: "#b45aff"
 
 - type: entity
   parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
   id: MobLavalandAshDrake
-  name: пепельный дракон
+  name: плазменный дракон
   description: Огромный крылатый хранитель некрополя.
   suffix: Lavaland, Boss
   categories: [ HideSpawnMenu ]
@@ -316,7 +322,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      2500: Dead
+      3500: Dead
   # The boss HUD shows its health; no health bar over it through a medical visor.
   - type: Damageable
     damageContainer: Biological
@@ -337,8 +343,8 @@
   - type: Unrevivable
     analyzable: false
   - type: LavalandBoss
-    bossName: пепельный дракон
-    maxHealth: 2500
+    bossName: плазменный дракон
+    maxHealth: 3500
     music: /Audio/_DeadSpace/Lavaland/Bosses/drake_fight.ogg
     deathSound: /Audio/_DeadSpace/Lavaland/AshDrake/demon_dies.ogg
     deathRewards:
@@ -375,8 +381,8 @@
         Slash: 40
         Structural: 40
   - type: MovementSpeedModifier
-    baseWalkSpeed: 2
-    baseSprintSpeed: 2.8
+    baseWalkSpeed: 2.4
+    baseSprintSpeed: 3.3
   - type: Fixtures
     fixtures:
       fix1:
@@ -409,14 +415,14 @@
 - type: entity
   parent: LavalandAshDrakeEffectBase
   id: LavalandAshDrakeWhelpTarget
-  name: направление огня пепельного детёныша
+  name: направление огня плазменного детёныша
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     noRot: true
     drawdepth: Effects
     sprite: _DeadSpace/Lavaland/Effects/AshDrakeTarget.rsi
-    color: "#ff6b2d"
+    color: "#c46bff"
     layers:
     - state: sniper_zoom
       shader: unshaded
@@ -426,8 +432,8 @@
 - type: entity
   parent: [ BaseMobAsteroid, FlyingMobBase, BaseMobLavalandFauna ]
   id: MobLavalandAshWhelp
-  name: пепельный детёныш
-  description: Молодой дракон, вызванный защищать пепельного владыку.
+  name: плазменный детёныш
+  description: Молодой дракон, вызванный защищать плазменного владыку.
   suffix: Lavaland
   categories: [ HideSpawnMenu ]
   components:
@@ -469,9 +475,9 @@
   - type: NoSlip
 
 - type: entity
-  parent: FloorLavaEntity
+  parent: FloorLiquidPlasmaEntity
   id: LavalandAshDrakeChaseLava
-  name: лава
+  name: жидкая плазма
   categories: [ HideSpawnMenu ]
   components:
   - type: TimedDespawn

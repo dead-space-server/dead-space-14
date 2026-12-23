@@ -179,6 +179,10 @@ ninja-ai-hack-crew-announcement-sender = Станционный Искусств
 objective-condition-ninja-ai-hack-title = Взлом Станционного ИИ
 objective-condition-ninja-ai-hack-description = Необходимо вывести из строя Станционный Искусственный Интеллект путём взлома его с помощью своих перчаток. Используйте консоль загрузки ИИ. Будьте аккуратны, безопасность ИИ может быть лучше, чем вы ожидали.
 
+# Ninja station records hack
+
+ninja-station-records-hack-announcement = [КРИТИЧЕСКАЯ ОШИБКА] Обнаружено несанкционированное изменение станционных записей. Данные идентификационных карт экипажа повреждены или подменены. Код ошибки: #*;...
+
 # Ninja disguise base
 
 ninja-disguise-ui-title = База маскировки
@@ -209,7 +213,7 @@ ninja-hack-beacon-verb-enable = Включить
 ninja-hack-beacon-verb-disable = Выключить
 ninja-hack-beacon-inactive = Маяк [color=gray]неактивен[/color].
 ninja-hack-beacon-next-mine = Следующее снятие средств через [color=yellow]{ $seconds }[/color] сек.
-ninja-hack-beacon-transfer-broadcast = [bold]Выполнен перевод { $amount } кредитов со счёта { $name1 } \[{ $code1 }\] на { $name2 }[/bold]
+ninja-hack-beacon-transfer-broadcast = [bold]Выполнен перевод { $amount } кредитов со счёта { $name } \[{ $code }\]. Предположительное местоположение получателя перевода: { $position }[/bold]
 
 cargo-console-funds-blocked-by-hack = Операции со счетами заблокированы: обнаружен несанкционированный доступ к банковской системе станции!
 

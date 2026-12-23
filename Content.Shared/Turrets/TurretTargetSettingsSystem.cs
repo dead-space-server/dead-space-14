@@ -1,7 +1,10 @@
 using Content.Shared.Access;
 using Content.Shared.Access.Systems;
+using Content.Shared.DeadSpace.Ninja.Components;
+using Content.Shared.Ninja.Components;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Prototypes;
+using Content.Shared.Revenant.Components; // DS14
 using Content.Shared.Weapons.Ranged.Components;
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
@@ -15,7 +18,7 @@ namespace Content.Shared.Turrets;
 /// </summary>
 public sealed partial class TurretTargetSettingsSystem : EntitySystem
 {
-    [Dependency] private readonly AccessReaderSystem _accessReader = default!;
+    [Dependency] private AccessReaderSystem _accessReader = default!;
 
     private ProtoId<AccessLevelPrototype> _accessLevelBorg = "Borg";
     private ProtoId<AccessLevelPrototype> _accessLevelBasicSilicon = "BasicSilicon";
@@ -128,6 +131,18 @@ public sealed partial class TurretTargetSettingsSystem : EntitySystem
     public bool EntityIsTargetForTurret(Entity<TurretTargetSettingsComponent> ent, EntityUid target)
     {
         // DS14-start
+        if (TryComp<SpaceNinjaComponent>(target, out var ninja) && ninja.Suit is { } suit && TryComp<NinjaCloakComponent>(suit, out var cloak) && cloak.Enabled)
+        {
+            return false;
+        }
+
+        // DS14-Start
+        if (HasComp<RevenantComponent>(target) && !HasComp<CorporealComponent>(target))
+        {
+            return false;
+        }
+        // DS14-End
+
         if (HasComp<GunComponent>(target) &&
             TryComp<TurretTargetSettingsComponent>(target, out var targetSettings) &&
             TurretsAreFriendly(ent, (target, targetSettings)))

@@ -23,7 +23,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
-public sealed class LavalandBubblegumSystem : EntitySystem
+public sealed partial class LavalandBubblegumSystem : EntitySystem
 {
     private static readonly Vector2i[] Cardinals =
     {
@@ -33,17 +33,18 @@ public sealed class LavalandBubblegumSystem : EntitySystem
         new(-1, 0),
     };
 
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _movement = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly ThrowingSystem _throwing = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private Content.Shared.Stunnable.SharedStunSystem _stun = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
 
     private readonly List<Vector2i> _deadlyHandTiles = new();
     private readonly HashSet<Entity<MobStateComponent>> _deadlyHandVictims = new();
@@ -343,7 +344,7 @@ public sealed class LavalandBubblegumSystem : EntitySystem
         }
         else
         {
-            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, 0, now);
+            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, healthFraction <= 0.75f ? 1 : 0, now);
         }
 
         MarkPressure(bubblegum, now, warped ? "movement-warp-charge" : "movement-charge", target);
@@ -1095,6 +1096,9 @@ public sealed class LavalandBubblegumSystem : EntitySystem
             var direction = new Vector2(chargeDirection.X, chargeDirection.Y);
             if (direction.LengthSquared() < 0.01f)
                 direction = _random.NextVector2();
+
+            if (damageOverride == null)
+                _stun.TryKnockdown(uid, bubblegum.ChargeKnockdown, drop: false);
 
             _throwing.TryThrow(uid, direction.Normalized() * 2.5f, bubblegum.ChargeThrowSpeed, attacker, playSound: false, doSpin: false);
         }
@@ -2221,7 +2225,7 @@ public sealed class LavalandBubblegumSystem : EntitySystem
 
     private static TimeSpan GetScaledCooldown(TimeSpan baseCooldown, float rage)
     {
-        return TimeSpan.FromSeconds(Math.Max(2.0, baseCooldown.TotalSeconds - rage * 0.045));
+        return TimeSpan.FromSeconds(Math.Max(1.4, baseCooldown.TotalSeconds - rage * 0.045));
     }
 
     private static TimeSpan GetBloodReactionWindow(LavalandBubblegumComponent bubblegum)
@@ -2244,7 +2248,7 @@ public sealed class LavalandBubblegumSystem : EntitySystem
 
     private bool IsDead(EntityUid uid)
     {
-        return TryComp(uid, out MobStateComponent? mobState) && mobState.CurrentState == MobState.Dead;
+        return !TryComp(uid, out MobStateComponent? mobState) || mobState.CurrentState == MobState.Dead;
     }
 
     private static Vector2i StepTowards(Vector2i from, Vector2i to)

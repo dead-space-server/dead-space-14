@@ -52,6 +52,8 @@
     - id: ParadoxCloneSpawn
     - id: SleeperAgents
     - id: ZombieOutbreak
+    - id: Xenoborgs # DS14
+    - id: SpiderTerrorOutbreak # DS14
     - id: LoneOpsSpawn
     - id: GeistMidroundSpawn # DS14
     - id: WizardSpawn
@@ -306,7 +308,7 @@
     - StealResearchObjective
     # - DoorjackObjective # DS14 ninja balance
     - SpiderChargeObjective
-    - TerrorObjective
+    # - TerrorObjective #DS14
     # - MassArrestObjective # DS14
     - NinjaSurviveObjective
     - NinjaKillRandomPersonObjective # DS14 ninja balance
@@ -316,6 +318,7 @@
     - NinjaProtectPersonObjective
     - NinjaInfoScanObjective
     - NinjaStealMoneyObjective
+    - MixJibsObjective
     #DS14-end
   - type: AntagSelection
     agentName: ninja-round-end-agent-name
@@ -364,7 +367,7 @@
       - ParadoxCloneObjectiveBlacklist
   - type: AntagObjectives
     objectives:
-    - ParadoxCloneKillObjective
+    - ParadoxCloneKillAllObjective # DS14
     - ParadoxCloneLivingObjective
   - type: AntagRandomSpawn # TODO: improve spawning so they only start in maints
   - type: AntagSelection
@@ -372,7 +375,8 @@
     definitions:
     - spawnerPrototype: SpawnPointGhostParadoxClone
       min: 1
-      max: 1
+      max: 3 # DS14
+      playerRatio: 22 # DS14
       pickPlayer: false
       startingGear: ParadoxCloneGear
       roleLoadout:
@@ -434,6 +438,10 @@
         - NamesWizardFirst
         - NamesWizardLast
         nameFormat: name-format-wizard
+      - type: RuneCaster # DS14
+      - type: CustomNameOnSpawn # DS14
+        title: custom-name-on-start-wizard-title
+        prompt: custom-name-on-start-wizard-prompt
       mindRoles:
       - MindRoleWizard
 
@@ -634,7 +642,7 @@
   parent: BaseGameRule
   components:
   - type: StationEvent
-    earliestStart: 90
+    earliestStart: 60 # ds14
     minimumPlayers: 30 # DS14
     weight: 1 # Zombies was happening basically every single survival round, so now it's super rare
     duration: 1

@@ -1,0 +1,111 @@
+# A few of the necropolis chests left by tendrils and bosses are these.
+- type: entity
+  parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
+  id: MobLavalandChestMimic
+  name: сундук некрополя
+  description: Сундук не дышит.
+  suffix: Lavaland, мимик
+  components:
+  - type: Sprite
+    noRot: true
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/ChestMimic.rsi
+    layers:
+    - state: sleep
+      map: [ "enum.LavalandChestMimicLayers.Base" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.LavalandChestMimicVisuals.State:
+        enum.LavalandChestMimicLayers.Base:
+          Sleep: { state: sleep }
+          Open: { state: open }
+          Run: { state: run }
+          Crouch: { state: sleep }
+          Dead: { state: dead }
+  # While it sleeps it is a crate to the physics: one cannot walk through it. A creature once it is found out.
+  - type: Physics
+    bodyType: Dynamic
+  - type: BlockMovement
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 50
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+      chest:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.29"
+        density: 10
+        mask:
+        - CrateMask
+        layer:
+        - MachineLayer
+  # Passes for a chest: no health on examine, and no health bar.
+  - type: LavalandRockDisguise
+  - type: Damageable
+    damageContainer: Biological
+    healthBarThreshold: 1000000
+  - type: LavalandChestMimic
+    loot: LavalandNecropolisChestLootTable
+    biteDamage:
+      types:
+        Piercing: 30
+  # Grunts and squeals from the moment it is found out until it dies.
+  - type: AmbientSound
+    enabled: false
+    range: 10
+    volume: -2
+    sound:
+      path: /Audio/_DeadSpace/Lavaland/chest_mimic_grunt.ogg
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      190: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 4
+  # No one's enemy, and the fauna takes it for a chest.
+  - type: NpcFactionMember
+    factions:
+    - LavalandRockMimic
+  - type: Tag
+    tags:
+    - CannotSuicide
+
+- type: entity
+  parent: MobLavalandChestMimic
+  id: MobLavalandChestMimicHardsuit
+  suffix: Lavaland, мимик, Скафандры
+  components:
+  - type: LavalandChestMimic
+    loot: LavalandNecropolisChestHardsuitLootTable
+
+- type: entity
+  parent: StatusEffectSlowdown
+  id: LavalandChestMimicBiteStatusEffect
+  name: укушен мимиком
+
+# Snow thrown up by a mimic that is about to leap.
+- type: entity
+  id: LavalandSnowPuff
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 0.6
+  - type: Sprite
+    drawdepth: Effects
+    noRot: true
+    sprite: Effects/chempuff.rsi
+    layers:
+    - state: chempuff
+      color: "#EEF6FFCC"
+  - type: Tag
+    tags:
+    - HideContextMenu

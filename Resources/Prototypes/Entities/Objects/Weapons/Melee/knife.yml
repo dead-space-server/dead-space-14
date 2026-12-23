@@ -27,6 +27,8 @@
       - Slicing
     useSound:
       path: /Audio/Items/Culinary/chop.ogg
+  - type: LimbCut
+    factor: 0.4
   #DS14-Start
   - type: EmitSoundOnPickup
     sound:
@@ -45,6 +47,12 @@
   name: kitchen knife
   description: A general purpose Chef's Knife made by Asters Merchant Guild. Guaranteed to stay sharp for years to come..
   components:
+  - type: SurgeryTool
+    precision: 0.7
+    slip: 0.25
+    wobble: 22
+    verbs:
+    - Incise
   - type: Tag
     tags:
     - Knife
@@ -126,6 +134,16 @@
     tags:
     - CombatKnife
     - Knife
+  # DS14-Start
+  - type: SurgeryTool
+    precision: 0.7
+    slip: 0.15
+    wobble: 16
+    verbs:
+    - Incise
+    softVerbs:
+    - Incise
+  # DS14-End
   - type: Sprite
     sprite: Objects/Weapons/Melee/combat_knife.rsi
     state: icon

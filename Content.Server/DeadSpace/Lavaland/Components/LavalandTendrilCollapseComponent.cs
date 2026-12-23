@@ -8,7 +8,7 @@ namespace Content.Server.DeadSpace.Lavaland.Components;
 public sealed partial class LavalandTendrilCollapseComponent : Component
 {
     [DataField]
-    public EntProtoId ChasmPrototype = "FloorChasmEntity";
+    public EntProtoId ChasmPrototype = "FloorSnowChasm";
 
     [DataField]
     public TimeSpan Delay = TimeSpan.FromSeconds(5);

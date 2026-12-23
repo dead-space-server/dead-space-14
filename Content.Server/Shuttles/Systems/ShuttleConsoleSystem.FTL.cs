@@ -1,3 +1,5 @@
+using System.Linq; // DS14
+using Content.Server.DeadSpace.Lavaland; // DS14
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.Prison.Components;
 using Content.Server.Shuttles.Components;
@@ -15,7 +17,9 @@ namespace Content.Server.Shuttles.Systems;
 
 public sealed partial class ShuttleConsoleSystem
 {
-    [Dependency] private readonly EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private DockingSystem _docking = default!; // DS14
+    [Dependency] private LavalandShuttleSystem _lavalandShuttle = default!; // DS14
 
     private void InitializeFTL()
     {
@@ -61,6 +65,12 @@ public sealed partial class ShuttleConsoleSystem
         }
 
         var angle = args.Angle.Reduced();
+
+        // DS14-start
+        if (TryRouteShuttleHome(ent, targetXform.MapID, args.Actor))
+            return;
+        // DS14-end
+
         var targetCoordinates = new EntityCoordinates(targetXform.MapUid!.Value, _transform.GetWorldPosition(targetXform));
 
         if (TryComp(beaconEnt, out FTLDockingBeaconComponent? dockingBeacon))
@@ -113,6 +123,12 @@ public sealed partial class ShuttleConsoleSystem
 
         var targetCoordinates = new EntityCoordinates(mapUid, args.Coordinates.Position);
         var angle = args.Angle.Reduced();
+
+        // DS14-start
+        if (TryRouteShuttleHome(entity, args.Coordinates.MapId, args.Actor))
+            return;
+        // DS14-end
+
         ConsoleFTL(entity, targetCoordinates, angle, args.Coordinates.MapId, args.Actor); //DS-14
     }
 
@@ -299,7 +315,7 @@ public sealed partial class ShuttleConsoleSystem
             dockingTarget,
             dockingBeacon.StartupTime,
             dockingBeacon.HyperspaceTime,
-            dockingBeacon.PriorityTag,
+            HasComp<LavalandShuttleRouteComponent>(shuttleUid.Value) ? LavalandShuttleSystem.DockTag : dockingBeacon.PriorityTag, // DS14
             fallbackCoordinates,
             targetAngle,
             dockingBeacon.FallbackMinOffset,
@@ -311,6 +327,11 @@ public sealed partial class ShuttleConsoleSystem
     {
         if (IsShuttleAlreadyOnPlanetMap(shuttleUid, targetMap))
             return false;
+
+        // DS14-start
+        if (!_lavalandShuttle.IsOnRoute(shuttleUid, targetMap))
+            return false;
+        // DS14-end
 
         return _shuttle.CanFTLTo(shuttleUid, targetMap, consoleUid);
     }
@@ -353,11 +374,52 @@ public sealed partial class ShuttleConsoleSystem
 
         while (query.MoveNext(out _, out var map))
         {
-            if (_shuttle.CanFTLTo(shuttleUid, map.MapId, consoleUid))
+            if (_lavalandShuttle.IsOnRoute(shuttleUid, map.MapId) &&
+                _shuttle.CanFTLTo(shuttleUid, map.MapId, consoleUid))
                 result.Add(map.MapId);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// A shuttle on the mining planet route can't pick a landing spot at its station: any jump there ends at its own dock.
+    /// </summary>
+    /// <returns>True if the jump was handled here, even when it was refused.</returns>
+    private bool TryRouteShuttleHome(Entity<ShuttleConsoleComponent> ent, MapId targetMap, EntityUid actor)
+    {
+        if (GetDroneConsole(ent.Owner) is not { } console ||
+            _xformQuery.GetComponent(console).GridUid is not { } shuttle ||
+            !_lavalandShuttle.IsHomeMap(shuttle, targetMap) ||
+            !_lavalandShuttle.TryGetHomeGrid(shuttle, out var home))
+        {
+            return false;
+        }
+
+        if (!TryComp(shuttle, out ShuttleComponent? shuttleComp) ||
+            !shuttleComp.Enabled ||
+            !_shuttle.CanFTL(shuttle, out _) ||
+            !CanConsoleFTLToMap(shuttle, targetMap, console))
+        {
+            return true;
+        }
+
+        // Already home.
+        if (Transform(shuttle).MapID == targetMap && _docking.GetDocks(shuttle).Any(dock => dock.Comp.Docked))
+            return true;
+
+        var ev = new ShuttleConsoleFTLTravelStartEvent(ent.Owner);
+        RaiseLocalEvent(ref ev);
+
+        NoteShuttleControl(actor, ent.Owner);
+        _shuttle.FTLToDock(shuttle, shuttleComp, home, priorityTag: LavalandShuttleSystem.DockTag);
+        return true;
+    }
+
+    private void RemoveOffRouteBeacons(EntityUid shuttle, List<ShuttleBeaconObject>? beacons)
+    {
+        beacons?.RemoveAll(beacon =>
+            !_lavalandShuttle.IsOnRoute(shuttle, _transform.ToMapCoordinates(GetCoordinates(beacon.Coordinates)).MapId));
     }
     // DS14-end
 }

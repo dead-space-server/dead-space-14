@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,18 +30,18 @@ namespace Content.Server.Administration.Managers;
 
 public sealed partial class BanManager : IBanManager, IPostInjectInit
 {
-    [Dependency] private readonly IServerDbManager _db = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IEntitySystemManager _systems = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly ILocalizationManager _localizationManager = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
-    [Dependency] private readonly INetManager _netManager = default!;
-    [Dependency] private readonly ILogManager _logManager = default!;
-    [Dependency] private readonly IGameTiming _gameTiming = default!;
-    [Dependency] private readonly ITaskManager _taskManager = default!;
-    [Dependency] private readonly UserDbDataManager _userDbData = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IEntitySystemManager _systems = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private ILocalizationManager _localizationManager = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private INetManager _netManager = default!;
+    [Dependency] private ILogManager _logManager = default!;
+    [Dependency] private IGameTiming _gameTiming = default!;
+    [Dependency] private ITaskManager _taskManager = default!;
+    [Dependency] private UserDbDataManager _userDbData = default!;
     private IServerBanWebhooksManager? _banWebhooksManager; // DS14-bans-weebhook
 
     private ISawmill _sawmill = default!;
@@ -181,7 +183,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         }
         // DS14-bans-weebhook-end
 
-        KickMatchingConnectedPlayers(banDef, "newly placed ban");
+        await KickMatchingConnectedPlayers(banDef, "newly placed ban"); //DS-14
     }
 
     private NoteSeverity GetSeverityForServerBan(CreateBanInfo banInfo, CVarDef<string> defaultCVar)
@@ -196,14 +198,23 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         return NoteSeverity.None;
     }
 
-    private void KickMatchingConnectedPlayers(BanDef def, string source)
+    private async Task KickMatchingConnectedPlayers(BanDef def, string source) //DS-14
     {
         var prison = _systems.GetEntitySystem<PrisonSystem>();
 
-        foreach (var player in _playerManager.Sessions)
+        foreach (var player in _playerManager.Sessions.ToArray()) //DS-14
         {
             if (BanMatchesPlayer(player, def))
             {
+                //DS-14 start
+                if (def.ExemptFlags.HasFlag(ServerBanExemptFlags.LinkedBan) &&
+                    (await _db.GetBanExemption(player.UserId)).HasFlag(ServerBanExemptFlags.LinkedBan))
+                    continue;
+
+                if (player.Status == SessionStatus.Disconnected)
+                    continue;
+                //DS-14 end
+
                 if (prison.TrySendToPrison(player, def))
                 {
                     _sawmill.Info($"Sent player {player.Name} ({player.UserId}) to prison through {source}");
@@ -226,7 +237,8 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             ModernHWIds = player.Channel.UserData.ModernHWIds,
             // It's possible for the player to not have cached data loading yet due to coincidental timing.
             // If this is the case, we assume they have all flags to avoid false-positives.
-            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All),
+            ExemptFlags = _cachedBanExemptions.GetValueOrDefault(player, ServerBanExemptFlags.All) &
+                          ~ServerBanExemptFlags.LinkedBan, //DS-14
             IsNewPlayer = false,
         };
 
@@ -291,11 +303,56 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
         // DS14-bans-weebhook-end
     }
 
+    private async Task OmitSharedHostAddresses(CreateBanInfo banInfo)
+    {
+        // VPN and CGNAT put unrelated accounts on one host address.
+        // Keep the user and HWID match, but do not ban the whole endpoint.
+        if (banInfo.AddressRanges.Count == 0)
+            return;
+
+        if (banInfo.Users.Count == 0 && banInfo.HWIds.Count == 0)
+            return;
+
+        var seenAfter = DateTime.UtcNow.AddHours(-24);
+        var drop = new List<(IPAddress Address, int Mask)>();
+        foreach (var range in banInfo.AddressRanges)
+        {
+            var address = range.Address.IsIPv4MappedToIPv6 ? range.Address.MapToIPv4() : range.Address;
+            var singleHost = address.AddressFamily == AddressFamily.InterNetwork
+                ? range.Mask >= 32
+                : range.Mask >= 128;
+            if (!singleHost)
+                continue;
+
+            var recent = await _db.CountPlayersWithLastAddress(address, seenAfter);
+            var onlineIds = new HashSet<NetUserId>();
+            foreach (var session in _playerManager.Sessions)
+            {
+                if (session.Status is not (SessionStatus.Connected or SessionStatus.InGame))
+                    continue;
+
+                var remote = session.Channel.RemoteEndPoint.Address;
+                if (remote.IsIPv4MappedToIPv6)
+                    remote = remote.MapToIPv4();
+                if (remote.Equals(address))
+                    onlineIds.Add(session.UserId);
+            }
+
+            if (Math.Max(recent, onlineIds.Count) >= 3)
+                drop.Add(range);
+        }
+
+        foreach (var range in drop)
+            banInfo.AddressRanges.Remove(range);
+    }
+
     private async Task<(BanDef Ban, DateTimeOffset? Expires)> CreateBanDef(
         CreateBanInfo banInfo,
         BanType type,
         ImmutableArray<BanRoleDef>? roleBans)
     {
+        await OmitSharedHostAddresses(banInfo);
+
         if (banInfo.Users.Count == 0 && banInfo.HWIds.Count == 0 && banInfo.AddressRanges.Count == 0)
             throw new ArgumentException("Must specify at least one user, HWID, or address range");
 
@@ -331,6 +388,7 @@ public sealed partial class BanManager : IBanManager, IPostInjectInit
             GetSeverityForServerBan(banInfo, CCVars.ServerBanDefaultSeverity),
             banInfo.BanningAdmin,
             null,
+            exemptFlags: (banInfo as CreateServerBanInfo)?.ExemptFlags ?? ServerBanExemptFlags.None, //DS-14
             roles: roleBans,
             sendToPrison: banInfo is CreateServerBanInfo serverBanInfo && serverBanInfo.SendToPrison), expires);
     }

@@ -104,8 +104,8 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.4
-        Slash: 0.4
+        Blunt: 0.25 # DS14
+        Slash: 0.25 # DS14
         Piercing: 0.4
         Heat: 0.4
         Radiation: 0.4

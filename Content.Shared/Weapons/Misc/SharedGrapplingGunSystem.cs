@@ -7,6 +7,7 @@ using Content.Shared.Movement.Events;
 using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
@@ -21,19 +22,19 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Weapons.Misc;
 
-public abstract class SharedGrapplingGunSystem : VirtualController
+public abstract partial class SharedGrapplingGunSystem : VirtualController
 {
-    [Dependency] protected readonly IGameTiming Timing = default!;
-    [Dependency] private readonly IEntityManager _entities = default!;
-    [Dependency] private readonly INetManager _netManager = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedJointSystem _joints = default!;
-    [Dependency] private readonly SharedGunSystem _gun = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] protected IGameTiming Timing = default!;
+    [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private INetManager _netManager = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedJointSystem _joints = default!;
+    [Dependency] private SharedGunSystem _gun = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
 
     public const string GrapplingJoint = "grappling";
 
@@ -41,6 +42,7 @@ public abstract class SharedGrapplingGunSystem : VirtualController
     {
         SubscribeLocalEvent<GrapplingProjectileComponent, ProjectileEmbedEvent>(OnGrappleCollide);
         SubscribeLocalEvent<GrapplingProjectileComponent, JointRemovedEvent>(OnGrappleJointRemoved);
+        SubscribeLocalEvent<GrapplingProjectileComponent, ComponentShutdown>(OnGrappleShutdown); // DS14
         SubscribeLocalEvent<CanWeightlessMoveEvent>(OnWeightlessMove);
         SubscribeAllEvent<RequestGrapplingReelMessage>(OnGrapplingReel);
 
@@ -48,6 +50,7 @@ public abstract class SharedGrapplingGunSystem : VirtualController
         SubscribeLocalEvent<GrapplingGunComponent, GunShotEvent>(OnGrapplingShot);
         SubscribeLocalEvent<GrapplingGunComponent, ActivateInWorldEvent>(OnGunActivate);
         SubscribeLocalEvent<GrapplingGunComponent, HandDeselectedEvent>(OnGrapplingDeselected);
+        SubscribeLocalEvent<GrapplingGunComponent, ShotAttemptedEvent>(OnGrapplingShotAttempted); // DS14
 
         UpdatesBefore.Add(typeof(SharedJointSystem)); // We want to run before joints are solved
         base.Initialize();
@@ -58,6 +61,21 @@ public abstract class SharedGrapplingGunSystem : VirtualController
         if (_netManager.IsServer)
             QueueDel(uid);
     }
+
+    // DS14-start: a hook that missed, flew its time or went with what it stuck in comes back to the gun by itself.
+    private void OnGrappleShutdown(Entity<GrapplingProjectileComponent> ent, ref ComponentShutdown args)
+    {
+        if (_netManager.IsClient)
+            return;
+
+        var query = EntityQueryEnumerator<GrapplingGunComponent>();
+        while (query.MoveNext(out var uid, out var gun))
+        {
+            if (gun.Projectile == ent.Owner && !TerminatingOrDeleted(uid))
+                Ungrapple((uid, gun), true);
+        }
+    }
+    // DS14-end
 
     private void OnGrapplingShot(EntityUid uid, GrapplingGunComponent component, ref GunShotEvent args)
     {
@@ -79,6 +97,14 @@ public abstract class SharedGrapplingGunSystem : VirtualController
         TryComp<AppearanceComponent>(uid, out var appearance);
         _appearance.SetData(uid, SharedTetherGunSystem.TetherVisualsStatus.Key, false, appearance);
     }
+
+    // DS14-start: while its hook is out, the hook that pulls its target in uses the trigger to reel, not to fire an empty gun.
+    private void OnGrapplingShotAttempted(Entity<GrapplingGunComponent> ent, ref ShotAttemptedEvent args)
+    {
+        if (ent.Comp.PullTargetToShooter && ent.Comp.Projectile != null)
+            args.Cancel();
+    }
+    // DS14-end
 
     private void OnGrapplingDeselected(EntityUid uid, GrapplingGunComponent component, HandDeselectedEvent args)
     {
@@ -375,7 +401,7 @@ public abstract class SharedGrapplingGunSystem : VirtualController
     }
 
     [Serializable, NetSerializable]
-    protected sealed class RequestGrapplingReelMessage : EntityEventArgs
+    protected sealed partial class RequestGrapplingReelMessage : EntityEventArgs
     {
         public bool Reeling;
 

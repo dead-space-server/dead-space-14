@@ -3,6 +3,7 @@ using Content.Server.Chemistry.EntitySystems;
 using Content.Server.Gravity;
 using Content.Server.Popups;
 using Content.Shared.CCVar;
+using Content.Shared.Chemistry; // DS14
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
@@ -24,20 +25,24 @@ using Robust.Shared.Map;
 
 namespace Content.Server.Fluids.EntitySystems;
 
-public sealed class SpraySystem : SharedSpraySystem
+public sealed partial class SpraySystem : SharedSpraySystem
 {
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly GravitySystem _gravity = default!;
-    [Dependency] private readonly PhysicsSystem _physics = default!;
-    [Dependency] private readonly UseDelaySystem _useDelay = default!;
-    [Dependency] private readonly PopupSystem _popupSystem = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutionContainer = default!;
-    [Dependency] private readonly VaporSystem _vapor = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly ContainerSystem _container = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private GravitySystem _gravity = default!;
+    [Dependency] private PhysicsSystem _physics = default!;
+    [Dependency] private UseDelaySystem _useDelay = default!;
+    [Dependency] private PopupSystem _popupSystem = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
+    [Dependency] private VaporSystem _vapor = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private ContainerSystem _container = default!;
+    [Dependency] private ReactiveSystem _reactive = default!; // DS14
+
+    /// <summary>DS14: a spray aimed this near to the one holding it goes onto them.</summary>
+    private const float SelfSprayDistance = 0.5f;
 
     private float _gridImpulseMultiplier;
 
@@ -75,6 +80,9 @@ public sealed class SpraySystem : SharedSpraySystem
         args.Handled = true;
 
         var clickPos = _transform.ToMapCoordinates(args.ClickLocation);
+        // DS14: clicked on oneself - on the move the click lands off the body, so spray right at the feet
+        if (args.Target == args.User)
+            clickPos = _transform.GetMapCoordinates(args.User).Offset(_transform.GetWorldRotation(args.User).ToWorldVec() * 0.25f);
 
         Spray(entity, clickPos, args.User);
     }
@@ -175,6 +183,10 @@ public sealed class SpraySystem : SharedSpraySystem
             var vaporComponent = Comp<VaporComponent>(vapor);
             var ent = (vapor, vaporComponent);
             _vapor.TryAddSolution(ent, newSolution);
+
+            // DS14: the cloud flies through whoever let it out, so what they aim at themselves reaches them here
+            if (user is { } sprayer && diffLength <= SelfSprayDistance)
+                _reactive.DoEntityReaction(sprayer, newSolution, ReactionMethod.Touch);
 
             // impulse direction is defined in world-coordinates, not local coordinates
             var impulseDirection = rotation.ToVec();

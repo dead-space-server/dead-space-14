@@ -14,7 +14,7 @@
     sprite: Clothing/Head/Helmets/security.rsi
     state: icon
   product: CrateSecurityHelmet
-  cost: 750 # DS14
+  cost: 850 # DS14
   category: cargoproduct-category-name-security
   group: security # DS14
 
@@ -100,15 +100,17 @@
   category: cargoproduct-category-name-security
   group: security # DS14
 
-- type: cargoProduct
-  id: SecurityUSSPjuggernaut
-  icon:
-    sprite: _ADT/Clothing/OuterClothing/Armor/usspjuggernaut.rsi
-    state: icon
-  product: CrateSecurityUSSPjuggernaut
-  cost: 10000
-  category: cargoproduct-category-name-security
-  group: security # DS14
+# DS14-start: removed from the catalog, not worth its price.
+#- type: cargoProduct
+#  id: SecurityUSSPjuggernaut
+#  icon:
+#    sprite: _ADT/Clothing/OuterClothing/Armor/usspjuggernaut.rsi
+#    state: icon
+#  product: CrateSecurityUSSPjuggernaut
+#  cost: 10000
+#  category: cargoproduct-category-name-security
+#  group: security # DS14
+# DS14-end
 
 - type: cargoProduct
   id: TrainingBombs

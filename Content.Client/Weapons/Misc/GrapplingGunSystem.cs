@@ -11,11 +11,11 @@ using Robust.Shared.Physics.Dynamics.Joints;
 
 namespace Content.Client.Weapons.Misc;
 
-public sealed class GrapplingGunSystem : SharedGrapplingGunSystem
+public sealed partial class GrapplingGunSystem : SharedGrapplingGunSystem
 {
-    [Dependency] private readonly HandsSystem _hands = default!;
-    [Dependency] private readonly InputSystem _input = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
+    [Dependency] private HandsSystem _hands = default!;
+    [Dependency] private InputSystem _input = default!;
+    [Dependency] private IPlayerManager _player = default!;
 
     public override void Update(float frameTime)
     {
@@ -33,6 +33,11 @@ public sealed class GrapplingGunSystem : SharedGrapplingGunSystem
             return;
 
         var reelKey = _input.CmdStates.GetState(EngineKeyFunctions.UseSecondary) == BoundKeyState.Down;
+
+        // DS14-start: the hook that pulls its target in strikes with the secondary button, so it reels in with the trigger once the hook is out
+        if (grappling.PullTargetToShooter)
+            reelKey = grappling.Projectile != null && _input.CmdStates.GetState(EngineKeyFunctions.Use) == BoundKeyState.Down;
+        // DS14-end
 
         if (!TryComp<CombatModeComponent>(local, out var combatMode) ||
             !combatMode.IsInCombatMode)

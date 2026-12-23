@@ -68,6 +68,23 @@
 # Инструменты
 
 - type: listing
+  id: LavalandMiningSensorTablet
+  productEntity: LavalandSensorTablet
+  categories:
+  - LavalandMiningUtility
+  cost:
+    LavalandMiningPoint: 2500
+
+- type: listing
+  id: LavalandMiningSonarCartridge
+  productEntity: LavalandSonarCartridge
+  categories:
+  - LavalandMiningUtility
+  - LavalandMiningUtilityTaipan
+  cost:
+    LavalandMiningPoint: 1200
+
+- type: listing
   id: LavalandMiningOreBag
   productEntity: OreBag
   categories:
@@ -101,14 +118,6 @@
   - LavalandMiningTools
   cost:
     LavalandMiningPoint: 80
-
-- type: listing
-  id: LavalandMiningSilverPickaxe
-  productEntity: LavalandSilverPickaxe
-  categories:
-  - LavalandMiningTools
-  cost:
-    LavalandMiningPoint: 759
 
 - type: listing
   id: LavalandMiningDiamondPickaxe
@@ -196,8 +205,9 @@
   productEntity: WeaponPlasmaCutter
   categories:
   - LavalandMiningTools
+  # A weapon as well as a digging tool.
   cost:
-    LavalandMiningPoint: 500
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningMagmiteAccelerator
@@ -205,7 +215,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 15000
+    LavalandMiningPoint: 12500
 
 - type: listing
   id: LavalandMiningWeaponMagmiteCrusher
@@ -221,13 +231,13 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 25000
+    LavalandMiningPoint: 22500
 
 - type: listing
   id: LavalandMiningPKAUpgradeDamage
   productEntity: PKAUpgradeDamage
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
   cost:
     LavalandMiningPoint: 350
 
@@ -235,7 +245,7 @@
   id: LavalandMiningPKAUpgradeRange
   productEntity: PKAUpgradeRange
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
   cost:
     LavalandMiningPoint: 350
 
@@ -243,7 +253,7 @@
   id: LavalandMiningPKAUpgradeFireRate
   productEntity: PKAUpgradeFireRate
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
   cost:
     LavalandMiningPoint: 350
 
@@ -251,23 +261,24 @@
   id: LavalandMiningPKAUpgradeDamageUp
   productEntity: PKAUpgradeDamageUp
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
+  # Far more DPS than the fire rate one, and it fills the gun faster.
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 2250
 
 - type: listing
   id: LavalandMiningPKAUpgradeRangeUp
   productEntity: PKAUpgradeRangeUp
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningPKAUpgradeFireRateUp
   productEntity: PKAUpgradeFireRateUp
   categories:
-  - LavalandMiningTools
+  - LavalandMiningKineticModules
   cost:
     LavalandMiningPoint: 1500
 
@@ -276,8 +287,17 @@
   productEntity: WeaponCrusher
   categories:
   - LavalandMiningTools
+  # The kinetic marker capsule is built in.
   cost:
-    LavalandMiningPoint: 400
+    LavalandMiningPoint: 2250
+
+- type: listing
+  id: LavalandMiningWeaponCrusherGlaive
+  productEntity: WeaponCrusherGlaive
+  categories:
+  - LavalandMiningTools
+  cost:
+    LavalandMiningPoint: 2100
 
 - type: listing
   id: LavalandMiningWeaponCrusherHammer
@@ -285,7 +305,7 @@
   categories:
   - LavalandMiningTools
   cost:
-    LavalandMiningPoint: 800
+    LavalandMiningPoint: 950
 
 - type: listing
   id: LavalandMiningWeaponCrusherHalberd
@@ -315,65 +335,65 @@
   id: LavalandMiningCrusherUpgradeMainMarker
   productEntity: CrusherUpgradeMainMarker
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1500
 
 - type: listing
   id: LavalandMiningCrusherUpgradeMainRudeBuster
   productEntity: CrusherUpgradeMainRudeBuster
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 1500
+    LavalandMiningPoint: 1250
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeLavaAspect
   productEntity: CrusherUpgradeBladeLavaAspect
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 900
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeIceFrost
   productEntity: CrusherUpgradeBladeIceFrost
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 850
 
 - type: listing
   id: LavalandMiningCrusherUpgradeBladeSharpness
   productEntity: CrusherUpgradeBladeSharpness
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 1000
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleWeights
   productEntity: CrusherUpgradeHandleWeights
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 400
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleLight
   productEntity: CrusherUpgradeHandleLight
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 800
 
 - type: listing
   id: LavalandMiningCrusherUpgradeHandleRange
   productEntity: CrusherUpgradeHandleRange
   categories:
-  - LavalandMiningTools
+  - LavalandMiningCrusherModules
   cost:
-    LavalandMiningPoint: 750
+    LavalandMiningPoint: 600
 
 - type: listing
   id: LavalandMiningResonator
@@ -554,52 +574,6 @@
   cost:
     LavalandMiningPoint: 650
 
-# Бабки
-
-- type: listing
-  id: LavalandMiningSpaceCash1000
-  productEntity: SpaceCash1000
-  name: 1000 кредитов
-  categories:
-  - LavalandMiningCash
-  cost:
-    LavalandMiningPoint: 75
-
-- type: listing
-  id: LavalandMiningSpaceCash2500
-  productEntity: SpaceCash2500
-  name: 2500 кредитов
-  categories:
-  - LavalandMiningCash
-  cost:
-    LavalandMiningPoint: 150
-
-- type: listing
-  id: LavalandMiningSpaceCash5000
-  productEntity: SpaceCash5000
-  name: 5000 кредитов
-  categories:
-  - LavalandMiningCash
-  cost:
-    LavalandMiningPoint: 225
-
-- type: listing
-  id: LavalandMiningSpaceCash10000
-  productEntity: SpaceCash10000
-  name: 10000 кредитов
-  categories:
-  - LavalandMiningCash
-  cost:
-    LavalandMiningPoint: 525
-
-- type: listing
-  id: LavalandMiningSpaceCash20000
-  productEntity: SpaceCash20000
-  name: 20000 кредитов
-  categories:
-  - LavalandMiningCash
-  cost:
-    LavalandMiningPoint: 675
 # Медицина
 
 - type: listing

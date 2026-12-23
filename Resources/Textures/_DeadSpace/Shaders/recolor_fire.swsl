@@ -1,0 +1,18 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+// Recolours an orange fire sprite: its coloured pixels go from darkColor (the red parts, little green in them) to
+// lightColor (the orange and yellow parts) as their green rises from low to high. Grey pixels stay as they are.
+
+light_mode unshaded;
+
+uniform highp vec4 darkColor;
+uniform highp vec4 lightColor;
+uniform highp float low;
+uniform highp float high;
+
+void fragment()
+{
+    highp vec4 color = zTexture(UV);
+    highp float saturation = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
+    highp vec3 recoloured = mix(darkColor.rgb, lightColor.rgb, smoothstep(low, high, color.g));
+    COLOR = vec4(mix(color.rgb, recoloured, smoothstep(0.1, 0.3, saturation)), color.a);
+}

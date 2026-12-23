@@ -1,0 +1,242 @@
+- type: latheRecipePack
+  id: DeadSpaceBrainJarStatic
+  recipes:
+  - BrainJar
+
+- type: latheRecipe
+  id: BrainJar
+  result: BrainJar
+  completetime: 2
+  materials:
+    Glass: 500
+
+- type: latheRecipePack
+  id: DeadSpaceSurgeryStatic
+  recipes:
+  - SurgeryMarker
+  - SurgerySaw
+  - SurgeryHatchet
+  - SurgeryFieldStapler
+  - SurgeryFieldClamp
+  - SurgeryBoneGel
+  - SurgerySlimeGel
+  - SurgeryDionaSap
+  - SurgerySkinRoll
+  - SurgeryOrganCooler
+  - SurgeryDialysisFilter
+  - SurgeryOxygenator
+  - SurgerySupportLungsFlatpack
+  - SurgerySupportHeartFlatpack
+  - SurgerySupportKidneysFlatpack
+  - SurgeryPortableVentilator
+  - SurgeryPocketDefibrillator
+  - ClothingHeadHatBluespaceBald
+  - LimbImplantMedicalHud
+  - LimbImplantDiagnosticHud
+  - LimbImplantNutritionHud
+  - LimbImplantFlashShield
+  - LimbImplantWeldShield
+  - LimbImplantChemicalHud
+
+- type: latheRecipe
+  abstract: true
+  id: BaseSurgerySupportFlatpack
+  completetime: 15
+  materials:
+    Steel: 1500
+    Glass: 500
+    Plastic: 500
+    Gold: 200
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportLungsFlatpack
+  result: SurgerySupportLungsFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: lungs
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportHeartFlatpack
+  result: SurgerySupportHeartFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: heart
+
+- type: latheRecipe
+  parent: BaseSurgerySupportFlatpack
+  id: SurgerySupportKidneysFlatpack
+  result: SurgerySupportKidneysFlatpack
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: kidneys
+
+- type: latheRecipe
+  id: SurgeryDialysisFilter
+  result: SurgeryDialysisFilter
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SurgeryOxygenator
+  result: SurgeryOxygenator
+  completetime: 4
+  materials:
+    Plastic: 200
+    Glass: 150
+    Steel: 100
+    Gold: 50
+
+- type: latheRecipePack
+  id: DeadSpaceSecurityImplantsStatic
+  recipes:
+  - LimbImplantSecurityHud
+  - LimbImplantCommandHud
+
+- type: latheRecipe
+  abstract: true
+  id: BaseLimbImplantHudRecipe
+  completetime: 4
+  materials:
+    Steel: 100
+    Glass: 200
+    Plastic: 100
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantMedicalHud
+  result: LimbImplantMedicalHud
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantDiagnosticHud
+  result: LimbImplantDiagnosticHud
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantNutritionHud
+  result: LimbImplantNutritionHud
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantFlashShield
+  result: LimbImplantFlashShield
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantWeldShield
+  result: LimbImplantWeldShield
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantChemicalHud
+  result: LimbImplantChemicalHud
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantSecurityHud
+  result: LimbImplantSecurityHud
+
+- type: latheRecipe
+  parent: BaseLimbImplantHudRecipe
+  id: LimbImplantCommandHud
+  result: LimbImplantCommandHud
+
+- type: latheRecipe
+  parent: BaseToolRecipe
+  id: SurgeryMarker
+  result: SurgeryMarker
+  completetime: 1
+  materials:
+    Plastic: 100
+
+- type: latheRecipe
+  parent: BaseSurgicalRecipe
+  id: SurgeryHatchet
+  result: SurgeryHatchet
+
+- type: latheRecipe
+  parent: BaseSurgicalRecipe
+  id: SurgeryFieldStapler
+  result: SurgeryFieldStapler
+  materials:
+    Steel: 150
+    Plastic: 50
+
+- type: latheRecipe
+  parent: BaseSurgicalRecipe
+  id: SurgeryFieldClamp
+  result: SurgeryFieldClamp
+  materials:
+    Steel: 150
+
+- type: latheRecipe
+  id: SurgeryBoneGel
+  result: SurgeryBoneGel
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SurgerySlimeGel
+  result: SurgerySlimeGel
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: SurgeryDionaSap
+  result: SurgeryDionaSap
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: ClothingHeadHatBluespaceBald
+  result: ClothingHeadHatBluespaceBald
+  completetime: 2
+  materials:
+    Cloth: 200
+    Plastic: 50
+
+- type: latheRecipe
+  id: SurgerySkinRoll
+  result: SurgerySkinRoll
+  completetime: 2
+  materials:
+    Cloth: 200
+    Plastic: 50
+
+- type: latheRecipe
+  id: SurgeryOrganCooler
+  result: SurgeryOrganCooler
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 300
+
+- type: latheRecipe
+  id: SurgeryPortableVentilator
+  result: SurgeryPortableVentilatorEmpty
+  completetime: 8
+  materials:
+    Steel: 300
+    Glass: 150
+    Plastic: 250
+    Gold: 100
+
+- type: latheRecipe
+  id: SurgeryPocketDefibrillator
+  result: SurgeryPocketDefibrillatorEmpty
+  completetime: 8
+  materials:
+    Steel: 200
+    Glass: 100
+    Silver: 250
+    Gold: 200

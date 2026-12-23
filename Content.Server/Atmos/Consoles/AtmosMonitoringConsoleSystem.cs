@@ -23,11 +23,11 @@ using Content.Shared.NodeContainer;
 
 namespace Content.Server.Atmos.Consoles;
 
-public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleSystem
+public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleSystem
 {
-    [Dependency] private readonly UserInterfaceSystem _userInterfaceSystem = default!;
-    [Dependency] private readonly SharedMapSystem _sharedMapSystem = default!;
-    [Dependency] private readonly IGameTiming _gameTiming = default!;
+    [Dependency] private UserInterfaceSystem _userInterfaceSystem = default!;
+    [Dependency] private SharedMapSystem _sharedMapSystem = default!;
+    [Dependency] private IGameTiming _gameTiming = default!;
 
     // Private variables
     // Note: this data does not need to be saved
@@ -71,7 +71,6 @@ public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleS
 
     private void OnConsoleParentChanged(EntityUid uid, AtmosMonitoringConsoleComponent component, EntParentChangedMessage args)
     {
-        component.ForceFullUpdateTick = _gameTiming.CurTick; // DS14
         InitializeAtmosMonitoringConsole(uid, component);
     }
 
@@ -306,14 +305,34 @@ public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleS
         if (!_gridAtmosPipeChunks.TryGetValue(args.Grid, out var chunkData))
             return;
 
-        foreach (var chunk in chunkData.Values)
+        // DS14-start: the removal has to reach the clients as well.
+        var changed = false;
+        foreach (var (origin, chunk) in chunkData)
         {
+            var updated = chunk;
             foreach (var key in chunk.AtmosPipeData.Keys)
             {
-                if (key.NetId == args.NetId)
-                    chunk.AtmosPipeData.Remove(key);
+                if (key.NetId == args.NetId && chunk.AtmosPipeData.Remove(key))
+                    updated.LastUpdate = _gameTiming.CurTick;
             }
+
+            if (updated.LastUpdate == chunk.LastUpdate)
+                continue;
+
+            chunkData[origin] = updated;
+            changed = true;
         }
+
+        if (!changed)
+            return;
+
+        var query = AllEntityQuery<AtmosMonitoringConsoleComponent, TransformComponent>();
+        while (query.MoveNext(out var ent, out var entConsole, out var entXform))
+        {
+            if (entXform.GridUid == args.Grid)
+                Dirty(ent, entConsole);
+        }
+        // DS14-end
     }
 
     private void RebuildAtmosPipeGrid(EntityUid gridUid, MapGridComponent grid)
@@ -336,7 +355,7 @@ public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleS
 
             if (!allChunks.TryGetValue(chunkOrigin, out var chunk))
             {
-                chunk = new AtmosPipeChunk(chunkOrigin);
+                chunk = new AtmosPipeChunk(chunkOrigin) { LastUpdate = _gameTiming.CurTick }; // DS14
                 allChunks[chunkOrigin] = chunk;
             }
 
@@ -481,6 +500,8 @@ public sealed class AtmosMonitoringConsoleSystem : SharedAtmosMonitoringConsoleS
 
     private void InitializeAtmosMonitoringConsole(EntityUid uid, AtmosMonitoringConsoleComponent component)
     {
+        component.ForceFullUpdateTick = _gameTiming.CurTick; // DS14: the chunks may now belong to another grid.
+
         var xform = Transform(uid);
 
         if (xform.GridUid == null)

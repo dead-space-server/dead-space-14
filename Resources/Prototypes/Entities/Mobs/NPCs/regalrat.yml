@@ -1,7 +1,7 @@
 - type: entity
   name: rat king
   id: MobRatKing
-  parent: [ SimpleMobBase, MobCombat ]
+  parent: [ SimpleMobBase, MobCombat, MobRespirator ] # DS14
   description: He's da rat. He make da roolz.
   components:
   # DS14-start
@@ -64,7 +64,7 @@
         Slash: 12
         Piercing: 8
   - type: Body
-    prototype: Rat
+    prototype: RatKing # ds14
     requiredLegs: 0 # TODO: Make more than 1 leg, set to 0 to avoid sprint speed being reset by the body system
   - type: Satiation
     satiations:
@@ -105,6 +105,12 @@
   - type: MobsterAccent
   - type: Speech
     speechVerb: SmallMob
+#ds14-start
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages:
+    - GeneralLanguage
+#ds14-end
   - type: Butcherable
     spawned:
     - id: ClothingHeadHatFancyCrown #how did that get there?
@@ -182,7 +188,7 @@
 - type: entity
   name: rat servant
   id: MobRatServant
-  parent: [ SimpleMobBase, MobCombat ]
+  parent: [ SimpleMobBase, MobCombat, MobRespirator ] # DS14
   description: He's da mini rat. He don't make da roolz.
   categories: [ HideSpawnMenu ] #Must be configured to a King or the AI breaks.
   components:

@@ -4,38 +4,66 @@
               xmlns:ui="clr-namespace:Content.Client.Options.UI">
     <BoxContainer Orientation="Vertical">
         <ScrollContainer VerticalExpand="True" HorizontalExpand="True">
-            <BoxContainer Orientation="Vertical" Margin="8 8 8 8" VerticalExpand="True">
+            <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="8 8 8 8" VerticalExpand="True">
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-ui-style'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 0 0 2"/>
                 <ui:OptionDropDown Name="DropDownInterfaceStyle" Title="{Loc 'ui-options-interface-style'}" />
                 <!-- DS14-end -->
                 <ui:OptionDropDown Name="DropDownHudTheme" Title="{Loc 'ui-options-hud-theme'}" />
                 <ui:OptionDropDown Name="DropDownHudLayout" Title="{Loc 'ui-options-hud-layout'}" />
                 <ui:OptionDropDown Name="BackgroundHudLayout" Title="{Loc 'ui-options-background-hud-layout'}" />
+                <ui:OptionDropDown Name="DropDownRoundEndCreditsStyle" Title="{Loc 'ui-options-round-end-credits-style'}" /> <!--DS14-->
+                <!-- DS14-start -->
+                <!-- Rarely changed, so folded by default. -->
+                <Collapsible Margin="0 12 0 2">
+                    <CollapsibleHeading Title="{Loc 'ui-options-general-hologram'}" />
+                    <CollapsibleBody>
+                        <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="8 6 0 0">
+                            <ui:OptionColorSlider Name="HologramColorSlider"
+                                                  Title="{Loc 'ui-options-hologram-color'}"
+                                                  Example="{Loc 'ui-options-hologram-color-example'}"/>
+                            <ui:OptionSlider Name="HologramOpacitySlider" Title="{Loc 'ui-options-hologram-opacity'}" />
+                            <CheckBox Name="HologramCompactCheckBox" Text="{Loc 'ui-options-hologram-compact'}" />
+                            <ui:OptionSlider Name="HologramEffectsSlider" Title="{Loc 'ui-options-hologram-effects'}" />
+                            <ui:OptionSlider Name="HologramOpenTimeSlider" Title="{Loc 'ui-options-hologram-open-time'}" />
+                            <ui:OptionSlider Name="HologramCloseTimeSlider" Title="{Loc 'ui-options-hologram-close-time'}" />
+                            <CheckBox Name="HologramScanlineCheckBox" Text="{Loc 'ui-options-hologram-scanline'}" />
+                            <CheckBox Name="HologramFlickerCheckBox" Text="{Loc 'ui-options-hologram-flicker'}" />
+                            <CheckBox Name="HologramSoundsCheckBox" Text="{Loc 'ui-options-hologram-sounds'}" />
+                            <CheckBox Name="HologramCursorCheckBox" Text="{Loc 'ui-options-hologram-cursor'}" />
+                            <ui:OptionSlider Name="HologramCursorScaleSlider" Title="{Loc 'ui-options-hologram-cursor-scale'}" />
+                            <CheckBox Name="HologramChatFrameCheckBox" Text="{Loc 'ui-options-hologram-chat-frame'}" />
+                            <CheckBox Name="HologramLobbyCabinCheckBox" Text="{Loc 'ui-options-hologram-lobby-cabin'}" />
+                            <Button Name="HologramResetButton" Text="{Loc 'ui-options-hologram-reset'}" HorizontalAlignment="Left" Margin="0 4 0 0" />
+                        </BoxContainer>
+                    </CollapsibleBody>
+                </Collapsible>
+                <!-- DS14-end -->
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-discord'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="DiscordRich" Text="{Loc 'ui-options-discordrich'}" />
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-speech'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="ShowOocPatronColor" Text="{Loc 'ui-options-show-ooc-patron-color'}" />
                 <CheckBox Name="ShowLoocAboveHeadCheckBox" Text="{Loc 'ui-options-show-looc-on-head'}" />
                 <CheckBox Name="FancySpeechBubblesCheckBox" Text="{Loc 'ui-options-fancy-speech'}" />
                 <CheckBox Name="FancyNameBackgroundsCheckBox" Text="{Loc 'ui-options-fancy-name-background'}" />
+                <CheckBox Name="PointingBubblesCheckBox" Text="{Loc 'ui-options-pointing-bubbles'}" /> <!--DS14-->
                 <CheckBox Name="PopOutChat" Text="{Loc 'ui-options-fancy-name-pop-out-chat'}" ToolTip="!!!ВНИМАНИЕ РАБОТАЕТ ТОЛЬКО ПОСЛЕ ПЕРЕЗАГРУЗКИ ИГРЫ!!!" /> <!--DS14-->
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-cursor'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="ShowHeldItemCheckBox" Text="{Loc 'ui-options-show-held-item'}" />
                 <CheckBox Name="ShowCombatModeIndicatorsCheckBox" Text="{Loc 'ui-options-show-combat-mode-indicators'}" />
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-general-storage'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="OpaqueStorageWindowCheckBox" Text="{Loc 'ui-options-opaque-storage-window'}" />
                 <CheckBox Name="StaticStorageUI" Text="{Loc 'ui-options-static-storage-ui'}" />

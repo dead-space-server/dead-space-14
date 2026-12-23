@@ -16,16 +16,16 @@ using Robust.Shared.Threading;
 
 namespace Content.Shared.Physics.Controllers;
 
-public abstract class SharedConveyorController : VirtualController
+public abstract partial class SharedConveyorController : VirtualController
 {
-    [Dependency] protected readonly IMapManager MapManager = default!;
-    [Dependency] private   readonly IParallelManager _parallel = default!;
-    [Dependency] private   readonly CollisionWakeSystem _wake = default!;
-    [Dependency] protected readonly EntityLookupSystem Lookup = default!;
-    [Dependency] private   readonly FixtureSystem _fixtures = default!;
-    [Dependency] private   readonly SharedGravitySystem _gravity = default!;
-    [Dependency] private   readonly SharedMoverController _mover = default!;
-    [Dependency] private   readonly SharedStackSystem _stack = default!;
+    [Dependency] protected SharedMapSystem MapManager = default!;
+    [Dependency] private   IParallelManager _parallel = default!;
+    [Dependency] private   CollisionWakeSystem _wake = default!;
+    [Dependency] protected EntityLookupSystem Lookup = default!;
+    [Dependency] private   FixtureSystem _fixtures = default!;
+    [Dependency] private   SharedGravitySystem _gravity = default!;
+    [Dependency] private   SharedMoverController _mover = default!;
+    [Dependency] private   SharedStackSystem _stack = default!;
 
     protected const string ConveyorFixture = "conveyor";
 
@@ -143,6 +143,11 @@ public abstract class SharedConveyorController : VirtualController
             _job.Conveyed.Add(((uid, comp, fixtures, physics, xform), Vector2.Zero, false));
         }
 
+        // DS14-start
+        if (_job.Conveyed.Count == 0)
+            return;
+        // DS14-end
+
         _parallel.ProcessNow(_job, _job.Conveyed.Count);
 
         foreach (var ent in _job.Conveyed)
@@ -206,8 +211,10 @@ public abstract class SharedConveyorController : VirtualController
                 _mover.Friction(0f, frameTime: frameTime, friction: 40f, ref angularVelocity);
             }
 
-            PhysicsSystem.SetAngularVelocity(ent.Entity.Owner, angularVelocity);
-            PhysicsSystem.SetLinearVelocity(ent.Entity.Owner, velocity, wakeBody: false);
+            // DS14-start
+            PhysicsSystem.SetAngularVelocity(ent.Entity.Owner, angularVelocity, body: physics);
+            PhysicsSystem.SetLinearVelocity(ent.Entity.Owner, velocity, wakeBody: false, body: physics);
+            // DS14-end
 
             if (!IsConveyed((ent.Entity.Owner, ent.Entity.Comp2)))
             {

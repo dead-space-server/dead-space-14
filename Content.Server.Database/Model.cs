@@ -321,9 +321,9 @@ namespace Content.Server.Database
                 .HasIndex(migration => migration.OldUserId)
                 .IsUnique();
 
+            // Several external UUIDs (Wizard and Luna) merge into one MK UUID.
             modelBuilder.Entity<UserIdLoginMigration>()
-                .HasIndex(migration => migration.NewUserId)
-                .IsUnique();
+                .HasIndex(migration => migration.NewUserId);
             // DS14-End
         }
 
@@ -366,6 +366,11 @@ namespace Content.Server.Database
         public string Voice { get; set; } = null!; // Corvax-TTS
 
         [Column(TypeName = "jsonb")] public JsonDocument? TtsVoices { get; set; } // DS14
+        // DS14-barks-start
+        public string BarkVoice { get; set; } = string.Empty;
+        public float BarkPitch { get; set; } = 1f;
+        public float BarkSpeed { get; set; } = 1f;
+        // DS14-barks-end
         [Column(TypeName = "jsonb")] public JsonDocument? Markings { get; set; } = null!;
         public string HairName { get; set; } = null!;
         public string HairColor { get; set; } = null!;
@@ -720,6 +725,8 @@ namespace Content.Server.Database
         /// Intended for use with residential IP ranges that are often used maliciously.
         /// </remarks>
         BlacklistedRange = 1 << 2,
+
+        LinkedBan = 1 << 3, //DS-14
 
         /// <summary>
         /// Represents having all possible exemption flags.

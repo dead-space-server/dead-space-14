@@ -2,6 +2,7 @@
 
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Lavaland.ChromiteCaves;
+using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 
@@ -149,7 +150,7 @@ public sealed partial class LavalandDeepNightConfig
 
     /// <summary>A flare lit in the deep night burns out this fast (and fades in <see cref="FlareFadeTime"/>).</summary>
     [DataField]
-    public TimeSpan FlareTime = TimeSpan.FromSeconds(1.5);
+    public TimeSpan FlareTime = TimeSpan.FromSeconds(20);
 
     [DataField]
     public TimeSpan FlareFadeTime = TimeSpan.FromSeconds(0.5);
@@ -182,6 +183,13 @@ public sealed partial class LavalandDeepNightConfig
     /// <summary>Lights farther than this are not looked at.</summary>
     [DataField]
     public float LightSearchRange = 12f;
+
+    /// <summary>Lights too weak to hold the darkness back: a match, a lighter.</summary>
+    [DataField]
+    public EntityWhitelist WeakLights = new()
+    {
+        Tags = new() { "Lighter", "Matchstick" },
+    };
 
     /// <summary>
     /// Anyone kept above a chasm by something (the flight potion, moon boots...) may hang over it only this long;

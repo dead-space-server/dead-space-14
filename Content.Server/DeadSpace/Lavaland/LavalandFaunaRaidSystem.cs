@@ -4,11 +4,13 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Chat.Systems;
 using Content.Server.Explosion.EntitySystems;
+using Content.Shared.Body.Part;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Physics.Components;
 using Content.Shared.DeadSpace.AshWalkers;
 using Content.Shared.Ghost;
@@ -36,6 +38,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
+using Content.Shared.DeadSpace.Maps;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
@@ -43,38 +46,42 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// Periodic fauna raids on the salvage outpost, independent of any machine. Settings live in the lavaland
 /// planet prototype (<see cref="LavalandFaunaRaidConfig"/>).
 /// </summary>
-public sealed class LavalandFaunaRaidSystem : EntitySystem
+public sealed partial class LavalandFaunaRaidSystem : EntitySystem
 {
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly HTNSystem _htn = default!;
-    [Dependency] private readonly NPCSystem _npc = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly ExplosionSystem _explosion = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly SharedMeleeWeaponSystem _melee = default!;
-    [Dependency] private readonly SharedGunSystem _gun = default!;
-    [Dependency] private readonly NPCUseActionOnTargetSystem _useAction = default!;
-    [Dependency] private readonly SharedCombatModeSystem _combatMode = default!;
-    [Dependency] private readonly Content.Shared.Damage.Systems.DamageableSystem _damageable = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private HTNSystem _htn = default!;
+    [Dependency] private NPCSystem _npc = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private ExplosionSystem _explosion = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedMeleeWeaponSystem _melee = default!;
+    [Dependency] private SharedGunSystem _gun = default!;
+    [Dependency] private NPCUseActionOnTargetSystem _useAction = default!;
+    [Dependency] private SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private Content.Shared.Damage.Systems.DamageableSystem _damageable = default!;
 
     private const string RaidCompound = "LavalandRaidHostileCompound";
 
     /// <summary>Raid fauna find the players of the outpost from this far.</summary>
     private const float RaidVision = 60f;
-    [Dependency] private readonly SharedMapSystem _map = default!;
+
+    /// <summary>No raid comes for a lone salvager; ash walkers do not count.</summary>
+    private const int MinSalvagers = 2;
+
+    [Dependency] private SharedMapSystem _map = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<LavalandFaunaRaidComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<LavalandRaiderComponent, MeleeHitEvent>(OnRaiderHit);
     }
 
     private void OnShutdown(Entity<LavalandFaunaRaidComponent> ent, ref ComponentShutdown args)
@@ -97,6 +104,10 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
             var config = planet.FaunaRaid;
             if (!TryComp<LavalandFaunaRaidComponent>(mapUid, out var raid))
             {
+                // The clock starts when the first of the salvagers lands, not with the round.
+                if (CountSalvagers(mapUid) == 0)
+                    continue;
+
                 raid = AddComp<LavalandFaunaRaidComponent>(mapUid);
                 raid.Chance = config.BaseChance;
                 raid.NextCheck = now + config.CheckInterval;
@@ -104,6 +115,28 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
 
             UpdateRaid((mapUid, raid), config, xform.MapID, now);
         }
+    }
+
+    public bool HasEnoughSalvagers(EntityUid mapUid)
+    {
+        return CountSalvagers(mapUid) >= MinSalvagers;
+    }
+
+    /// <summary>Living players on this lavaland, the ash walkers aside.</summary>
+    private int CountSalvagers(EntityUid mapUid)
+    {
+        var count = 0;
+        foreach (var session in _players.Sessions)
+        {
+            if (session.AttachedEntity is { Valid: true } mob && Transform(mob).MapUid == mapUid &&
+                !HasComp<GhostComponent>(mob) && !HasComp<AshWalkerComponent>(mob) && !HasComp<BodyPartComponent>(mob) &&
+                HasComp<MobStateComponent>(mob) && _mobState.IsAlive(mob))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private void UpdateRaid(Entity<LavalandFaunaRaidComponent> ent, LavalandFaunaRaidConfig config, MapId mapId, TimeSpan now)
@@ -116,7 +149,7 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
                     return;
 
                 raid.NextCheck = now + config.CheckInterval;
-                if (!TryFindOutpost(ent, out _))
+                if (!TryFindOutpost(ent, out _) || !HasEnoughSalvagers(ent))
                     return;
 
                 if (!_random.Prob(Math.Clamp(raid.Chance, 0f, 1f)))
@@ -278,9 +311,29 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
     /// <summary>Shooters stop coming closer at this distance.</summary>
     private const float RaiderShooterHold = 5f;
 
+    /// <summary>Raid fauna go after nobody farther than this from the outpost, and go back to it themselves.</summary>
+    private const float RaiderLeash = 25f;
+
+    /// <summary>Back at the outpost: this close to it.</summary>
+    private const float RaiderHomeMargin = 3f;
+
+    /// <summary>Run after someone for this long without a single blow, they give up on that player...</summary>
+    private static readonly TimeSpan RaiderChaseLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>... for this long.</summary>
+    private static readonly TimeSpan RaiderGiveUpTime = TimeSpan.FromSeconds(15);
+
     private readonly HashSet<MapId> _tentaclerMaps = new();
 
     private readonly HashSet<EntityUid> _obstacles = new();
+
+    /// <summary>Grids with a shuttle console, the outpost aside; gathered anew every tick.</summary>
+    private readonly HashSet<EntityUid> _shuttles = new();
+
+    private bool IsShuttle(EntityUid? grid)
+    {
+        return grid is { } uid && _shuttles.Contains(uid);
+    }
 
     /// <summary>
     /// Raid fauna that see nobody walk straight at the nearest player and beat down the walls, doors, windows and
@@ -289,6 +342,14 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
     private void UpdateRaiders()
     {
         var now = _timing.CurTime;
+
+        _shuttles.Clear();
+        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
+        while (consoles.MoveNext(out _, out _, out var consoleXform))
+        {
+            if (consoleXform.GridUid is { } shuttle && !HasComp<LavalandOutpostComponent>(shuttle))
+                _shuttles.Add(shuttle);
+        }
 
         // One tentacle goliath per raid: whoever has the job keeps it while alive.
         _tentaclerMaps.Clear();
@@ -314,6 +375,14 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
                 ThinkRaider((uid, raider), xform);
             }
 
+            if (raider.ReturnTo is { } home)
+            {
+                var toHome = home - _transform.GetWorldPosition(xform);
+                if (toHome.LengthSquared() > 4f)
+                    RunAt(uid, xform, mover, toHome);
+                continue;
+            }
+
             if (!raider.Assaulting || raider.Target is not { } target || TerminatingOrDeleted(target))
                 continue;
 
@@ -325,7 +394,11 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
             // lashes out. In sight and in range: they do it, and keep their distance instead of coming close.
             var distance = offset.Length();
             if (distance <= RaiderShootRange && UseRangedAttack((uid, raider), xform, target, distance))
+            {
+                // Shooting at him from where it stands: no running after him.
+                raider.ChasedSince = now;
                 continue;
+            }
 
             // Close enough and nothing between: the blow goes to him.
             if (offset.Length() <= RaiderBiteRange && _interaction.InRangeUnobstructed((uid, xform), target, RaiderBiteRange))
@@ -339,34 +412,69 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
                 continue;
             }
 
-            // Straight at him, the way NPC steering moves its mobs; whatever stands in the way is smashed.
-            mover.CurTickSprintMovement = Vector2.Normalize(offset);
-            mover.LastInputTick = _timing.CurTick;
-            mover.LastInputSubTick = ushort.MaxValue;
-            SmashAhead(uid, xform, offset);
+            RunAt(uid, xform, mover, offset);
         }
+    }
+
+    /// <summary>Straight that way, the way NPC steering moves its mobs; whatever stands in the way is smashed.</summary>
+    private void RunAt(EntityUid uid, TransformComponent xform, InputMoverComponent mover, Vector2 offset)
+    {
+        // Shuttles are off limits: it stops at the hull.
+        var ahead = _transform.GetMapCoordinates(uid, xform).Offset(Vector2.Normalize(offset));
+        if (_map.TryFindGridAt(ahead, out var gridAhead, out _) && IsShuttle(gridAhead))
+        {
+            mover.CurTickSprintMovement = Vector2.Zero;
+            return;
+        }
+
+        mover.CurTickSprintMovement = Vector2.Normalize(offset);
+        mover.LastInputTick = _timing.CurTick;
+        mover.LastInputSubTick = ushort.MaxValue;
+        SmashAhead(uid, xform, offset);
+    }
+
+    /// <summary>Its blow landed on a living thing: it is not being led by the nose.</summary>
+    private void OnRaiderHit(Entity<LavalandRaiderComponent> ent, ref MeleeHitEvent args)
+    {
+        if (ent.Comp.Chased is { } chased && args.HitEntities.Contains(chased))
+            ent.Comp.ChasedSince = _timing.CurTime;
     }
 
     private void ThinkRaider(Entity<LavalandRaiderComponent> ent, TransformComponent xform)
     {
+        var now = _timing.CurTime;
         var position = _transform.GetWorldPosition(xform);
+        EntityUid? outpost = xform.MapUid is { } mapUid && TryFindOutpost(mapUid, out var found) ? found : null;
+        Box2? bounds = TryComp<MapGridComponent>(outpost, out var outpostGrid)
+            ? _transform.GetWorldMatrix(outpost.Value).TransformBox(outpostGrid.LocalAABB)
+            : null;
+        var leash = bounds?.Enlarged(RaiderLeash);
+        var givenUpOn = now < ent.Comp.GivenUpUntil ? ent.Comp.GivenUpOn : null;
         EntityUid? best = null;
         var bestDistance = RaidVision * RaidVision;
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) ||
+            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 HasComp<AshWalkerComponent>(player) || !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
             {
                 continue;
             }
 
             var playerXform = Transform(player);
-            if (playerXform.MapID != xform.MapID)
+            if (playerXform.MapID != xform.MapID || IsShuttle(playerXform.GridUid))
                 continue;
 
-            var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(playerXform));
+            var playerPosition = _transform.GetWorldPosition(playerXform);
+            var distance = Vector2.DistanceSquared(position, playerPosition);
             if (distance >= bestDistance)
                 continue;
+
+            // Too far from the outpost; or it gave up on him, unless he stands right before it.
+            if (leash is { } area && !area.Contains(playerPosition) ||
+                player == givenUpOn && distance > RaiderBiteRange * RaiderBiteRange)
+            {
+                continue;
+            }
 
             bestDistance = distance;
             best = player;
@@ -375,13 +483,35 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
         // Nobody about: the fauna's own AI wanders. Somebody there - seen through a window or not - it goes straight
         // for him by itself: the AI's pathfinding does not find a way from the land onto the outpost grid, and the
         // mob would only stand and stare at him through the wall.
+        ent.Comp.ReturnTo = null;
         if (best is not { } target)
         {
+            ent.Comp.Chased = null;
+            // Its own AI would run after him again: it goes back by itself.
+            if (bounds is { } home && (givenUpOn != null || !home.Enlarged(RaiderHomeMargin).Contains(position)))
+            {
+                SetAssault(ent, true, null);
+                ent.Comp.ReturnTo = home.Center;
+                return;
+            }
+
             SetAssault(ent, false, null);
             return;
         }
 
         SetAssault(ent, true, target);
+        // On the outpost there is nowhere to lead it: there it is busy with the walls.
+        if (ent.Comp.Chased != target || bounds == null || Transform(target).GridUid == outpost)
+        {
+            ent.Comp.Chased = target;
+            ent.Comp.ChasedSince = now;
+        }
+        else if (now >= ent.Comp.ChasedSince + RaiderChaseLimit)
+        {
+            ent.Comp.GivenUpOn = target;
+            ent.Comp.GivenUpUntil = now + RaiderGiveUpTime;
+            ent.Comp.Chased = null;
+        }
     }
 
     private void SetAssault(Entity<LavalandRaiderComponent> ent, bool assault, EntityUid? target)
@@ -520,7 +650,7 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
 
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;
@@ -604,7 +734,10 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
         var max = Math.Max(min, config.MaxDistance);
         var placed = new List<Vector2>();
         var now = _timing.CurTime;
-        foreach (var prototype in config.Tendrils)
+        // One tendril, and one more for every two salvagers on the planet.
+        var tendrils = config.Tendrils.ToList();
+        _random.Shuffle(tendrils);
+        foreach (var prototype in tendrils.Take(1 + CountSalvagers(ent) / 2))
         {
             if (!TryPickTendrilSpot(ent, terrain, outpost, bounds, docks, placed, min, max, out var spot))
             {
@@ -693,7 +826,7 @@ public sealed class LavalandFaunaRaidSystem : EntitySystem
 
             // No grid right around it but the land itself: not in the outpost's walls, not on a shuttle.
             var clear = true;
-            foreach (var grid in _mapManager.FindGridsIntersecting(mapId, Box2.CenteredAround(candidate, new Vector2(2.5f))))
+            foreach (var grid in _map.GridsIntersecting(mapId, Box2.CenteredAround(candidate, new Vector2(2.5f))))
             {
                 if (grid.Owner != map.Owner)
                 {

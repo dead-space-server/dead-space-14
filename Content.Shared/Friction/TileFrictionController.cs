@@ -20,13 +20,13 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared.Friction
 {
-    public sealed class TileFrictionController : VirtualController
+    public sealed partial class TileFrictionController : VirtualController
     {
-        [Dependency] private readonly IConfigurationManager _configManager = default!;
-        [Dependency] private readonly ITileDefinitionManager _tileDefinitionManager = default!;
-        [Dependency] private readonly SharedGravitySystem _gravity = default!;
-        [Dependency] private readonly SharedMoverController _mover = default!;
-        [Dependency] private readonly SharedMapSystem _map = default!;
+        [Dependency] private IConfigurationManager _configManager = default!;
+        [Dependency] private ITileDefinitionManager _tileDefinitionManager = default!;
+        [Dependency] private SharedGravitySystem _gravity = default!;
+        [Dependency] private SharedMoverController _mover = default!;
+        [Dependency] private SharedMapSystem _map = default!;
 
         private EntityQuery<TileFrictionModifierComponent> _frictionQuery;
         private EntityQuery<PullerComponent> _pullerQuery;
@@ -69,11 +69,12 @@ namespace Content.Shared.Friction
 
                 // Only apply friction when it's not a mob (or the mob doesn't have control)
                 // We may want to instead only apply friction to dynamic entities and not mobs ever.
-                if (prediction && !body.Predict || _mover.UseMobMovement(uid))
+                // DS14-start
+                if (prediction && !body.Predict ||
+                    body.LinearVelocity.Equals(Vector2.Zero) && body.AngularVelocity.Equals(0f) ||
+                    _mover.UseMobMovement(uid))
                     continue;
-
-                if (body.LinearVelocity.Equals(Vector2.Zero) && body.AngularVelocity.Equals(0f))
-                    continue;
+                // DS14-end
 
                 var xform = ent.Comp2;
                 float friction;
@@ -113,7 +114,9 @@ namespace Content.Shared.Friction
                 PhysicsSystem.SetLinearDamping(uid, body, friction);
                 PhysicsSystem.SetAngularDamping(uid, body, friction);
 
-                if (body.BodyType != BodyType.KinematicController)
+                // DS14: admin ghosts are input movers with a Kinematic body, nothing else slows them down either.
+                if (body.BodyType != BodyType.KinematicController &&
+                    !(body.BodyType == BodyType.Kinematic && _moverQuery.HasComp(uid)))
                 {
                     /*
                      * Extra catch for input movers that may be temporarily unable to move for whatever reason.

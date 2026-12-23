@@ -252,6 +252,7 @@
   id: Bloodpack
   suffix: Full
   components:
+  - type: VampireBloodPack
   - type: Item
     heldPrefix: bloodpack
   - type: Tag
@@ -328,17 +329,6 @@
         params:
           volume: 1.0
           variation: 0.125
-
-# DS14-Start
-- type: entity
-  id: Tourniquet3
-  parent: Tourniquet
-  suffix: Полный
-  components:
-  - type: Stack
-    stackType: Tourniquet
-    count: 3
-# DS14-End
 
 - type: entity
   name: roll of gauze
@@ -419,6 +409,16 @@
     storedSprite:
       state: cream
       sprite: Objects/Specific/Hydroponics/aloe.rsi
+
+#DS14-start
+- type: entity
+  parent: AloeCream
+  id: AloeCream1 
+  suffix: 1
+  components:
+  - type: Stack
+    count: 1
+#DS14-end
 
 - type: entity
   parent: BaseHealingItem

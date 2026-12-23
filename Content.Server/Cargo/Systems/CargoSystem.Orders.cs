@@ -24,9 +24,9 @@ namespace Content.Server.Cargo.Systems
 {
     public sealed partial class CargoSystem
     {
-        [Dependency] private readonly SharedTransformSystem _transformSystem = default!;
-        [Dependency] private readonly EmagSystem _emag = default!;
-        [Dependency] private readonly IGameTiming _timing = default!;
+        [Dependency] private SharedTransformSystem _transformSystem = default!;
+        [Dependency] private EmagSystem _emag = default!;
+        [Dependency] private IGameTiming _timing = default!;
 
         private void InitializeConsole()
         {
@@ -92,6 +92,11 @@ namespace Content.Server.Cargo.Systems
 
             var orderId = GenerateOrderId(orderDatabase);
             var data = new CargoOrderData(orderId, product.Product, product.Name, product.Cost, slip.OrderQuantity, slip.Requester, slip.Reason, slip.Account);
+
+            // DS14-start
+            if (!TryApplyCrateAmounts(product, slip.CrateAmounts, data))
+                return;
+            // DS14-end
 
             if (!TryAddOrder(stationUid.Value, ent.Comp.Account, data, orderDatabase))
             {
@@ -380,6 +385,12 @@ namespace Content.Server.Cargo.Systems
             if (Timing.CurTime < component.NextPrintTime)
                 return;
 
+            // DS14-start
+            var priced = GetOrderData(args, product, 0, component.Account);
+            if (!TryApplyCrateAmounts(product, args.CrateAmounts, priced))
+                return;
+            // DS14-end
+
             var label = Spawn(account.AcquisitionSlip, Transform(uid).Coordinates);
             component.NextPrintTime = Timing.CurTime + component.PrintDelay;
             _audio.PlayPvs(component.PrintSound, uid);
@@ -390,9 +401,9 @@ namespace Content.Server.Cargo.Systems
             msg.AddMarkupPermissive(Loc.GetString("cargo-acquisition-slip-body",
                 ("product", product.Name),
                 ("description", product.Description),
-                ("unit", product.Cost),
+                ("unit", priced.Price), // DS14
                 ("amount", args.Amount),
-                ("cost", product.Cost * args.Amount),
+                ("cost", priced.Price * args.Amount), // DS14
                 ("orderer", args.Requester),
                 ("reason", args.Reason)));
             _paperSystem.SetContent((label, paper), msg.ToMarkup());
@@ -403,6 +414,7 @@ namespace Content.Server.Cargo.Systems
             slip.Reason = args.Reason;
             slip.OrderQuantity = args.Amount;
             slip.Account = component.Account;
+            slip.CrateAmounts = args.CrateAmounts; // DS14
         }
 
         private void OnAddOrderMessage(EntityUid uid, CargoOrderConsoleComponent component, CargoConsoleAddOrderMessage args)
@@ -453,6 +465,11 @@ namespace Content.Server.Cargo.Systems
             // DS14-end
 
             var data = GetOrderData(args, product, GenerateOrderId(orderDatabase), component.Account);
+
+            // DS14-start
+            if (!TryApplyCrateAmounts(product, args.CrateAmounts, data))
+                return;
+            // DS14-end
 
             if (!TryAddOrder(stationUid.Value, targetAccount, data, orderDatabase))
             {
@@ -803,6 +820,7 @@ namespace Content.Server.Cargo.Systems
         {
             // Create the item itself
             var item = Spawn(order.ProductId, spawn);
+            ApplyCrateChanges(item, order); // DS14
 
             // Ensure the item doesn't start anchored
             _transformSystem.Unanchor(item, Transform(item));

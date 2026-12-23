@@ -2,7 +2,7 @@
   id: DefaultMapPool
   maps:
   # - DSTaipan # not mappool map
-  # - Amber # remap in progress
+  - Amber
   # - Aspid # remap in progress
   - Bagel
   # - Barratry # remap in progress

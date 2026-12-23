@@ -24,7 +24,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
-public sealed class LavalandAshDrakeSystem : EntitySystem
+public sealed partial class LavalandAshDrakeSystem : EntitySystem
 {
     private static readonly Vector2i[] Cardinals =
     {
@@ -34,19 +34,20 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
         new(-1, 0),
     };
 
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly FlammableSystem _flammable = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _movement = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly ThrowingSystem _throwing = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private FlammableSystem _flammable = default!;
+    [Dependency] private LavalandPlasmaFireSystem _plasmaFire = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MovementSpeedModifierSystem _movement = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     private readonly List<EntityUid> _participants = new();
     private readonly HashSet<Vector2i> _detonatingTiles = new();
@@ -78,11 +79,18 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
             return;
 
         ent.Comp.PendingChaseLava.Clear();
-        var lava = EntityQueryEnumerator<LavaComponent, TransformComponent>();
-        while (lava.MoveNext(out var lavaUid, out _, out var lavaXform))
+        if (!TryComp(grid, out MapGridComponent? gridComp))
+            return;
+
+        var tiles = _map.GetAllTilesEnumerator(grid, gridComp);
+        while (tiles.MoveNext(out var tile))
         {
-            if (lavaXform.GridUid == grid)
-                QueueDel(lavaUid);
+            var anchored = _map.GetAnchoredEntitiesEnumerator(grid, gridComp, tile.Value.GridIndices);
+            while (anchored.MoveNext(out var lavaUid))
+            {
+                if (lavaUid is { } uid && HasComp<LavaComponent>(uid))
+                    QueueDel(uid);
+            }
         }
     }
 
@@ -603,7 +611,7 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
 
     /// <summary>
     /// Where the drake waits out (and comes down after) the fire cage: the arena's middle, unless the cage covers it -
-    /// then the arena corner farthest from the cage. Never inside the cage with the player.
+    /// then right outside the cage, on the side nearest to the middle. Never inside the cage with the player.
     /// </summary>
     private Vector2i GetRestTileOutsideCage(LavalandBossArenaComponent arena, LavalandAshDrakeComponent drake, Vector2i cageCenter)
     {
@@ -613,23 +621,23 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
         if (ChebyshevDistance(center, cageCenter) > clearance)
             return center;
 
-        Vector2i[] corners =
+        Vector2i[] sides =
         [
-            new(minX + 2, minY + 2),
-            new(maxX - 2, minY + 2),
-            new(minX + 2, maxY - 2),
-            new(maxX - 2, maxY - 2),
+            cageCenter + new Vector2i(clearance, 0),
+            cageCenter - new Vector2i(clearance, 0),
+            cageCenter + new Vector2i(0, clearance),
+            cageCenter - new Vector2i(0, clearance),
         ];
 
         var best = center;
-        var bestDistance = -1;
-        foreach (var corner in corners)
+        var bestDistance = int.MaxValue;
+        foreach (var side in sides)
         {
-            var distance = ChebyshevDistance(corner, cageCenter);
-            if (distance <= bestDistance)
+            var distance = ChebyshevDistance(side, center);
+            if (distance >= bestDistance || side.X < minX || side.X > maxX || side.Y < minY || side.Y > maxY)
                 continue;
 
-            best = corner;
+            best = side;
             bestDistance = distance;
         }
 
@@ -1347,6 +1355,10 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
 
     private void IgniteEntity(EntityUid uid, float fireStacks, EntityUid source)
     {
+        // On Tau Volantis the plasma flame sticks as the violet fire, which needs no air.
+        if (fireStacks > 0f && _plasmaFire.TryIgnite(uid, fireStacks))
+            return;
+
         if (fireStacks <= 0f ||
             !TryComp(uid, out FlammableComponent? flammable))
         {
@@ -1506,7 +1518,7 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
 
     private static TimeSpan GetScaledCooldown(TimeSpan baseCooldown, float rage)
     {
-        return TimeSpan.FromSeconds(Math.Max(1.85, baseCooldown.TotalSeconds - rage * 0.04));
+        return TimeSpan.FromSeconds(Math.Max(1.4, baseCooldown.TotalSeconds - rage * 0.04));
     }
 
     private void ProcessHealthPhases(
@@ -1684,7 +1696,7 @@ public sealed class LavalandAshDrakeSystem : EntitySystem
 
     private bool IsDead(EntityUid uid)
     {
-        return TryComp(uid, out MobStateComponent? mobState) && mobState.CurrentState == MobState.Dead;
+        return !TryComp(uid, out MobStateComponent? mobState) || mobState.CurrentState == MobState.Dead;
     }
 
     private EntityUid? SpawnAnchored(string prototype, EntityUid gridUid, MapGridComponent grid, Vector2i index)

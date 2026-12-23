@@ -14,7 +14,9 @@ using Content.Shared.DeadSpace.HardsuitIdentification;
 using Content.Shared.Interaction.Components;
 using Content.Server.Speech.EntitySystems;
 using Content.Shared.Chat;
+using Content.Shared.Emag.Components;
 using Content.Shared.Emag.Systems;
+using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Content.Shared.Speech.Components;
 using Content.Shared.Implants;
@@ -24,16 +26,17 @@ using Content.Shared.DeadSpace.Necromorphs.InfectionDead;
 
 namespace Content.Server.DeadSpace.HardsuitIdentification;
 
-public sealed class HardsuitIdentificationSystem : EntitySystem
+public sealed partial class HardsuitIdentificationSystem : EntitySystem
 {
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly PopupSystem _popupSystem = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly IAdminLogManager _adminLogger = default!;
-    [Dependency] private readonly VocalSystem _vocal = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedSubdermalImplantSystem _implants = default!;
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private PopupSystem _popupSystem = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
+    [Dependency] private VocalSystem _vocal = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedSubdermalImplantSystem _implants = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private EmagSystem _emag = default!;
 
     public override void Initialize()
     {
@@ -42,6 +45,7 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
         SubscribeLocalEvent<HardsuitIdentificationComponent, GetItemActionsEvent>(OnGetActions);
         SubscribeLocalEvent<HardsuitIdentificationComponent, StoreDNAActionEvent>(OnDNAStore);
         SubscribeLocalEvent<HardsuitIdentificationComponent, GotEmaggedEvent>(OnEmagged);
+        SubscribeLocalEvent<HardsuitIdentificationComponent, GetVerbsEvent<UtilityVerb>>(OnGetEmagVerb);
         SubscribeLocalEvent<DnaComponent, GenerateDnaEvent>(OnDnaChanged);
         SubscribeLocalEvent<ZombieComponent, ComponentStartup>(OnZombieStartup);
         SubscribeLocalEvent<DnaComponent, NecroficationStartedEvent>(OnNecroficationStarted);
@@ -68,33 +72,32 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
 
     private void OnDnaChanged(Entity<DnaComponent> ent, ref GenerateDnaEvent args)
     {
-        TryActivateEquippedItems(ent.Owner, requireDnaMismatch: true);
+        TryActivateEquippedItems(ent.Owner, DissolveTrigger.DnaChange);
     }
 
     private void OnZombieStartup(Entity<ZombieComponent> ent, ref ComponentStartup args)
     {
-        TryActivateEquippedItems(ent.Owner, requireDnaMismatch: false);
+        TryActivateEquippedItems(ent.Owner, DissolveTrigger.Undead);
     }
 
     private void OnNecroficationStarted(Entity<DnaComponent> ent, ref NecroficationStartedEvent args)
     {
-        TryActivateEquippedItems(ent.Owner, requireDnaMismatch: false);
+        TryActivateEquippedItems(ent.Owner, DissolveTrigger.Undead);
     }
 
-    private void TryActivateEquippedItems(EntityUid wearer, bool requireDnaMismatch)
+    private void TryActivateEquippedItems(EntityUid wearer, DissolveTrigger trigger)
     {
         var slots = _inventory.GetSlotEnumerator(wearer);
         while (slots.NextItem(out var equipment, out var slot))
         {
             if (!TryComp<HardsuitIdentificationComponent>(equipment, out var comp) ||
                 !comp.DNAWasStored ||
-                comp.Activated ||
-                !comp.DissolveOnDnaChange)
+                comp.Activated)
             {
                 continue;
             }
 
-            if (requireDnaMismatch && TryComp<DnaComponent>(wearer, out var dna) && comp.DNA == dna.DNA)
+            if (!ShouldDissolve(wearer, comp, trigger))
                 continue;
 
             ActivateProtection((equipment, comp), wearer, slot.Name);
@@ -103,6 +106,24 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
             if (!comp.Nonlethal)
                 return;
         }
+    }
+
+    private bool ShouldDissolve(EntityUid wearer, HardsuitIdentificationComponent comp, DissolveTrigger trigger)
+    {
+        return trigger switch
+        {
+            DissolveTrigger.DnaChange => comp.DissolveOnDnaChange
+                && (!TryComp<DnaComponent>(wearer, out var dna) || comp.DNA != dna.DNA),
+            DissolveTrigger.Undead => comp.DissolveOnUndead,
+            _ => false,
+        };
+    }
+
+    private enum DissolveTrigger
+    {
+        DnaChange,
+
+        Undead,
     }
 
     private void ActivateProtection(Entity<HardsuitIdentificationComponent> equipment, EntityUid wearer, string slot)
@@ -227,13 +248,31 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
         args.Handled = true;
     }
 
+    /// <summary>
+    /// A bag with protection takes the emag in as an item on a plain click, so the emag is also offered from the menu.
+    /// </summary>
+    private void OnGetEmagVerb(Entity<HardsuitIdentificationComponent> ent, ref GetVerbsEvent<UtilityVerb> args)
+    {
+        if (!ent.Comp.CanEmag || !args.CanAccess || !args.CanInteract ||
+            args.Using is not { } emag || !HasComp<EmagComponent>(emag))
+            return;
+
+        var user = args.User;
+        var target = args.Target;
+        args.Verbs.Add(new UtilityVerb
+        {
+            Text = Loc.GetString("hardsuit-identification-emag-verb"),
+            Act = () => _emag.TryEmagEffect(emag, user, target),
+        });
+    }
+
     public void OnEmagged(EntityUid uid, HardsuitIdentificationComponent comp, GotEmaggedEvent args)
     {
         if (!comp.CanEmag)
             return;
-    
+
         _audio.PlayPvs(comp.SparkSound, uid);
-    
+
         if (comp.Activated)
         {
             _popupSystem.PopupEntity(Loc.GetString("hardsuit-identification-on-emagged-late"), uid);
@@ -244,7 +283,7 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
         }
 
         RemComp<HardsuitIdentificationComponent>(uid);
-    
+
         args.Handled = true;
     }
 }

@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
@@ -22,16 +23,16 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// Wild ash whelps (<see cref="LavalandWildWhelpConfig"/>): now and then, and from hidden nests, unkillable whelps drop
 /// from the sky next to a player, spit a line of fire and fly away.
 /// </summary>
-public sealed class LavalandWildWhelpSystem : EntitySystem
+public sealed partial class LavalandWildWhelpSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly TurfSystem _turf = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TurfSystem _turf = default!;
 
     private static readonly TimeSpan NestCheckInterval = TimeSpan.FromSeconds(1);
 
@@ -66,7 +67,7 @@ public sealed class LavalandWildWhelpSystem : EntitySystem
         var players = EntityQueryEnumerator<ActorComponent, MobStateComponent, TransformComponent>();
         while (players.MoveNext(out var player, out _, out var mobState, out var xform))
         {
-            if (xform.MapID != origin.MapID || HasComp<GhostComponent>(player) || !_mobState.IsAlive(player, mobState))
+            if (xform.MapID != origin.MapID || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !_mobState.IsAlive(player, mobState))
                 continue;
 
             var distance = (_transform.GetWorldPosition(xform) - position).Length();
@@ -177,7 +178,7 @@ public sealed class LavalandWildWhelpSystem : EntitySystem
     /// <summary>Alive, out in the open on the surface (not at the outpost, in an arena or with the Celestial), not visited lately.</summary>
     private bool IsEligible(EntityUid player, MobStateComponent mobState, TransformComponent xform, TimeSpan now)
     {
-        if (HasComp<GhostComponent>(player) || !_mobState.IsAlive(player, mobState) ||
+        if (HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !_mobState.IsAlive(player, mobState) ||
             _playerCooldown.TryGetValue(player, out var until) && now < until)
         {
             return false;

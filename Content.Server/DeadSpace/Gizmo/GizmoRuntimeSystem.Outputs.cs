@@ -70,7 +70,7 @@ public sealed partial class GizmoRuntimeSystem
                 r.Beacon = _transform.GetMoverCoordinates(ent);
                 break;
             case Role.Light when key == "color":
-                if (Color.TryFromHex(text) is { } color)
+                if (Color.TryFromHex(text, out var color))
                     _light.SetColor(ent, color);
                 break;
             case Role.Light when key == "blink":
@@ -92,7 +92,7 @@ public sealed partial class GizmoRuntimeSystem
                 r.Clips.Remove(part);
                 break;
             case Role.Hud when key == "color":
-                if (Color.TryFromHex(text) != null)
+                if (Color.TryFromHex(text, out _))
                     r.HudColor = text;
                 break;
             case Role.Display:

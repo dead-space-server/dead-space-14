@@ -129,7 +129,8 @@ namespace Content.Server.Database
         /// </remarks>
         /// <param name="userId">The user to update</param>
         /// <param name="flags">The new ban exemption flags.</param>
-        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags);
+        Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null); //DS-14
+        Task<bool> SetLegacyLinkedBan(int id, bool enabled); //DS-14
 
         /// <summary>
         /// Get current ban exemption flags for a user
@@ -164,7 +165,11 @@ namespace Content.Server.Database
             IPAddress address,
             ImmutableTypedHwid? hwId);
         Task<PlayerRecord?> GetPlayerRecordByUserName(string userName, CancellationToken cancel = default);
+
+        // DS14
+        Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default);
         Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default);
+        Task<int> CountPlayersWithLastAddress(IPAddress address, DateTime seenAfter, CancellationToken cancel = default);
 
         Task<UserIdMigrationReport> DryRunUserIdMigrationAsync(
             Guid oldUserId,
@@ -179,6 +184,10 @@ namespace Content.Server.Database
         Task<UserIdMigrationReport> ApplyUserIdLoginMigrationAsync(
             Guid oldUserId,
             Guid newUserId,
+            CancellationToken cancel = default);
+
+        Task<Guid?> GetUserIdLoginMigrationTargetAsync(
+            Guid oldUserId,
             CancellationToken cancel = default);
         #endregion
 
@@ -396,7 +405,7 @@ namespace Content.Server.Database
         public string? Payload { get; set; }
     }
 
-    public sealed class ServerDbManager : IServerDbManager
+    public sealed partial class ServerDbManager : IServerDbManager
     {
         public static readonly Counter DbReadOpsMetric = Metrics.CreateCounter(
             "db_read_ops",
@@ -410,9 +419,9 @@ namespace Content.Server.Database
             "db_executing_ops",
             "Amount of active database operations. Note that some operations may be waiting for a database connection.");
 
-        [Dependency] private readonly IConfigurationManager _cfg = default!;
-        [Dependency] private readonly IResourceManager _res = default!;
-        [Dependency] private readonly ILogManager _logMgr = default!;
+        [Dependency] private IConfigurationManager _cfg = default!;
+        [Dependency] private IResourceManager _res = default!;
+        [Dependency] private ILogManager _logMgr = default!;
 
         private ServerDbBase _db = default!;
         private LoggingProvider _msLogProvider = default!;
@@ -595,11 +604,19 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.EditBan(id, reason, severity, expiration, editedBy, editedAt));
         }
 
-        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags)
+        //DS-14 start
+        public Task<bool> SetLegacyLinkedBan(int id, bool enabled)
         {
             DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags));
+            return RunDbCommand(() => _db.SetLegacyLinkedBan(id, enabled));
         }
+
+        public Task UpdateBanExemption(NetUserId userId, ServerBanExemptFlags flags, ServerBanExemptFlags? mask = null)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.UpdateBanExemption(userId, flags, mask));
+        }
+        //DS-14 end
 
         public Task<ServerBanExemptFlags> GetBanExemption(NetUserId userId, CancellationToken cancel = default)
         {
@@ -639,10 +656,23 @@ namespace Content.Server.Database
             return RunDbCommand(() => _db.GetPlayerRecordByUserName(userName, cancel));
         }
 
+        // DS14
+        public Task<LinkedAccounts> GetLinkedAccountsAsync(NetUserId userId, DateTime since, int maxAccounts, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetLinkedAccountsAsync(userId, since, maxAccounts, cancel));
+        }
+
         public Task<PlayerRecord?> GetPlayerRecordByUserId(NetUserId userId, CancellationToken cancel = default)
         {
             DbReadOpsMetric.Inc();
             return RunDbCommand(() => _db.GetPlayerRecordByUserId(userId, cancel));
+        }
+
+        public Task<int> CountPlayersWithLastAddress(IPAddress address, DateTime seenAfter, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.CountPlayersWithLastAddress(address, seenAfter, cancel));
         }
 
         public Task<UserIdMigrationReport> DryRunUserIdMigrationAsync(
@@ -670,6 +700,14 @@ namespace Content.Server.Database
         {
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.ApplyUserIdLoginMigrationAsync(oldUserId, newUserId, cancel));
+        }
+
+        public Task<Guid?> GetUserIdLoginMigrationTargetAsync(
+            Guid oldUserId,
+            CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetUserIdLoginMigrationTargetAsync(oldUserId, cancel));
         }
 
         public Task<int> AddConnectionLogAsync(
@@ -1263,7 +1301,7 @@ namespace Content.Server.Database
             builder.UseLoggerFactory(_msLoggerFactory);
         }
 
-        private sealed class LoggingProvider : ILoggerProvider
+        private sealed partial class LoggingProvider : ILoggerProvider
         {
             private readonly ILogManager _logManager;
 
@@ -1282,7 +1320,7 @@ namespace Content.Server.Database
             }
         }
 
-        private sealed class MSLogger : ILogger
+        private sealed partial class MSLogger : ILogger
         {
             private readonly ISawmill _sawmill;
 
@@ -1325,7 +1363,7 @@ namespace Content.Server.Database
 
     public sealed record PlayTimeUpdate(NetUserId User, string Tracker, TimeSpan Time);
 
-    internal sealed class SyncAsyncEnumerable<T> : IAsyncEnumerable<T>
+    internal sealed partial class SyncAsyncEnumerable<T> : IAsyncEnumerable<T>
     {
         private readonly IAsyncEnumerable<T> _enumerable;
 
@@ -1339,7 +1377,7 @@ namespace Content.Server.Database
             return new Enumerator(_enumerable.GetAsyncEnumerator(cancellationToken));
         }
 
-        private sealed class Enumerator : IAsyncEnumerator<T>
+        private sealed partial class Enumerator : IAsyncEnumerator<T>
         {
             private readonly IAsyncEnumerator<T> _enumerator;
 

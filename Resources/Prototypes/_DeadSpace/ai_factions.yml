@@ -15,6 +15,7 @@
   - Necromorfs # DS14
   - SpiderTerror # DS14
   - Blob # DS14
+  - Ninja # DS14
 
 - type: npcFaction
   id: Taipan
@@ -33,6 +34,7 @@
   - SpiderTerror
   - Blob
   - SyndicateAgent # Because we don't need to be able to see them
+  - Ninja
 
 # Marker faction for assault Syndicate units that Taipan turrets treat as allies.
 - type: npcFaction
@@ -41,5 +43,15 @@
 # The lavaland's rock mimic: the fauna takes it for a boulder and leaves it be, and it does not fight the fauna back.
 - type: npcFaction
   id: LavalandRockMimic
+  friendly:
+  - SimpleHostile
+
+# Polar bears: the lavaland fauna leaves them be.
+- type: npcFaction
+  id: PolarBear
+
+# Wild leporids: they and the rest of the fauna leave each other be.
+- type: npcFaction
+  id: LavalandLeporid
   friendly:
   - SimpleHostile

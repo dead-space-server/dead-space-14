@@ -143,6 +143,11 @@
     - !type:NestedSelector
       tableId: InsulsTable #Uncommon since it's weighted towards budget/fingerless
       weight: 0.2
+    # DS14-start
+    - !type:NestedSelector
+      tableId: PackageUncommonDeadSpaceTable
+      weight: 0.4
+    # DS14-end
 
 - type: entityTable # TODO: Add more variety!
   id: PackageRareEntityTable
@@ -162,4 +167,8 @@
     - !type:NestedSelector
       tableId: SyndieMaintLoot
       weight: 0.5
+    # DS14-start
+    - !type:NestedSelector
+      tableId: PackageRareDeadSpaceTable
+    # DS14-end
       
