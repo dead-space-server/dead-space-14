@@ -232,15 +232,20 @@ namespace Content.Server.Connection
 
         private async Task<string> ChooseUniqueVisibleName(NetUserId userId, string requested)
         {
+            // A suffix is temporary. If the account name is free again, give it back.
+            if (!await IsVisibleNameTaken(requested, userId))
+                return requested;
+
             var ownRecord = await _db.GetPlayerRecordByUserId(userId);
             if (ownRecord != null &&
                 UniqueVisibleName.IsPinnedVariant(requested, ownRecord.LastSeenUserName) &&
+                !string.Equals(ownRecord.LastSeenUserName, requested, StringComparison.Ordinal) &&
                 !await IsVisibleNameTaken(ownRecord.LastSeenUserName, userId))
             {
                 return ownRecord.LastSeenUserName;
             }
 
-            for (var suffix = 1; suffix < 1000; suffix++)
+            for (var suffix = 2; suffix < 1000; suffix++)
             {
                 var candidate = UniqueVisibleName.WithSuffix(requested, suffix);
                 if (!await IsVisibleNameTaken(candidate, userId))
@@ -272,7 +277,16 @@ namespace Content.Server.Connection
                 return true;
 
             var record = await _db.GetPlayerRecordByUserName(name);
-            return record != null && record.UserId != userId;
+            if (record == null || record.UserId == userId)
+                return false;
+
+            if (UniqueVisibleName.IsRetiredMigratedName(record.LastSeenUserName))
+                return false;
+
+            // Login migration keeps the old player row for history. After the UUID
+            // is merged, that leftover row must not keep holding the visible nick.
+            var migratedTo = await _db.GetUserIdLoginMigrationTargetAsync(record.UserId.UserId);
+            return migratedTo != userId.UserId;
         }
 
         private void ReleaseReservedVisibleName(NetUserId userId)

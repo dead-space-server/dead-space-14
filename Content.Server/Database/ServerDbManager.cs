@@ -185,6 +185,10 @@ namespace Content.Server.Database
             Guid oldUserId,
             Guid newUserId,
             CancellationToken cancel = default);
+
+        Task<Guid?> GetUserIdLoginMigrationTargetAsync(
+            Guid oldUserId,
+            CancellationToken cancel = default);
         #endregion
 
         #region Connection Logs
@@ -696,6 +700,14 @@ namespace Content.Server.Database
         {
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.ApplyUserIdLoginMigrationAsync(oldUserId, newUserId, cancel));
+        }
+
+        public Task<Guid?> GetUserIdLoginMigrationTargetAsync(
+            Guid oldUserId,
+            CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetUserIdLoginMigrationTargetAsync(oldUserId, cancel));
         }
 
         public Task<int> AddConnectionLogAsync(

@@ -71,6 +71,13 @@ public sealed partial class UserIdAutoMigrationManager
                 return null;
             }
 
+            if (linkedIds.LunaUserId == null)
+            {
+                _sawmill.Debug(
+                    "Auth returned no linked Luna UUID for MK UUID {UserId}; Luna card migration skipped.",
+                    mkUserId);
+            }
+
             return await TryMigrateLinkedUserId(mkUserId, linkedIds.LunaUserId, "Luna", denyOnFailure, cancel);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)

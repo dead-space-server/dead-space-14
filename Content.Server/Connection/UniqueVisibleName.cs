@@ -30,6 +30,16 @@ internal static class UniqueVisibleName
         return rest.Length > 0 && rest[0] != '0' && rest.All(char.IsDigit);
     }
 
+    public static string RetiredMigratedName(Guid userId)
+    {
+        return "migrated-" + userId.ToString("N");
+    }
+
+    public static bool IsRetiredMigratedName(string name)
+    {
+        return name.StartsWith("migrated-", StringComparison.Ordinal);
+    }
+
     private static string Truncate(string value, int maxLength)
     {
         if (value.Length <= maxLength)
