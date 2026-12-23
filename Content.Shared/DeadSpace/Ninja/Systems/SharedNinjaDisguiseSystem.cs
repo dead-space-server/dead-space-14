@@ -110,6 +110,7 @@ public abstract partial class SharedNinjaDisguiseSystem : EntitySystem
             BodyGradientColor = humanoid.BodyGradientColor,
             BodyGradientStyle = humanoid.BodyGradientStyle,
             BodyGradientDensity = humanoid.BodyGradientDensity,
+            BodyGradientTransition = humanoid.BodyGradientTransition,
         };
     }
 
@@ -135,5 +136,6 @@ public abstract partial class SharedNinjaDisguiseSystem : EntitySystem
         humanoid.Comp.BodyGradientColor = saved.BodyGradientColor;
         humanoid.Comp.BodyGradientStyle = saved.BodyGradientStyle;
         humanoid.Comp.BodyGradientDensity = saved.BodyGradientDensity;
+        humanoid.Comp.BodyGradientTransition = saved.BodyGradientTransition;
     }
 }

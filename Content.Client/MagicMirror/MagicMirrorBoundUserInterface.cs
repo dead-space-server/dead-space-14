@@ -26,7 +26,7 @@ public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
         _window.OnHairSlotAdded += delegate () { AddSlot(MagicMirrorCategory.Hair); };
         _window.OnHairSlotRemoved += args => RemoveSlot(MagicMirrorCategory.Hair, args);
         // DS14-start
-        _window.OnGradientSubmitted += args => ChangeGradient(args.category, args.enabled, args.color, args.style, args.density);
+        _window.OnGradientSubmitted += args => ChangeGradient(args.category, args.enabled, args.color, args.style, args.density, args.transition);
         // DS14-end
 
         _window.OnFacialHairSelected += tuple => SelectHair(MagicMirrorCategory.FacialHair, tuple.id, tuple.slot);
@@ -37,9 +37,9 @@ public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
     }
 
     // DS14-start
-    private void ChangeGradient(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)
+    private void ChangeGradient(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density, float transition)
     {
-        SendMessage(new MagicMirrorChangeGradientMessage(category, enabled, color, style, density));
+        SendMessage(new MagicMirrorChangeGradientMessage(category, enabled, color, style, density, transition));
     }
     // DS14-end
 

@@ -70,4 +70,7 @@ public sealed partial class NinjaDisguiseAppearance
 
     [DataField]
     public float BodyGradientDensity = 0.5f;
+
+    [DataField]
+    public float BodyGradientTransition = 0.5f;
 }

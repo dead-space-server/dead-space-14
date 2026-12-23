@@ -11,3 +11,4 @@ gradient-density-checker = Dot size: {$value}%
 gradient-density-stripeshorizontal = Stripe thickness: {$value}%
 gradient-density-stripesvertical = Stripe thickness: {$value}%
 body-gradient-label = Body gradient
+gradient-transition-length = Transition length: {\}%

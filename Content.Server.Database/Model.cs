@@ -378,14 +378,17 @@ namespace Content.Server.Database
         public string HairGradientColor { get; set; } = null!;
         public int HairGradientStyle { get; set; }
         public float HairGradientDensity { get; set; }
+        public float HairGradientTransition { get; set; }
         public bool FacialHairGradientEnabled { get; set; }
         public string FacialHairGradientColor { get; set; } = null!;
         public int FacialHairGradientStyle { get; set; }
         public float FacialHairGradientDensity { get; set; }
+        public float FacialHairGradientTransition { get; set; }
         public bool BodyGradientEnabled { get; set; }
         public string BodyGradientColor { get; set; } = null!;
         public int BodyGradientStyle { get; set; }
         public float BodyGradientDensity { get; set; }
+        public float BodyGradientTransition { get; set; }
         // DS14-end
         public int SpawnPriority { get; set; } = 0;
         public List<Job> Jobs { get; } = new();

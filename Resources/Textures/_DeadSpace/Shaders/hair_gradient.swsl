@@ -2,6 +2,7 @@ uniform highp vec3 baseLab;
 uniform highp vec3 tintLab;
 uniform lowp int dyeStyle;
 uniform highp float dyeDensity;
+uniform highp float dyeTransition;
 uniform highp float dyeJitter;
 uniform highp vec2 dyeBand;
 uniform highp vec2 framePx;
@@ -24,14 +25,16 @@ bool frameIs(highp vec4 quad) {
     return all(greaterThanEqual(UV, quad.xy)) && all(lessThanEqual(UV, quad.zw));
 }
 
-highp float gridNoise(highp float px) {
-    return fract(sin((px + 0.5) * 12.9898) * 43758.5453);
+highp float gridNoise(highp vec2 px) {
+    return fract(sin(dot(px + 0.5, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 highp float wash(highp float depth, highp float noise) {
-    highp float d = clamp(depth + (noise - 0.5) * dyeJitter, 0.0, 1.0);
+    highp float half = mix(0.01, 0.5, dyeTransition);
+    highp float jitter = dyeJitter * smoothstep(0.0, 0.2, dyeTransition);
+    highp float d = clamp(depth + (noise - 0.5) * jitter, 0.0, 1.0);
     highp float start = mix(0.9, 0.2, dyeDensity);
-    return smoothstep(start - 0.25, start + 0.25, d);
+    return smoothstep(start - half, start + half, d);
 }
 
 highp float checker() {
@@ -55,21 +58,15 @@ void fragment() {
     highp float shade = zGrayscale(sprite.rgb);
     highp float across = frameIs(dirBack) ? 1.0 - UV2.x : UV2.x;
     highp float depth = clamp((dyeBand.y - UV2.y) / max(dyeBand.y - dyeBand.x, 0.001), 0.0, 1.0);
-    highp float colNoise = gridNoise(floor(UV2.x * framePx.x));
-    highp float rowNoise = gridNoise(floor(UV2.y * framePx.y));
+    highp vec2 cell = floor(UV2 * framePx);
+    highp float noise = gridNoise(cell);
 
     highp float tint = 0.0;
 
     if (dyeStyle == 1) {
-        tint = wash(1.0 - across, rowNoise);
-    } else if (dyeStyle == 2) {
-        tint = checker();
-    } else if (dyeStyle == 3) {
-        tint = stripes(UV2.y * framePx.y);
-    } else if (dyeStyle == 4) {
-        tint = stripes(across * framePx.x);
+        tint = wash(1.0 - across, noise);
     } else {
-        tint = wash(depth, colNoise);
+        tint = wash(depth, noise);
     }
 
     highp vec3 color = clamp(oklabToLinear(mix(baseLab, tintLab, tint)), 0.0, 1.0);

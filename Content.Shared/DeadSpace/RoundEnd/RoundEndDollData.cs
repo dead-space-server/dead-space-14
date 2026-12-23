@@ -54,6 +54,8 @@ public sealed partial class RoundEndHumanoidAppearance
     public GradientStyle BodyGradientStyle = GradientStyle.Classic;
 
     public float BodyGradientDensity = 0.5f;
+
+    public float BodyGradientTransition = 0.5f;
 }
 
 [Serializable, NetSerializable, DataDefinition]

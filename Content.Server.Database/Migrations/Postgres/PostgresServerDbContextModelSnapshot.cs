@@ -1248,6 +1248,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("real")
                         .HasColumnName("body_gradient_density");
 
+                    b.Property<float>("BodyGradientTransition")
+                        .HasColumnType("real")
+                        .HasColumnName("body_gradient_transition");
+
                     b.Property<bool>("BodyGradientEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("body_gradient_enabled");
@@ -1279,6 +1283,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("FacialHairGradientDensity")
                         .HasColumnType("real")
                         .HasColumnName("facial_hair_gradient_density");
+
+                    b.Property<float>("FacialHairGradientTransition")
+                        .HasColumnType("real")
+                        .HasColumnName("facial_hair_gradient_transition");
 
                     b.Property<bool>("FacialHairGradientEnabled")
                         .HasColumnType("boolean")
@@ -1316,6 +1324,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<float>("HairGradientDensity")
                         .HasColumnType("real")
                         .HasColumnName("hair_gradient_density");
+
+                    b.Property<float>("HairGradientTransition")
+                        .HasColumnType("real")
+                        .HasColumnName("hair_gradient_transition");
 
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("boolean")

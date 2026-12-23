@@ -18,16 +18,19 @@ public abstract partial class SharedHumanoidAppearanceSystem
         humanoid.HairGradientColor = appearance.HairGradientColor;
         humanoid.HairGradientStyle = appearance.HairGradientStyle;
         humanoid.HairGradientDensity = appearance.HairGradientDensity;
+        humanoid.HairGradientTransition = appearance.HairGradientTransition;
 
         humanoid.FacialHairGradientEnabled = appearance.FacialHairGradientEnabled;
         humanoid.FacialHairGradientColor = appearance.FacialHairGradientColor;
         humanoid.FacialHairGradientStyle = appearance.FacialHairGradientStyle;
         humanoid.FacialHairGradientDensity = appearance.FacialHairGradientDensity;
+        humanoid.FacialHairGradientTransition = appearance.FacialHairGradientTransition;
 
         humanoid.BodyGradientEnabled = appearance.BodyGradientEnabled;
         humanoid.BodyGradientColor = appearance.BodyGradientColor;
         humanoid.BodyGradientStyle = appearance.BodyGradientStyle;
         humanoid.BodyGradientDensity = appearance.BodyGradientDensity;
+        humanoid.BodyGradientTransition = appearance.BodyGradientTransition;
 
         Dirty(uid, humanoid);
     }
@@ -37,9 +40,10 @@ public abstract partial class SharedHumanoidAppearanceSystem
         Color color,
         GradientStyle style,
         float density,
+        float transition,
         HumanoidAppearanceComponent? humanoid = null)
     {
-        SetZoneGradient(uid, enabled, color, style, density, humanoid, HumanoidGradientZone.Hair);
+        SetZoneGradient(uid, enabled, color, style, density, transition, humanoid, HumanoidGradientZone.Hair);
     }
 
     public void SetFacialHairGradient(EntityUid uid,
@@ -47,9 +51,10 @@ public abstract partial class SharedHumanoidAppearanceSystem
         Color color,
         GradientStyle style,
         float density,
+        float transition,
         HumanoidAppearanceComponent? humanoid = null)
     {
-        SetZoneGradient(uid, enabled, color, style, density, humanoid, HumanoidGradientZone.FacialHair);
+        SetZoneGradient(uid, enabled, color, style, density, transition, humanoid, HumanoidGradientZone.FacialHair);
     }
 
     public void SetBodyGradient(EntityUid uid,
@@ -57,9 +62,10 @@ public abstract partial class SharedHumanoidAppearanceSystem
         Color color,
         GradientStyle style,
         float density,
+        float transition,
         HumanoidAppearanceComponent? humanoid = null)
     {
-        SetZoneGradient(uid, enabled, color, style, density, humanoid, HumanoidGradientZone.Body);
+        SetZoneGradient(uid, enabled, color, style, density, transition, humanoid, HumanoidGradientZone.Body);
     }
 
     private void SetZoneGradient(EntityUid uid,
@@ -67,6 +73,7 @@ public abstract partial class SharedHumanoidAppearanceSystem
         Color color,
         GradientStyle style,
         float density,
+        float transition,
         HumanoidAppearanceComponent? humanoid,
         HumanoidGradientZone zone)
     {
@@ -76,6 +83,7 @@ public abstract partial class SharedHumanoidAppearanceSystem
         color = new Color(color.RByte, color.GByte, color.BByte);
         style = Enum.IsDefined(style) ? style : GradientStyle.Classic;
         density = Math.Clamp(float.IsFinite(density) ? density : 0.5f, 0f, 1f);
+        transition = Math.Clamp(float.IsFinite(transition) ? transition : 0.5f, 0f, 1f);
 
         switch (zone)
         {
@@ -84,18 +92,21 @@ public abstract partial class SharedHumanoidAppearanceSystem
                 humanoid.HairGradientColor = color;
                 humanoid.HairGradientStyle = style;
                 humanoid.HairGradientDensity = density;
+                humanoid.HairGradientTransition = transition;
                 break;
             case HumanoidGradientZone.FacialHair:
                 humanoid.FacialHairGradientEnabled = enabled;
                 humanoid.FacialHairGradientColor = color;
                 humanoid.FacialHairGradientStyle = style;
                 humanoid.FacialHairGradientDensity = density;
+                humanoid.FacialHairGradientTransition = transition;
                 break;
             case HumanoidGradientZone.Body:
                 humanoid.BodyGradientEnabled = enabled;
                 humanoid.BodyGradientColor = color;
                 humanoid.BodyGradientStyle = style;
                 humanoid.BodyGradientDensity = density;
+                humanoid.BodyGradientTransition = transition;
                 break;
         }
 

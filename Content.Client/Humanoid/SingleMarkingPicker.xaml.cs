@@ -45,9 +45,21 @@ public sealed partial class SingleMarkingPicker : BoxContainer
     public Action<(int slot, Marking marking)>? OnColorChanged;
 
     // DS14-start
-    public Action<(bool enabled, Color color, GradientStyle style, float density)>? OnGradientChanged;
+    public Action<(bool enabled, Color color, GradientStyle style, float density, float transition)>? OnGradientChanged;
 
     private GradientControl? _gradientControl;
+
+    public bool GradientVisible
+    {
+        get => _gradientVisible;
+        set
+        {
+            _gradientVisible = value;
+            RefreshGradientContainer();
+        }
+    }
+
+    private bool _gradientVisible = true;
     // DS14-end
 
     // current selected slot
@@ -269,24 +281,24 @@ public sealed partial class SingleMarkingPicker : BoxContainer
     }
 
     // DS14-start
-    public void SetGradient(bool enabled, Color color, GradientStyle style, float density)
+    public void SetGradient(bool enabled, Color color, GradientStyle style, float density, float transition)
     {
         _gradientControl ??= CreateGradientControl();
-        _gradientControl.SetData(enabled, color, style, density);
+        _gradientControl.SetData(enabled, color, style, density, transition);
     }
 
     private GradientControl CreateGradientControl()
     {
         var control = new GradientControl();
-        control.OnGradientChanged += (enabled, color, style, density) =>
-            OnGradientChanged?.Invoke((enabled, color, style, density));
+        control.OnGradientChanged += (enabled, color, style, density, transition) =>
+            OnGradientChanged?.Invoke((enabled, color, style, density, transition));
         GradientContainer.AddChild(control);
         return control;
     }
 
     private void RefreshGradientContainer()
     {
-        GradientContainer.Visible = _markings != null && _markings.Count > 0 && Slot >= 0;
+        GradientContainer.Visible = _gradientVisible && _markings != null && _markings.Count > 0 && Slot >= 0;
     }
     // DS14-end
 

@@ -39,6 +39,13 @@ namespace Content.Server.Database.Migrations.Sqlite
                 nullable: false,
                 defaultValue: 0.5f);
 
+            migrationBuilder.AddColumn<float>(
+                name: "body_gradient_transition",
+                table: "profile",
+                type: "REAL",
+                nullable: false,
+                defaultValue: 0.5f);
+
             migrationBuilder.AddColumn<bool>(
                 name: "facial_hair_gradient_enabled",
                 table: "profile",
@@ -67,6 +74,13 @@ namespace Content.Server.Database.Migrations.Sqlite
                 nullable: false,
                 defaultValue: 0.5f);
 
+            migrationBuilder.AddColumn<float>(
+                name: "facial_hair_gradient_transition",
+                table: "profile",
+                type: "REAL",
+                nullable: false,
+                defaultValue: 0.5f);
+
             migrationBuilder.AddColumn<int>(
                 name: "hair_gradient_style",
                 table: "profile",
@@ -80,17 +94,32 @@ namespace Content.Server.Database.Migrations.Sqlite
                 type: "REAL",
                 nullable: false,
                 defaultValue: 0.5f);
+
+            migrationBuilder.AddColumn<float>(
+                name: "hair_gradient_transition",
+                table: "profile",
+                type: "REAL",
+                nullable: false,
+                defaultValue: 0.5f);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
+                name: "hair_gradient_transition",
+                table: "profile");
+
+            migrationBuilder.DropColumn(
                 name: "hair_gradient_density",
                 table: "profile");
 
             migrationBuilder.DropColumn(
                 name: "hair_gradient_style",
+                table: "profile");
+
+            migrationBuilder.DropColumn(
+                name: "facial_hair_gradient_transition",
                 table: "profile");
 
             migrationBuilder.DropColumn(
@@ -107,6 +136,10 @@ namespace Content.Server.Database.Migrations.Sqlite
 
             migrationBuilder.DropColumn(
                 name: "facial_hair_gradient_enabled",
+                table: "profile");
+
+            migrationBuilder.DropColumn(
+                name: "body_gradient_transition",
                 table: "profile");
 
             migrationBuilder.DropColumn(

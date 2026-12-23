@@ -50,7 +50,7 @@ public sealed partial class HumanoidGradientSystem : EntitySystem
     {
         var humanoid = ent.Comp1;
         var zone = humanoid.BodyGradientEnabled
-            ? new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity)
+            ? new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity, humanoid.BodyGradientTransition)
             : (GradientParameters?) null;
 
         foreach (var part in TorsoParts)
@@ -100,20 +100,22 @@ public sealed partial class HumanoidGradientSystem : EntitySystem
         if (proto.ForcedColoring)
             return null;
 
-        if (proto.MarkingCategory == MarkingCategories.Hair && humanoid.HairGradientEnabled)
+        var isSlime = humanoid.Species == "SlimePerson";
+
+        if (!isSlime && proto.MarkingCategory == MarkingCategories.Hair && humanoid.HairGradientEnabled)
         {
-            return new GradientParameters(GradientZone.Hair, humanoid.HairGradientColor, humanoid.HairGradientStyle, humanoid.HairGradientDensity);
+            return new GradientParameters(GradientZone.Hair, humanoid.HairGradientColor, humanoid.HairGradientStyle, humanoid.HairGradientDensity, humanoid.HairGradientTransition);
         }
 
-        if (proto.MarkingCategory == MarkingCategories.FacialHair && humanoid.FacialHairGradientEnabled)
+        if (!isSlime && proto.MarkingCategory == MarkingCategories.FacialHair && humanoid.FacialHairGradientEnabled)
         {
-            return new GradientParameters(GradientZone.FacialHair, humanoid.FacialHairGradientColor, humanoid.FacialHairGradientStyle, humanoid.FacialHairGradientDensity);
+            return new GradientParameters(GradientZone.FacialHair, humanoid.FacialHairGradientColor, humanoid.FacialHairGradientStyle, humanoid.FacialHairGradientDensity, humanoid.FacialHairGradientTransition);
         }
 
         if (humanoid.BodyGradientEnabled
             && _markings.MustMatchSkin(humanoid.Species, proto.BodyPart, out _, _prototypes))
         {
-            return new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity);
+            return new GradientParameters(GradientZone.Body, humanoid.BodyGradientColor, humanoid.BodyGradientStyle, humanoid.BodyGradientDensity, humanoid.BodyGradientTransition);
         }
 
         return null;
@@ -151,6 +153,7 @@ public sealed partial class HumanoidGradientSystem : EntitySystem
         shader.SetParameter("tintLab", new Vector3(tintLab.X, tintLab.Y, tintLab.Z));
         shader.SetParameter("dyeStyle", (int) gradient.Style);
         shader.SetParameter("dyeDensity", gradient.Density);
+        shader.SetParameter("dyeTransition", gradient.Transition);
         shader.SetParameter("dyeJitter", headBand ? HeadJitter : 0f);
         shader.SetParameter("dyeBand", headBand ? new Vector2(HeadBottom, HeadTop) : Vector2.UnitY);
         FeedFrames(shader, layer.ActualState);
@@ -200,5 +203,6 @@ public sealed partial class HumanoidGradientSystem : EntitySystem
         GradientZone Zone,
         Color Color,
         GradientStyle Style,
-        float Density);
+        float Density,
+        float Transition);
 }

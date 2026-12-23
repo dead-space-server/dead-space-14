@@ -125,6 +125,9 @@ public sealed partial class HumanoidAppearanceComponent : Component
     public float HairGradientDensity = 0.5f;
 
     [DataField, AutoNetworkedField]
+    public float HairGradientTransition = 0.5f;
+
+    [DataField, AutoNetworkedField]
     public bool FacialHairGradientEnabled;
 
     [DataField, AutoNetworkedField]
@@ -137,6 +140,9 @@ public sealed partial class HumanoidAppearanceComponent : Component
     public float FacialHairGradientDensity = 0.5f;
 
     [DataField, AutoNetworkedField]
+    public float FacialHairGradientTransition = 0.5f;
+
+    [DataField, AutoNetworkedField]
     public bool BodyGradientEnabled;
 
     [DataField, AutoNetworkedField]
@@ -147,6 +153,9 @@ public sealed partial class HumanoidAppearanceComponent : Component
 
     [DataField, AutoNetworkedField]
     public float BodyGradientDensity = 0.5f;
+
+    [DataField, AutoNetworkedField]
+    public float BodyGradientTransition = 0.5f;
     // DS14-end
 
     /// <summary>

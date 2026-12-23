@@ -1187,6 +1187,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("REAL")
                         .HasColumnName("body_gradient_density");
 
+                    b.Property<float>("BodyGradientTransition")
+                        .HasColumnType("REAL")
+                        .HasColumnName("body_gradient_transition");
+
                     b.Property<bool>("BodyGradientEnabled")
                         .HasColumnType("INTEGER")
                         .HasColumnName("body_gradient_enabled");
@@ -1218,6 +1222,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<float>("FacialHairGradientDensity")
                         .HasColumnType("REAL")
                         .HasColumnName("facial_hair_gradient_density");
+
+                    b.Property<float>("FacialHairGradientTransition")
+                        .HasColumnType("REAL")
+                        .HasColumnName("facial_hair_gradient_transition");
 
                     b.Property<bool>("FacialHairGradientEnabled")
                         .HasColumnType("INTEGER")
@@ -1255,6 +1263,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<float>("HairGradientDensity")
                         .HasColumnType("REAL")
                         .HasColumnName("hair_gradient_density");
+
+                    b.Property<float>("HairGradientTransition")
+                        .HasColumnType("REAL")
+                        .HasColumnName("hair_gradient_transition");
 
                     b.Property<bool>("HairGradientEnabled")
                         .HasColumnType("INTEGER")

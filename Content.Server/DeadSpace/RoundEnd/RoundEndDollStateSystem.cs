@@ -225,6 +225,7 @@ public sealed partial class RoundEndDollStateSystem : EntitySystem
                 BodyGradientColor = humanoid.BodyGradientColor,
                 BodyGradientStyle = humanoid.BodyGradientStyle,
                 BodyGradientDensity = humanoid.BodyGradientDensity,
+                BodyGradientTransition = humanoid.BodyGradientTransition,
             };
         }
 
@@ -261,6 +262,7 @@ public sealed partial class RoundEndDollStateSystem : EntitySystem
             BodyGradientColor = appearance.BodyGradientColor,
             BodyGradientStyle = appearance.BodyGradientStyle,
             BodyGradientDensity = appearance.BodyGradientDensity,
+            BodyGradientTransition = appearance.BodyGradientTransition,
         };
     }
 

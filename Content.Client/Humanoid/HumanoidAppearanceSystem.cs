@@ -250,6 +250,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         humanoid.BodyGradientColor = appearance.BodyGradientColor;
         humanoid.BodyGradientStyle = appearance.BodyGradientStyle;
         humanoid.BodyGradientDensity = appearance.BodyGradientDensity;
+        humanoid.BodyGradientTransition = appearance.BodyGradientTransition;
         // DS14-end
 
         UpdateSprite((uid, humanoid, sprite));

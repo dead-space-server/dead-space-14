@@ -26,7 +26,7 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
     // DS14-start
     private const float GradientIdleTime = 0.3f;
 
-    public Action<(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)>? OnGradientSubmitted;
+    public Action<(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density, float transition)>? OnGradientSubmitted;
 
     private sealed class GradientRequest
     {
@@ -35,12 +35,13 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
         public Color Color;
         public GradientStyle Style;
         public float Density;
+        public float Transition;
         public float Idle;
     }
 
     private GradientRequest? _gradientRequest;
 
-    private void EnqueueGradient(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)
+    private void EnqueueGradient(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density, float transition)
     {
         if (_gradientRequest is { } held && held.Category != category)
             SubmitGradient();
@@ -52,6 +53,7 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
             Color = color,
             Style = style,
             Density = density,
+            Transition = transition,
         };
     }
 
@@ -61,7 +63,7 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
             return;
 
         _gradientRequest = null;
-        OnGradientSubmitted?.Invoke((held.Category, held.Enabled, held.Color, held.Style, held.Density));
+        OnGradientSubmitted?.Invoke((held.Category, held.Enabled, held.Color, held.Style, held.Density, held.Transition));
     }
     // DS14-end
 
@@ -80,18 +82,22 @@ public sealed partial class MagicMirrorWindow : DefaultWindow
         FacialHairPicker.OnSlotAdd += delegate { OnFacialHairSlotAdded!(); };
 
         // DS14-start
-        HairPicker.OnGradientChanged += args => EnqueueGradient(MagicMirrorCategory.Hair, args.enabled, args.color, args.style, args.density);
-        FacialHairPicker.OnGradientChanged += args => EnqueueGradient(MagicMirrorCategory.FacialHair, args.enabled, args.color, args.style, args.density);
+        HairPicker.OnGradientChanged += args => EnqueueGradient(MagicMirrorCategory.Hair, args.enabled, args.color, args.style, args.density, args.transition);
+        FacialHairPicker.OnGradientChanged += args => EnqueueGradient(MagicMirrorCategory.FacialHair, args.enabled, args.color, args.style, args.density, args.transition);
         OnClose += SubmitGradient;
         // DS14-end
     }
 
     public void UpdateState(MagicMirrorUiState state)
     {
+        var isSlime = state.Species == "SlimePerson"; // DS14
+        HairPicker.GradientVisible = !isSlime; // DS14
+        FacialHairPicker.GradientVisible = !isSlime; // DS14
+
         HairPicker.UpdateData(state.Hair, state.Species, state.HairSlotTotal);
-        HairPicker.SetGradient(state.HairGradientEnabled, state.HairGradientColor, state.HairGradientStyle, state.HairGradientDensity); // DS14
+        HairPicker.SetGradient(state.HairGradientEnabled, state.HairGradientColor, state.HairGradientStyle, state.HairGradientDensity, state.HairGradientTransition); // DS14
         FacialHairPicker.UpdateData(state.FacialHair, state.Species, state.FacialHairSlotTotal);
-        FacialHairPicker.SetGradient(state.FacialHairGradientEnabled, state.FacialHairGradientColor, state.FacialHairGradientStyle, state.FacialHairGradientDensity); // DS14
+        FacialHairPicker.SetGradient(state.FacialHairGradientEnabled, state.FacialHairGradientColor, state.FacialHairGradientStyle, state.FacialHairGradientDensity, state.FacialHairGradientTransition); // DS14
 
         if (!HairPicker.Visible && !FacialHairPicker.Visible)
         {

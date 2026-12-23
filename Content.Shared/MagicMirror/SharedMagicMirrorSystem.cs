@@ -103,10 +103,12 @@ public abstract partial class SharedMagicMirrorSystem : EntitySystem
         state.HairGradientColor = humanoid.HairGradientColor;
         state.HairGradientStyle = humanoid.HairGradientStyle;
         state.HairGradientDensity = humanoid.HairGradientDensity;
+        state.HairGradientTransition = humanoid.HairGradientTransition;
         state.FacialHairGradientEnabled = humanoid.FacialHairGradientEnabled;
         state.FacialHairGradientColor = humanoid.FacialHairGradientColor;
         state.FacialHairGradientStyle = humanoid.FacialHairGradientStyle;
         state.FacialHairGradientDensity = humanoid.FacialHairGradientDensity;
+        state.FacialHairGradientTransition = humanoid.FacialHairGradientTransition;
         // DS14-end
 
         // TODO: Component states
@@ -163,13 +165,14 @@ public sealed partial class MagicMirrorChangeColorMessage : BoundUserInterfaceMe
 [Serializable, NetSerializable]
 public sealed partial class MagicMirrorChangeGradientMessage : BoundUserInterfaceMessage
 {
-    public MagicMirrorChangeGradientMessage(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density)
+    public MagicMirrorChangeGradientMessage(MagicMirrorCategory category, bool enabled, Color color, GradientStyle style, float density, float transition)
     {
         Category = category;
         Enabled = enabled;
         Color = color;
         Style = style;
         Density = density;
+        Transition = transition;
     }
 
     public MagicMirrorCategory Category { get; }
@@ -177,6 +180,7 @@ public sealed partial class MagicMirrorChangeGradientMessage : BoundUserInterfac
     public Color Color { get; }
     public GradientStyle Style { get; }
     public float Density { get; }
+    public float Transition { get; }
 }
 // DS14-end
 
@@ -244,11 +248,13 @@ public sealed partial class MagicMirrorUiState : BoundUserInterfaceState
     public Color HairGradientColor = Color.Black;
     public GradientStyle HairGradientStyle = GradientStyle.Classic;
     public float HairGradientDensity = 0.5f;
+    public float HairGradientTransition = 0.5f;
 
     public bool FacialHairGradientEnabled;
     public Color FacialHairGradientColor = Color.Black;
     public GradientStyle FacialHairGradientStyle = GradientStyle.Classic;
     public float FacialHairGradientDensity = 0.5f;
+    public float FacialHairGradientTransition = 0.5f;
     // DS14-end
 }
 
@@ -296,5 +302,6 @@ public sealed partial class MagicMirrorChangeGradientDoAfterEvent : DoAfterEvent
     public Color Color = Color.Black;
     public GradientStyle Style = GradientStyle.Classic;
     public float Density = 0.5f;
+    public float Transition = 0.5f;
 }
 // DS14-end

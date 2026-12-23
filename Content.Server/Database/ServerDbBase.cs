@@ -1520,14 +1520,17 @@ namespace Content.Server.Database
                     HairGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.HairGradientColor) ? "#000000" : profile.HairGradientColor),
                     HairGradientStyle = ReadGradientStyle(profile.HairGradientStyle),
                     HairGradientDensity = ReadGradientDensity(profile.HairGradientDensity),
+                    HairGradientTransition = ReadGradientDensity(profile.HairGradientTransition),
                     FacialHairGradientEnabled = profile.FacialHairGradientEnabled,
                     FacialHairGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.FacialHairGradientColor) ? "#000000" : profile.FacialHairGradientColor),
                     FacialHairGradientStyle = ReadGradientStyle(profile.FacialHairGradientStyle),
                     FacialHairGradientDensity = ReadGradientDensity(profile.FacialHairGradientDensity),
+                    FacialHairGradientTransition = ReadGradientDensity(profile.FacialHairGradientTransition),
                     BodyGradientEnabled = profile.BodyGradientEnabled,
                     BodyGradientColor = Color.FromHex(string.IsNullOrEmpty(profile.BodyGradientColor) ? "#000000" : profile.BodyGradientColor),
                     BodyGradientStyle = ReadGradientStyle(profile.BodyGradientStyle),
                     BodyGradientDensity = ReadGradientDensity(profile.BodyGradientDensity),
+                    BodyGradientTransition = ReadGradientDensity(profile.BodyGradientTransition),
                     // DS14-end
                 },
                 spawnPriority,
@@ -1570,14 +1573,17 @@ namespace Content.Server.Database
             profile.HairGradientColor = appearance.HairGradientColor.ToHex();
             profile.HairGradientStyle = (int) appearance.HairGradientStyle;
             profile.HairGradientDensity = appearance.HairGradientDensity;
+            profile.HairGradientTransition = appearance.HairGradientTransition;
             profile.FacialHairGradientEnabled = appearance.FacialHairGradientEnabled;
             profile.FacialHairGradientColor = appearance.FacialHairGradientColor.ToHex();
             profile.FacialHairGradientStyle = (int) appearance.FacialHairGradientStyle;
             profile.FacialHairGradientDensity = appearance.FacialHairGradientDensity;
+            profile.FacialHairGradientTransition = appearance.FacialHairGradientTransition;
             profile.BodyGradientEnabled = appearance.BodyGradientEnabled;
             profile.BodyGradientColor = appearance.BodyGradientColor.ToHex();
             profile.BodyGradientStyle = (int) appearance.BodyGradientStyle;
             profile.BodyGradientDensity = appearance.BodyGradientDensity;
+            profile.BodyGradientTransition = appearance.BodyGradientTransition;
             // DS14-end
             profile.SpawnPriority = (int) humanoid.SpawnPriority;
             profile.Markings = markings;

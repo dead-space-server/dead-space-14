@@ -280,12 +280,12 @@ namespace Content.Client.Lobby.UI
             // DS14-start
             _bodyGradientControl = new GradientControl();
             BodyGradientContainer.AddChild(_bodyGradientControl);
-            _bodyGradientControl.OnGradientChanged += (enabled, color, style, density) =>
+            _bodyGradientControl.OnGradientChanged += (enabled, color, style, density, transition) =>
             {
                 if (Profile is null || _readOnly)
                     return;
                 Profile = Profile.WithCharacterAppearance(
-                    Profile.Appearance.WithBodyGradient(enabled, color, style, density));
+                    Profile.Appearance.WithBodyGradient(enabled, color, style, density, transition));
                 RequestPreview(); // DS14
             };
             // DS14-end
@@ -326,7 +326,7 @@ namespace Content.Client.Lobby.UI
                 if (Profile is null || _readOnly)
                     return;
                 Profile = Profile.WithCharacterAppearance(
-                    Profile.Appearance.WithHairGradient(args.enabled, args.color, args.style, args.density));
+                    Profile.Appearance.WithHairGradient(args.enabled, args.color, args.style, args.density, args.transition));
                 UpdateCMarkingsHair();
                 RequestPreview(); // DS14
             };
@@ -357,7 +357,7 @@ namespace Content.Client.Lobby.UI
                 if (Profile is null || _readOnly)
                     return;
                 Profile = Profile.WithCharacterAppearance(
-                    Profile.Appearance.WithFacialHairGradient(args.enabled, args.color, args.style, args.density));
+                    Profile.Appearance.WithFacialHairGradient(args.enabled, args.color, args.style, args.density, args.transition));
                 UpdateCMarkingsFacialHair();
                 RequestPreview(); // DS14
             };
@@ -2068,11 +2068,12 @@ namespace Content.Client.Lobby.UI
                     Profile.Appearance.BodyGradientEnabled,
                     Profile.Appearance.BodyGradientColor,
                     Profile.Appearance.BodyGradientStyle,
-                    Profile.Appearance.BodyGradientDensity);
+                    Profile.Appearance.BodyGradientDensity,
+                    Profile.Appearance.BodyGradientTransition);
             }
             else
             {
-                _bodyGradientControl.SetData(false, Color.Black, GradientStyle.Classic, 0.5f);
+                _bodyGradientControl.SetData(false, Color.Black, GradientStyle.Classic, 0.5f, 0.5f);
             }
         }
         // DS14-end
@@ -2146,6 +2147,10 @@ namespace Content.Client.Lobby.UI
                 ? new List<Marking>()
                 : new() { new(Profile.Appearance.FacialHairStyleId, new List<Color>() { Profile.Appearance.FacialHairColor }) }; // DS14
 
+            var isSlime = Profile.Species == "SlimePerson"; // DS14
+            HairStylePicker.GradientVisible = !isSlime; // DS14
+            FacialHairPicker.GradientVisible = !isSlime; // DS14
+
             HairStylePicker.UpdateData(
                 hairMarking,
                 Profile.Species,
@@ -2154,7 +2159,8 @@ namespace Content.Client.Lobby.UI
                 Profile.Appearance.HairGradientEnabled, // DS14
                  Profile.Appearance.HairGradientColor, // DS14
                 Profile.Appearance.HairGradientStyle, // DS14
-                Profile.Appearance.HairGradientDensity); // DS14
+                Profile.Appearance.HairGradientDensity, // DS14
+                Profile.Appearance.HairGradientTransition); // DS14
             FacialHairPicker.UpdateData(
                 facialHairMarking,
                 Profile.Species,
@@ -2163,7 +2169,8 @@ namespace Content.Client.Lobby.UI
                 Profile.Appearance.FacialHairGradientEnabled, // DS14
                  Profile.Appearance.FacialHairGradientColor, // DS14
                 Profile.Appearance.FacialHairGradientStyle, // DS14
-                Profile.Appearance.FacialHairGradientDensity); // DS14
+                Profile.Appearance.FacialHairGradientDensity, // DS14
+                Profile.Appearance.FacialHairGradientTransition); // DS14
         }
 
         private void UpdateCMarkingsHair()

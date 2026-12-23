@@ -1558,6 +1558,7 @@ public sealed partial class StorytellerSystem : EntitySystem
                 BodyGradientColor = humanoid.BodyGradientColor,
                 BodyGradientStyle = humanoid.BodyGradientStyle,
                 BodyGradientDensity = humanoid.BodyGradientDensity,
+                BodyGradientTransition = humanoid.BodyGradientTransition,
             };
         }
 

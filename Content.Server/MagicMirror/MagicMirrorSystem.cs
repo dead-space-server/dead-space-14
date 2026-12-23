@@ -415,6 +415,7 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
             Color = message.Color,
             Style = message.Style,
             Density = message.Density,
+            Transition = message.Transition,
         };
 
         _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, message.Actor, doafterTime, doAfter, uid, target: target, used: uid)
@@ -449,10 +450,10 @@ public sealed partial class MagicMirrorSystem : SharedMagicMirrorSystem
         switch (args.Category)
         {
             case MagicMirrorCategory.Hair:
-                _humanoid.SetHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density);
+                _humanoid.SetHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density, args.Transition);
                 break;
             case MagicMirrorCategory.FacialHair:
-                _humanoid.SetFacialHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density);
+                _humanoid.SetFacialHairGradient(component.Target.Value, args.Enabled, args.Color, args.Style, args.Density, args.Transition);
                 break;
             default:
                 return;
