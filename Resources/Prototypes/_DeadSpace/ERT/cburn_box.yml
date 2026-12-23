@@ -353,7 +353,7 @@
   name: блюспейс кувшин
   parent: JugTheCircle
   id: CBURNJugFlame
-  description: Кувшин, вмещающий сотню единиц огнесмеси для заправки огнемётного ранца.
+  description: Кувшин, вмещающий триста единиц огнесмеси для заправки огнемётного ранца.
   suffix: топливо для огнемёта
   components:
   - type: SolutionContainerManager
@@ -361,9 +361,9 @@
       beaker:
         reagents:
         - ReagentId: Napalm
-          Quantity: 90
+          Quantity: 270
         - ReagentId: Phlogiston
-          Quantity: 10
+          Quantity: 30
 
 # CBURN Sierra
 

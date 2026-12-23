@@ -57,12 +57,12 @@
   - type: SolutionContainerManager
     solutions:
       tank:
-        maxVol: 400
+        maxVol: 600
         reagents:
         - ReagentId: Phlogiston
-          Quantity: 40
+          Quantity: 60
         - ReagentId: Napalm
-          Quantity: 360
+          Quantity: 540
 
 - type: entity
   parent: ClothingBackpack

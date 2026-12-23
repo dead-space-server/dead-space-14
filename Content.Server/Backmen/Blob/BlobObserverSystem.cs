@@ -250,7 +250,10 @@ public sealed partial class BlobObserverSystem : SharedBlobObserverSystem
 
         if (!_blobCoreSystem.TryUseAbility(uid, component.Core.Value, blobCoreComponent,
                 blobCoreComponent.SwapChemCost))
+        {
+            UpdateUi(uid, blobCoreComponent);
             return;
+        }
 
         ChangeChem(uid, args.SelectedId, component);
     }
