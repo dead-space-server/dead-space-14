@@ -30,6 +30,14 @@
 
 # Legs and head a plasma cutter took off a necromorph, cut out of all of its sprite layers (suits and helmets too).
 - type: shader
+  id: RuneCrust
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/rune_crust.swsl"
+  params:
+    tint: 0.6,0.9,1.0
+    strength: 0.4
+
+- type: shader
   id: NecromorphSeveredMask
   kind: source
   path: "/Textures/_DeadSpace/Shaders/severed_mask.swsl"
@@ -53,3 +61,25 @@
   id: CardinalScreamTint
   kind: source
   path: "/Textures/_DeadSpace/Shaders/cardinal_scream_tint.swsl"
+
+# The plasma fire of Tau Volantis (lavalandPlasmaFire): the orange fire sprites recoloured.
+- type: shader
+  id: LavalandPlasmaFireFlame
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/recolor_fire.swsl"
+  params:
+    darkColor: "#ff3fb4"
+    lightColor: "#ffd0f0"
+    low: 0.35
+    high: 0.7
+
+# Its alert: pink background, white flame.
+- type: shader
+  id: LavalandPlasmaFireAlert
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/recolor_fire.swsl"
+  params:
+    darkColor: "#e040a0"
+    lightColor: "#ffffff"
+    low: 0.05
+    high: 0.25

@@ -234,23 +234,23 @@ public static class LimbOrganRules
         }
     }
 
-    public static OrganFailure Tick(ReadOnlySpan<LimbOrganState> organs)
+    public static OrganFailure Tick(ReadOnlySpan<LimbOrganState> organs, LimbOrganMask support = LimbOrganMask.None, bool soft = false)
     {
         var blood = 0f;
         var air = 0f;
         var poison = 0f;
-        if (Bleeding(organs, LimbOrgan.Heart))
+        if ((support & LimbOrganMask.Heart) == 0 && Bleeding(organs, LimbOrgan.Heart))
             blood += HeartBleed;
-        if (Ruptured(organs, LimbOrgan.Brain))
+        if (Ruptured(organs, soft ? LimbOrgan.Core : LimbOrgan.Brain))
             air += BrainAir;
 
         var lungs = (int) LimbOrgan.Lungs;
-        if (lungs < organs.Length)
+        if ((support & LimbOrganMask.Lungs) == 0 && lungs < organs.Length)
             air += Breath(organs[lungs].Damage, organs[lungs].Ruptured);
 
         if (Ruptured(organs, LimbOrgan.Liver))
             poison += LiverPoison;
-        if (Ruptured(organs, LimbOrgan.Kidneys))
+        if ((support & LimbOrganMask.Kidneys) == 0 && Ruptured(organs, LimbOrgan.Kidneys))
             poison += KidneyPoison;
         if (Ruptured(organs, LimbOrgan.Stomach))
             poison += StomachPoison;

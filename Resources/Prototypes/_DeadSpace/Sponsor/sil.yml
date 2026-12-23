@@ -339,6 +339,7 @@
     - id: ClothingHandsRingFemaleSil
     - id: ClothingEyesHudSil
     - id: ClothingHeadHatBeret
+    - id: EmergencyTeleportImplanterVelmet
     - id: PaperLawSil
       amount: 2
     - id: ViolinInstrument
@@ -408,7 +409,7 @@
 
 # EYES
 - type: entity
-  parent: ClothingEyesHudMultiversal
+  parent: ClothingEyesHudAdvanced
   id: ClothingEyesHudSil
   name: очки в золотой оправе
   description: Изготовлено на заказ организацией LaFleur Wear.

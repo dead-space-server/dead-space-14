@@ -101,14 +101,21 @@ public sealed partial class ScreenSystem : EntitySystem
                 return;
         }
 
-        if (!args.Data.TryGetValue(key, out TimeSpan duration))
-            return;
+        //DS-14 start
+        if (!args.Data.TryGetValue(ShuttleTimerMasks.RoundDeadline, out TimeSpan target))
+        {
+            if (!args.Data.TryGetValue(key, out TimeSpan duration))
+                return;
+
+            target = _gameTiming.CurTime + duration;
+        }
+        //DS-14 end
 
         if (args.Data.TryGetValue(ScreenMasks.Text, out string? label) && label != null)
             text = label;
 
         _appearanceSystem.SetData(ent, TextScreenVisuals.ScreenText, text);
-        _appearanceSystem.SetData(ent, TextScreenVisuals.TargetTime, _gameTiming.CurTime + duration);
+        _appearanceSystem.SetData(ent, TextScreenVisuals.TargetTime, target); //DS-14
         _appearanceSystem.SetData(ent, TextScreenVisuals.ScreenTextTime, _gameTiming.CurTime);
 
         if (args.Data.TryGetValue(ScreenMasks.Color, out Color color))

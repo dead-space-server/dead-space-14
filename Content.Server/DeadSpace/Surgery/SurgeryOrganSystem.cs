@@ -84,7 +84,8 @@ public sealed partial class SurgeryOrganSystem : EntitySystem
             {
                 if (traits.HungerDrain != 0f)
                     _satiation.ModifyValue((uid, satiation), SatiationSystem.Hunger, -traits.HungerDrain * step);
-                if (traits.ThirstDrain != 0f)
+                if (traits.ThirstDrain != 0f && !(TryComp<SurgerySupportComponent>(uid, out var support)
+                    && (support.Supported & LimbOrganMask.Kidneys) != 0))
                     _satiation.ModifyValue((uid, satiation), SatiationSystem.Thirst, -traits.ThirstDrain * step);
             }
 

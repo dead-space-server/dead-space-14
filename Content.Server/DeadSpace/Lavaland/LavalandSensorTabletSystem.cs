@@ -18,6 +18,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Inventory;
 using Robust.Shared.Player;
+using Content.Shared.Tiles;
 using Content.Shared.Wall;
 using Robust.Shared.Containers;
 using Robust.Server.GameObjects;
@@ -144,8 +145,10 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
         _audio.PlayPvs(SonarSound, ent);
 
         var origin = _transform.GetWorldPosition(xform);
-        var minibosses = FindMinibosses(map, origin, ent.Comp.SonarMinibossRange);
         var hasArena = TryGetNearestArena(map, origin, out var arenaCenter, out var arenaRadius);
+        // No megafauna left on the layer: the ping reaches out for the mini-bosses instead.
+        var minibosses = FindMinibosses(map, origin,
+            hasArena ? ent.Comp.SonarMinibossRange : ent.Comp.SonarMinibossRangeNoArena);
 
         var center = Vector2.Zero;
         var radius = 0f;
@@ -165,7 +168,7 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 ("distance", (int) shownDistance),
                 ("direction", Loc.GetString(DirectionLoc(center - origin)))));
         }
-        else
+        else if (minibosses.Count == 0)
         {
             SendSonarChat(user, Loc.GetString("lavaland-sonar-nothing"));
         }
@@ -363,8 +366,9 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
         var scannedTiles = new HashSet<(EntityUid Grid, Vector2i Tile)>();
         var users = new HashSet<EntityUid>();
 
-        // The Ash Wolf is marked with its orange head wherever it is on lavaland, lying or fighting. Beaten and
-        // turned into the miners' borg it is one of them: shown as a miner, with the ground around it.
+        // The Ash Wolf jams the sensors wherever it is on lavaland, lying or fighting: the tablet shows a patch of
+        // interference, not the beast itself. Beaten and turned into the miners' borg it is one of them: shown as a
+        // miner, with the ground around it.
         var wolves = EntityQueryEnumerator<LavalandAshWolfComponent, TransformComponent>();
         while (wolves.MoveNext(out var wolfUid, out var wolf, out var wolfXform))
         {
@@ -378,8 +382,8 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 continue;
             }
 
-            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1e"), 1f,
-                LavalandRadarPointKind.BossHead));
+            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1ecc"), 6f,
+                LavalandRadarPointKind.CelestialNoise));
         }
 
         var sensors = EntityQueryEnumerator<SuitSensorComponent>();
@@ -596,7 +600,7 @@ public sealed partial class LavalandSensorTabletSystem : EntitySystem
                 size = tablet.TerrainPointSize;
                 kind = LavalandRadarPointKind.Rock;
             }
-            else if (MetaData(candidate).EntityPrototype?.ID == "FloorLavaEntity")
+            else if (HasComp<LavaComponent>(candidate))
             {
                 color = tablet.LavaColor;
                 size = tablet.TerrainPointSize;

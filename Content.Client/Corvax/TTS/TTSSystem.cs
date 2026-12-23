@@ -140,7 +140,7 @@ public sealed partial class TTSSystem : EntitySystem
                         stream.Dispose();
                     else
                         PlaySpeech(stream, transmission.Source, transmission.Params, transmission.Event.IsWhisper, true,
-                            radioFiltered: transmission.Event.RadioFiltered, drySpeech: transmission.Event.DrySpeech);
+                            radioFiltered: transmission.Event.RadioFiltered);
                 }
                 transmission.NextAt = now + duration;
                 if (duration > TimeSpan.Zero)
@@ -185,7 +185,7 @@ public sealed partial class TTSSystem : EntitySystem
     }
 
     private void PlaySpeech(AudioStream stream, EntityUid? source, AudioParams parameters, bool whisper, bool radio,
-        bool cue = false, bool suppressEcho = false, bool radioFiltered = false, bool drySpeech = false)
+        bool cue = false, bool suppressEcho = false, bool radioFiltered = false)
     {
         EntityUid? soundUid = null;
         try
@@ -204,10 +204,10 @@ public sealed partial class TTSSystem : EntitySystem
                 return;
             }
             soundUid = sound.Entity;
-            var applyRadioFilter = radio && !cue && !radioFiltered && !drySpeech;
+            var applyRadioFilter = radio && !cue && !radioFiltered;
             _streams.Add(sound.Entity, (stream, applyRadioFilter));
             // Configure the receiver before making it audible, including short opening/closing cues.
-            _echo.ConfigureSpeech((sound.Entity, sound.Component), whisper, radio, suppressEcho, drySpeech);
+            _echo.ConfigureSpeech((sound.Entity, sound.Component), whisper, radio, suppressEcho);
             if (applyRadioFilter)
                 sound.Component.Occlusion = RadioSpeech.FilterStrength;
             _audio.SetVolume(sound.Entity, parameters.Volume, sound.Component);
@@ -278,7 +278,7 @@ public sealed partial class TTSSystem : EntitySystem
                     _timing.RealTime + TimeSpan.FromSeconds(_radioCues ? RadioSpeech.OpeningDuration : 0f)));
             }
             else if (stream != null)
-                PlaySpeech(stream, source, audioParams, ev.IsWhisper, false, suppressEcho: ev.SuppressEcho, drySpeech: ev.DrySpeech);
+                PlaySpeech(stream, source, audioParams, ev.IsWhisper, false, suppressEcho: ev.SuppressEcho);
             stream = null;
         }
         catch (Exception e)

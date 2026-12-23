@@ -15,6 +15,7 @@ namespace Content.Client.ContextMenu.UI
     public partial class ContextMenuElement : ContainerButton
     {
         public const string StyleClassContextMenuButton = "contextMenuButton";
+        public const string StyleClassContextMenuSelected = "contextMenuSelected"; // DS14: the option in use now
         public const string StyleClassContextMenuExpansionTexture = "contextMenuExpansionTexture";
 
         public const float ElementMargin = 2;

@@ -990,7 +990,7 @@
     # DS14-start
     - item: EmergencyMedipen
       hand:
-        emptyLabel: borg-slot-injector-dropper-empty
+        emptyLabel: borg-slot-injector-empty
         emptyRepresentative: EmergencyMedipen
         whitelist:
           tags:
@@ -1001,6 +1001,24 @@
     - item: BorgHandheldGPSBasic
   - type: BorgModuleIcon
     icon: { sprite: Interface/Actions/actions_borg.rsi, state: defib-module }
+
+# DS14-start
+- type: entity
+  id: BorgModuleRestorer
+  parent: [ BaseBorgModuleMedical, BaseProviderBorgModule ]
+  name: restorer cyborg module
+  components:
+  - type: Sprite
+    layers:
+    - state: medical
+    - state: icon-auto-surgeon
+  - type: ItemBorgModule
+    hands:
+    - item: HandheldHealthAnalyzer
+    - item: LimbRestorerBorg
+  - type: BorgModuleIcon
+    icon: { sprite: Interface/Actions/actions_borg.rsi, state: auto-surgeon-module }
+# DS14-end
 
 - type: entity
   id: BorgModuleChemical
@@ -1014,17 +1032,15 @@
   - type: ItemBorgModule
     hands:
     - item: HandLabeler
-    #DS14-start
     - item: AdvancedJetInjector
-    #- item: Syringe
-    #  hand:
-    #    emptyLabel: borg-slot-injector-dropper-empty
-    #    emptyRepresentative: Syringe
-    #    whitelist:
-    #      tags:
-    #      - Dropper
-    #      - Syringe
-    #DS14-end
+    - item: Syringe
+      hand:
+        emptyLabel: borg-slot-injector-dropper-empty
+        emptyRepresentative: Syringe
+        whitelist:
+          tags:
+          - Dropper
+          - Syringe
     - item: PillCanister
       hand:
         emptyLabel: borg-slot-small-containers-empty

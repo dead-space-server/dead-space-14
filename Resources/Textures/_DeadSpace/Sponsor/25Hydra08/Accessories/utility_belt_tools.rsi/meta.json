@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Esferato belt miniatures, derived from the Esferato tools and their CC-BY-SA-3.0 source sprites; see Tools RSI for attribution.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "jaws"
+    },
+    {
+      "name": "drill"
+    },
+    {
+      "name": "welder"
+    },
+    {
+      "name": "multitool"
+    },
+    {
+      "name": "tray"
+    },
+    {
+      "name": "holofan"
+    },
+    {
+      "name": "gas"
+    },
+    {
+      "name": "mass"
+    }
+  ]
+}

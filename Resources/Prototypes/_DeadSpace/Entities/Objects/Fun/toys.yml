@@ -1991,3 +1991,51 @@
     voice: MDarkElf
   - type: SpeakOnTrigger
     pack: PlushieFyrmorAltSpeech
+
+- type: entity
+  parent: BasePlushieDeadSpaceMisc
+  id: PlushieLoniVance
+  name: плюшевый Лони Ванс
+  description: 'Слишком спокойный для этого мира.'
+  components:
+  - type: Sprite
+    state: plushie_lonivance
+  - type: TTS
+    voices:
+      silero: Mission_control
+      ntts: NTTSGuardCaptainDow
+  - type: SpeakOnTrigger
+    pack: PlushieLoniVanceSpeech
+
+- type: entity
+  parent: BasePlushieDeadSpaceMisc
+  id: PlushieMarkThompson
+  name: плюшевый Марк Томпсон
+  description: 'Плюшевый Марк с пушистым мягким хвостом, в черном плаще и надвинутой на глаза шляпе, которая скрывает вислоухие уши, что их почти никто никогда не видел. От игрушки пахнет дорогим виски и хорошим табаком. На бирке написано: "Марк Томпсон. По документам он человек". Но правда, как говорится, налицо.'
+  components:
+  - type: Sprite
+    state: plushie_markthompson
+  - type: TTS
+    voices:
+      silero: Delvin
+      ntts: NTTSNazir
+  - type: SpeakOnTrigger
+    pack: PlushieMarkThompsonSpeech
+
+- type: entity
+  parent: BasePlushieDeadSpaceMisc
+  id: PlushieDoraHolmes
+  name: плюшевая Дора Холмс
+  description: 'Это плюшевая фелинидка с длинными синими волосами. Считается амулетом удачи, если расположить её в химической лаборатории. Однако не стоит прижимать её близко к сердцу - у неё точно есть коготки. На бирке написано: "Спрячь сюда плохой заказ от ОСЩ".'
+  components:
+  - type: Sprite
+    state: plushie_doraholmes
+  - type: TTS
+    voices:
+      silero: Olga
+      ntts: NTTSAlyx
+  - type: SpeakOnTrigger
+    pack: PlushieDoraHolmesSpeech
+  - type: EmitSoundOnTrigger
+    sound:
+      collection: FelinidPurrs

@@ -1,4 +1,5 @@
-﻿using Content.Client.Guidebook;
+﻿using Content.Client.DeadSpace.UserInterface; // DS14
+using Content.Client.Guidebook;
 using Content.Client.Guidebook.RichText;
 using Content.Client.UserInterface.Systems.Info;
 using Content.Shared.Guidebook;
@@ -39,6 +40,7 @@ public sealed partial class RulesControl : BoxContainer, ILinkClickHandler
         {
             _uri.OpenUri(_cfg.GetCVar(CCVars.InfoLinksWiki));
         };
+        ExternalLinkMark.Add(WikiButton);
         WikiButton.Visible = !string.IsNullOrEmpty(_cfg.GetCVar(CCVars.InfoLinksWiki));
         // DS14-end
     }

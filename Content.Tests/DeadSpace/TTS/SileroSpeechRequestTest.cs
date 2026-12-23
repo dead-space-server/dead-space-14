@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Corvax.TTS;
-using Content.Shared.DeadSpace.TTS;
 using NUnit.Framework;
 
 namespace Content.Tests.DeadSpace.TTS;
@@ -14,36 +13,50 @@ namespace Content.Tests.DeadSpace.TTS;
 public sealed class SileroSpeechRequestTest
 {
     [Test]
-    public async Task SendsPlainTextAndReturnsTheAudioAsReceived()
+    public async Task SendsSsmlAndReturnsTheAudioAsReceived()
     {
-        const string text = "Забега́л на кухню? GPS показывает +23°C.";
+        const string message = "GPS 2";
+        const string speaker = "nano_muscle_suit/crysis/ru";
+        var text = TTSSystem.PrepareSileroText(message);
+        Assert.That(text, Is.EqualTo("<speak><prosody rate=\"fast\">Джи Пи Эс два.</prosody></speak>"));
         using var handler = new SileroHandler();
         using var client = new HttpClient(handler);
 
         var audio = await TTSManager.RequestSileroAsync(
-            client, "https://example.invalid/tts", "token", "voice", text, CancellationToken.None);
+            client, "https://example.invalid/tts", "token", speaker, text!, CancellationToken.None);
 
         Assert.That(audio, Is.EqualTo(new byte[] { 1, 2, 3 }));
         using var body = JsonDocument.Parse(handler.Body);
         Assert.Multiple(() =>
         {
             Assert.That(body.RootElement.GetProperty("text").GetString(), Is.EqualTo(text));
-            Assert.That(body.RootElement.GetProperty("speaker").GetString(), Is.EqualTo("voice"));
-            Assert.That(body.RootElement.GetProperty("ssml").GetBoolean(), Is.False);
-            Assert.That(body.RootElement.GetProperty("put_accent").GetBoolean(), Is.False);
+            Assert.That(body.RootElement.GetProperty("speaker").GetString(), Is.EqualTo(speaker));
+            Assert.That(body.RootElement.GetProperty("ssml").GetBoolean(), Is.True);
+            Assert.That(body.RootElement.GetProperty("put_accent").GetBoolean(), Is.True);
             Assert.That(body.RootElement.GetProperty("put_yo").GetBoolean(), Is.False);
             Assert.That(body.RootElement.GetProperty("format").GetString(), Is.EqualTo("ogg"));
         });
     }
 
-    [TestCase(TTSVoices.Silero, 1000, 300, false)]
-    [TestCase(TTSVoices.Silero, 1000, 256, false)]
-    [TestCase(TTSVoices.Ntts, 300, 300, false)]
-    [TestCase(TTSVoices.Ntts, 301, 300, true)]
-    [TestCase(TTSVoices.Ntts, 257, 256, true)]
-    public void TextLimitAppliesOnlyToNtts(string provider, int length, int limit, bool expected)
+    [Test]
+    public void WhisperUsesLowPitch()
     {
-        Assert.That(TTSSystem.ExceedsSynthesisTextLimit(provider, new string('а', length), limit), Is.EqualTo(expected));
+        Assert.That(TTSSystem.PrepareSileroText("Тише!", isWhisper: true),
+            Is.EqualTo("<speak><prosody pitch=\"x-low\">Тише!</prosody></speak>"));
+    }
+
+    [TestCase(300, false)]
+    [TestCase(301, true)]
+    public void SpeechUsesTheDefaultTextLimit(int length, bool expected)
+    {
+        Assert.That(TTSSystem.ExceedsSynthesisTextLimit(new string('а', length)), Is.EqualTo(expected));
+    }
+
+    [TestCase(256, false)]
+    [TestCase(257, true)]
+    public void AnnouncementsUseTheConfiguredTextLimit(int length, bool expected)
+    {
+        Assert.That(TTSSystem.ExceedsSynthesisTextLimit(new string('а', length), 256), Is.EqualTo(expected));
     }
 
     private sealed class SileroHandler : HttpMessageHandler

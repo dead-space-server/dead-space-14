@@ -122,6 +122,23 @@ public sealed partial class LimbBodyComponent : Component
     public float Decay;
 
     [DataField]
+    public float? BrainDecay;
+
+    [DataField]
+    public float BrainDecayDamage;
+
+    [DataField]
+    public bool BrainDecayRupture;
+
+    public void ResetDecay()
+    {
+        Decay = 0f;
+        BrainDecay = null;
+        BrainDecayDamage = 0f;
+        BrainDecayRupture = false;
+    }
+
+    [DataField]
     public bool LimbDeath;
 
     [DataField]

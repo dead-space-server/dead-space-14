@@ -154,7 +154,7 @@ storyteller-location-Maintenance = Maintenance
 storyteller-location-Morgue = Morgue
 storyteller-location-Botany = Hydroponics
 storyteller-location-Space = Open space
-storyteller-location-Lavaland = Lavaland
+storyteller-location-Lavaland = Tau Volantis
 
 storyteller-kind-Human = Human
 storyteller-kind-Reptilian = Unathi

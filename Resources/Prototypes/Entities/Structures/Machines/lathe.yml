@@ -471,6 +471,7 @@
     - EmptyMedkitsStatic
     - SurgeryStatic
     - DeadSpaceSurgeryStatic # DS14
+    - DeadSpaceBrainJarStatic # DS14
     dynamicPacks:
     - Chemistry
     - MedicalDynamic # DS14

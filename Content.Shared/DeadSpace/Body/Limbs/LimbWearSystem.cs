@@ -36,12 +36,16 @@ public sealed class LimbWearSystem : EntitySystem
             if ((slots & needSlots) == 0)
                 continue;
 
+            var any = false;
             foreach (var zone in zones)
             {
                 var index = LimbWoundRules.Index(zone);
-                if ((uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Severed)
-                    return true;
+                if ((uint) index >= (uint) limbs.Zones.Count || !limbs.Zones[index].Severed)
+                    any = true;
             }
+
+            if (!any)
+                return true;
         }
 
         return false;

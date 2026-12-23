@@ -9,6 +9,8 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Traits.Assorted;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
@@ -85,9 +87,12 @@ public sealed partial class SurgeryAnesthesiaSystem : EntitySystem
         }
     }
 
-    public bool Numb(EntityUid patient, bool asleep)
+    public bool IsAnesthetized(EntityUid patient)
     {
         if (RulesFor() is not { Enabled: true } rules)
+            return true;
+
+        if (_mobs.IsDead(patient) || HasComp<SurgeryMannequinComponent>(patient))
             return true;
 
         if (TryComp<HumanoidAppearanceComponent>(patient, out var look)
@@ -102,7 +107,9 @@ public sealed partial class SurgeryAnesthesiaSystem : EntitySystem
         if (Clash(patient, rules))
             return false;
 
-        return asleep || Dose(patient, rules) >= rules.Amount;
+        return _status.HasEffectComp<PainNumbnessStatusEffectComponent>(patient)
+            || _status.HasEffectComp<IgnoreSlowOnDamageComponent>(patient)
+            || Dose(patient, rules) >= rules.Amount;
     }
 
     private void Panic(EntityUid patient)
@@ -112,7 +119,7 @@ public sealed partial class SurgeryAnesthesiaSystem : EntitySystem
             || buckle.BuckledTo is not { } strap
             || !HasComp<SurgerySurfaceComponent>(strap)
             || _mobs.IsIncapacitated(patient)
-            || Numb(patient, HasComp<SleepingComponent>(patient)))
+            || IsAnesthetized(patient))
             return;
 
         _jitter.DoJitter(patient, TimeSpan.FromSeconds(1.2), true, 10f, 8f);
@@ -216,9 +223,19 @@ public sealed partial class SurgeryAnesthesiaSystem : EntitySystem
         }
     }
 
-    public bool Flinch(EntityUid patient, bool asleep, SurgeryStep? step, LimbZone zone)
+    private void WakeFromPain(EntityUid patient)
     {
-        if (step is { Flinch: false } || Numb(patient, asleep) || Calm(patient) || RulesFor() is not { } rules)
+        if (HasComp<SleepingComponent>(patient) && !_mobs.IsIncapacitated(patient))
+            _sleeping.TryWaking(patient);
+    }
+
+    public bool Flinch(EntityUid patient, bool anesthetized, SurgeryStep? step, LimbZone zone)
+    {
+        if (step is { Flinch: false } || anesthetized || RulesFor() is not { } rules)
+            return false;
+
+        WakeFromPain(patient);
+        if (Calm(patient))
             return false;
 
         var chance = TryComp<SurgeryPhobiaComponent>(patient, out var phobia) ? phobia.FlinchChance : rules.FlinchChance;
@@ -236,11 +253,12 @@ public sealed partial class SurgeryAnesthesiaSystem : EntitySystem
         return progress * (RulesFor()?.FlinchProgress ?? 0.5f);
     }
 
-    public void Tear(EntityUid patient, LimbZone zone, bool asleep)
+    public void Tear(EntityUid patient, LimbZone zone, bool anesthetized)
     {
-        if (Numb(patient, asleep) || RulesFor() is not { } rules || rules.TearBleed <= 0f || !LimbWoundRules.IsBody(zone))
+        if (anesthetized || RulesFor() is not { } rules || rules.TearBleed <= 0f || !LimbWoundRules.IsBody(zone))
             return;
 
+        WakeFromPain(patient);
         _limbs.ApplyEdit(patient, zone, new LimbEdit { Bleed = rules.TearBleed });
         _jitter.DoJitter(patient, TimeSpan.FromSeconds(1), true, 14f, 10f);
     }

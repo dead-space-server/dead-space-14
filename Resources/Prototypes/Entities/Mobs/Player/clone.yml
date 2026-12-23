@@ -29,6 +29,7 @@
   # DS14-end
   - Snoring
   - Uncloning # DS14
+  - Bark # DS14: the clone babbles in the same voice
   - Unrevivable
   # accents
   - Accentless
@@ -110,6 +111,10 @@
   parent: [BaseClone, Antag]
   components:
   - Forensics # This is so hugging data is copied to the clone, so you can't hug metagame them
+  # DS14-start
+  eventComponents:
+  - ChangelingIdentity
+  # DS14-end
 
 # changeling identity copying
 - type: cloningSettings

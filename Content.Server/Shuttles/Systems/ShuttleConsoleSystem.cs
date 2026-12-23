@@ -494,6 +494,7 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         List<ShuttleExclusionObject>? exclusions = null;
         GetBeacons(ref beacons);
         RemoveCurrentPlanetBeacons(shuttle.Owner, beacons);
+        RemoveOffRouteBeacons(shuttle.Owner, beacons); // DS14
         GetExclusions(ref exclusions);
 
         return new ShuttleMapInterfaceState(

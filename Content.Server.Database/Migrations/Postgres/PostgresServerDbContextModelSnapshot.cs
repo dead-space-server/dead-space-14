@@ -1259,6 +1259,20 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<int>("BodyGradientStyle")
                         .HasColumnType("integer")
                         .HasColumnName("body_gradient_style");
+                    // DS14-barks-start
+                    b.Property<float>("BarkPitch")
+                        .HasColumnType("real")
+                        .HasColumnName("bark_pitch");
+
+                    b.Property<float>("BarkSpeed")
+                        .HasColumnType("real")
+                        .HasColumnName("bark_speed");
+
+                    b.Property<string>("BarkVoice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bark_voice");
+                    // DS14-barks-end
 
                     b.Property<string>("CharacterName")
                         .IsRequired()

@@ -11,4 +11,8 @@ public sealed partial class LavalandFaunaComponent : Component
     /// </summary>
     [DataField]
     public float StructuralDamage = 25f;
+
+    /// <summary>Walks over lava and liquid plasma unharmed.</summary>
+    [DataField]
+    public bool LavaImmune = true;
 }

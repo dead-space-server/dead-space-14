@@ -12,6 +12,11 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.Humanoid;
 
+//DS-14 start
+[ByRefEvent]
+public readonly record struct HumanoidLayersUpdatedEvent;
+//DS-14 end
+
 public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceSystem
 {
     [Dependency] private IPrototypeManager _prototypeManager = default!;
@@ -42,6 +47,10 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         var sprite = entity.Comp2;
 
         sprite[_sprite.LayerMapReserve((entity.Owner, sprite), HumanoidVisualLayers.Eyes)].Color = humanoidAppearance.EyeColor;
+        //DS-14 start
+        var updated = new HumanoidLayersUpdatedEvent();
+        RaiseLocalEvent(entity.Owner, ref updated);
+        //DS-14 end
     }
 
     private static bool IsHidden(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)

@@ -47,9 +47,7 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
         // DS14-end
 
         // it's here so this check is only done once before possible hit
-        var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
-        RaiseLocalEvent(target, ref attemptEv);
-        if (attemptEv.Cancelled)
+        if (WasReflected(uid, component, target)) // DS14
         {
             SetShooter(uid, component, target);
             return;

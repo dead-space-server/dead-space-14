@@ -47,4 +47,9 @@ public sealed partial class ParadoxCloneRuleComponent : Component
     /// </summary>
     [DataField]
     public EntityWhitelist? ObjectiveBlacklist;
+
+    // DS14-start
+    [DataField]
+    public List<EntityUid> CloneMinds = new();
+    // DS14-end
 }

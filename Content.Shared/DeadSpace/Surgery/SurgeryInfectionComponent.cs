@@ -6,7 +6,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.Surgery;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class SurgeryInfectionComponent : Component
 {
     [DataField, AutoNetworkedField]
@@ -40,7 +40,7 @@ public partial struct SurgeryInfection
 [RegisterComponent, NetworkedComponent]
 public sealed partial class SurgeryProneComponent : Component;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class SurgeryRejectionComponent : Component
 {
     [DataField, AutoNetworkedField]

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT",
-  "copyright": "Made by inspector_jeleshka and hq._.dishka (discord) for Space Station 14 server Мёртвый Космос; plushie_hampter by RenLou#4333, resprite by inspector_jeleshka (discord), plushie jokerge by odlieerr (discord), plushie agnes, gold ship and bourbon by nasdfx (discord), cob made by sastr. (Discord)",
+  "copyright": "Made by inspector_jeleshka and hq._.dishka (discord) for Space Station 14 server Мёртвый Космос; plushie_hampter by RenLou#4333, resprite by inspector_jeleshka (discord), plushie jokerge by odlieerr (discord), plushie agnes, gold ship and bourbon by nasdfx (discord), cob made by sastr. (Discord), plushie_lonivance, plushie_markthompson and plushie_doraholmes by amaliz (discord)",
   "size": {
     "x": 32,
     "y": 32
@@ -366,6 +366,15 @@
     },
     {
       "name": "fyrmor"
+    },
+    {
+      "name": "plushie_lonivance"
+    },
+    {
+      "name": "plushie_markthompson"
+    },
+    {
+      "name": "plushie_doraholmes"
     }
   ]
 }

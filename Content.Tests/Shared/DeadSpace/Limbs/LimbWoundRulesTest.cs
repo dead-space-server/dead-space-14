@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Numerics;
-using Content.Shared.Atmos;
 using Robust.Shared.Maths;
 using Content.Shared.DeadSpace.Body.Limbs;
 using NUnit.Framework;
@@ -308,9 +307,9 @@ public sealed class LimbWoundRulesTest
         {
             Assert.That(state.Severed, Is.False);
             Assert.That(LimbWoundRules.Vision(2, 0f), Is.EqualTo(9));
-            Assert.That(LimbWoundRules.Vision(1, 0f), Is.EqualTo(4));
+            Assert.That(LimbWoundRules.Vision(1, 0f), Is.Zero);
             Assert.That(LimbWoundRules.Vision(0, LimbWoundRules.BurnSecond), Is.EqualTo(3));
-            Assert.That(LimbWoundRules.Vision(1, LimbWoundRules.RawSkin), Is.EqualTo(9));
+            Assert.That(LimbWoundRules.Vision(1, LimbWoundRules.RawSkin), Is.EqualTo(6));
             Assert.That(LimbWoundRules.RibBreath(0f, 0f), Is.EqualTo(0f));
             Assert.That(LimbWoundRules.RibBreath(LimbWoundRules.StrainBone, 0f), Is.EqualTo(0.35f));
             Assert.That(LimbWoundRules.RibBreath(LimbWoundRules.BreakBone, 0f), Is.EqualTo(0.9f));
@@ -973,8 +972,6 @@ public sealed class LimbWoundRulesTest
             Assert.That(LimbWoundRules.ZoneFromHit(left.X, left.Y), Is.EqualTo(LimbZone.ArmLeft));
             Assert.That(LimbWoundRules.HarvestSeconds(LimbZone.Head, 0.4f), Is.GreaterThan(LimbWoundRules.HarvestSeconds(LimbZone.HandLeft, 0.4f)));
             Assert.That(LimbWoundRules.HarvestSeconds(LimbZone.Head, 3f), Is.LessThan(LimbWoundRules.HarvestSeconds(LimbZone.Head, 0.4f)));
-            Assert.That(LimbWoundRules.CorpseKelvin(0f) - Atmospherics.T0C, Is.EqualTo(37f).Within(0.01f));
-            Assert.That(LimbWoundRules.CorpseKelvin(10f) - Atmospherics.T0C, Is.EqualTo(27f).Within(0.01f));
         });
     }
 

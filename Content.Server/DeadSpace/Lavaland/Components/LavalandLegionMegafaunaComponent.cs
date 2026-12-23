@@ -2,6 +2,9 @@
 
 using System.Numerics;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
+using Content.Shared.DeadSpace.Surgery;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -26,6 +29,10 @@ public sealed partial class LavalandLegionMegafaunaComponent : Component
     /// <summary>Combined health of all bodies this one will still split into.</summary>
     [DataField]
     public float SplitHealthPool;
+
+    /// <summary>Out of its arena: its health is multiplied by this for each player near it after the first.</summary>
+    [DataField]
+    public float FreeHealthMultiplierPerExtraPlayer = 1.7f;
 
     [DataField]
     public List<EntProtoId> SplitInto = new();
@@ -401,10 +408,32 @@ public sealed partial class LavalandStabilizableComponent : Component
 [RegisterComponent]
 public sealed partial class LavalandRegenerativeCoreComponent : Component
 {
-    /// <summary>What it heals (negative values). Null: every wound.</summary>
+    /// <summary>
+    /// How much it heals of each damage group. The amount goes to whatever wounds of that group the target has, so
+    /// 25 brute clears 15 blunt and 5 slash both. Null: every wound.
+    /// </summary>
     [DataField]
-    public DamageSpecifier? Heal;
+    public Dictionary<ProtoId<DamageGroupPrototype>, FixedPoint2>? HealGroups;
+
+    /// <summary>What it mends inside the body: fractures, bleeding, torn flesh, shards and organs.</summary>
+    [DataField]
+    public List<LimbRestore> HealLimbs = new()
+    {
+        LimbRestore.Bleed,
+        LimbRestore.Fracture,
+        LimbRestore.Shard,
+        LimbRestore.Flesh,
+        LimbRestore.Organs,
+    };
 
     [DataField]
     public SoundSpecifier? HealSound = new SoundPathSpecifier("/Audio/Effects/Fluids/splat.ogg");
+}
+
+/// <summary>A special legion core: used in hand, it grows into the user's body as an implant.</summary>
+[RegisterComponent]
+public sealed partial class LavalandImplantableCoreComponent : Component
+{
+    [DataField(required: true)]
+    public EntProtoId Implant;
 }

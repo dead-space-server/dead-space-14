@@ -10,6 +10,7 @@ namespace Content.Server.Disposal.Unit;
 public sealed partial class DisposalUnitSystem : SharedDisposalUnitSystem
 {
     [Dependency] private AtmosphereSystem _atmosSystem = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     public override void Initialize()
     {
@@ -17,6 +18,12 @@ public sealed partial class DisposalUnitSystem : SharedDisposalUnitSystem
 
         SubscribeLocalEvent<DisposalUnitComponent, DestructionEventArgs>(OnDestruction);
         SubscribeLocalEvent<DisposalUnitComponent, BeforeExplodeEvent>(OnExploded);
+    }
+
+    // DS14: deferred, a grid split only moves the unit.
+    protected override void OnUnanchored(EntityUid uid, DisposalUnitComponent component)
+    {
+        _unanchorEffect.Defer(uid, component, () => TryEjectContents(uid, component));
     }
 
     protected override void HandleAir(EntityUid uid, DisposalUnitComponent component, TransformComponent xform)

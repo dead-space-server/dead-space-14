@@ -54,6 +54,8 @@
   baseTurf: Plating
   baseWhitelist:
   - FloorBasalt
+  - FloorSnow
+  - FloorSnowDug
   - FloorCave
   - FloorCaveDrought
   - FloorWasteland

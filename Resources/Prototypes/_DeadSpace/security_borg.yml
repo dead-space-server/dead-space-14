@@ -103,6 +103,7 @@
   - type: ExplosionResistance
     damageCoefficient: 0.5
   - type: TTS
+    voice: null #DS14
     voices:
       silero: Glowtron
       ntts: NTTSMisterHandyFl3

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Gatherable;
+using Content.Shared.Body.Part;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Camera;
 using Content.Shared.Chasm;
@@ -710,7 +711,7 @@ public sealed partial class LavalandAshWolfSystem : EntitySystem
         {
             if (session.AttachedEntity is not { Valid: true } player ||
                 player == uid ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 !IsStanding(player) ||
                 Transform(player).MapID != xform.MapID ||
                 Vector2.DistanceSquared(origin, Position(player)) > range * range)

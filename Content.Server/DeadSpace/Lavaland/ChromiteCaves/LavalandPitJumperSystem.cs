@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.CombatMode;
 using Content.Shared.DeadSpace.Lavaland.ChromiteCaves;
@@ -570,7 +571,7 @@ public sealed partial class LavalandPitJumperSystem : EntitySystem
         var best = range * range;
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) ||
+            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
             {
                 continue;

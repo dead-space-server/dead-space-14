@@ -75,7 +75,7 @@ public sealed partial class LavalandAshWolfSystem
         {
             Title = Loc.GetString(comp.Name),
             Subtitle = Loc.GetString(comp.Subtitle),
-            TitleColor = Color.FromHex("#ff7a2e"),
+            TitleColor = Color.FromHex("#6f8dff"),
             Duration = SceneLength,
             TitleDelay = SceneReveal,
             TitleDuration = 2.6f,

@@ -19,6 +19,8 @@
           components:
           - GasTank
   # DS14-start
+  - type: Strap
+    buckleOffset: "0,-0.03125"
   - type: Construction
     graph: OperatingTable
     node: table

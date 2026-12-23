@@ -168,8 +168,8 @@ public sealed class JobTest
     }
 
     /// <summary>
-    /// Check high priority jobs (e.g., captain) are selected before other roles, even if it means a player does not
-    /// get their preferred job.
+    /// Check that jobs with a higher weight (e.g., captain) are selected before others the player wants equally.
+    /// DS14: weight no longer takes a player away from an open job of a higher preference.
     /// </summary>
     [Test]
     public async Task JobWeightTest()
@@ -196,7 +196,7 @@ public sealed class JobTest
         Assert.That(captainWeight, Is.GreaterThan(engineerWeight));
         Assert.That(engineerWeight, Is.EqualTo(passengerWeight));
 
-        await pair.SetJobPriorities((Passenger, JobPriority.Medium), (Engineer, JobPriority.High), (Captain, JobPriority.Low));
+        await pair.SetJobPriorities((Passenger, JobPriority.Medium), (Engineer, JobPriority.Never), (Captain, JobPriority.Medium)); // DS14
         ticker.ToggleReadyAll(true);
         await pair.Server.WaitPost(() => ticker.StartRound());
         await pair.RunTicksSync(10);
@@ -247,7 +247,7 @@ public sealed class JobTest
         var players = pair.Server.PlayerMan.Sessions.Select(x => x.UserId).ToArray();
         Assert.That(players, Has.Length.EqualTo(3));
 
-        await pair.SetJobPriorities(players[0], (Passenger, JobPriority.Medium), (Captain, JobPriority.High));
+        await pair.SetJobPriorities(players[0], (Passenger, JobPriority.Medium), (Captain, JobPriority.Medium)); // DS14
         await pair.SetJobPriorities(players[1], (Passenger, JobPriority.Never), (Engineer, JobPriority.High), (Captain, JobPriority.Medium));
         await pair.SetJobPriorities(players[2], (Passenger, JobPriority.Never), (Engineer, JobPriority.High));
 
@@ -259,7 +259,7 @@ public sealed class JobTest
         Assert.That(stationData.JobWeights, Is.EqualTo(map.JobWeights));
 
         // Passenger's map weight of 30 takes precedence over the captain's default weight of 20,
-        // even though this player prefers captain. Engineer has no map override and keeps its default weight.
+        // for a player who wants both equally. Engineer has no map override and keeps its default weight.
         AssertJob(pair, Passenger, players[0]);
         AssertJob(pair, Captain, players[1]);
         AssertJob(pair, Engineer, players[2]);

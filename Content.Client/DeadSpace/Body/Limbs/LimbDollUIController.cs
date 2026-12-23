@@ -2,13 +2,17 @@
 
 using System.Numerics;
 using Content.Client.DeadSpace.Surgery;
+using Content.Client.DeadSpace.Wizard.Runes;
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Client.UserInterface.Systems.Gameplay;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
+using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.Ghost;
 using Content.Shared.Input;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Traits.Assorted;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
@@ -27,6 +31,7 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IInputManager _input = default!;
+    [UISystemDependency] private readonly StatusEffectsSystem _status = default!;
 
     private static readonly Color Normal = new(0.45f, 0.72f, 0.82f);
     private static readonly Color Gone = new(0.42f, 0.44f, 0.47f);
@@ -90,6 +95,13 @@ public sealed partial class LimbDollUIController : UIController, IOnStateChanged
         {
             _health.Zones = Body();
             _health.Pools = Pools();
+            _health.Ether = !_entities.HasComponent<RunePetrifiedComponent>(_player.LocalEntity)
+                && _entities.TryGetComponent(_player.LocalEntity, out RuneCasterComponent? caster)
+                ? _entities.System<RuneCasterSystem>().GetStrainFraction(caster)
+                : null;
+            _health.Numb = _player.LocalEntity is { } owner
+                && _status.TryEffectsWithComp<PainNumbnessStatusEffectComponent>(owner, out _);
+            _health.Visible = !_health.Numb || _health.Ether != null;
         }
         if (_aim != null)
         {

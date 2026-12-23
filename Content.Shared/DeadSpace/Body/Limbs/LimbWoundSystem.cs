@@ -15,6 +15,7 @@ using Content.Shared.Body.Part;
 using Content.Shared.Body.Prototypes;
 using Content.Shared.Body.Systems;
 using Content.Shared.CCVar;
+using Content.Shared.Corvax.TTS;
 using Content.Shared.Actions.Components;
 using Content.Shared.Changeling.Components;
 using Content.Shared.CombatMode;
@@ -64,6 +65,7 @@ using Content.Shared.Throwing;
 using Content.Shared.Traits.Assorted;
 using Content.Shared.DeadSpace.TheCircle.Geist;
 using Content.Shared.DeadSpace.Weapons.Parry;
+using Content.Shared.DeadSpace.Wizard.Runes;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Hitscan.Components;
@@ -161,6 +163,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         SubscribeLocalEvent<LimbBodyComponent, BeforeMeleeDamageEvent>(OnBeforeMelee, after: [typeof(ParrySystem)]);
         SubscribeLocalEvent<MeleeWeaponComponent, GetMeleeAttackRateEvent>(OnMeleeRate);
         SubscribeLocalEvent<LimbBodyComponent, GetMeleeDamageEvent>(OnFistDamage);
+        SubscribeLocalEvent<LimbBodyComponent, ContactPrintEvent>(OnContactPrint);
         SubscribeLocalEvent<GunComponent, GunRefreshModifiersEvent>(OnGunModifiers);
         SubscribeLocalEvent<GunComponent, GotEquippedHandEvent>((uid, _, _) => _guns.RefreshModifiers(uid));
         SubscribeLocalEvent<GunComponent, GotUnequippedHandEvent>((uid, _, _) => _guns.RefreshModifiers(uid));
@@ -262,11 +265,13 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (!Machine(uid) && LimbWoundRules.DrainBleed(zones, limbs.TorsoPool))
             Dirty(uid, limbs);
         ApplyLife(uid, limbs);
-        var failure = LimbOrganRules.Tick(CollectionsMarshal.AsSpan(limbs.Organs));
-        if (_mobs.IsCritical(uid))
+        var support = CompOrNull<SurgerySupportComponent>(uid)?.Supported ?? LimbOrganMask.None;
+        var failure = LimbOrganRules.Tick(CollectionsMarshal.AsSpan(limbs.Organs), support, limbs.Soft);
+        var ventilated = (support & LimbOrganMask.Lungs) != 0;
+        if (!ventilated && _mobs.IsCritical(uid))
             failure = failure with { Asphyxiation = failure.Asphyxiation + LimbWoundRules.CritAir };
         var torso = zones[LimbWoundRules.Index(LimbZone.Torso)];
-        var air = failure.Asphyxiation + LimbWoundRules.RibBreath(torso.Bone, torso.Flesh);
+        var air = failure.Asphyxiation + (ventilated ? 0f : LimbWoundRules.RibBreath(torso.Bone, torso.Flesh));
         if (bleed > LimbWoundRules.TickBleed || failure.Bloodloss > 0f || air > 0f || failure.Poison > 0f)
         {
             var spec = new DamageSpecifier();
@@ -341,7 +346,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             }
         }
 
-        return LimbWoundRules.Awake(zones, CollectionsMarshal.AsSpan(limbs.Organs), HasComp<InsideCryoPodComponent>(uid));
+        return LimbWoundRules.Awake(zones, CollectionsMarshal.AsSpan(limbs.Organs), HasComp<InsideCryoPodComponent>(uid), limbs.Soft);
     }
 
     private void RefreshActive(EntityUid uid, LimbBodyComponent limbs)
@@ -352,7 +357,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         EnsureZones(limbs);
         EnsureOrgans(limbs);
         var cryo = HasComp<InsideCryoPodComponent>(uid);
-        if (LimbWoundRules.Awake(CollectionsMarshal.AsSpan(limbs.Zones), CollectionsMarshal.AsSpan(limbs.Organs), cryo))
+        if (LimbWoundRules.Awake(CollectionsMarshal.AsSpan(limbs.Zones), CollectionsMarshal.AsSpan(limbs.Organs), cryo, limbs.Soft))
             EnsureComp<LimbActiveComponent>(uid);
         else
             RemComp<LimbActiveComponent>(uid);
@@ -385,9 +390,85 @@ public sealed partial class LimbWoundSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString(aiming ? "limb-aim-on" : "limb-aim-off"), uid, uid);
     }
 
+    private bool Untouchable(EntityUid uid)
+    {
+        return HasComp<GodmodeComponent>(uid) || HasComp<RuneTimeHeldComponent>(uid);
+    }
+
+    public List<(LimbStrike Strike, bool Ready, EntityUid? Cause)> TakeHeldStrikes(EntityUid uid)
+    {
+        if (!TryComp<RuneTimeHeldComponent>(uid, out var held))
+            return new();
+
+        var strikes = new List<(LimbStrike Strike, bool Ready, EntityUid? Cause)>(held.Strikes);
+        RemComp<RuneTimeHeldComponent>(uid);
+        if (TryComp<LimbBodyComponent>(uid, out var limbs))
+            ClearLedger(limbs);
+
+        return strikes;
+    }
+
+    public void ReplayHeldStrikes(EntityUid uid, List<(LimbStrike Strike, bool Ready, EntityUid? Cause)> strikes)
+    {
+        if (strikes.Count == 0 || !TryComp<LimbBodyComponent>(uid, out var limbs))
+            return;
+
+        foreach (var (strike, ready, cause) in strikes)
+        {
+            if (TerminatingOrDeleted(uid))
+                break;
+
+            _cause = cause;
+            Strike(uid, strike, limbs, ready);
+            ClearLedger(limbs);
+        }
+
+        _cause = null;
+    }
+
+    private bool HoldStrike(EntityUid uid, LimbStrike strike, bool ready)
+    {
+        if (!TryComp<RuneTimeHeldComponent>(uid, out var held))
+            return false;
+
+        if (_net.IsServer)
+            held.Strikes.Add((strike, ready, _cause));
+        else if (TryComp<LimbBodyComponent>(uid, out var limbs))
+            ClearLedger(limbs);
+
+        return true;
+    }
+
+    public LimbZone? TakeLedgerZone(EntityUid uid)
+    {
+        if (!TryComp<LimbBodyComponent>(uid, out var limbs))
+            return null;
+
+        var zone = limbs.LedgerZone;
+        ClearLedger(limbs);
+        return zone;
+    }
+
+    public void SetLedgerZone(EntityUid uid, LimbZone? zone)
+    {
+        if (!TryComp<LimbBodyComponent>(uid, out var limbs))
+            return;
+
+        ClearLedger(limbs);
+        limbs.LedgerZone = zone;
+        limbs.ArmorZone = zone;
+    }
+
+    private static void ClearLedger(LimbBodyComponent limbs)
+    {
+        limbs.LedgerZone = null;
+        limbs.ArmorZone = null;
+        limbs.StrikeOpen = false;
+    }
+
     public LimbStrikeResult Strike(EntityUid uid, LimbStrike strike, LimbBodyComponent? limbs = null, bool ready = false)
     {
-        if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || !Resolve(uid, ref limbs))
+        if (!LimbTuning.Enabled || HasComp<GodmodeComponent>(uid) || HoldStrike(uid, strike, ready) || !Resolve(uid, ref limbs))
             return LimbStrikeResult.Miss();
 
         EnsureZones(limbs);
@@ -565,6 +646,17 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return;
 
         var speed = LimbWoundRules.MoveSpeed(limp, missing);
+        if (TryComp<HandsComponent>(ent, out var hands))
+        {
+            foreach (var held in _hands.EnumerateHeld((ent, hands)))
+            {
+                if (!HasComp<MobilityAidComponent>(held))
+                    continue;
+
+                speed += (1f - speed) * (missing == 1 ? 0.4f : 0.65f);
+                break;
+            }
+        }
         args.ModifySpeed(speed, speed);
     }
 
@@ -831,6 +923,8 @@ public sealed partial class LimbWoundSystem : EntitySystem
                     continue;
 
                 Note(ref state, type, value.Float());
+                if (type == "Cold")
+                    LimbWoundRules.ThermalBurn(zones, zone, value.Float() * limbs.Burn);
             }
         }
         else if (args.DamageIncreased || aimedHeal)
@@ -838,10 +932,24 @@ public sealed partial class LimbWoundSystem : EntitySystem
             ref var state = ref zones[LimbWoundRules.Index(zone)];
             foreach (var (type, value) in args.DamageDelta.DamageDict)
             {
-                if (value <= 0)
+                if (value < 0)
+                {
+                    if (!aimedHeal)
+                        continue;
+
+                    var field = Field(type);
+                    SetField(ref state, field, MathF.Max(0f, FieldOf(state, field) + value.Float()));
+                    changed = true;
+                    continue;
+                }
+
+                if (value == 0)
                     continue;
 
                 Note(ref state, type, value.Float());
+                if (!fromStrike && type is "Heat" or "Cold")
+                    LimbWoundRules.ThermalBurn(zones, zone, value.Float() * limbs.Burn);
+
                 changed = true;
             }
         }
@@ -1083,11 +1191,21 @@ public sealed partial class LimbWoundSystem : EntitySystem
         EnsureZones(limbs);
         var zones = CollectionsMarshal.AsSpan(limbs.Zones);
         var adrenaline = Adrenaline(args.User);
-        var slow = LimbWoundRules.SlowHands(zones[LimbWoundRules.Index(LimbZone.ArmLeft)], zones[LimbWoundRules.Index(LimbZone.HandLeft)], adrenaline)
-                   || LimbWoundRules.SlowHands(zones[LimbWoundRules.Index(LimbZone.ArmRight)], zones[LimbWoundRules.Index(LimbZone.HandRight)], adrenaline);
+        var side = HandLocation.Middle;
+        if (!IsWielded(ent.Owner) && TryComp<HandsComponent>(args.User, out var hands))
+        {
+            var id = _hands.IsHolding((args.User, hands), ent.Owner, out var held) ? held : hands.ActiveHandId;
+            if (_hands.TryGetHand((args.User, hands), id, out var hand))
+                side = hand.Value.Location;
+        }
+
+        var slow = side != HandLocation.Right && LimbWoundRules.SlowHands(zones[LimbWoundRules.Index(LimbZone.ArmLeft)], zones[LimbWoundRules.Index(LimbZone.HandLeft)], adrenaline)
+                   || side != HandLocation.Left && LimbWoundRules.SlowHands(zones[LimbWoundRules.Index(LimbZone.ArmRight)], zones[LimbWoundRules.Index(LimbZone.HandRight)], adrenaline);
         if (slow)
             args.Multipliers *= LimbWoundRules.HandAttackRate;
     }
+
+    private bool IsWielded(EntityUid uid) => TryComp<WieldableComponent>(uid, out var wield) && wield.Wielded;
 
     private void OnFistDamage(Entity<LimbBodyComponent> ent, ref GetMeleeDamageEvent args)
     {
@@ -1265,7 +1383,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         Strike(args.Target, strike, limbs, ready);
         _cause = null;
         var landed = LimbWoundRules.IsSmall(zone) ? LimbZone.Head : zone;
-        if (!LimbWoundRules.IsBody(landed) || landed == LimbZone.Torso)
+        if (!LimbWoundRules.IsBody(landed) || landed == LimbZone.Torso || HasComp<RuneTimeHeldComponent>(args.Target))
             return;
 
         EnsureZones(limbs);
@@ -1352,7 +1470,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             if (ent.Comp.Died == null)
             {
                 ent.Comp.Died = _timing.CurTime;
-                ent.Comp.Decay = 0f;
+                ent.Comp.ResetDecay();
             }
             if (!_net.IsClient)
                 _standing.Down(ent.Owner, playSound: false, dropHeldItems: true, force: true);
@@ -1360,7 +1478,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         }
 
         ent.Comp.Died = null;
-        ent.Comp.Decay = 0f;
+        ent.Comp.ResetDecay();
         ent.Comp.LimbDeath = false;
         if (args.NewMobState == MobState.Alive)
             ent.Comp.LimbCrit = false;
@@ -1424,7 +1542,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
         ent.Comp.LungWhistle = false;
         ent.Comp.BoneMend = 0f;
         ent.Comp.Died = null;
-        ent.Comp.Decay = 0f;
+        ent.Comp.ResetDecay();
         ent.Comp.LimbDeath = false;
         ent.Comp.LimbCrit = false;
         ent.Comp.PendingRefund = null;
@@ -1689,6 +1807,9 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private bool BlastBlocked(EntityUid uid, LimbZone zone)
     {
+        if (SeverProofByEvent(uid, zone))
+            return true;
+
         var slots = _inventory.GetSlotEnumerator(uid, Worn);
         while (slots.NextItem(out var item))
         {
@@ -1701,8 +1822,18 @@ public sealed partial class LimbWoundSystem : EntitySystem
         return false;
     }
 
+    private bool SeverProofByEvent(EntityUid uid, LimbZone zone)
+    {
+        var ev = new LimbSeverProofEvent(zone);
+        RaiseLocalEvent(uid, ref ev);
+        return ev.Proof;
+    }
+
     public bool SeverProof(EntityUid uid, LimbZone zone)
     {
+        if (SeverProofByEvent(uid, zone))
+            return true;
+
         var slots = _inventory.GetSlotEnumerator(uid, Worn);
         while (slots.NextItem(out var item))
         {
@@ -1715,7 +1846,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private void OnBlast(Entity<LimbBodyComponent> ent, ref BeforeExplodeEvent args)
     {
-        if (!LimbTuning.Enabled || _net.IsClient || HasComp<GodmodeComponent>(ent))
+        if (!LimbTuning.Enabled || _net.IsClient || Untouchable(ent))
             return;
 
         if (args.Damage.GetTotal() <= 0)
@@ -1813,6 +1944,20 @@ public sealed partial class LimbWoundSystem : EntitySystem
     private void OnSevered(Entity<LimbBodyComponent> ent, ref LimbSeveredEvent args)
     {
         SeverPart(ent, args.Zone);
+        if (!_net.IsClient && LimbTuning.Enabled && args.Zone == LimbZone.Head && ent.Comp.HeadVital
+            && !HasComp<ChangelingIdentityComponent>(ent))
+            KillByLimbs(ent, ent.Comp);
+
+        if (!_net.IsClient && HasComp<InventoryComponent>(ent))
+        {
+            if (LimbWearSystem.Missing(ent.Comp, SlotFlags.GLOVES))
+                _inventory.TryUnequip(ent.Owner, "gloves", silent: true, force: true);
+            if (LimbWearSystem.Missing(ent.Comp, SlotFlags.FEET))
+            {
+                _inventory.TryUnequip(ent.Owner, "shoes", silent: true, force: true);
+                _inventory.TryUnequip(ent.Owner, "socks", silent: true, force: true);
+            }
+        }
         RefreshPosture(ent, ent.Comp);
     }
 
@@ -1895,8 +2040,18 @@ public sealed partial class LimbWoundSystem : EntitySystem
             var grafted = TryComp<LimbFleshComponent>(part.Id, out var donor) && donor.Species.Length > 0
                           && look != null && (donor.Species != look.Species.Id || donor.Skin != look.SkinColor);
             var flesh = EnsureComp<LimbFleshComponent>(part.Id);
+            if (zone is LimbZone.HandLeft or LimbZone.HandRight or LimbZone.ArmLeft or LimbZone.ArmRight)
+            {
+                var fingerprint = CompOrNull<FingerprintComponent>(body)?.Fingerprint;
+                foreach (var hand in _body.GetBodyChildrenOfType(body, BodyPartType.Hand, bodyComp))
+                {
+                    if (hand.Component.Symmetry == symmetry)
+                        EnsureComp<DonorPrintComponent>(hand.Id).Print ??= fingerprint;
+                }
+            }
             flesh.Source = body;
             flesh.Donor = Name(body);
+            flesh.DonorVoices = TryComp<TTSComponent>(body, out var bodyTts) ? new(bodyTts.Voices) : new();
             flesh.Bare = bare;
             flesh.Gelatin = HasComp<SurgeryMannequinComponent>(body);
             flesh.Eyes = eyes;
@@ -1948,15 +2103,24 @@ public sealed partial class LimbWoundSystem : EntitySystem
                 }
             }
 
-            var fresh = EnsureComp<LimbFreshComponent>(part.Id);
-            if (limbs is { Died: not null })
+            if (MachinePart(part.Id, body))
             {
-                fresh.Left = MathF.Max(0f, fresh.Total - limbs.Decay);
-                fresh.Spent = fresh.Left <= 0f;
+                RemComp<LimbFreshComponent>(part.Id);
+            }
+            else
+            {
+                var fresh = EnsureComp<LimbFreshComponent>(part.Id);
+                if (limbs is { Died: not null })
+                {
+                    var age = zone == LimbZone.Head ? limbs.BrainDecay ?? limbs.Decay : limbs.Decay;
+                    fresh.Left = MathF.Max(0f, fresh.Total - age);
+                    fresh.Spent = fresh.Left <= 0f;
+                }
+
+                Dirty(part.Id, fresh);
+                EnsureComp<TemperatureComponent>(part.Id);
             }
 
-            Dirty(part.Id, fresh);
-            EnsureComp<TemperatureComponent>(part.Id);
             _implants.Keep(body, part.Id);
             HidePart(body, zone);
 
@@ -2075,7 +2239,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return;
 
         var organs = CollectionsMarshal.AsSpan(limbs.Organs);
-        var brain = (int) LimbOrgan.Brain;
+        var brain = (int) (limbs.Soft ? LimbOrgan.Core : LimbOrgan.Brain);
         var brainWas = (uint) brain < (uint) organs.Length && organs[brain].Ruptured;
         var hit = LimbOrganRules.Apply(organs, strike.Zone, mark, strike.Amount * strike.RoundOrgan, strike.WoundMultiplier, limbs.Present, strike.Projectile);
         if (!brainWas && (uint) brain < (uint) organs.Length && organs[brain].Ruptured)
@@ -2192,7 +2356,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
         EnsureOrgans(limbs);
         var organs = CollectionsMarshal.AsSpan(limbs.Organs);
-        var brain = (int) LimbOrgan.Brain;
+        var brain = (int) (limbs.Soft ? LimbOrgan.Core : LimbOrgan.Brain);
         var heart = (int) LimbOrgan.Heart;
         var brainWas = (uint) brain < (uint) organs.Length && organs[brain].Ruptured;
         var heartWas = (uint) heart < (uint) organs.Length && organs[heart].Ruptured;
@@ -2316,13 +2480,31 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     public bool IsVital(EntityUid body, LimbOrgan organ)
     {
+        if (Supported(body, organ))
+            return false;
+
         if (TryComp<LimbBodyComponent>(body, out var limbs) && limbs.Vital != null)
             return limbs.Vital.Contains(organ);
 
         return _proto.TryIndex<SurgeryOrganPrototype>(organ.ToString(), out var proto) && proto.Vital;
     }
 
-    private bool VitalGone(LimbBodyComponent limbs, bool headlessLing = false)
+    public void RecheckLife(EntityUid body)
+    {
+        if (TryComp<LimbBodyComponent>(body, out var limbs))
+        {
+            EnsureZones(limbs);
+            ApplyLife(body, limbs);
+        }
+    }
+
+    private bool Supported(EntityUid body, LimbOrgan organ)
+    {
+        return TryComp<SurgerySupportComponent>(body, out var support)
+               && (support.Supported & (LimbOrganMask) (1 << (int) organ)) != 0;
+    }
+
+    private bool VitalGone(EntityUid body, LimbBodyComponent limbs, bool headlessLing = false)
     {
         if (limbs.Vital != null)
         {
@@ -2331,7 +2513,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
                 if (headlessLing && kind is LimbOrgan.Brain or LimbOrgan.Eyes)
                     continue;
 
-                if (Gone(limbs, kind, (LimbOrganMask) (1 << (int) kind)))
+                if (Gone(limbs, kind, (LimbOrganMask) (1 << (int) kind)) && !Supported(body, kind))
                     return true;
             }
 
@@ -2346,7 +2528,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
             if (headlessLing && kind is LimbOrgan.Brain or LimbOrgan.Eyes)
                 continue;
 
-            if (Gone(limbs, kind, (LimbOrganMask) (1 << (int) kind)))
+            if (Gone(limbs, kind, (LimbOrganMask) (1 << (int) kind)) && !Supported(body, kind))
                 return true;
         }
 
@@ -2397,11 +2579,15 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
     private LimbLife LifeOf(EntityUid uid, LimbBodyComponent limbs)
     {
-        var headlessLing = HasComp<ChangelingIdentityComponent>(uid)
-                           && (limbs.Zones[LimbWoundRules.Index(LimbZone.Head)].Severed || !HasPart(uid, LimbZone.Head));
+        var severed = limbs.Zones[LimbWoundRules.Index(LimbZone.Head)].Severed;
+        var ling = HasComp<ChangelingIdentityComponent>(uid);
+        if (limbs.HeadVital && severed && !ling)
+            return LimbLife.Dead;
+
+        var headlessLing = ling && (severed || !HasPart(uid, LimbZone.Head));
         var head = headlessLing ? limbs.HeadPool : HeadHealth(limbs);
         var torso = limbs.Zones[LimbWoundRules.Index(LimbZone.Torso)].Health;
-        return VitalGone(limbs, headlessLing) ? LimbLife.Dead : LimbWoundRules.Life(head, torso);
+        return VitalGone(uid, limbs, headlessLing) ? LimbLife.Dead : LimbWoundRules.Life(head, torso);
     }
 
     public void KillByLimbs(EntityUid uid, LimbBodyComponent? limbs = null)

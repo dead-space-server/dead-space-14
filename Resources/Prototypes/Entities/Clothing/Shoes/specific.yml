@@ -117,13 +117,11 @@
   - type: NoSlip
   - type: Insulated # DS14
   - type: SlowedOverSlippery
-    slowdownModifier: 0.7
+    slowdownModifier: 0.8 # DS14
+    slowOnSurface: true # DS14
   - type: SpeedModifierContactCapClothing # DS14
     maxContactSprintSlowdown: 0.9
     maxContactWalkSlowdown: 0.9
-  - type: ClothingSpeedModifier # DS14
-    walkModifier: 0.8
-    sprintModifier: 0.8
   - type: FootstepModifier # DS14
     footstepSoundCollection:
       collection: SquidFootsteps

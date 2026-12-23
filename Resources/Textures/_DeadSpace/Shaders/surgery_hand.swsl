@@ -1,0 +1,28 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+
+uniform highp vec4 skin;
+uniform highp vec4 marking;
+uniform highp float fur;
+
+void fragment()
+{
+    lowp vec4 pixel = zTexture(UV);
+    if (pixel.b > pixel.r && pixel.a > 0.0)
+    {
+        if (fur < 0.5)
+            discard;
+        COLOR = vec4(marking.rgb * 0.68, pixel.a);
+    }
+    else if (abs(pixel.r - pixel.g) < 0.01)
+    {
+        if (pixel.r > 0.99)
+            COLOR = vec4(marking.rgb * 1.21, pixel.a);
+        else if (pixel.r > 0.55)
+            COLOR = vec4(skin.rgb, pixel.a);
+        else
+            COLOR = vec4(skin.rgb * 0.58, pixel.a);
+    }
+    else
+        COLOR = pixel;
+}

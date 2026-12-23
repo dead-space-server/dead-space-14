@@ -206,6 +206,12 @@ public sealed partial class NPCCombatSystem
             {
                 return;
             }
+            // DS14-start
+            if (TryComp<ChamberMagazineAmmoProviderComponent>(gun.Owner, out var chamber) && chamber.BoltClosed == false)
+            {
+                _gun.SetBoltClosed(gun.Owner, chamber, true, user: uid);
+            }
+            // DS14-end
 
             _gun.AttemptShoot(uid, gun, targetCordinates, comp.Target);
         }

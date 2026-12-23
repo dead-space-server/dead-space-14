@@ -150,3 +150,4 @@ guide-entry-rules-sl-crime-list = Список преступлений
 guide-entry-writing = Разметка письма
 guide-entry-glossary = Словарь терминов
 guide-entry-chemist-ds14 = Учебник по химии
+guide-entry-lawsets = Наборы законов синтетиков
