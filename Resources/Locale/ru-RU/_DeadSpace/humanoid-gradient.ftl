@@ -11,4 +11,4 @@ gradient-density-checker = Размер точек: {$value}%
 gradient-density-stripeshorizontal = Толщина полос: {$value}%
 gradient-density-stripesvertical = Толщина полос: {$value}%
 body-gradient-label = Градиент тела
-gradient-transition-length = Длина перехода: {\}%
+gradient-transition-length = Качество перехода: {$value}%
