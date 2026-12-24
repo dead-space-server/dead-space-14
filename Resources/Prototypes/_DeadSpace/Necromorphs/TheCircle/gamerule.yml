@@ -122,6 +122,37 @@
         spritePrototype: WeaponUnitologyLegionKnife
         components:
         - type: LegionPredatorPerk
+    - name: antag-gear-selector-mor-name
+      description: antag-gear-selector-mor-description
+      spritePrototype: MobCircleMor
+      body: MobCircleMor
+      startingGear: TheCircleMorGear
+      briefing:
+        text: antag-gear-selector-mor-briefing
+        color: Crimson
+        sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
+      components:
+      - type: Language
+        selectedLanguage: GeneralLanguage
+        knownLanguages:
+        - NecromorfLanguage
+        - GeneralLanguage
+      - type: RandomMetadata
+        nameSegments:
+        - UnitologyMorFirst
+        - UnitologyFighterSecond
+        nameFormat: name-format-nuclear-operation
+      perks:
+      - name: antag-gear-selector-mor-leap-name
+        description: antag-gear-selector-mor-leap-description
+        spritePrototype: MobCircleMor
+        components:
+        - type: MorLeap
+      - name: antag-gear-selector-mor-charge-name
+        description: antag-gear-selector-mor-charge-description
+        spritePrototype: MobCircleMor
+        components:
+        - type: MorCharge
     sets:
     - roles:
       - CircleMedic
