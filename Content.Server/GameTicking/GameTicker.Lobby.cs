@@ -1,6 +1,6 @@
 using System.Linq;
 using Content.Shared.GameTicking;
-using Content.Server.DeadSpace.AshWalkers;
+using Content.Server.DeadSpace.AshWalkers; // DS14
 using Content.Server.Station.Components;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -58,11 +58,13 @@ namespace Content.Server.GameTicking
 
             var foundOne = false;
 
+            // DS14-Start
             while (query.MoveNext(out var uid, out _, out _, out var meta))
             {
                 if (HasComp<AshWalkerStationComponent>(uid))
                     continue;
-
+            // DS14-End
+                
                 foundOne = true;
                 if (stationNames.Length > 0)
                     stationNames.Append('\n');
