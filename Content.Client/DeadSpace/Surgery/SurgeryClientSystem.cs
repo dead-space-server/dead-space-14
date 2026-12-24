@@ -1122,7 +1122,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         field.Show(organs ? board.Organs : [], organs && inserting ? board.Empty : [], board.Chosen,
             _game != SurgeryGameKind.Clamp && !inserting, inserting, zone, species);
         var count = organs ? board.Organs.Length : 0;
-        PositionPicker(patient, SurgeryField.NeedsPicker(count, lodged, shard, bleeding)
+        field.PickerOnly = Closing() && MachineBody(patient) && !inserting && (count > 0 || lodged || shard);
+        PositionPicker(patient, field.PickerOnly || SurgeryField.NeedsPicker(count, lodged, shard, bleeding)
             || inserting && board.Empty.Length >= 2);
 
         if (bleeding)
@@ -1276,7 +1277,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         var machine = _patient is { } body && MachineBody(body);
         var soft = _patient is { } slime && SoftBody(slime);
         if (Lodged() || OrgansReady())
-            extra = machine ? "MachinePry" : "Extract";
+            extra = _guide.Field.Visible && _guide.Field.PickerOnly ? "MachineExtract" : machine ? "MachinePry" : "Extract";
         _hint.Switchable = TryComp<SurgeryOmnitoolComponent>(_tool, out var gloves) && gloves.CanSwitch;
         if (_hint.Switchable && gloves != null)
         {
@@ -1407,6 +1408,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                && tool.VerbsFor(machine, plant, soft).Contains(verb);
     }
 
+    private static bool Shut(float distance) => distance is > 0f and <= 0.06f;
+
     private void TraceSpread(bool down, float signed, float along)
     {
         var side = MathF.Abs(signed);
@@ -1445,8 +1448,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         bool done;
         if (closing)
         {
-            var leftShut = _left > 0f && _left < 0.05f;
-            var rightShut = _right > 0f && _right < 0.05f;
+            var leftShut = Shut(_left);
+            var rightShut = Shut(_right);
             done = chest ? leftShut && rightShut : leftShut || rightShut;
         }
         else
@@ -2631,8 +2634,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             && _didPull)
         {
             var closing = Closing();
-            var left = closing ? _left <= 0f || _left > 0.06f : _left > 0.08f;
-            var right = closing ? _right <= 0f || _right > 0.06f : _right > 0.08f;
+            var left = closing ? !Shut(_left) : _left > 0.09f;
+            var right = closing ? !Shut(_right) : _right > 0.09f;
             if (left && !right)
                 state = mark.Prefix + "_open_l";
             else if (right && !left)
@@ -2650,8 +2653,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                  && RsiHas(WoundRsi(patient), ribMark.Prefix + "_organs_l"))
         {
             var closing = Closing();
-            var left = closing ? _left <= 0f || _left > 0.06f : _left > 0.08f;
-            var right = closing ? _right <= 0f || _right > 0.06f : _right > 0.08f;
+            var left = closing ? !Shut(_left) : _left > 0.09f;
+            var right = closing ? !Shut(_right) : _right > 0.09f;
             if (left && !right)
                 state = ribMark.Prefix + "_organs_l";
             else if (right && !left)
