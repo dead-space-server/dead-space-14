@@ -16,6 +16,10 @@ using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Atmos;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Construction.Components;
+using Content.Shared.SubFloor;
+using Content.Shared.Wall;
+using Robust.Shared.Map.Components;
 using Content.Shared.Damage.Components;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Gizmo;
@@ -68,6 +72,9 @@ public sealed partial class GizmoRuntimeSystem
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private SurveillanceCameraSystem _camera = default!;
 
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private MetaDataSystem _metadata = default!;
+
     private const float WirelessRange = 10f;
     private const float ScanRange = 8f;
     private const double DefaultFrequency = 1459;
@@ -96,6 +103,8 @@ public sealed partial class GizmoRuntimeSystem
         SubscribeLocalEvent<GizmoRuntimeComponent, Content.Shared.Emp.EmpPulseEvent>(OnEmp);
         SubscribeLocalEvent<GizmoCaseComponent, SignalReceivedEvent>(OnSignal);
         SubscribeLocalEvent<GizmoCaseComponent, AfterInteractEvent>(OnAfterInteract);
+        SubscribeLocalEvent<GizmoCaseComponent, UserUnanchoredEvent>(OnUnscrewed);
+        SubscribeLocalEvent<GizmoCaseComponent, AnchorStateChangedEvent>(OnMountChanged);
         SubscribeLocalEvent<GizmoCaseComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<GizmoCaseComponent, StartCollideEvent>(OnCollide);
         SubscribeLocalEvent<GizmoCaseComponent, ActivateImplantEvent>(OnImplantActivated);
@@ -242,10 +251,92 @@ public sealed partial class GizmoRuntimeSystem
         }
     }
 
+    private void MountOnWall(Entity<GizmoCaseComponent> ent, EntityUid user, EntityUid wall)
+    {
+        var xform = Transform(wall);
+        if (!xform.Anchored || xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var mapGrid) ||
+            !_hands.IsHolding(user, ent.Owner))
+            return;
+
+        foreach (var other in _map.GetAnchoredEntities(grid, mapGrid, xform.Coordinates))
+        {
+            if (!HasComp<WallMountComponent>(other))
+                continue;
+            _popup.PopupEntity(Loc.GetString("gizmo-mount-occupied"), wall, user);
+            return;
+        }
+
+        if (!_hands.TryDrop(user, ent.Owner))
+            return;
+        if (!_transform.AnchorEntity(ent.Owner, xform.Coordinates))
+        {
+            _hands.TryPickupAnyHand(user, ent.Owner);
+            return;
+        }
+
+        var mount = EnsureComp<WallMountComponent>(ent);
+        mount.Direction = (_transform.GetWorldPosition(user) - _transform.GetWorldPosition(wall)).ToWorldAngle()
+                          - _transform.GetWorldRotation(ent.Owner);
+        Dirty(ent.Owner, mount);
+    }
+
+    private void OnMountChanged(Entity<GizmoCaseComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        if (!args.Anchored && ent.Comp.Kind == GizmoCaseKind.Mounted && HasComp<WallMountComponent>(ent))
+            RemCompDeferred<WallMountComponent>(ent);
+    }
+
+    private void OnUnscrewed(Entity<GizmoCaseComponent> ent, ref UserUnanchoredEvent args)
+    {
+        if (ent.Comp.Kind != GizmoCaseKind.Mounted || HasComp<SubFloorHideComponent>(ent))
+            return;
+
+        _transform.SetCoordinates(ent.Owner, _transform.GetMoverCoordinates(args.User));
+        _hands.TryPickupAnyHand(args.User, ent.Owner);
+    }
+
+    private void RenameCase(Entity<GizmoCaseComponent> ent, EntityUid user)
+    {
+        if (!_caseAccess.IsOpenFor(ent.Comp, user) || !_hands.IsHolding(user, ent.Owner) ||
+            !TryComp<ActorComponent>(user, out var actor))
+            return;
+
+        var session = actor.PlayerSession;
+        _dialog.OpenDialog<string>(session, Loc.GetString("gizmo-case-rename"), Loc.GetString("gizmo-case-rename-prompt"), text =>
+        {
+            if (session.AttachedEntity != user || !Exists(ent.Owner) || !_hands.IsHolding(user, ent.Owner) ||
+                !_caseAccess.IsOpenFor(ent.Comp, user))
+                return;
+
+            var name = text.Trim();
+            if (name.Length > 40 || name.Any(c => char.IsControl(c) || c is '[' or ']' || char.GetUnicodeCategory(c) == UnicodeCategory.Format))
+            {
+                _popup.PopupEntity(Loc.GetString("gizmo-case-invalid-name"), user, user);
+                return;
+            }
+
+            SetCaseName(ent, name);
+            _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(user):user} renamed {ToPrettyString(ent):gizmo} to {name}");
+        });
+    }
+
+    private void SetCaseName(Entity<GizmoCaseComponent> ent, string name)
+    {
+        ent.Comp.CustomName = name;
+        _metadata.SetEntityName(ent.Owner, name.Length == 0 ? Prototype(ent.Owner)?.Name ?? "" : name);
+    }
+
     private void OnAfterInteract(Entity<GizmoCaseComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
+
+        if (ent.Comp.Kind == GizmoCaseKind.Mounted && !HasComp<SubFloorHideComponent>(ent) && HasComp<WallComponent>(target))
+        {
+            args.Handled = true;
+            MountOnWall(ent, args.User, target);
+            return;
+        }
 
         if (!TryComp<GizmoRuntimeComponent>(ent, out var binding))
             return;
@@ -317,7 +408,27 @@ public sealed partial class GizmoRuntimeSystem
 
     private void OnInteractUsing(Entity<GizmoCaseComponent> ent, ref InteractUsingEvent args)
     {
-        if (!args.Handled && !MountItem(ent, ref args))
+        if (args.Handled)
+            return;
+
+        if (_idCard.TryGetIdCard(args.Used, out var card))
+        {
+            args.Handled = true;
+            if (!_caseAccess.HasResearchAccess(card.Owner))
+            {
+                _popup.PopupEntity(Loc.GetString("gizmo-case-service-denied"), ent, args.User);
+                return;
+            }
+
+            var close = _caseAccess.IsOpenFor(ent.Comp, args.User);
+            ent.Comp.ServiceUser = close ? null : args.User;
+            ent.Comp.ServiceCard = close ? null : card.Owner;
+            Dirty(ent);
+            _popup.PopupEntity(Loc.GetString(close ? "gizmo-case-service-locked" : "gizmo-case-service-unlocked"), ent, args.User);
+            return;
+        }
+
+        if (!MountItem(ent, ref args))
             HandleContact(ent, ref args);
     }
 

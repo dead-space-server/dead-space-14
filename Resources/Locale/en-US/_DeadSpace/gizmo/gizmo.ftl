@@ -689,3 +689,33 @@ gizmo-action-trigger = Trigger
 gizmo-layout-error-invalidname = Use the part prefix and a positive number with no leading zeros.
 gizmo-control-read-only = Read only. Check ID card access and the device lock to enable control.
 gizmo-terminal-restore = Enter safety reset to restore the safety interlock.
+
+gizmo-mount-occupied = Something is already mounted here.
+gizmo-case-rename = Rename case
+gizmo-case-rename-prompt = Enter up to 40 characters. Leave the field blank to restore the original name.
+gizmo-case-invalid-name = Use up to 40 characters without square brackets or control characters.
+
+gizmo-template-title = Gizmo board templates
+gizmo-template-hint = Hold a fully soldered board in your active hand to save it.
+gizmo-template-name = Template name
+gizmo-template-save = Save
+gizmo-template-print = Print
+gizmo-template-count = Parts: { $count }
+gizmo-template-empty = No templates saved yet.
+gizmo-template-denied = Only admins can use this terminal.
+gizmo-template-name-error = Choose an unused name of up to 40 characters without square brackets.
+gizmo-template-board-error = Hold a fully soldered board in your active hand.
+gizmo-template-full = The template directory has reached its limit of { $limit } entries. You can still print saved boards.
+gizmo-template-too-large = This template is too large. Shorten the program or simplify the circuit.
+gizmo-template-io-error = Could not access the stored templates. Check the server log.
+gizmo-template-saved = Saved template "{ $name }".
+gizmo-template-printed = Printed board "{ $name }".
+
+gizmo-case-service-closed = Swipe an ID card with Research access to remove the board or rename the case. You can also use a PDA with that card inside.
+gizmo-case-service-open = You opened the case. Swipe your ID again to close it.
+gizmo-case-service-denied = This card lacks Research access.
+gizmo-case-service-unlocked = You opened the case. You can now remove the board or rename the device.
+gizmo-case-service-locked = You closed the case.
+
+ent-GizmoAdminTerminal = gizmo admin terminal
+    .desc = Saves templates of soldered boards and prints copies. Only admins can use it.

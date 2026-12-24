@@ -95,6 +95,17 @@ gizmo-book-reference =
     { "[" }bold]Gizmos for Beginners · 3[/bold]
     { "[" }bold]Technician's pocket reference[/bold]
 
+    { "[" }bold]Opening and naming a case[/bold]
+    Swipe an ID card with Research access on the case. A PDA with that card inside works too. Only the person who opened the case can remove the board or rename the device. Swipe again to close it.
+
+    Hold the open case in your hand, right-click it and choose Rename case. Everyone can see the new name. Leave the field blank to restore the original name.
+
+    { "[" }bold]Mounting a device[/bold]
+    Use an 8-part or 16-part board in a wall case. Stand on the side of the wall you want to use and click a free spot with the case in hand. A wrench takes the case down with the board still inside. You can also use the wrench to bolt the case to the floor.
+
+    { "[" }bold]Sharing your screen[/bold]
+    Open the terminal first, then ask a colleague to open it too. Your title bar will say live. Theirs will say view. They can see your commands and edits before you save. Close your window to hand over control.
+
     { "[" }bold]Shell commands[/bold]
     help   Show a quick guide.
     pins   List part names and connections.
@@ -113,6 +124,9 @@ gizmo-book-reference =
     :flash   Write to the board.
     :cmp   Compare the editor and board.
     :q   Leave the editor.
+
+    { "[" }bold]PDA games[/bold]
+    Insert a game cartridge into the terminal. In the editor, press Esc and run :game, then :flashcart. Move the cartridge to your PDA. Play straight from the cartridge or choose Install and take it out. If the PDA still runs an older version, uninstall it and install the new one.
 
     { "[" }bold]Events[/bold]
     on start   Run at startup.

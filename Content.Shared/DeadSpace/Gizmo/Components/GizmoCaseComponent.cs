@@ -53,6 +53,15 @@ public sealed partial class GizmoCaseComponent : Component
     public string BoardSlot = "gizmo_board";
 
     [DataField]
+    public string CustomName = "";
+
+    [AutoNetworkedField]
+    public EntityUid? ServiceUser;
+
+    [AutoNetworkedField]
+    public EntityUid? ServiceCard;
+
+    [DataField]
     public EntProtoId? Deploys;
 
     [DataField]

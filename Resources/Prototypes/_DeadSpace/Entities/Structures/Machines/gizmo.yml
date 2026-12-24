@@ -392,3 +392,26 @@
     stackRequirements:
       Manipulator: 2
       Plastic: 2
+
+- type: entity
+  id: GizmoAdminTerminal
+  parent: BaseStructure
+  name: админский терминал гизмосов
+  description: Сохраняет шаблоны запаянных плат и печатает их копии. Доступен только администраторам.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/terminal.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - state: screen
+      shader: unshaded
+      color: "#ffa3e0"
+  - type: InteractionOutline
+  - type: GizmoTemplateTerminal
+  - type: ActivatableUI
+    key: enum.GizmoTemplateUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.GizmoTemplateUiKey.Key:
+        type: GizmoTemplateBoundUserInterface

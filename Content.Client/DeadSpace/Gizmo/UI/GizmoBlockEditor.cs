@@ -15,6 +15,7 @@ public sealed class GizmoBlockEditor : BoxContainer
 {
     private readonly BoxContainer _rows;
     private readonly Label _preview;
+    private readonly Label _previewTitle;
     private readonly OptionButton _templates;
     private Button? _fire;
     private List<GizmoBlock> _blocks = new();
@@ -78,11 +79,19 @@ public sealed class GizmoBlockEditor : BoxContainer
         scroll.AddChild(_rows);
         AddChild(scroll);
 
-        AddChild(new Label { Text = Loc.GetString("gizmo-block-preview"), FontColorOverride = Color.Gray });
+        _previewTitle = new Label { Text = Loc.GetString("gizmo-block-preview") };
+        AddChild(_previewTitle);
         var previewScroll = new ScrollContainer { MinHeight = 110, HScrollEnabled = true };
-        _preview = new Label { FontColorOverride = Color.FromHex("#9cffb0") };
+        _preview = new Label();
+        RefreshTheme();
         previewScroll.AddChild(_preview);
         AddChild(previewScroll);
+    }
+
+    public void RefreshTheme()
+    {
+        _previewTitle.FontColorOverride = GizmoTermTheme.Accent;
+        _preview.FontColorOverride = GizmoTermTheme.Get(GizmoInk.Code);
     }
 
     public void SetParts(List<GizmoTerminalPartInfo> parts, bool hacked)
@@ -237,7 +246,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         {
             PanelOverride = new StyleBoxFlat
             {
-                BackgroundColor = index == _selected ? color : color.WithAlpha(0.55f),
+                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#12151b"), color, index == _selected ? 0.55f : 0.32f),
                 BorderColor = index == _selected ? Color.White : color,
                 BorderThickness = new Thickness(index == _selected ? 2 : 1),
             },

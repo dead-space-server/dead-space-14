@@ -61,6 +61,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoExamineMemory>(OnExamineMemory);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoDisassemblyChoice>(OnChoice);
         SubscribeLocalEvent<GizmoTerminalComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalViewMessage>(OnView);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalUploadMessage>(OnUpload);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalWriteDiskMessage>(OnWriteDisk);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalWriteGameMessage>(OnWriteGame);
@@ -81,6 +82,48 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
     {
         if (_traces.TryGetValue(ent, out var sessions) && sessions.Remove(args.Actor) && sessions.Count == 0)
             _traces.Remove(ent);
+
+        if (TerminatingOrDeleted(ent.Owner))
+            return;
+
+        if (ent.Comp.Operator == args.Actor)
+        {
+            ent.Comp.Operator = _ui.GetActors(ent.Owner, GizmoTerminalUiKey.Key).Cast<EntityUid?>().FirstOrDefault();
+            ent.Comp.LoadedName = "";
+            ent.Comp.View = null;
+            ent.Comp.Files = new();
+            if (ent.Comp.Operator is { } next)
+                AttachLibrary(ent.Comp, next);
+        }
+
+        if (!Sharing(ent.Owner))
+            ent.Comp.View = null;
+        ent.Comp.NextView = TimeSpan.Zero;
+        UpdateUi(ent);
+    }
+
+    private bool Sharing(EntityUid terminal) => _ui.GetActors(terminal, GizmoTerminalUiKey.Key).Skip(1).Any();
+
+    private void OnView(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalViewMessage args)
+    {
+        if (ent.Comp.Operator != args.Actor || _timing.CurTime < ent.Comp.NextView || !Sharing(ent.Owner))
+            return;
+
+        var view = args.View;
+        if (view == null || view.Page is < 0 or > 5 || view.Row is < 0 or >= 400 || view.Column is < 0 or > 200 ||
+            view.Prompt is not { Length: <= 256 } || view.File is not { Length: <= 64 } ||
+            view.Text == null || view.Text.Length > (view.Page is 0 or 2 ? ent.Comp.MaxBlocks : ent.Comp.MaxSource) ||
+            !Clean(view.Text) || !Clean(view.Prompt) || !Clean(view.File) ||
+            view.Page == 1 && !ent.Comp.CombatUnlocked && GizmoSafety.Restricted(view.Text))
+            return;
+
+        ent.Comp.NextView = _timing.CurTime + TimeSpan.FromMilliseconds(60);
+        ent.Comp.View = view;
+        foreach (var actor in _ui.GetActors(ent.Owner, GizmoTerminalUiKey.Key))
+        {
+            if (actor != args.Actor && HasComp<ActorComponent>(actor))
+                _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key, new GizmoTerminalViewMessage(view), actor);
+        }
     }
 
     private readonly Dictionary<EntityUid, Dictionary<EntityUid, GizmoTraceSession>> _traces = new();
@@ -101,12 +144,18 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnExamineMemory(Entity<GizmoTerminalComponent> ent, ref GizmoExamineMemory args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         if (!ent.Comp.CombatUnlocked && GetTraceSession(ent, args.Actor)?.Examine(args.Id) is { } dump)
             _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key, dump, args.Actor);
     }
 
     private void OnChoice(Entity<GizmoTerminalComponent> ent, ref GizmoDisassemblyChoice args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         var actor = args.Actor;
         if (ent.Comp.CombatUnlocked || GetTraceSession(ent, actor) is not { } session || !session.Accept(args))
             return;
@@ -267,7 +316,11 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnUiOpened(Entity<GizmoTerminalComponent> ent, ref BoundUIOpenedEvent args)
     {
-        AttachLibrary(ent.Comp, args.Actor);
+        if (ent.Comp.Operator == null)
+        {
+            ent.Comp.Operator = args.Actor;
+            AttachLibrary(ent.Comp, args.Actor);
+        }
         UpdateUi(ent);
     }
 
@@ -523,6 +576,9 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnOsCommand(Entity<GizmoTerminalComponent> ent, ref GizmoOsCommandMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         if (args.Line.Length > GizmoOs.MaxLine)
             return;
         AttachLibrary(ent.Comp, args.Actor);
@@ -540,6 +596,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         {
             if (ent.Comp.RestoreSafety())
             {
+                ent.Comp.View = null;
                 _errors.Remove(ent);
                 Push(log, "Safety interlock restored.");
                 _adminLog.Add(LogType.Action, LogImpact.High,
@@ -560,6 +617,9 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnOsSave(Entity<GizmoTerminalComponent> ent, ref GizmoOsSaveMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         if (args.Name.Length > GizmoOs.MaxName || args.Source.Length > ent.Comp.MaxSource)
         {
             _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key,
@@ -619,12 +679,20 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             ent.Comp.LoadEpoch,
             ent.Comp.LoadedName,
             GizmoOs.Find(ent.Comp, ent.Comp.LoadedName),
-            ent.Comp.LoadedGame);
+            ent.Comp.LoadedGame)
+        {
+            Operator = GetNetEntity(ent.Comp.Operator),
+            Sharing = Sharing(ent.Owner),
+            View = ent.Comp.View,
+        };
         _ui.SetUiState(ent.Owner, GizmoTerminalUiKey.Key, state);
     }
 
     private void OnUpload(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalUploadMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         if (Board(ent) is not { } board || board.Comp.Stage != GizmoBoardStage.Soldered)
             return;
 
@@ -690,6 +758,9 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnWriteDisk(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalWriteDiskMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         if (_itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot) is not { } disk || !TryComp<GizmoDiskComponent>(disk, out var diskComp))
             return;
 
@@ -707,6 +778,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnWriteGame(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalWriteGameMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
 
         if (_itemSlots.GetItemOrNull(ent, ent.Comp.GameSlot) is not { } cart || !TryComp<GizmoGameCartridgeComponent>(cart, out var game))
             return;
@@ -756,6 +829,9 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnEject(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalEjectMessage args)
     {
+        if (ent.Comp.Operator != args.Actor)
+            return;
+
         var id = args.What switch
         {
             GizmoTerminalEject.Board => ent.Comp.BoardSlot,

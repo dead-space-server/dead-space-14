@@ -55,6 +55,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private ExplosionSystem _explosion = default!;
     [Dependency] private FlashSystem _flash = default!;
+    [Dependency] private GizmoCaseAccessSystem _caseAccess = default!;
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NPCSteeringSystem _steering = default!;
@@ -366,15 +367,15 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
         var robot = Spawn(deploys, _transform.GetMoverCoordinates(user));
         if (!TryComp<GizmoCaseComponent>(robot, out var robotCase) ||
-            !_itemSlots.TryGetSlot(robot, robotCase.BoardSlot, out var slot) ||
-            !_itemSlots.TryGetSlot(ent, ent.Comp.BoardSlot, out var oldSlot))
+            !_itemSlots.TryInsert(robot, robotCase.BoardSlot, board, user) ||
+            _itemSlots.GetItemOrNull(robot, robotCase.BoardSlot) != board)
         {
             QueueDel(robot);
             return true;
         }
 
-        _itemSlots.TryEject(ent, oldSlot, null, out _, true);
-        _itemSlots.TryInsert(robot, slot, board, user);
+        if (ent.Comp.CustomName.Length > 0)
+            SetCaseName((robot, robotCase), ent.Comp.CustomName);
         if (TryComp<GizmoRuntimeComponent>(robot, out var runtime))
             runtime.Operator = user;
 
@@ -389,6 +390,16 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
 
         var user = args.User;
+        if (_caseAccess.IsOpenFor(ent.Comp, user) && _hands.IsHolding(user, ent.Owner))
+        {
+            args.Verbs.Add(new AlternativeVerb
+            {
+                Text = Loc.GetString("gizmo-case-rename"),
+                Priority = -10,
+                Act = () => RenameCase(ent, user),
+            });
+        }
+
         if (TryComp<GizmoRuntimeComponent>(ent, out var runtime))
         {
             AddWeaponVerbs(ent, ref args);
@@ -446,13 +457,17 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     private void Fold(Entity<GizmoCaseComponent> ent, EntityUid user)
     {
         var chassis = Spawn(ent.Comp.FoldsTo, Transform(ent).Coordinates);
-        if (_itemSlots.TryGetSlot(ent, ent.Comp.BoardSlot, out var slot) && slot.Item is { } board &&
-            TryComp<GizmoCaseComponent>(chassis, out var chassisCase) &&
-            _itemSlots.TryGetSlot(chassis, chassisCase.BoardSlot, out var chassisSlot))
+        if (_itemSlots.GetItemOrNull(ent, ent.Comp.BoardSlot) is { } board &&
+            (!TryComp<GizmoCaseComponent>(chassis, out var chassisCase) ||
+             !_itemSlots.TryInsert(chassis, chassisCase.BoardSlot, board, null) ||
+             _itemSlots.GetItemOrNull(chassis, chassisCase.BoardSlot) != board))
         {
-            _itemSlots.TryEject(ent, slot, null, out _, true);
-            _itemSlots.TryInsert(chassis, chassisSlot, board, null);
+            QueueDel(chassis);
+            return;
         }
+
+        if (ent.Comp.CustomName.Length > 0 && TryComp<GizmoCaseComponent>(chassis, out var folded))
+            SetCaseName((chassis, folded), ent.Comp.CustomName);
 
         _hands.TryPickupAnyHand(user, chassis);
         QueueDel(ent);
@@ -464,6 +479,9 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
 
         args.PushMarkup(Loc.GetString("gizmo-case-fits", ("max", ent.Comp.MaxBoard)));
+        args.PushMarkup(Loc.GetString(_caseAccess.IsOpenFor(ent.Comp, args.Examiner)
+            ? "gizmo-case-service-open"
+            : "gizmo-case-service-closed"));
 
         if (ent.Comp.Display.Length > 0)
             args.PushMarkup(Loc.GetString("gizmo-case-display", ("text", FormattedMessage.EscapeText(ent.Comp.Display))));

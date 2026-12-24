@@ -740,3 +740,33 @@ gizmo-action-trigger = Активировать
 gizmo-layout-error-invalidname = Имя детали должно состоять из её префикса и положительного номера без начальных нулей.
 gizmo-control-read-only = Только чтение. Для управления проверьте доступ по ID-карте и блокировку устройства.
 gizmo-terminal-restore = Для восстановления защиты введите safety reset.
+
+gizmo-mount-occupied = Здесь уже что-то висит.
+gizmo-case-rename = Переименовать корпус
+gizmo-case-rename-prompt = Введите название до 40 знаков. Оставьте поле пустым, чтобы вернуть исходное имя.
+gizmo-case-invalid-name = Выберите название до 40 знаков без квадратных скобок и служебных символов.
+
+gizmo-template-title = Шаблоны плат гизмосов
+gizmo-template-hint = Для сохранения возьмите запаянную плату в активную руку.
+gizmo-template-name = Название шаблона
+gizmo-template-save = Сохранить
+gizmo-template-print = Напечатать
+gizmo-template-count = Деталей { $count }
+gizmo-template-empty = Сохранённых шаблонов пока нет.
+gizmo-template-denied = Терминал доступен только администраторам.
+gizmo-template-name-error = Введите новое название до 40 знаков без квадратных скобок.
+gizmo-template-board-error = Возьмите в активную руку плату с законченной пайкой.
+gizmo-template-full = В каталоге шаблонов уже { $limit } записей. Новые шаблоны сохранить нельзя. Печать доступна.
+gizmo-template-too-large = Этот шаблон слишком большой. Сократите программу или упростите схему.
+gizmo-template-io-error = Не удалось открыть хранилище шаблонов. Проверьте журнал сервера.
+gizmo-template-saved = Шаблон «{ $name }» сохранён.
+gizmo-template-printed = Плата «{ $name }» напечатана.
+
+gizmo-case-service-closed = Чтобы достать плату или переименовать корпус, приложите ID-карту с доступом НИО. Можно использовать КПК с такой картой.
+gizmo-case-service-open = Вы открыли корпус. Чтобы закрыть его, снова приложите ID-карту.
+gizmo-case-service-denied = На карте нет доступа НИО.
+gizmo-case-service-unlocked = Вы открыли корпус. Теперь можно достать плату или переименовать прибор.
+gizmo-case-service-locked = Вы закрыли корпус.
+
+ent-GizmoAdminTerminal = админский терминал гизмосов
+    .desc = Сохраняет шаблоны запаянных плат и печатает их копии. Доступен только администраторам.
