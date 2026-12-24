@@ -10,6 +10,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.TheCircle.Legion;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
@@ -44,6 +45,7 @@ public sealed partial class LegionSystem : EntitySystem
     [Dependency] private BloodstreamSystem _bloodstream = default!;
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private SharedDoorSystem _doors = default!;
+    [Dependency] private LimbWoundSystem _limbs = default!;
     [Dependency] private MovementModStatusSystem _movementStatus = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -194,6 +196,8 @@ public sealed partial class LegionSystem : EntitySystem
 
         if (organicVictimsHit > 0)
         {
+            MendInsides(args.User);
+
             var vampirism = knife.Comp.Vampirism;
             if (TryComp<LegionPredatorPerkComponent>(args.User, out var predator) && predator.Activated)
                 vampirism += predator.VampirismBonus;
@@ -205,6 +209,26 @@ public sealed partial class LegionSystem : EntitySystem
                 _bloodstream.TryModifyBloodLevel(args.User, knife.Comp.BloodRestore * organicVictimsHit);
                 _bloodstream.TryModifyBleedAmount((args.User, bloodstream), -bloodstream.BleedAmount);
             }
+        }
+    }
+
+    /// <summary>Knits every broken bone and every organ that is still in place.</summary>
+    private void MendInsides(EntityUid uid)
+    {
+        if (!TryComp<LimbBodyComponent>(uid, out var limbs))
+            return;
+
+        for (var i = 0; i < Math.Min(limbs.Zones.Count, LimbWoundRules.BodyZoneCount); i++)
+        {
+            if (limbs.Zones[i].Bone > 0f)
+                _limbs.ApplyEdit(uid, (LimbZone) i, new LimbEdit { SetBone = true, KeepLedger = true });
+        }
+
+        for (var i = 0; i < Math.Min(limbs.Organs.Count, LimbOrganRules.Count); i++)
+        {
+            var organ = limbs.Organs[i];
+            if (!organ.Missing && (organ.Ruptured || organ.Damage > 0f))
+                _limbs.ApplyOrganEdit(uid, (LimbOrgan) i, new LimbOrganEdit { SetDamage = true, SetRuptured = true });
         }
     }
 

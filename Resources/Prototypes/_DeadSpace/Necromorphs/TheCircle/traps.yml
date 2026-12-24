@@ -179,7 +179,7 @@
   parent: BaseItem
   id: BearTrap
   name: капкан
-  description: Тяжёлый капкан, который... Стоп, а почему он полупрозрачный?
+  description: Тяжёлый капкан, который... Стоп, а почему он полупрозрачный? Если ступать медленно, механизм можно и не потревожить.
   components:
   - type: Sprite
     sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/traps/bear_trap.rsi
@@ -198,7 +198,7 @@
   - type: BearTrap
     armingTime: 1
     stunTime: 10
-    minimumOpacity: 0.35
+    minimumOpacity: 0.3
     disarmTime: 15
     damage:
       types:

@@ -103,7 +103,6 @@
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
       - type: Legion
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GunUsageBlocker
       - type: WeaponRetention
       - type: RandomMetadata
@@ -390,7 +389,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start
@@ -500,7 +498,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start
