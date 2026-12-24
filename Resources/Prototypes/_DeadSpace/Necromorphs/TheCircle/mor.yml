@@ -103,6 +103,7 @@
   - type: Inventory
     templateId: circleMor
   - type: ComplexInteraction
+  - type: GunUsageBlocker
   - type: Stripping
   - type: IdExaminable
   - type: Puller
