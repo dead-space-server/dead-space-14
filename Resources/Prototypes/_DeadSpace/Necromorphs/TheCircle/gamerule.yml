@@ -123,7 +123,7 @@
         - type: LegionPredatorPerk
     - name: antag-gear-selector-mor-name
       description: antag-gear-selector-mor-description
-      spritePrototype: MobCircleMor
+      spritePrototype: CircleMorIcon
       body: MobCircleMor
       startingGear: TheCircleMorGear
       briefing:
@@ -144,12 +144,12 @@
       perks:
       - name: antag-gear-selector-mor-leap-name
         description: antag-gear-selector-mor-leap-description
-        spritePrototype: MobCircleMor
+        spritePrototype: CircleMorIcon
         components:
         - type: MorLeap
       - name: antag-gear-selector-mor-charge-name
         description: antag-gear-selector-mor-charge-description
-        spritePrototype: MobCircleMor
+        spritePrototype: CircleMorIcon
         components:
         - type: MorCharge
     sets:

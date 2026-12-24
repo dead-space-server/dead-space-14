@@ -159,6 +159,16 @@
     - FootstepSound
     - DoorBumpOpener
 
+# Голова Мора для окна выбора специализации.
+- type: entity
+  id: CircleMorIcon
+  name: Мор
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/icon.rsi
+    state: icon
+
 - type: inventoryTemplate
   id: circleMor
   slots:
