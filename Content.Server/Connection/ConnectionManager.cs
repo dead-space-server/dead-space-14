@@ -144,6 +144,15 @@ namespace Content.Server.Connection
 
         private async Task NetMgrOnConnecting(NetConnectingArgs e)
         {
+            // DS14-start: the engine does not validate names it gets from the auth server.
+            if (string.IsNullOrWhiteSpace(e.UserName))
+            {
+                _sawmill.Warning($"Denied connection with an empty username: {e.UserId} from {e.IP}");
+                e.Deny(Loc.GetString("connection-empty-username"));
+                return;
+            }
+            // DS14-end
+
             (ConnectionDenyReason, string, List<BanDef>? bansHit)? deny;
             var migrationDeny = await _userIdMigration.TryMigrateOnConnecting(e);
             if (migrationDeny != null)
