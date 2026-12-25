@@ -426,3 +426,237 @@
     whitelist:
       tags:
       - SniperHristov
+# Cargo economy: bounties that call on other departments.
+
+- type: cargoBounty
+  id: BountyDSBicaridine
+  reward: 5500
+  description: bounty-description-ds-bicaridine
+  entries:
+  - name: bounty-item-ds-bicaridine
+    amount: 150
+    reagent: Bicaridine
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSCelestin
+  reward: 21000
+  description: bounty-description-ds-celestin
+  entries:
+  - name: bounty-item-ds-celestin
+    amount: 200
+    reagent: Celestin
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSNapalm
+  reward: 7700
+  description: bounty-description-ds-napalm
+  entries:
+  - name: bounty-item-ds-napalm
+    amount: 100
+    reagent: Napalm
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSHeartbreaker
+  reward: 15000
+  description: bounty-description-ds-heartbreaker
+  entries:
+  - name: bounty-item-ds-heartbreaker
+    amount: 30
+    reagent: HeartbreakerToxin
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSPolytrinicAcid
+  reward: 6500
+  description: bounty-description-ds-polytrinic-acid
+  entries:
+  - name: bounty-item-ds-polytrinic-acid
+    amount: 80
+    reagent: PolytrinicAcid
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSChloralHydrate
+  reward: 4500
+  description: bounty-description-ds-chloral-hydrate
+  entries:
+  - name: bounty-item-ds-chloral-hydrate
+    amount: 30
+    reagent: ChloralHydrate
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSCoffee
+  reward: 3500
+  description: bounty-description-ds-coffee
+  entries:
+  - name: bounty-item-ds-coffee
+    amount: 350
+    reagent: Coffee
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSMilk
+  reward: 2500
+  description: bounty-description-ds-milk
+  entries:
+  - name: bounty-item-ds-milk
+    amount: 500
+    reagent: Milk
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSBloodyMary
+  reward: 5500
+  description: bounty-description-ds-bloody-mary
+  entries:
+  - name: bounty-item-ds-bloody-mary
+    amount: 30
+    reagent: BloodyMary
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSOldFashioned
+  reward: 4500
+  description: bounty-description-ds-old-fashioned
+  entries:
+  - name: bounty-item-ds-old-fashioned
+    amount: 60
+    reagent: OldFashioned
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSBananaHonk
+  reward: 7400
+  description: bounty-description-ds-banana-honk
+  entries:
+  - name: bounty-item-ds-banana-honk
+    amount: 30
+    reagent: BananaHonk
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSMoonshine
+  reward: 4600
+  description: bounty-description-ds-moonshine
+  entries:
+  - name: bounty-item-ds-moonshine
+    amount: 100
+    reagent: Moonshine
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSSyndicateBomb
+  reward: 6000
+  description: bounty-description-ds-syndicate-bomb
+  entries:
+  - name: bounty-item-ds-syndicate-bomb
+    amount: 30
+    reagent: SyndicateBomb
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSMojito
+  reward: 8600
+  description: bounty-description-ds-mojito
+  entries:
+  - name: bounty-item-ds-mojito
+    amount: 90
+    reagent: Mojito
+    whitelist:
+      components:
+      - SolutionContainerManager
+
+- type: cargoBounty
+  id: BountyDSBorg
+  reward: 17000
+  description: bounty-description-ds-borg
+  entries:
+  - name: bounty-item-ds-borg
+    amount: 1
+    whitelist:
+      components:
+      - BorgChassis
+
+- type: cargoBounty
+  id: BountyDSBorgSecurity
+  reward: 22000
+  description: bounty-description-ds-borg-security
+  entries:
+  - name: bounty-item-ds-borg-security
+    amount: 1
+    prototypes:
+    - BorgChassisSecurity
+    - PlayerBorgChassisSecurity
+    whitelist:
+      components:
+      - BorgChassis
+
+- type: cargoBounty
+  id: BountyDSRipley
+  reward: 25000
+  description: bounty-description-ds-ripley
+  entries:
+  - name: bounty-item-ds-ripley
+    amount: 1
+    prototypes:
+    - MechRipley
+    whitelist:
+      components:
+      - Mech
+
+- type: cargoBounty
+  id: BountyDSEnergyBola
+  reward: 14000
+  description: bounty-description-ds-energy-bola
+  entries:
+  - name: bounty-item-ds-energy-bola
+    amount: 3
+    prototypes:
+    - EnergyBola
+    whitelist:
+      components:
+      - Ensnaring
+
+- type: cargoBounty
+  id: BountyDSBiomass
+  reward: 9000
+  description: bounty-description-ds-biomass
+  entries:
+  - name: bounty-item-ds-biomass
+    amount: 50
+    prototypes:
+    - MaterialBiomass
+    - MaterialBiomass1
+    whitelist:
+      components:
+      - Stack

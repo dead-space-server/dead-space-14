@@ -119,7 +119,7 @@ public static class SurgeryCut
                     break;
                 }
 
-                result.ClearSkinBare = !request.Dead;
+                result.ClearSkinBare = true;
                 result.Integrity = 0.4f;
                 result.Retracted = false;
                 result.Finished = true;
@@ -181,7 +181,7 @@ public static class SurgeryCut
             result.Key = "surgery-debrided";
         }
 
-        if (request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
+        if (!request.Dead && request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
         {
             result.ClearAtrophy = true;
             result.SetHealth = true;

@@ -2,12 +2,19 @@
 using System.Linq;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
+using Content.Shared.CCVar; //DS-14
 using Content.Shared.Ghost;
+using Content.Shared.Ghost.Roles; //DS-14
 using Content.Shared.Mind;
+using Content.Shared.Mind.Components; // DS14
+using Content.Shared.Mobs; // DS14
+using Content.Shared.Mobs.Systems; // DS14
 using Content.Shared.Players;
+using Robust.Shared.Configuration; //DS-14
 using Robust.Shared.Console;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing; //DS-14
 
 namespace Content.IntegrationTests.Tests.Minds;
 
@@ -31,7 +38,82 @@ public sealed class GhostRoleTests
           id: {TestMobProtoId}
           components:
           - type: MobState # MobState is required for correct determination of if the player can return to body or not
+          - type: MindExaminable # // DS14
+
+        - type: entity
+          id: GhostRoleTestMonkey
+          parent: MobMonkey
+          components:
+          - type: GhostRole
+            prob: 1
+
+        - type: entity
+          id: GhostRoleTestRaffledMonkey
+          parent: GhostRoleTestMonkey
+          components:
+          - type: GhostRole
+            raffle:
+              settings: short
         """;
+
+    //DS-14 start
+    [TestCase("GhostRoleTestMonkey", false)]
+    [TestCase("GhostRoleTestRaffledMonkey", true)]
+    public async Task MonkeyGhostRolesCanBeTakenIndependently(string prototype, bool raffled)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+            Dirty = true,
+            DummyTicker = false,
+        });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var first = server.PlayerMan.Sessions.Single();
+        var second = await server.AddDummySession();
+        EntityUid firstMonkey = default;
+        EntityUid secondMonkey = default;
+
+        await server.WaitAssertion(() =>
+        {
+            server.ResolveDependency<IConfigurationManager>().SetCVar(CCVars.GhostQuickLottery, true);
+            server.PlayerMan.JoinGame(second);
+            server.PlayerMan.SetAttachedEntity(first, entities.SpawnAtPosition("MobObserver", map.GridCoords));
+            server.PlayerMan.SetAttachedEntity(second, entities.SpawnAtPosition("MobObserver", map.GridCoords));
+
+            firstMonkey = entities.SpawnAtPosition(prototype, map.GridCoords);
+            secondMonkey = entities.SpawnAtPosition(prototype, map.GridCoords);
+            var firstId = entities.GetComponent<GhostRoleComponent>(firstMonkey).Identifier;
+            var secondId = entities.GetComponent<GhostRoleComponent>(secondMonkey).Identifier;
+            var roles = server.System<GhostRoleSystem>();
+            roles.Request(first, firstId);
+            roles.Request(second, secondId);
+
+            if (!raffled)
+                return;
+
+            roles.Request(first, secondId);
+            var joined = roles.GetGhostRolesInfo(first).Where(info => info.Kind == GhostRoleKind.RaffleJoined).ToArray();
+            Assert.That(joined.Select(info => info.Identifier), Is.EquivalentTo(new[] { firstId, secondId }));
+            Assert.That(joined.Single(info => info.Identifier == firstId).RafflePlayerCount, Is.EqualTo(1u));
+            Assert.That(joined.Single(info => info.Identifier == secondId).RafflePlayerCount, Is.EqualTo(2u));
+
+            roles.LeaveRaffle(first, secondId);
+            var remaining = roles.GetGhostRolesInfo(first).Where(info => info.Kind == GhostRoleKind.RaffleJoined);
+            Assert.That(remaining.Select(info => info.Identifier), Is.EqualTo(new[] { firstId }));
+        });
+
+        await pair.RunTicksSync(raffled ? server.ResolveDependency<IGameTiming>().TickRate * 2 : 5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(first.AttachedEntity, Is.EqualTo(firstMonkey));
+            Assert.That(second.AttachedEntity, Is.EqualTo(secondMonkey));
+        });
+        await pair.CleanReturnAsync();
+    }
+    //DS-14 end
 
     /// <summary>
     /// This is a simple test that just checks if a player can take a ghost role and then regain control of their
@@ -246,4 +328,83 @@ public sealed class GhostRoleTests
 
         await pair.CleanReturnAsync();
     }
+
+    // DS14-Start
+    [Test]
+    public async Task DeadPlayerTakingRoleMarksOldBodyIrrecoverable()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Fresh = true,
+            Dirty = true,
+            DummyTicker = false,
+            Connected = true
+        });
+        var server = pair.Server;
+        var client = pair.Client;
+
+        var mapData = await pair.CreateTestMap();
+
+        var entMan = server.ResolveDependency<IEntityManager>();
+        var sPlayerMan = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+        var conHost = client.ResolveDependency<IConsoleHost>();
+        var mindSystem = entMan.System<SharedMindSystem>();
+        var mobState = entMan.System<MobStateSystem>();
+        var session = sPlayerMan.Sessions.Single();
+        var originalMindId = session.ContentData()!.Mind!.Value;
+
+        // Spawn the player's body, attach the mind, then kill it.
+        EntityUid body = default;
+        await server.WaitPost(() =>
+        {
+            body = entMan.SpawnEntity(TestMobProtoId, mapData.GridCoords);
+            mindSystem.TransferTo(originalMindId, body, true);
+            mobState.ChangeMobState(body, MobState.Dead);
+        });
+        await pair.RunTicksSync(10);
+
+        var examinable = entMan.GetComponent<MindExaminableComponent>(body);
+        Assert.That(examinable.State, Is.EqualTo(MindState.Dead));
+
+        // Ghost out. Because the body is dead, the player can return, so the mind keeps owning the body as a visitor.
+        conHost.ExecuteCommand("ghost");
+        await pair.RunTicksSync(10);
+
+        var originalMind = entMan.GetComponent<MindComponent>(originalMindId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(originalMind.OwnedEntity, Is.EqualTo(body));
+            Assert.That(originalMind.VisitingEntity, Is.Not.Null);
+            Assert.That(originalMind.UserId, Is.EqualTo(session.UserId));
+        });
+
+        // Spawn a ghost-role mob and take it. This creates a new mind for the session and detaches the old one.
+        EntityUid ghostRole = default;
+        await server.WaitPost(() => ghostRole = entMan.SpawnEntity(GhostRoleProtoId, mapData.GridCoords));
+        await server.WaitPost(() =>
+        {
+            var id = entMan.GetComponent<GhostRoleComponent>(ghostRole).Identifier;
+            entMan.EntitySysManager.GetEntitySystem<GhostRoleSystem>().Takeover(session, id);
+        });
+        await pair.RunTicksSync(10);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(session.AttachedEntity, Is.EqualTo(ghostRole));
+            Assert.That(originalMind.UserId, Is.Null);
+            Assert.That(originalMind.OwnedEntity, Is.EqualTo(body));
+
+            // The body is still dead and now has no user. It should be flagged as irrecoverable right away,
+            // without anyone having to revive it first.
+            Assert.That(examinable.State, Is.EqualTo(MindState.Irrecoverable));
+        });
+
+        // Reviving the abandoned body should still show it as catatonic.
+        await server.WaitPost(() => mobState.ChangeMobState(body, MobState.Alive));
+        await pair.RunTicksSync(10);
+        Assert.That(examinable.State, Is.EqualTo(MindState.Catatonic));
+
+        await pair.CleanReturnAsync();
+    }
+    // DS14-End
 }

@@ -13,10 +13,10 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     public EntProtoId BossPrototype = default;
 
     [DataField]
-    public string ArenaName = "Lavaland Boss Arena";
+    public string ArenaName = "Snowyard Boss Arena";
 
     [DataField]
-    public string FloorTile = "FloorBasalt";
+    public string FloorTile = "FloorSnow";
 
     [DataField]
     public EntProtoId? FloorVisualPrototype;
@@ -27,11 +27,38 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public EntProtoId? LightPrototype;
 
+    /// <summary>Inside the arena it is always the deep night with these rules (equipment only: no burning darkness).</summary>
+    [DataField]
+    public LavalandDeepNightConfig? DeepNight;
+
+    /// <summary>A roof over the arena: the sky's light under it is replaced with this colour. Null: open sky.</summary>
+    [DataField]
+    public Color? RoofColor;
+
     [DataField]
     public List<LavalandBossArenaDecorationEntry> Decorations = new();
 
     [DataField]
     public int Size = 35;
+
+    /// <summary>
+    /// A mini-boss: the spot is found as for an arena, but there is no arena grid - only a small patch of land
+    /// is cleared and the boss stands on it. It fights by its own rules and is not counted for the Celestial.
+    /// </summary>
+    [DataField]
+    public bool MiniBoss;
+
+    /// <summary>The boss's health is multiplied by this for each player in the arena after the first.</summary>
+    [DataField]
+    public float HealthMultiplierPerExtraPlayer = 1.7f;
+
+    /// <summary>A strip along the walls this wide, in tiles, that the boss may throw people out of. 0 - none.</summary>
+    [DataField]
+    public int EdgeWidth;
+
+    /// <summary>Floor of that strip.</summary>
+    [DataField]
+    public string? EdgeTile;
 
     [DataField]
     public float FightStartDistance;
@@ -147,9 +174,9 @@ public sealed partial class LavalandBossArenaPrototype : IPrototype
     [DataField]
     public Dictionary<string, string> NaturalFloors = new()
     {
-        { "FloorBasalt", "FloorBasaltArena" },
-        { "FloorLavalandAsh", "FloorBasaltArena" },
-        { "FloorLavalandPaleGrass", "FloorBasaltArena" },
+        { "FloorSnow", "FloorSnowArena" },
+        { "FloorSnowDug", "FloorSnowDugArena" },
+        { "FloorLavalandPaleGrass", "FloorSnowArena" },
     };
 
     /// <summary>Wall used to close the entrances. Falls back to <see cref="WallPrototype"/>.</summary>
@@ -195,7 +222,7 @@ public sealed partial class LavalandBossArenaCaveConfig
     /// Inner rock: ordinary rock you can mine, with ore veins.
     /// </summary>
     [DataField]
-    public EntProtoId Rock = "WallRockBasalt";
+    public EntProtoId Rock = "WallRockSnowyard";
 
     /// <summary>Outer layers of the rock that cannot be mined: no digging out of a sealed arena.</summary>
     [DataField]
@@ -233,7 +260,7 @@ public sealed partial class LavalandBossArenaCaveConfig
 
     /// <summary>Floor of the passages dug into the lavaland.</summary>
     [DataField]
-    public string ExitFloor = "FloorBasalt";
+    public string ExitFloor = "FloorSnow";
 
     /// <summary>Chance for each corridor to be caved in somewhere along its way: a plug of rock to mine through.</summary>
     [DataField]

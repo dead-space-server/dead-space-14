@@ -1,10 +1,11 @@
+# The complexes of the snow expeditions (SnowyLabs), with the fauna and the loot of the Snowyard.
 - type: dungeonConfig
   id: LavalandLavaBrig
   layers:
   - !type:PrefabDunGen
     roomWhitelist:
       tags:
-      - LavalandLavaBrig
+      - SnowyLabs
     presets:
     - Bucket
     - Wow
@@ -18,28 +19,40 @@
   - !type:DungeonEntranceDunGen
     count: 2
     tile: FloorGrayConcrete
-    contents: BaseAirlock
+    contents: TheCircleAirLock
 
   - !type:RoomEntranceDunGen
     tile: FloorGrayConcrete
-    contents: BaseAirlock
+    contents: TheCircleAirLock
 
   - !type:EntranceFlankDunGen
     tile: FloorGrayConcrete
-    contents: BaseWindow
+    contents: TitaniumWindow
 
   - !type:ExternalWindowDunGen
     tile: FloorGrayConcrete
-    contents: BaseWindow
+    contents: TitaniumWindow
 
   - !type:WallMountDunGen
-    contents: ScienceLabsWalls
+    contents: SnowyLabsWalls
     tile: FloorGrayConcrete
 
   - !type:BoundaryWallDunGen
-    wall: WallReinforcedSolidDark
-    cornerWall: WallReinforcedSolidDark
+    wall: WallPlastitanium
     tile: FloorGrayConcrete
+
+  - !type:JunctionDunGen
+    width: 1
+    tile: FloorGrayConcrete
+    contents: TheCircleAirLock
+
+  - !type:JunctionDunGen
+    width: 3
+    tile: FloorGrayConcrete
+    contents: TheCircleAirLock
+
+  - !type:AutoCablingDunGen
+    entity: CableApcExtension
 
   - !type:CornerClutterDunGen
     contents: BaseClutter

@@ -631,6 +631,11 @@
   - type: Construction
     graph: BoneHelmet
     node: helmet
+  # DS14-start: bone and hide keep the frost off
+  - type: TemperatureProtection
+    heatingCoefficient: 1
+    coolingCoefficient: 0.7
+  # DS14-end
 
 #Ironclad II Helmet
 - type: entity

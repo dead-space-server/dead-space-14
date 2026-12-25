@@ -1,7 +1,5 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Shared.Atmos;
-
 namespace Content.Shared.DeadSpace.Body.Limbs;
 
 public enum LimbLife : byte
@@ -81,7 +79,6 @@ public static class LimbWoundRules
     public const float BlastBluntHealth = 0.35f;
     public const float ShrapnelBleed = 0.2f;
     public const float LivingCelsius = 37f;
-    public const float CorpseDegreePerMinute = 1f;
     public const float UrgeSoon = 8f;
     public const float UrgeMissing = 4f;
     public const float UrgeVital = 2.5f;
@@ -567,12 +564,6 @@ public static class LimbWoundRules
         state.Heat = 0f;
     }
 
-    public static float CorpseKelvin(float minutes)
-    {
-        var celsius = MathF.Max(0f, LivingCelsius - minutes * CorpseDegreePerMinute);
-        return Atmospherics.T0C + celsius;
-    }
-
     public readonly record struct LimbWork(LimbZone Zone, float Seconds);
 
     public static readonly (LimbZone Parent, LimbZone Child)[] Carries =
@@ -723,7 +714,6 @@ public static class LimbWoundRules
         if (eyesGone >= 2)
             return 9;
 
-        var fromGone = eyesGone >= 1 ? 4 : 0;
         var fromBurn = BurnDegree(eyeBurn) switch
         {
             0 => 0,
@@ -732,7 +722,7 @@ public static class LimbWoundRules
             3 => 6,
             _ => 8,
         };
-        return Math.Min(9, fromGone + fromBurn);
+        return fromBurn;
     }
 
     public static string Garble(string message, float trauma)
@@ -776,7 +766,7 @@ public static class LimbWoundRules
         return 0f;
     }
 
-    public static bool Awake(ReadOnlySpan<LimbZoneState> zones, ReadOnlySpan<LimbOrganState> organs, bool cryo)
+    public static bool Awake(ReadOnlySpan<LimbZoneState> zones, ReadOnlySpan<LimbOrganState> organs, bool cryo, bool soft = false)
     {
         var bleed = 0f;
         var pain = 0f;
@@ -803,7 +793,7 @@ public static class LimbWoundRules
 
         if (organs.Length > 0)
         {
-            var failure = LimbOrganRules.Tick(organs);
+            var failure = LimbOrganRules.Tick(organs, soft: soft);
             if (failure.Bloodloss > 0f || failure.Asphyxiation > 0f || failure.Poison > 0f)
                 return true;
 
@@ -1202,6 +1192,33 @@ public static class LimbWoundRules
             return;
 
         zones[index].Fire += amount;
+    }
+
+    public static void ThermalBurn(Span<LimbZoneState> zones, LimbZone zone, float amount)
+    {
+        ref var center = ref zones[Index(zone)];
+        if (amount <= 0f || center.Severed)
+            return;
+
+        var previous = center.Skin;
+        center.Skin += amount;
+        if (StripsSkin(false, 0f, center.Skin))
+            center.SkinBare = true;
+
+        if (center.Skin < LimbTuning.BurnFourth)
+            return;
+
+        var spread = (previous < LimbTuning.BurnFourth ? center.Skin : amount) * ScorchNeighbor;
+        foreach (var other in Neighbors(zone))
+        {
+            ref var adjacent = ref zones[Index(other)];
+            if (adjacent.Severed)
+                continue;
+
+            adjacent.Skin += spread;
+            if (StripsSkin(false, 0f, adjacent.Skin))
+                adjacent.SkinBare = true;
+        }
     }
 
     public static void Scorch(Span<LimbZoneState> zones, float heat)

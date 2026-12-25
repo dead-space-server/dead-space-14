@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using Content.Client.DeadSpace.Body.Limbs;
+using Content.Client.Humanoid;
 using Content.Client.UserInterface.Systems.Alerts.Widgets;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Body.Organ;
@@ -60,6 +62,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SurgeryOmnitoolSystem _omni = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private IOverlayManager _overlays = default!;
@@ -81,7 +84,6 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private const float BodyTexels = 32f;
     private static readonly Color FleshInk = new(0.12f, 0.12f, 0.13f, 0.95f);
     private static readonly Color MachineInk = new(0.12f, 0.95f, 0.28f, 0.95f);
-    private const int ConeFrom = 2;
     private const string BackSuffix = "Back";
     private (string Part, bool Across)? _preview;
     private (EntityUid Patient, LimbZone Zone)? _menuFor;
@@ -90,13 +92,16 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private readonly Dictionary<string, Texture> _woundArt = new();
     private readonly List<SurgeryKept> _openWounds = new();
     private readonly Dictionary<EntityUid, HashSet<string>> _woundKeys = new();
-    private readonly List<EntityUid> _rotGone = new();
+    private readonly Dictionary<EntityUid, int> _severedAtSite = new();
+    private readonly HashSet<EntityUid> _changedBodies = new();
+    private readonly HashSet<EntityUid> _animatedBodies = new();
 
     private readonly SurgeryGuideOverlay _guide = new();
 
     private SurgeryBoardMessage? _board;
     private EntityUid? _patient;
     public EntityUid? Operating => _board != null ? _patient : _picking ?? _menuFor?.Patient;
+    internal bool IsZoomed => _zoomed;
     private EntityUid? _picking;
     private EntityUid? _stay;
     private Control? _headMenu;
@@ -104,16 +109,14 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private SurgeryVerbKind _verb;
     private SurgeryVerbKind _step;
     private SurgeryGameKind _game;
-    private SurgeryChestMap? _map;
+    private SurgeryOrganPicker? _picker;
+    private bool _fieldInput;
+    private string _foreignName = "";
     private SurgeryHint? _hint;
     private TextureButton? _leave;
-    private Vector2? _coneLocal;
-    private EntityUid? _coneFor;
     private Vector2? _fanLocal;
     private EntityUid? _fanFor;
     private bool _reverse;
-    private bool _workPick;
-    private bool _subscribed;
     private int _passes;
     private byte _layer;
     private byte _organ = 255;
@@ -146,6 +149,24 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         UpdatesAfter.Add(typeof(PullingSystem));
         base.Initialize();
         SubscribeNetworkEvent<SurgeryBoardMessage>(OnBoard);
+        SubscribeNetworkEvent<SurgeryStrokeMessage>(OnStroke);
+        SubscribeLocalEvent<SurgeryEyesComponent, AfterAutoHandleStateEvent>(EyeItemsChanged);
+        SubscribeLocalEvent<SurgeryHandAppearanceComponent, AfterAutoHandleStateEvent>(HandAppearance);
+        SubscribeLocalEvent<SurgerySiteComponent, LimbVisualsUpdatedEvent>(OnBodyChanged);
+        SubscribeLocalEvent<LimbBodyComponent, ComponentStartup>(MarkBodyChanged);
+        SubscribeLocalEvent<LimbBodyComponent, LimbVisualsUpdatedEvent>(MarkBodyChanged);
+        SubscribeLocalEvent<LimbBodyComponent, HumanoidLayersUpdatedEvent>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryEyesComponent, ComponentStartup>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryEyesComponent, ComponentShutdown>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryInfectionComponent, ComponentStartup>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryInfectionComponent, AfterAutoHandleStateEvent>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryInfectionComponent, ComponentShutdown>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryRejectionComponent, ComponentStartup>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryRejectionComponent, AfterAutoHandleStateEvent>(MarkBodyChanged);
+        SubscribeLocalEvent<SurgeryRejectionComponent, ComponentShutdown>(MarkBodyChanged);
+        SubscribeLocalEvent<RottingComponent, ComponentStartup>(MarkBodyChanged);
+        SubscribeLocalEvent<RottingComponent, ComponentShutdown>(MarkBodyChanged);
+        SubscribeLocalEvent<LimbBodyComponent, ComponentShutdown>(OnLimbsGone);
         SubscribeLocalEvent<ContentEyeComponent, GetEyeOffsetEvent>(OnEye);
         SubscribeLocalEvent<LimbBodyComponent, CanDragEvent>(OnCanDrag, after: [typeof(SharedBodySystem)]);
         SubscribeLocalEvent<LimbBodyComponent, InteractUsingEvent>(OnUse);
@@ -157,11 +178,11 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         SubscribeLocalEvent<SurgeryProneComponent, ComponentShutdown>(OnSupine);
         _overlays.AddOverlay(_guide);
         _guide.Map = ToWorld;
-        _guide.Moved = () =>
-        {
-            if (_patient != null)
-                PlaceMap(_patient.Value);
-        };
+        _mark.Map = ToWorld;
+        _guide.Field.Picked += OnOrganPicked;
+        _guide.Field.TakeLodged += OnTakeLodged;
+        _guide.Field.TakeShard += OnTakeShard;
+        _guide.Field.Stanched += () => Send(1f, 0, false, SurgeryVerbKind.Stanch);
         CommandBinds.Builder
             .BindBefore(EngineKeyFunctions.Use, new PointerInputCmdHandler(OnWorldClick, true, true), typeof(SharedInteractionSystem))
             .Register<SurgeryClientSystem>();
@@ -169,9 +190,28 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private bool OnWorldClick(in PointerInputCmdHandler.PointerInputCmdArgs args)
     {
+        if (args.State == BoundKeyState.Down && _picker?.Parent != null
+            && (_picker.Dragging || _picker.Local(_input.MouseScreenPosition.Position) != null))
+            return true;
+
+        if (args.State == BoundKeyState.Down && _fieldInput && _patient is { } body && Exists(body)
+            && (!args.EntityUid.IsValid() || args.EntityUid == body || HasComp<PlaceableSurfaceComponent>(args.EntityUid)))
+        {
+            var point = _transform.ToMapCoordinates(args.Coordinates);
+            if (point.MapId == Transform(body).MapID && _guide.Field.Contains(point.Position))
+                return true;
+        }
+
         if (args.State != BoundKeyState.Down
-            || _board == null || _patient is not { } patient || _tool == null || args.EntityUid == patient || !Exists(patient)
-            || _players.LocalEntity is not { } user || !_hands.TryGetActiveItem(user, out var held) || held != _tool)
+            || _board == null || _patient is not { } patient || !Exists(patient)
+            || _players.LocalEntity is not { } user)
+            return false;
+
+        var gloves = _omni.Active(user);
+        if (args.EntityUid == patient)
+            return gloves != null;
+
+        if (gloves == null && (_tool == null || _hands.GetActiveItem(user) != _tool))
             return false;
 
         if (args.EntityUid.IsValid()
@@ -226,73 +266,48 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return false;
     }
 
-    private void TintRot()
+    private void TintRot(EntityUid uid, LimbBodyComponent limbs, HumanoidAppearanceComponent look, SpriteComponent sprite)
     {
-        foreach (var (uid, layers) in _rotTint)
+        var rotting = HasComp<RottingComponent>(uid);
+        var infection = CompOrNull<SurgeryInfectionComponent>(uid);
+        var rejected = CompOrNull<SurgeryRejectionComponent>(uid);
+        _rotTint.TryGetValue(uid, out var tinted);
+        if (!rotting && infection == null && rejected == null && tinted == null)
+            return;
+
+        foreach (var slot in LimbLookRules.Slots)
         {
-            if (RotZones(uid).Count > 0)
+            if (!_sprites.LayerMapTryGet((uid, sprite), slot.Layer, out _, false))
                 continue;
 
-            if (TryComp<HumanoidAppearanceComponent>(uid, out var look) && TryComp<SpriteComponent>(uid, out var sprite))
+            var index = LimbWoundRules.Index(slot.Zone);
+            var dead = (uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Atrophied;
+            var black = dead && rejected != null && rejected.Zones.Contains(slot.Zone);
+            if (!rotting && !black && infection?.Rots(slot.Zone) != true)
             {
-                foreach (var layer in layers)
-                {
-                    if (_sprites.LayerMapTryGet((uid, sprite), layer, out _, false))
-                        _sprites.LayerSetColor((uid, sprite), layer, look.SkinColor);
-                }
+                if (tinted?.Remove(slot.Layer) == true)
+                    _sprites.LayerSetColor((uid, sprite), slot.Layer, look.SkinColor);
+                continue;
             }
 
-            _rotGone.Add(uid);
+            if (slot.Layer is HumanoidVisualLayers.Eyes or HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair)
+                continue;
+
+            var target = black ? new Color(0.2f, 0.18f, 0.2f) : dead ? new Color(0.42f, 0.47f, 0.33f) : new Color(0.62f, 0.78f, 0.4f);
+            var mix = black ? 0.85f : dead ? 0.75f : 0.45f;
+            var skin = look.SkinColor;
+            var tint = new Color(
+                skin.R + (target.R * skin.R - skin.R) * mix,
+                skin.G + (target.G * skin.G - skin.G) * mix,
+                skin.B + (target.B * skin.B - skin.B) * mix,
+                skin.A);
+            _sprites.LayerSetColor((uid, sprite), slot.Layer, tint);
+            tinted ??= _rotTint[uid] = new();
+            tinted.Add(slot.Layer);
         }
 
-        foreach (var uid in _rotGone)
+        if (tinted is { Count: 0 })
             _rotTint.Remove(uid);
-        _rotGone.Clear();
-
-        var query = EntityQueryEnumerator<LimbBodyComponent, HumanoidAppearanceComponent, SpriteComponent>();
-        while (query.MoveNext(out var uid, out var limbs, out var look, out var sprite))
-        {
-            var rot = RotZones(uid);
-            if (rot.Count == 0)
-                continue;
-
-            if (!_rotTint.TryGetValue(uid, out var tinted))
-            {
-                tinted = new HashSet<HumanoidVisualLayers>();
-                _rotTint[uid] = tinted;
-            }
-
-            var rejected = CompOrNull<SurgeryRejectionComponent>(uid);
-            foreach (var slot in LimbLookRules.Slots)
-            {
-                if (!_sprites.LayerMapTryGet((uid, sprite), slot.Layer, out _, false))
-                    continue;
-
-                var index = LimbWoundRules.Index(slot.Zone);
-                var dead = (uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Atrophied;
-                if (!rot.Contains(slot.Zone))
-                {
-                    if (tinted.Remove(slot.Layer))
-                        _sprites.LayerSetColor((uid, sprite), slot.Layer, look.SkinColor);
-                    continue;
-                }
-
-                if (slot.Layer is HumanoidVisualLayers.Eyes or HumanoidVisualLayers.Hair or HumanoidVisualLayers.FacialHair)
-                    continue;
-
-                var black = dead && rejected != null && rejected.Zones.Contains(slot.Zone);
-                var target = black ? new Color(0.2f, 0.18f, 0.2f) : dead ? new Color(0.42f, 0.47f, 0.33f) : new Color(0.62f, 0.78f, 0.4f);
-                var mix = black ? 0.85f : dead ? 0.75f : 0.45f;
-                var skin = look.SkinColor;
-                var tint = new Color(
-                    skin.R + (target.R * skin.R - skin.R) * mix,
-                    skin.G + (target.G * skin.G - skin.G) * mix,
-                    skin.B + (target.B * skin.B - skin.B) * mix,
-                    skin.A);
-                _sprites.LayerSetColor((uid, sprite), slot.Layer, tint);
-                tinted.Add(slot.Layer);
-            }
-        }
     }
 
     private bool MachineBody(EntityUid uid)
@@ -310,67 +325,49 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return TryComp<LimbBodyComponent>(uid, out var limbs) && limbs.Plant;
     }
 
-    private HashSet<LimbZone> RotZones(EntityUid uid)
+    private void MarkBodyChanged<T, TEvent>(Entity<T> ent, ref TEvent args) where T : Component
     {
-        var zones = new HashSet<LimbZone>();
-        if (TryComp<SurgeryInfectionComponent>(uid, out var infection))
-            zones.UnionWith(infection.Rotting);
-
-        if (TryComp<SurgeryRejectionComponent>(uid, out var rejection) && TryComp<LimbBodyComponent>(uid, out var limbs))
-        {
-            foreach (var zone in rejection.Zones)
-            {
-                var index = LimbWoundRules.Index(zone);
-                if ((uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Atrophied)
-                    zones.Add(zone);
-            }
-        }
-
-        if (HasComp<RottingComponent>(uid))
-        {
-            foreach (var slot in LimbLookRules.Slots)
-                zones.Add(slot.Zone);
-        }
-
-        return zones;
+        if (HasComp<LimbBodyComponent>(ent.Owner))
+            _changedBodies.Add(ent.Owner);
     }
 
-    private void HideEyes()
+    private void OnLimbsGone(Entity<LimbBodyComponent> ent, ref ComponentShutdown args)
     {
-        var query = EntityQueryEnumerator<LimbBodyComponent, HumanoidAppearanceComponent, SpriteComponent>();
-        while (query.MoveNext(out var uid, out var limbs, out var look, out var sprite))
-        {
-            if (!_sprites.LayerMapTryGet((uid, sprite), HumanoidVisualLayers.Eyes, out _, false))
-                continue;
-
-            if (limbs.EyesGone >= 2)
-            {
-                _sprites.LayerSetColor((uid, sprite), HumanoidVisualLayers.Eyes, look.SkinColor);
-                _blind.Add(uid);
-            }
-            else if (_blind.Remove(uid))
-            {
-                _sprites.LayerSetColor((uid, sprite), HumanoidVisualLayers.Eyes, look.EyeColor);
-            }
-        }
+        _changedBodies.Remove(ent.Owner);
+        _animatedBodies.Remove(ent.Owner);
+        _rotTint.Remove(ent.Owner);
+        _blind.Remove(ent.Owner);
+        _stride.Remove(ent.Owner);
     }
 
     public override void Shutdown()
     {
+        foreach (var shader in _halves.Values)
+            shader.Dispose();
+        _halves.Clear();
         base.Shutdown();
         CommandBinds.Unregister<SurgeryClientSystem>();
         _overlays.RemoveOverlay(_guide);
+        _observed.Clear();
         EndView();
     }
 
     public override void FrameUpdate(float frameTime)
     {
+        _guide.Tool = null;
+        _guide.Clock = (_guide.Clock + frameTime) % 60f;
+        _guide.Confirmation = MathF.Max(0, _guide.Confirmation - frameTime);
+        _guide.Mistake = MathF.Max(0, _guide.Mistake - frameTime);
+        _guide.Contact = _input.IsKeyDown(Keyboard.Key.MouseLeft) ? 1 : 0;
+        _guide.Cutting = _board != null && _verb == SurgeryVerbKind.Incise;
+        _guide.Cauterizing = _board != null && _verb == SurgeryVerbKind.Cauterize;
+        _guide.Bone = _board != null && _verb == SurgeryVerbKind.SawBone && _patient is { } current && !MachineBody(current);
         PlaceNicks();
-        HideEyes();
-        TintRot();
+        Limbs(frameTime);
         KeepFan();
         if (_board == null || _patient == null || _players.LocalEntity is not { } user)
         {
+            HideField();
             ClearLeave();
             if (_players.LocalEntity is { } aimer)
             {
@@ -406,18 +403,20 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        var onTable = TryComp<BuckleComponent>(patient.Value, out var buckle) && buckle.Buckled;
-        if (!onTable && !_standing.IsDown(patient.Value))
+        if (!_standing.IsDown(patient.Value))
         {
             EndView();
             return;
         }
 
-        _tool = _hands.TryGetActiveItem(user, out var held)
+        var gloves = _omni.Active(user);
+        var held = gloves == null ? _hands.GetActiveItem(user) : null;
+        _tool = held != null
+                && !HasComp<SurgeryOmnitoolComponent>(held)
                 && (HasComp<SurgeryToolComponent>(held) || GraftMaterial(patient.Value, held.Value) || HasComp<BodyPartComponent>(held) || HasComp<SurgeryAppendageComponent>(held)
                     || Wraps(held.Value) || HasComp<SolutionContainerManagerComponent>(held))
             ? held
-            : null;
+            : gloves;
         if (_board != null && _board.StepVerb != 255)
         {
             var step = (SurgeryVerbKind) _board.StepVerb;
@@ -432,7 +431,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 _verb = undo;
             else if (_tool != null && close != SurgeryVerbKind.Inspect && ToolHas(close))
                 _verb = close;
-            else if (_tool != null && FewOrgans() && ToolHas(SurgeryVerbKind.Extract))
+            else if (_tool != null && SingleOrgan() && ToolHas(SurgeryVerbKind.Extract))
                 _verb = SurgeryVerbKind.Extract;
             else if (held != null && step == SurgeryVerbKind.Seat
                      && _board is { } seatBoard
@@ -458,6 +457,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         var down = _input.IsKeyDown(Keyboard.Key.MouseLeft);
+        if (_picker?.Dragging == true)
+            _carryClick = true;
         if (_carryClick)
         {
             if (!down)
@@ -478,19 +479,33 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             _sear.Clear();
             _glue.Clear();
             _down = down;
+            HideField();
             ShowGuide(patient.Value);
             return;
         }
 
-        if (down && !_down && Lodging(user))
-            Send(1f, 0, false, SurgeryVerbKind.Insert);
-
-        Trace(patient.Value, down, frameTime);
+        PrepareField(patient.Value);
+        var mouse = _input.MouseScreenPosition.Window != WindowId.Invalid
+            ? _eye.PixelToMap(_input.MouseScreenPosition)
+            : default;
+        var valid = mouse.MapId == Transform(patient.Value).MapID;
+        var picker = _picker?.Parent != null ? _picker.Local(_input.MouseScreenPosition.Position) : (Vector2?) null;
+        var available = valid || picker != null;
+        var picked = _guide.Field.Update(valid ? mouse.Position : Vector2.Zero, available && down,
+            available && down && !_down, _fieldInput, frameTime, picker);
+        if (!picked)
+        {
+            if (down && !_down && Lodging(user))
+                Send(1f, 0, false, SurgeryVerbKind.Insert);
+            else
+                Trace(patient.Value, down, frameTime);
+        }
         _down = down;
         ShowGuide(patient.Value);
+        if (down && valid && picker == null)
+            ShareStroke(patient.Value, mouse.Position);
         Paint(patient.Value, VisualAmount());
-        WorkUi();
-        PlaceMap(patient.Value);
+        PlaceHint();
     }
 
     private void OnCanDrag(Entity<LimbBodyComponent> ent, ref CanDragEvent args)
@@ -504,14 +519,12 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        if (!_hands.TryGetActiveItem(user, out var held) || !HasComp<SurgeryToolComponent>(held))
+        if (!_standing.IsDown(ent.Owner))
             return;
 
-        var buckled = TryComp<BuckleComponent>(ent, out var buckle) && buckle.Buckled;
-        if (!buckled && !_standing.IsDown(ent.Owner))
-            return;
-
-        args.Handled = false;
+        if (_omni.Active(user) != null || _hands.TryGetActiveItem(user, out var held)
+            && HasComp<SurgeryToolComponent>(held) && !HasComp<SurgeryOmnitoolComponent>(held))
+            args.Handled = false;
     }
 
     private void OnBeforeInject(Entity<LimbBodyComponent> ent, ref TargetBeforeInjectEvent args)
@@ -567,9 +580,11 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (_players.LocalEntity is not { } user || !TryGetEntity(message.Patient, out var patient))
             return;
 
+        var stageChanged = _board?.Stage != message.Stage;
         if (message.Finished != 0)
         {
-            EndView();
+            if (_patient == patient)
+                EndView();
             return;
         }
 
@@ -580,8 +595,9 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 _board = message;
                 _step = message.StepVerb == 255 ? StepOf(message) : (SurgeryVerbKind) message.StepVerb;
                 var next = StepOf(message);
-                if (message.StepVerb != _boardVerb)
+                if (stageChanged || message.StepVerb != _boardVerb)
                 {
+                    _guide.Confirmation = 0.2f;
                     _boardVerb = message.StepVerb;
                     _verb = next;
                     _game = GameOf(message, next);
@@ -599,7 +615,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 }
                 else if (_game == SurgeryGameKind.Stanch)
                 {
-                    _map?.StopBleed();
+                    _guide.Field.StopBleed();
                 }
                 else if (_cutSent && _game is SurgeryGameKind.Sear or SurgeryGameKind.Inject or SurgeryGameKind.Glue or SurgeryGameKind.Dots)
                 {
@@ -618,7 +634,9 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         var switched = _patient != patient;
-        if (!switched && _zoomed && _board != null
+        if (switched)
+            _picker?.ResetPlacement();
+        if (!switched && !stageChanged && _zoomed && _board != null
             && message.Zone == _board.Zone
             && message.Part == _board.Part
             && message.StepVerb == _boardVerb
@@ -632,13 +650,13 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
         _board = message;
         _patient = patient;
-        _tool = _hands.TryGetActiveItem(user, out var held) ? held : null;
+        _tool = _omni.Active(user) ?? _hands.GetActiveItem(user);
         _organ = message.Organs.Length > 0 ? message.Organs[0] : (byte) 255;
         var verb = StepOf(message);
         _step = message.StepVerb == 255 ? verb : (SurgeryVerbKind) message.StepVerb;
-        var continuing = !switched && _zoomed && _verb == verb;
+        var continuing = !switched && !stageChanged && _zoomed && _verb == verb;
         var nextGame = GameOf(message, verb);
-        if (message.StepVerb != _boardVerb || (byte) nextGame != _boardGame)
+        if (stageChanged || message.StepVerb != _boardVerb || (byte) nextGame != _boardGame)
         {
             ArmGame();
             _boardVerb = message.StepVerb;
@@ -855,7 +873,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 : dots
                     ? Math.Clamp((int) MathF.Round(length / 0.05f), 3, 5)
                     : Math.Clamp((int) MathF.Round(length / 0.065f), 1, 4);
-            var radius = shortLine ? 0.08f : dots ? 0.05f : Math.Clamp(length / (count * 2.6f), 0.05f, 0.07f);
+            var radius = shortLine ? Math.Clamp(length * 0.22f, 0.014f, 0.034f)
+                : dots ? 0.042f : Math.Clamp(length / (count * 2.6f), 0.03f, 0.05f);
             for (var i = 0; i < count; i++)
                 _sear.Add(((i + 0.5f) / count, radius));
             _searRadius = radius;
@@ -1002,6 +1021,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         _guide.SawWindow = Random.Shared.NextSingle() * 0.7f + 0.15f;
+        _guide.Confirmation = 0.2f;
         _passes++;
         var need = _board == null || _board.SawHits < 1 ? 3 : _board.SawHits;
         if (_passes < need)
@@ -1011,79 +1031,120 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         Send(1f, 0, false);
     }
 
-    private void WorkUi()
+    private void HideField()
     {
-        if (_board == null)
-            return;
+        var visible = _guide.Field.Visible;
+        _guide.Field.Hide();
+        if (visible && _patient is { } patient && TryComp<SurgerySiteComponent>(patient, out var site))
+            ShowWounds(patient, site, Prone(patient));
+        _fieldInput = false;
+        _picker?.Orphan();
+    }
 
-        if (_game == SurgeryGameKind.Stanch && ToolHas(SurgeryVerbKind.Stanch))
+    private void PositionPicker(EntityUid patient, bool show)
+    {
+        if (!show)
         {
-            OpenWork(false);
-            _map?.Bleed(_board.Bleeds);
+            _picker?.Orphan();
             return;
         }
 
-        _map?.StopBleed();
-        if (_patient != null && Prone(_patient.Value))
+        _picker ??= new SurgeryOrganPicker(_guide.Field);
+        _picker.ForeignName = _foreignName;
+        if (_picker.Parent == null)
         {
-            _map?.Orphan();
-            _guide.Cone = false;
-            return;
+            _ui.WindowRoot.AddChild(_picker);
+            LayoutContainer.SetAnchorPreset(_picker, LayoutContainer.LayoutPreset.TopLeft);
         }
 
-        var lodged = Lodged();
-        var shard = CavityShard();
-        var count = _board.Organs.Length + _board.Empty.Length + (lodged ? 1 : 0);
-        var coneFrom = _patient is { } body && MachineBody(body) ? 0 : ConeFrom;
-        if (_board.Part.Length > 0 || !lodged && !shard && count <= coneFrom)
+        var scale = UiScale();
+        var view = _ui.RootControl.PixelSize / scale;
+        var center = _eye.WorldToScreen(ToWorld(patient, Vector2.Zero)) / scale;
+        var width = (_eye.WorldToScreen(ToWorld(patient, new Vector2(0f, 0.5f))) / scale - center).Length();
+        var x = center.X + width + 12f;
+        if (x + _picker.MinSize.X > view.X)
+            x = center.X - width - _picker.MinSize.X - 12f;
+        _picker.Place(new Vector2(x, center.Y - _picker.MinSize.Y / 2f), view);
+    }
+
+    private void PrepareField(EntityUid patient)
+    {
+        _fieldInput = false;
+        var field = _guide.Field;
+        var board = _board!;
+        var zone = VisualZone((LimbZone) board.Zone, board.Part, board.Stage.Operation);
+        if (ZoneSevered(patient, zone))
+        {
+            HideField();
+            return;
+        }
+        var bleeding = _game == SurgeryGameKind.Stanch && ToolHas(SurgeryVerbKind.Stanch);
+        var shard = CavityShard() || bleeding && board.Embedded != 0;
+        var lodged = Lodged() || bleeding && (board.LodgedItem.Valid || board.Lodged.Length > 0);
+        var cavity = board.Part.Length == 0 && !Prone(patient) && (LayerOpen(SurgeryLayerKind.Cavity) && !BoneShut() || LayerOpen(SurgeryLayerKind.Globe));
+        var facial = zone is LimbZone.Eyes or LimbZone.Mouth;
+        var openLimb = !facial && zone is not (LimbZone.Torso or LimbZone.Groin or LimbZone.Head)
+            && board.Retracted.Length > 0 && board.Retracted[0] != 0;
+        var organs = !facial && (cavity || bleeding) && (board.Organs.Length > 0 || board.Empty.Length > 0);
+        if (!organs || board.Organs.Length <= 1)
         {
             if (Inserting())
-                _organ = _board.Empty[0];
-            else if (_board.Organs.Length > 0)
-                _organ = _board.Organs[0];
-            else if (lodged)
-                _organ = 254;
-            _map?.Orphan();
-            _guide.Cone = false;
-            return;
+                _organ = board.Empty[0];
+            else if (board.Organs.Length > 0)
+                _organ = board.Organs[0];
         }
 
-        if (lodged && ToolHas(SurgeryVerbKind.Extract) || shard && ToolHas(SurgeryVerbKind.PullEmbedded))
+        if (!(bleeding || shard || lodged || organs || openLimb || zone == LimbZone.Mouth && LayerOpen(SurgeryLayerKind.Skin))
+            || !MarkOf(zone, false, out var mark) || mark.Hw <= 0 || mark.Hh <= 0)
         {
-            OpenWork(false);
+            HideField();
             return;
         }
 
-        if (_board.Organs.Length > 0 || _board.Empty.Length > 0)
+        var back = Prone(patient);
+        ProjectField(field, patient, FieldBounds(patient, zone, mark, board.Part), back);
+        var icon = lodged && board.LodgedItem.Valid ? ItemIcon(board.LodgedItem) : null;
+        _foreignName = icon != null && TryGetEntity(board.LodgedItem, out var item) ? Name(item.Value) : "";
+        if (lodged && icon == null && _proto.TryIndex<EntityPrototype>(board.Lodged, out var fallback))
         {
-            OpenWork(_game == SurgeryGameKind.Clamp, Inserting());
-            return;
+            icon = _sprites.GetPrototypeIcon(fallback).Default;
+            _foreignName = fallback.Name;
         }
 
-        if (_game == SurgeryGameKind.Clamp)
-        {
-            OpenWork(true);
-            return;
-        }
+        field.Foreign(board.Patient, zone, icon, shard ? ShardIcon() : null);
+        field.Clamped = board.Clamped;
+        field.Vitals = CompOrNull<LimbBodyComponent>(patient);
+        field.Alive = !TryComp<Content.Shared.Mobs.Components.MobStateComponent>(patient, out var mob)
+            || mob.CurrentState != Content.Shared.Mobs.MobState.Dead;
+        var look = CompOrNull<HumanoidAppearanceComponent>(patient);
+        var species = look?.Species.Id ?? "";
+        var inserting = Inserting();
+        field.Show(organs ? board.Organs : [], organs && inserting ? board.Empty : [], board.Chosen,
+            _game != SurgeryGameKind.Clamp && !inserting, inserting, zone, species);
+        var count = organs ? board.Organs.Length : 0;
+        field.PickerOnly = Closing() && MachineBody(patient) && !inserting && (count > 0 || lodged || shard);
+        PositionPicker(patient, field.PickerOnly || SurgeryField.NeedsPicker(count, lodged, shard, bleeding)
+            || inserting && board.Empty.Length >= 2);
 
-        if (_game == SurgeryGameKind.Sever || _board.Organs.Length > 0 && ToolHas(SurgeryVerbKind.Extract))
-        {
-            OpenWork(false);
-            return;
-        }
+        if (bleeding)
+            field.Bleed(board.Bleeds);
+        else
+            field.StopBleed();
 
-        _map?.Orphan();
-        _guide.Cone = false;
+        _fieldInput = bleeding || shard && ToolHas(SurgeryVerbKind.PullEmbedded)
+            || lodged && ToolHas(SurgeryVerbKind.Extract)
+            || organs && (inserting || _verb == SurgeryVerbKind.Clamp || ToolHas(SurgeryVerbKind.Extract));
     }
 
     private bool Lodged()
     {
-        return _board != null && _board.LodgedItem.Valid && LayerOpen(SurgeryLayerKind.Cavity);
+        return _board != null && (_board.LodgedItem.Valid || _board.Lodged.Length > 0) && LayerOpen(SurgeryLayerKind.Cavity);
     }
 
     private bool CavityShard()
     {
-        return _board != null && _board.Embedded != 0 && _board.Part.Length == 0 && LayerOpen(SurgeryLayerKind.Cavity);
+        return _board != null && _board.Embedded != 0 && _board.Part.Length == 0
+            && (LayerOpen(SurgeryLayerKind.Cavity) || _board.StepVerb == (byte) SurgeryVerbKind.PullEmbedded);
     }
 
     private bool Inserting()
@@ -1095,38 +1156,13 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return user != null && _hands.TryGetActiveItem(user.Value, out var held) && HasComp<OrganComponent>(held);
     }
 
-    private void OpenWork(bool pick, bool insert = false)
-    {
-        if (_board == null)
-            return;
-
-        _map ??= new SurgeryChestMap();
-        if (!_subscribed)
-        {
-            _map.Picked += OnOrganPicked;
-            _map.TakeLodged += OnTakeLodged;
-            _map.TakeShard += OnTakeShard;
-            _map.Stanched += () => Send(1f, 0, false, SurgeryVerbKind.Stanch);
-            _subscribed = true;
-        }
-
-        _workPick = pick;
-        if (_map.Parent == null)
-            _ui.WindowRoot.AddChild(_map);
-
-        _map.Lodged = Lodged() ? ItemIcon(_board.LodgedItem) : null;
-        _map.Shard = CavityShard() ? ShardIcon() : null;
-        var species = _patient is { } shown && TryComp<HumanoidAppearanceComponent>(shown, out var shownLook) ? shownLook.Species.Id : "";
-        _map.Show(_board.Organs, _board.Empty, _board.Chosen, !pick && !insert, insert, (LimbZone) _board.Zone, species);
-    }
-
     private void OnOrganPicked(byte organ)
     {
         if (_board == null)
             return;
 
         var wasChosen = _board.Chosen == organ;
-        RaiseNetworkEvent(new SurgeryPickMessage { Patient = _board.Patient, Organ = organ });
+        RaiseNetworkEvent(new SurgeryPickMessage { Patient = _board.Patient, Stage = _board.Stage, Organ = organ });
         _board.Chosen = organ;
         _organ = organ;
         if (_game == SurgeryGameKind.Clamp || _verb == SurgeryVerbKind.Clamp)
@@ -1155,6 +1191,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
         RaiseNetworkEvent(new SurgeryCutMessage
         {
+            Stage = _board.Stage,
             Patient = _board.Patient,
             Verb = (byte) SurgeryVerbKind.Extract,
             Layer = _layer,
@@ -1170,6 +1207,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
         RaiseNetworkEvent(new SurgeryCutMessage
         {
+            Stage = _board.Stage,
             Patient = _board.Patient,
             Verb = (byte) SurgeryVerbKind.PullEmbedded,
             Layer = _layer,
@@ -1189,11 +1227,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (Inserting())
             return;
 
-        _guide.Cone = false;
         Send(1f, 0, false, SurgeryVerbKind.Extract);
     }
 
-    private void PlaceMap(EntityUid patient)
+    private void PlaceHint()
     {
         var mid = (_guide.Start + _guide.End) * 0.5f;
         var screen = _eye.WorldToScreen(mid);
@@ -1206,81 +1243,6 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _guide.SawHalf = SawHalf();
         _guide.SawAt = screen;
         _guide.Saw = _passes;
-        var panel = _map?.Parent != null ? (Control) _map : null;
-        UIBox2? panelBox = null;
-        if (panel == null)
-        {
-            _guide.Cone = false;
-            _coneLocal = null;
-        }
-        else
-        {
-            var from = ConeAnchor(patient, screen);
-            var view = _ui.RootControl.PixelSize;
-            var size = panel.MinSize * UiScale();
-            var body = BodyBox(patient, from);
-            var x = body.Right + 16f;
-            if (x + size.X > view.X - 8f)
-                x = body.Left - 16f - size.X;
-            var y = from.Y - size.Y * 0.5f;
-
-            x = Math.Clamp(x, 8f, Math.Max(8f, view.X - size.X - 8f));
-            y = Math.Clamp(y, 8f, Math.Max(8f, view.Y - size.Y - 8f));
-            LayoutContainer.SetAnchorPreset(panel, LayoutContainer.LayoutPreset.TopLeft);
-            LayoutContainer.SetMarginLeft(panel, x / UiScale());
-            LayoutContainer.SetMarginTop(panel, y / UiScale());
-            LayoutContainer.SetGrowHorizontal(panel, LayoutContainer.GrowDirection.End);
-            LayoutContainer.SetGrowVertical(panel, LayoutContainer.GrowDirection.End);
-            _guide.Cone = true;
-            _guide.ConeFrom = from;
-            _guide.PanelPos = panel.GlobalPixelPosition;
-            _guide.PanelSize = panel.PixelSize;
-            panelBox = UIBox2.FromDimensions(new Vector2(x, y), size);
-        }
-
-        PlaceHint(screen, panelBox);
-    }
-
-    private UIBox2 BodyBox(EntityUid patient, Vector2 fallback)
-    {
-        var box = new UIBox2(fallback, fallback);
-        foreach (var corner in new[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(-0.5f, 0.5f), new Vector2(0.5f, 0.5f) })
-        {
-            var at = _eye.WorldToScreen(ToWorld(patient, corner));
-            box = new UIBox2(MathF.Min(box.Left, at.X), MathF.Min(box.Top, at.Y), MathF.Max(box.Right, at.X), MathF.Max(box.Bottom, at.Y));
-        }
-
-        return box;
-    }
-
-    private Vector2 ConeAnchor(EntityUid patient, Vector2 fallback)
-    {
-        if (!TryComp<SpriteComponent>(patient, out var sprite))
-            return fallback;
-
-        if (_coneLocal is not { } local || _coneFor != patient)
-        {
-            var start = ToLocal(patient, sprite, _guide.Start);
-            var end = ToLocal(patient, sprite, _guide.End);
-            local = (start + end) * 0.5f;
-            var mouse = _eye.PixelToMap(_input.MouseScreenPosition);
-            var span = end - start;
-            if (mouse.MapId != MapId.Nullspace && span.LengthSquared() > 0.0001f)
-            {
-                var picked = ToLocal(patient, sprite, mouse.Position);
-                var t = Math.Clamp(Vector2.Dot(picked - start, span) / span.LengthSquared(), 0f, 1f);
-                local = start + span * t;
-            }
-
-            _coneLocal = local;
-            _coneFor = patient;
-        }
-
-        return _eye.WorldToScreen(ToWorld(patient, local));
-    }
-
-    private void PlaceHint(Vector2 screen, UIBox2? panel = null)
-    {
         if (_board == null || _board.StepVerb == 255)
         {
             _hint?.Orphan();
@@ -1288,7 +1250,11 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        _hint ??= new SurgeryHint();
+        _hint ??= new SurgeryHint { Switch = () =>
+        {
+            _carryClick = true;
+            RaiseNetworkEvent(new SurgerySwitchToolMessage());
+        } };
         if (_hint.Parent == null)
             _ui.WindowRoot.AddChild(_hint);
         if (_hint.Parent is { } root && _hint.GetPositionInParent() != root.ChildCount - 1)
@@ -1311,30 +1277,33 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         var machine = _patient is { } body && MachineBody(body);
         var soft = _patient is { } slime && SoftBody(slime);
         if (Lodged() || OrgansReady())
-            extra = machine ? "MachinePry" : "Extract";
+            extra = _guide.Field.Visible && _guide.Field.PickerOnly ? "MachineExtract" : machine ? "MachinePry" : "Extract";
+        _hint.Switchable = TryComp<SurgeryOmnitoolComponent>(_tool, out var gloves) && gloves.CanSwitch;
+        if (_hint.Switchable && gloves != null)
+        {
+            shown = gloves.Selected;
+            other = gloves.Switched ? gloves.Primary : gloves.Alternative;
+            extra = "";
+        }
+        var hover = _picker?.Parent != null && _picker.Local(_input.MouseScreenPosition.Position) != null
+            ? ""
+            : _guide.Field.Hover(_foreignName);
+        if (hover.Length > 0)
+            suffix += " · " + hover;
+        _hint.InsertIcon = shown == SurgeryVerbKind.Insert || other == SurgeryVerbKind.Insert
+            ? InsertionIcon(_board, machine) : null;
         _hint.Show(shown, other, shown == stepVerb ? _board.StepHint : "", suffix, extra, machine, soft);
         _hint.SetSize = _hint.MinSize;
-        var size = _hint.MinSize * UiScale();
-        var view = _ui.RootControl.PixelSize;
-        var x = screen.X + 20f;
-        var y = screen.Y - 120f;
-        if (panel is { } box)
-        {
-            x = box.Left;
-            y = box.Top - size.Y - 10f;
-            if (y < 8f)
-                y = box.Bottom + 10f;
-        }
-
-        x = Math.Clamp(x, 8f, Math.Max(8f, view.X - size.X - 8f));
-        y = Math.Clamp(y, 8f, Math.Max(8f, view.Y - size.Y - 8f));
+        var scale = UiScale();
+        UIBox2? picker = _picker?.Parent == null ? null : UIBox2.FromDimensions(_picker.Position, _picker.MinSize);
+        var at = SurgeryHint.PositionNear((screen + new Vector2(20f, -120f)) / scale, _hint.MinSize,
+            _ui.RootControl.PixelSize / scale, picker);
         LayoutContainer.SetAnchorPreset(_hint, LayoutContainer.LayoutPreset.TopLeft);
-        LayoutContainer.SetMarginLeft(_hint, x / UiScale());
-        LayoutContainer.SetMarginTop(_hint, y / UiScale());
+        LayoutContainer.SetPosition(_hint, at);
         _guide.Bubble = true;
         _guide.BubbleFrom = screen;
         _guide.BubblePos = _hint.GlobalPixelPosition;
-        _guide.BubbleSize = size;
+        _guide.BubbleSize = _hint.MinSize * scale;
     }
 
     private bool InReach(Vector2 here, Vector2 there)
@@ -1342,12 +1311,37 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return (here - there).LengthSquared() <= NearDistance * NearDistance;
     }
 
+    private Texture? InsertionIcon(SurgeryBoardMessage board, bool machine)
+    {
+        if (board.Part.Length > 0 && _proto.TryIndex<SurgeryPartPrototype>(board.Part, out var part))
+        {
+            var state = part.States.Count > 0 ? part.States[0] : part.State;
+            if (Frame(part.Sprite, state) is { } icon)
+                return icon;
+        }
+
+        if (_players.LocalEntity is { } user && _hands.TryGetActiveItem(user, out var held)
+            && HasComp<OrganComponent>(held))
+            return ItemIcon(GetNetEntity(held.Value));
+
+        if (board.Empty.Length == 0)
+            return null;
+        var organ = (LimbOrgan) (Array.IndexOf(board.Empty, _organ) >= 0 ? _organ : board.Empty[0]);
+        if (!_proto.TryIndex<SurgeryOrganPrototype>(organ.ToString(), out var definition))
+            return null;
+        var spots = definition.SpotsFor(machine);
+        var look = _patient is { } patient ? SpeciesOf(patient) : null;
+        if (look != null && look.OrganStates.TryGetValue(definition.ID, out var own))
+            return Frame(look.OrganSprite, own);
+        return spots.Count > 0 ? Frame("Mobs/Species/Human/organs.rsi", spots[0].State) : null;
+    }
+
     private bool Lodging(EntityUid user)
     {
         if (_board == null || !Has(_board.Verbs, SurgeryVerbKind.Insert))
             return false;
 
-        if (!_hands.TryGetActiveItem(user, out var held))
+        if (_omni.Active(user) != null || !_hands.TryGetActiveItem(user, out var held))
             return false;
 
         return !HasComp<OrganComponent>(held) && !HasComp<BodyPartComponent>(held) && !HasComp<SurgeryAppendageComponent>(held);
@@ -1372,6 +1366,9 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private bool ToolHas(SurgeryVerbKind verb)
     {
+        if (TryComp<SurgeryOmnitoolComponent>(_tool, out var gloves))
+            return gloves.CanUse(verb);
+
         if (_tool != null && verb == SurgeryVerbKind.Cauterize && HasComp<WelderComponent>(_tool.Value) && !_toggle.IsActivated(_tool.Value))
             return false;
 
@@ -1411,6 +1408,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                && tool.VerbsFor(machine, plant, soft).Contains(verb);
     }
 
+    private static bool Shut(float distance) => distance is > 0f and <= 0.06f;
+
     private void TraceSpread(bool down, float signed, float along)
     {
         var side = MathF.Abs(signed);
@@ -1449,8 +1448,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         bool done;
         if (closing)
         {
-            var leftShut = _left > 0f && _left < 0.05f;
-            var rightShut = _right > 0f && _right < 0.05f;
+            var leftShut = Shut(_left);
+            var rightShut = Shut(_right);
             done = chest ? leftShut && rightShut : leftShut || rightShut;
         }
         else
@@ -1584,7 +1583,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     {
         return _players.LocalEntity is { } viewer
                && !_containers.IsEntityOrParentInContainer(body)
-               && (!TryComp<SpriteComponent>(body, out var sprite) || sprite.Visible)
+               && TryComp<SpriteComponent>(body, out var sprite) && sprite.Visible
                && _examine.InRangeUnOccluded(viewer, body);
     }
 
@@ -1629,6 +1628,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _guide.Ink = DashInk(patient);
         _guide.Radius = 0.014f;
         _guide.Cover = _frontier;
+        if (_guide.Cutting)
+            _guide.CutColor = SurgeryWoundPainter.Tip(InkOf(patient));
         _guide.Fill = _game is SurgeryGameKind.Hold or SurgeryGameKind.Steady && _verb != SurgeryVerbKind.Inspect ? _frontier : 0f;
         _guide.Inward = Closing();
         _guide.Left = _guide.Inward && _left <= 0f ? 1f : _left;
@@ -1649,6 +1650,14 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _guide.Start = ToWorld(patient, localStart);
         _guide.End = ToWorld(patient, localEnd);
         _guide.Mark = mark;
+        if (_players.LocalEntity is { } user && _hands.TryGetActiveItem(user, out var held)
+            && (_board == null ? CanMark(user, patient) : _tool == held && _verb != SurgeryVerbKind.Inspect)
+            && (_input.MouseScreenPosition.Position - _eye.WorldToScreen((_guide.Start + _guide.End) * 0.5f)).LengthSquared() < 140f * 140f)
+        {
+            _guide.Tool = ItemIcon(GetNetEntity(held.Value));
+            _guide.ToolAt = _input.MouseScreenPosition.Position;
+            _guide.Tip = _board == null ? new Vector2(6, 26) : ToolTip(_verb);
+        }
         _guide.Fill = 0f;
         _guide.Sear.Clear();
         _guide.Active = true;
@@ -1716,7 +1725,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private void Pick(EntityUid user, float frameTime)
     {
         var down = _input.IsKeyDown(Keyboard.Key.MouseLeft);
-        if (_picking == null || !Exists(_picking.Value) || !MarkHand(user, out var thick, out var ink)
+        if (_picking == null || !Exists(_picking.Value) || !_standing.IsDown(_picking.Value)
+            || !MarkHand(user, out var thick, out var ink)
             || _input.IsKeyDown(Keyboard.Key.MouseRight))
         {
             CancelPick();
@@ -1725,7 +1735,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         }
 
         _guide.Radius = thick ? 0.014f : 0.009f;
-        _guide.Ink = ink;
+        _guide.Ink = MarkInk(_picking, ink);
         if (_headMenu?.Parent != null && _menuFor is { } menu && Exists(menu.Patient))
         {
             var box = UIBox2.FromDimensions(_headMenu.GlobalPixelPosition, _headMenu.PixelSize);
@@ -1739,7 +1749,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             else
             {
                 if (Segment(menu.Zone, out var menuStart, out var menuEnd))
+                {
+                    _guide.Ink = MarkInk(menu.Patient, ink);
                     Guide(menu.Patient, menuStart, menuEnd, SurgeryMark.Dash);
+                }
                 _down = down;
                 return;
             }
@@ -1752,6 +1765,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
+        _guide.Ink = MarkInk(patient, ink);
         Guide(patient, localStart, localEnd, SurgeryMark.Dash);
         if (down && !_down)
         {
@@ -1788,8 +1802,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void Stay(EntityUid patient)
     {
-        if (!TryComp<SurgerySiteComponent>(patient, out var site) || !CutOpen(site) || site.Back != Prone(patient)
-            || !Line(site.Zone, site.Part, AcrossOf(site), site.Back, out var localStart, out var localEnd))
+        if (!_standing.IsDown(patient) || !TryComp<SurgerySiteComponent>(patient, out var site) || !CutOpen(site) || site.Back != Prone(patient)
+            || !Line(site.Zone, site.Part, AcrossOf(site), site.Back, out var localStart, out var localEnd, patient))
         {
             _stay = null;
             _guide.Active = false;
@@ -1815,7 +1829,26 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private Color DashInk(EntityUid? patient)
     {
-        return patient != null && MachineBody(patient.Value) ? MachineInk : FleshInk;
+        return patient != null && MachineBody(patient.Value) ? MachineInk : SkinInk(patient);
+    }
+
+    private Color SkinInk(EntityUid? patient)
+    {
+        if (patient is { } uid && TryComp<HumanoidAppearanceComponent>(uid, out var look))
+        {
+            var skin = look.SkinColor;
+            return new Color(1f - skin.R, 1f - skin.G, 1f - skin.B, 0.95f);
+        }
+
+        return FleshInk;
+    }
+
+    private Color MarkInk(EntityUid? patient, Color toolInk)
+    {
+        if (toolInk == MachineInk || patient != null && MachineBody(patient.Value))
+            return MachineInk;
+
+        return SkinInk(patient);
     }
 
     private bool CanMark(EntityUid user, EntityUid patient)
@@ -1870,11 +1903,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (!TryGetEntity(net, out var uid) || !TryComp<SpriteComponent>(uid, out var sprite))
             return null;
 
-        if (sprite.BaseRSI is not { } rsi)
-            return null;
+        if (_sprites.TryGetLayer((uid.Value, sprite), 0, out var layer, false) && layer.ActualState is { } state)
+            return state.GetFrame(RsiDirection.South, 0);
 
-        var stateName = _sprites.LayerGetRsiState((uid.Value, sprite), 0);
-        return rsi.TryGetState(stateName, out var state) ? state.GetFrame(RsiDirection.South, 0) : null;
+        return MetaData(uid.Value).EntityPrototype is { } proto ? _sprites.GetPrototypeIcon(proto).Default : null;
     }
 
     private bool TryAim(EntityUid user, out EntityUid patient, out LimbZone zone, out SurgeryMarkPrototype mark)
@@ -1898,8 +1930,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             if ((here - there).LengthSquared() > NearDistance * NearDistance)
                 continue;
 
-            var buckled = TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled;
-            if (!buckled && !_standing.IsDown(uid))
+            if (!_standing.IsDown(uid))
                 continue;
 
             if (TryComp<HumanoidAppearanceComponent>(uid, out var kind) && !SurgerySpeciesPrototype.CanOperate(_proto, kind.Species.Id))
@@ -1978,6 +2009,14 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                     continue;
 
                 var missing = OrganGone(patient, organ);
+                if (organ == LimbOrgan.Eyes && !part.Machine)
+                {
+                    var side = SurgeryEyesComponent.Side(part.ID);
+                    var remaining = SurgeryEyesComponent.Remaining(body, CompOrNull<SurgeryEyesComponent>(patient));
+                    if (side == SurgeryEye.Both && remaining is SurgeryEye.Left or SurgeryEye.Right)
+                        continue;
+                    missing = (remaining & side) == 0;
+                }
                 if (missing && part.Put.Length == 0)
                     continue;
 
@@ -2018,6 +2057,11 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 continue;
 
             var (partColor, partName) = FanLook(partOperation);
+            if (part.Organ == "Eyes" && !part.Machine)
+            {
+                var mode = badge == SurgeryFanBadge.Put ? "put" : "take";
+                partName = Loc.GetString($"ds-eye-{mode}-{SurgeryEyesComponent.Side(part.ID).ToString().ToLowerInvariant()}");
+            }
             entries.Add(new SurgeryFanIcon(layers, badge, partColor, partName));
             var id = part.ID;
             acts.Add(() => ChoosePart(patient, zone, id));
@@ -2075,7 +2119,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             break;
         }
 
-        var color = _proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White;
+        var color = operation.Color
+                    ?? (_proto.TryIndex<SurgeryHintPrototype>(key.ToString(), out var hint) ? hint.Color : Color.White);
         return (color, name);
     }
 
@@ -2356,8 +2401,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (!TryComp<LimbBodyComponent>(patient, out var limbs))
             return false;
 
-        var index = LimbWoundRules.Index(zone);
-        return (uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Severed;
+        return MissingRegion(limbs, zone);
     }
 
     private bool Segment(LimbZone zone, out Vector2 start, out Vector2 end)
@@ -2366,15 +2410,29 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         var stump = patient != null && ZoneSevered(patient.Value, zone);
         var back = patient != null && Prone(patient.Value);
         if (_preview is { } preview && _board == null && _headMenu?.Parent != null && _menuFor?.Zone == zone)
-            return Line(zone, preview.Part, preview.Across || stump, back, out start, out end);
+            return Line(zone, preview.Part, preview.Across || stump, back, out start, out end, patient);
 
-        return Line(zone, _board?.Part ?? "", _board is { Across: not 0 } || stump, back, out start, out end);
+        return Line(zone, _board?.Part ?? "", _board is { Across: not 0 } || stump, back, out start, out end, patient);
     }
 
-    private bool Line(LimbZone zone, string partId, bool across, bool back, out Vector2 start, out Vector2 end)
+    private bool Line(LimbZone zone, string partId, bool across, bool back, out Vector2 start, out Vector2 end, EntityUid? patient)
     {
         start = default;
         end = default;
+        zone = VisualZone(zone, partId, _board != null && _patient == patient ? _board.Stage.Operation : "");
+        if (patient is { } body && !across && (partId.Length == 0 || zone is LimbZone.Eyes or LimbZone.Mouth)
+            && MarkOf(zone, back, out var guide))
+        {
+            var area = FieldBounds(body, zone, guide, partId);
+            var horizontal = zone is LimbZone.Eyes or LimbZone.Mouth || Math.Abs(guide.Bx - guide.Ax) > Math.Abs(guide.By - guide.Ay);
+            var span = horizontal ? new Vector2(area.Width, 0f) : new Vector2(0f, area.Height);
+            var a = area.Center - span / 2f;
+            var b = area.Center + span / 2f;
+            start = Texel(a.X, a.Y, back);
+            end = Texel(b.X, b.Y, back);
+            return true;
+        }
+
         if (partId.Length > 0
             && _proto.TryIndex<SurgeryPartPrototype>(partId, out var part)
             && (part.Ax != part.Bx || part.Ay != part.By))
@@ -2478,8 +2536,12 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         if (_board == null)
             return;
 
+        if (slips > 0)
+            _guide.Mistake = 0.2f;
+
         RaiseNetworkEvent(new SurgeryCutMessage
         {
+            Stage = _board.Stage,
             Patient = _board.Patient,
             Verb = (byte) (verb ?? _verb),
             Layer = _layer,
@@ -2533,6 +2595,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private void EndView()
     {
         ClearLeave();
+        _picker?.ResetPlacement();
         if (_zoomed)
             RaiseNetworkEvent(new SurgeryFocusMessage { On = 0 });
 
@@ -2543,10 +2606,9 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _headMenu?.Orphan();
         _guide.Active = false;
         _guide.SawBar = false;
-        _guide.Cone = false;
+        HideField();
         _guide.Bubble = false;
         _guide.Mark = SurgeryMark.None;
-        _map?.Orphan();
         _hint?.Orphan();
         _board = null;
         _boardVerb = 255;
@@ -2572,8 +2634,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             && _didPull)
         {
             var closing = Closing();
-            var left = closing ? _left <= 0f || _left > 0.06f : _left > 0.08f;
-            var right = closing ? _right <= 0f || _right > 0.06f : _right > 0.08f;
+            var left = closing ? !Shut(_left) : _left > 0.09f;
+            var right = closing ? !Shut(_right) : _right > 0.09f;
             if (left && !right)
                 state = mark.Prefix + "_open_l";
             else if (right && !left)
@@ -2591,8 +2653,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                  && RsiHas(WoundRsi(patient), ribMark.Prefix + "_organs_l"))
         {
             var closing = Closing();
-            var left = closing ? _left <= 0f || _left > 0.06f : _left > 0.08f;
-            var right = closing ? _right <= 0f || _right > 0.06f : _right > 0.08f;
+            var left = closing ? !Shut(_left) : _left > 0.09f;
+            var right = closing ? !Shut(_right) : _right > 0.09f;
             if (left && !right)
                 state = ribMark.Prefix + "_organs_l";
             else if (right && !left)
@@ -2606,13 +2668,54 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         ShowWound(patient, (LimbZone) board.Zone, board.Part, board.Across != 0, state);
     }
 
+    private static int SeveredMask(LimbBodyComponent limbs)
+    {
+        var mask = 0;
+        for (var i = 0; i < limbs.Zones.Count; i++)
+        {
+            if (limbs.Zones[i].Severed)
+                mask |= 1 << i;
+        }
+
+        return mask;
+    }
+
+    private void OnBodyChanged(Entity<SurgerySiteComponent> ent, ref LimbVisualsUpdatedEvent args)
+    {
+        if (_observed.TryGetValue(ent.Owner, out var view))
+            view.Changed = true;
+        if (!_severedAtSite.TryGetValue(ent.Owner, out var previous))
+            return;
+
+        var current = SeveredMask(args.Body);
+        if (previous == current)
+            return;
+
+        _severedAtSite[ent.Owner] = current;
+        ShowWounds(ent, ent.Comp, Prone(ent));
+    }
+
     private void OnSite(Entity<SurgerySiteComponent> ent, ref AfterAutoHandleStateEvent args)
     {
+        if (ent.Comp.Done || ent.Comp.Layers.Count == 0)
+            _observed.Remove(ent.Owner);
+        else if (_observed.TryGetValue(ent.Owner, out var view))
+        {
+            view.Changed = true;
+            if (view.Stroke is { } stroke && stroke.Revision != ent.Comp.Revision)
+                view.Stroke = null;
+        }
+        else
+            _observed.Add(ent.Owner, new ObservedSite(ent.Comp));
+
+        _severedAtSite[ent.Owner] = TryComp<LimbBodyComponent>(ent, out var limbs) ? SeveredMask(limbs) : 0;
         ShowWounds(ent, ent.Comp, Prone(ent));
     }
 
     private void OnSiteGone(Entity<SurgerySiteComponent> ent, ref ComponentShutdown args)
     {
+        _observed.Remove(ent.Owner);
+        _severedAtSite.Remove(ent.Owner);
         if (TryComp<SpriteComponent>(ent, out var sprite))
             HideWounds(ent, sprite, []);
     }
@@ -2708,7 +2811,13 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void ShowWound(EntityUid uid, SpriteComponent sprite, LimbZone zone, string part, bool back, bool across, string state, bool prone, HashSet<string>? shown)
     {
-        var visible = WoundsOn(uid) && state != "none";
+        var covered = _guide.Field.Visible && _patient == uid && _board != null
+            && _board.Zone == (byte) zone && _board.Part == part && back == prone;
+        var region = VisualZone(zone, part, "");
+        var visible = !covered && WoundsOn(uid) && state != "none" && !ZoneSevered(uid, region);
+        var cut = state.LastIndexOf("_cut", StringComparison.Ordinal);
+        if (visible && cut > 0)
+            state = LinePrefix + state[cut..];
         var line = visible && state.StartsWith(LinePrefix + "_");
         var art = visible && !line;
         var key = SurgeryWounds.Key(zone, part, back);
@@ -2718,13 +2827,12 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         SetWoundLayer(uid, sprite, lineKey, LineRsi, line ? state[(LinePrefix.Length + 1)..] : null);
         if (art)
         {
-            _sprites.LayerSetOffset((uid, sprite), artKey, Vector2.Zero);
             _sprites.LayerSetRotation((uid, sprite), artKey, Angle.Zero);
-            _sprites.LayerSetScale((uid, sprite), artKey, new Vector2(BodyTexels / RsiSize(Rsi).X));
+            FitWound(uid, sprite, artKey, region, part, back);
             TrackWound(uid, artKey, shown);
         }
 
-        if (line && Line(zone, part, across || ZoneSevered(uid, zone), prone, out var start, out var end))
+        if (line && Line(zone, part, across || ZoneSevered(uid, zone), prone, out var start, out var end, uid))
         {
             PlaceLine(uid, sprite, lineKey, start, end, state[(LinePrefix.Length + 1)..], InkOf(uid));
             TrackWound(uid, lineKey, shown);
@@ -2792,12 +2900,12 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         "suitstorage", "gloves", "shoes", "socks", "back", "belt",
     };
 
-    private int? ClothingIndex(SpriteComponent sprite)
+    private int? ClothingIndex(EntityUid uid, SpriteComponent sprite)
     {
         int? index = null;
         foreach (var key in ClothingLayers)
         {
-            if (!sprite.LayerMapTryGet(key, out var layer, false))
+            if (!_sprites.LayerMapTryGet((uid, sprite), key, out var layer, false))
                 continue;
 
             if (index == null || layer < index)
@@ -2809,8 +2917,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void SetWoundLayer(EntityUid uid, SpriteComponent sprite, string key, ResPath rsi, string? state)
     {
-        var cover = ClothingIndex(sprite);
-        if (!sprite.LayerMapTryGet(key, out var layer))
+        var cover = ClothingIndex(uid, sprite);
+        if (!_sprites.LayerMapTryGet((uid, sprite), key, out var layer, false))
         {
             if (state == null)
                 return;
@@ -2819,21 +2927,20 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             layer = cover is int at
                 ? _sprites.AddLayer((uid, sprite), specifier, at)
                 : _sprites.AddLayer((uid, sprite), specifier);
-            sprite.LayerMapSet(key, layer);
+            _sprites.LayerMapSet((uid, sprite), key, layer);
         }
         else if (state != null && cover is int above && layer >= above)
         {
             _sprites.RemoveLayer((uid, sprite), layer);
-            var insert = above > layer ? above - 1 : above;
-            layer = _sprites.AddLayer((uid, sprite), new SpriteSpecifier.Rsi(rsi, state), insert);
-            sprite.LayerMapSet(key, layer);
+            layer = _sprites.AddLayer((uid, sprite), new SpriteSpecifier.Rsi(rsi, state), above);
+            _sprites.LayerMapSet((uid, sprite), key, layer);
         }
         else if (state != null)
         {
             _sprites.LayerSetSprite((uid, sprite), key, new SpriteSpecifier.Rsi(rsi, state));
         }
 
-        sprite.LayerSetVisible(layer, state != null);
+        _sprites.LayerSetVisible((uid, sprite), layer, state != null);
     }
 
     private bool RsiHas(ResPath rsi, string state)
@@ -2913,12 +3020,9 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return false;
     }
 
-    private bool FewOrgans()
+    private bool SingleOrgan()
     {
-        return OrgansReady()
-               && _board!.Organs.Length > 0
-               && _board.Organs.Length + _board.Empty.Length <= ConeFrom
-               && _patient is { } body && !MachineBody(body);
+        return OrgansReady() && _board!.Organs.Length == 1 && !Lodged() && !CavityShard();
     }
 
     private bool OrgansReady()

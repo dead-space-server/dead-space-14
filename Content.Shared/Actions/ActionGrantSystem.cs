@@ -54,4 +54,21 @@ public sealed partial class ActionGrantSystem : EntitySystem
             _actions.RemoveAction(ent.Owner, actionEnt);
         }
     }
+
+    // DS14-start
+    public void RemoveAndDeleteGrantedActions(Entity<ActionGrantComponent> ent)
+    {
+        foreach (var actionEnt in ent.Comp.ActionEntities)
+        {
+            if (!Exists(actionEnt))
+                continue;
+
+            _actions.RemoveAction(ent.Owner, actionEnt);
+            if (Exists(actionEnt))
+                QueueDel(actionEnt);
+        }
+
+        ent.Comp.ActionEntities.Clear();
+    }
+    // DS14-end
 }

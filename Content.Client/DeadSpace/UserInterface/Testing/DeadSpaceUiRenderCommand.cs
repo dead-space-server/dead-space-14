@@ -11,11 +11,17 @@ using Content.Client.Cargo.UI;
 using Content.Client.Chemistry.UI;
 using Content.Client.Communications.UI;
 using Content.Client.DeadSpace.CentComm;
+using Content.Client.DeadSpace.Gizmo.UI;
+using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DeadSpace.CentComm;
 using Content.Shared.Weather;
 using Content.Client.Communications.UI.Widgets;
 using Content.Client.DeadSpace.Photocopier.UI;
 using Content.Client.DeadSpace.Stylesheets;
+using Content.Client.DeadSpace.Vampire;
+using Content.Shared.DeadSpace.Vampire;
 using Content.Client.DeadSpace.UserInterface.Controls;
 using Content.Client.Fax.UI;
 using Content.Client.LateJoin;
@@ -75,7 +81,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat> [output-name]";
+    public string Help => "ds14_ui_render <gizmo-bench|gizmo-bath|gizmo-solder|gizmo-vim|gizmo-blocks|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -111,6 +117,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         return fixture switch
         {
             "palette" or "dropdowns" or "list-container" => new DeadSpaceUiFixtureWindow(fixture),
+            "gizmo-bench" or "gizmo-bath" or "gizmo-solder" or "gizmo-vim" or "gizmo-blocks" => CreateGizmoFixture(fixture),
             "vending" => CreateVendingFixture(),
             "smart-fridge" => CreateSmartFridgeFixture(),
             "store" => new StoreMenu(),
@@ -138,8 +145,29 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             "communications" => CreateCommunicationsFixture(),
             "centcomm-transfer" => CreateCentCommTransferFixture(),
             "chat" => CreateChatFixture(),
+            "vampire-clans" => CreateVampireFixture(null),
+            "vampire-grimoire" => CreateVampireFixture("Tremere", VampireBranch.Thaumaturgy, "VampireBloodTithe"),
+            "vampire-grimoire-wards" => CreateVampireFixture("Tremere", VampireBranch.Wards, "VampireWard"),
+            "vampire-grimoire-dominion" => CreateVampireFixture("Nosferatu", VampireBranch.Dominion, "VampireKeeperMend", insight: 0),
+            "vampire-grimoire-brujah" => CreateVampireFixture("Brujah", VampireBranch.Potence, "VampireFrenzy"),
+            "vampire-grimoire-nosferatu" => CreateVampireFixture("Nosferatu", VampireBranch.Obfuscation, "VampireShadowStep"),
             _ => throw new ArgumentException($"Unknown fixture '{fixture}'.", nameof(fixture)),
         };
+    }
+
+    private static VampireCodexWindow CreateVampireFixture(ProtoId<VampireClanPrototype>? clan,
+        VampireBranch branch = VampireBranch.Vitality, ProtoId<VampireLessonPrototype>? selection = null, int insight = 42)
+    {
+        var window = new VampireCodexWindow();
+        window.Present(clan.HasValue
+            ? new VampireCodexState(clan, 51, 65, insight,
+                new List<ProtoId<VampireLessonPrototype>> { "VampireRiteBind", "VampireBloodHex", "VampireEruption",
+                    "VampireStrike", "VampireObfuscate" },
+                false, 3, clanThralls: 8, clanFollowers: 2, personalThralls: 3)
+            : new VampireCodexState(null, 35, 0, 0, new List<ProtoId<VampireLessonPrototype>>(), false));
+        if (clan.HasValue)
+            window.SelectBranch(branch, selection);
+        return window;
     }
 
     private static BaseWindow CreateCentCommTransferFixture()
@@ -900,6 +928,65 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         stage.AddChild(chat);
         window.Contents.AddChild(stage);
         return window;
+    }
+
+    private static DefaultWindow CreateGizmoFixture(string fixture)
+    {
+        if (fixture == "gizmo-blocks")
+        {
+            var window = FixtureWindow("Gizmo", new Vector2(1100, 620));
+            var editor = new GizmoBlockEditor();
+            editor.SetParts(new List<GizmoTerminalPartInfo>
+            {
+                new("arm1", "Arm", GizmoPartRole.Arm, true, false),
+                new("belt1", "Conveyor", GizmoPartRole.Conveyor, true, false),
+            }, false);
+            editor.Load(GizmoBlocks.Serialize(new GizmoBlock[]
+            {
+                new() { Kind = GizmoBlockKind.Event, A = "start" },
+                new() { Kind = GizmoBlockKind.Out, A = "arm1", B = "\"take\"", Depth = 1 },
+                new() { Kind = GizmoBlockKind.Out, A = "belt1", B = "\"forward\"", Depth = 1 },
+                new() { Kind = GizmoBlockKind.Write, A = "belt1", B = "face", C = "\"east\"", Depth = 1 },
+            }));
+            window.Contents.AddChild(editor);
+            return window;
+        }
+
+        if (fixture == "gizmo-vim")
+        {
+            var window = FixtureWindow("Vim", new Vector2(700, 420));
+            var editor = new GizmoCodeEdit();
+            editor.SetText("on start\n  out arm1 \"east\"\nend\n\non rotated arm1\n  out arm1 \"take\"\nend\n\non grabbed arm1\n  out arm1 \"north\"\nend");
+            window.Contents.AddChild(editor);
+            return window;
+        }
+
+        var layout = new GizmoBoardLayout();
+        layout.Parts.Add(new GizmoPlacedPart("Battery", "bat1", 2, 1));
+        layout.Parts.Add(new GizmoPlacedPart("Processor", "cpu1", 2, 3));
+        layout.Parts.Add(new GizmoPlacedPart("Arm", "arm1", 8, 4));
+        layout.Parts.Add(new GizmoPlacedPart("Conveyor", "belt1", 8, 7));
+        layout.Traces.Add(new GizmoTrace(0, 2, 1, 2, 2));
+        layout.Traces.Add(new GizmoTrace(0, 2, 2, 2, 3));
+        layout.Traces.Add(new GizmoTrace(1, 3, 1, 3, 2));
+        layout.Traces.Add(new GizmoTrace(1, 3, 2, 3, 3));
+        if (fixture == "gizmo-bath")
+        {
+            var bath = new GizmoEtchBathWindow();
+            bath.UpdateState(new GizmoEtchBathBoundUserInterfaceState(true, GizmoBoardStage.Drawn, false,
+                TimeSpan.Zero, 0.1f, 20, 10, 0.8f, 0.94f, -1, layout, 14, 10));
+            return bath;
+        }
+
+        var bench = new GizmoWorkbenchWindow();
+        var stage = fixture == "gizmo-solder" ? GizmoBoardStage.Etched : GizmoBoardStage.Drawn;
+        bench.UpdateState(new GizmoWorkbenchBoundUserInterfaceState(true, 14, 10, 90, 12, stage, layout,
+            new Dictionary<string, float>(), new Dictionary<string, int>
+            {
+                ["Battery"] = 1, ["Processor"] = 1, ["Arm"] = 2, ["Conveyor"] = 2,
+                ["Light"] = 2, ["Button"] = 3, ["Presence"] = 1, ["Display"] = 1,
+            }, true, 24));
+        return bench;
     }
 
     private static DefaultWindow FixtureWindow(string title, Vector2 size)

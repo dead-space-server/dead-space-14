@@ -142,7 +142,13 @@ public sealed partial class RuneCasterComponent : Component
     public ProtoId<PolymorphPrototype> AstralPolymorph = "Jaunt";
 
     [DataField]
+    public EntProtoId AstralMarker = "RuneAstralMarker";
+
+    [DataField]
     public int AstralDuration = 5;
+
+    [DataField]
+    public float AstralStrain = 30f;
 
     [AutoNetworkedField]
     public ProtoId<RunePrototype>? LastElement;

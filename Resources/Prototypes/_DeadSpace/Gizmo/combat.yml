@@ -1,0 +1,106 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: gizmoPart
+  id: WeaponMount
+  name: gizmo-part-weaponmount
+  prefix: mount
+  item: GizmoPartWeaponMount
+  role: WeaponMount
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Trigger
+  name: gizmo-part-trigger
+  prefix: trigger
+  item: GizmoPartTrigger
+  role: Trigger
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Ammo
+  name: gizmo-part-ammo
+  prefix: ammo
+  item: GizmoPartAmmo
+  role: Ammo
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Servo
+  name: gizmo-part-servo
+  prefix: servo
+  item: GizmoPartServo
+  role: Servo
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Iff
+  name: gizmo-part-iff
+  prefix: iff
+  item: GizmoPartIff
+  role: Iff
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Safety
+  name: gizmo-part-safety
+  prefix: safety
+  item: GizmoPartSafety
+  role: Safety
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: FanCharge
+  name: gizmo-part-fancharge
+  prefix: fancharge
+  item: GizmoPartFanCharge
+  role: FanCharge
+  harmful: true
+  width: 3
+  height: 1
+  color: "#8c4840"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }

@@ -211,7 +211,7 @@ public abstract partial class SharedEntityStorageSystem : EntitySystem
         }
     }
 
-    public void EmptyContents(EntityUid uid, EntityStorageComponent? component = null)
+    public void EmptyContents(EntityUid uid, EntityStorageComponent? component = null, EntityUid? retain = null) //DS-14
     {
         if (!Resolve(uid, ref component))
             return;
@@ -220,11 +220,12 @@ public abstract partial class SharedEntityStorageSystem : EntitySystem
         var containedArr = component.Contents.ContainedEntities.ToArray();
         foreach (var contained in containedArr)
         {
-            Remove(contained, uid, component, uidXform);
+            if (contained != retain) //DS-14
+                Remove(contained, uid, component, uidXform);
         }
     }
 
-    public void OpenStorage(EntityUid uid, EntityStorageComponent? component = null)
+    public void OpenStorage(EntityUid uid, EntityStorageComponent? component = null, EntityUid? retain = null) //DS-14
     {
         if (!Resolve(uid, ref component))
             return;
@@ -236,7 +237,7 @@ public abstract partial class SharedEntityStorageSystem : EntitySystem
         RaiseLocalEvent(uid, ref beforeev);
         component.Open = true;
         Dirty(uid, component);
-        EmptyContents(uid, component);
+        EmptyContents(uid, component, retain); //DS-14
         ModifyComponents(uid, component);
         if (_net.IsClient && _timing.IsFirstTimePredicted)
             _audio.PlayPvs(component.OpenSound, uid);

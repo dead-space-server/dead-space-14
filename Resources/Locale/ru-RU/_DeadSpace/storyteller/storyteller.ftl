@@ -154,7 +154,7 @@ storyteller-location-Maintenance = Техтоннели
 storyteller-location-Morgue = Морг
 storyteller-location-Botany = Гидропоника
 storyteller-location-Space = Открытый космос
-storyteller-location-Lavaland = Лаваленд
+storyteller-location-Lavaland = Тау Волантис
 
 storyteller-kind-Human = Человек
 storyteller-kind-Reptilian = Унатх

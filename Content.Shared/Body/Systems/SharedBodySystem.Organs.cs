@@ -1,3 +1,4 @@
+using System.Collections.Concurrent; //DS-14
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
@@ -170,16 +171,60 @@ public partial class SharedBodySystem
         if (!Resolve(entity, ref entity.Comp))
             return new List<Entity<T, OrganComponent>>();
 
-        var query = GetEntityQuery<T>();
-        var list = new List<Entity<T, OrganComponent>>(3);
-        foreach (var organ in GetBodyOrgans(entity.Owner, entity.Comp))
-        {
-            if (query.TryGetComponent(organ.Id, out var comp))
-                list.Add((organ.Id, comp, organ.Component));
-        }
+        //DS-14 start
+        var list = new List<Entity<T, OrganComponent>>();
+        if (entity.Comp.RootContainer.ContainedEntity is { } root && TryComp<BodyPartComponent>(root, out var part))
+            CollectOrgans(root, part, GetEntityQuery<T>(), list);
 
         return list;
     }
+
+    private readonly ConcurrentDictionary<string, string> _organIds = new();
+    private readonly ConcurrentDictionary<string, string> _partIds = new();
+
+    private static string SlotName(ConcurrentDictionary<string, string> ids, string prefix, string id)
+    {
+        if (ids.TryGetValue(id, out var name))
+            return name;
+
+        name = prefix + id;
+        if (ids.Count < 512)
+            ids.TryAdd(id, name);
+        return name;
+    }
+
+    private void CollectOrgans<T>(EntityUid uid, BodyPartComponent part, EntityQuery<T> query,
+        List<Entity<T, OrganComponent>> result) where T : IComponent
+    {
+        foreach (var slot in part.Organs.Keys)
+        {
+            if (!Containers.TryGetContainer(uid, SlotName(_organIds, OrganSlotContainerIdPrefix, slot), out var container))
+                continue;
+
+            var contents = container.ContainedEntities;
+            for (var i = 0; i < contents.Count; i++)
+            {
+                var organ = contents[i];
+                if (query.TryGetComponent(organ, out var comp) && TryComp<OrganComponent>(organ, out var organComp))
+                    result.Add((organ, comp, organComp));
+            }
+        }
+
+        foreach (var slot in part.Children.Keys)
+        {
+            if (!Containers.TryGetContainer(uid, SlotName(_partIds, PartSlotContainerIdPrefix, slot), out var container))
+                continue;
+
+            var contents = container.ContainedEntities;
+            for (var i = 0; i < contents.Count; i++)
+            {
+                var child = contents[i];
+                if (TryComp<BodyPartComponent>(child, out var childPart))
+                    CollectOrgans(child, childPart, query, result);
+            }
+        }
+    }
+    //DS-14 end
 
     /// <summary>
     ///     Tries to get a list of ValueTuples of <see cref="T"/> and OrganComponent on each organs

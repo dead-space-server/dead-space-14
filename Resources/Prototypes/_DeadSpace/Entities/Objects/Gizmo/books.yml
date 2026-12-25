@@ -1,0 +1,109 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: BoxGizmoBooks
+  parent: BoxCardboard
+  name: коробка «Гизмосы для чайников»
+  description: Четыре книги для мастерской НИО. Если вы впервые держите паяльник, откройте зелёный том.
+  components:
+  - type: StaticPrice
+    price: 0
+  - type: Sprite
+    layers:
+    - state: box_science
+    - state: circuit
+  - type: Storage
+    grid:
+    - 0,0,3,3
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: BookGizmoCircuits
+        - id: BookGizmoLanguage
+        - id: BookGizmoReference
+        - id: BookGizmoViruses
+
+- type: entity
+  id: BookGizmoCircuits
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 1. Интегральные схемы»
+  description: Как развести дорожки, вытравить плату и припаять детали для карманного фонарика.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#236052"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_lightning
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-circuits
+    editingDisabled: true
+
+- type: entity
+  id: BookGizmoLanguage
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 2. ГизмоСкрипт»
+  description: Первый урок программирования. Кнопка, таймер, выключатель и разговорчивая рамка.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#633979"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_borg
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-language
+    editingDisabled: true
+
+- type: entity
+  id: BookGizmoReference
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 3. Справочник техника»
+  description: Команды терминала, показания датчиков и два проекта для рамки.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#284977"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_magnifier
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-reference
+    editingDisabled: true
+
+- type: entity
+  id: BookGizmoViruses
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 4. Вирусы и антивирусы»
+  description: Как узнать заразу по экрану, собрать антивирус и вернуть станок в строй.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#8e363a"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_hacking
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-viruses
+    editingDisabled: true

@@ -182,6 +182,7 @@
   - type: Body
     prototype: SuperSoldier
     requiredLegs: 2
+  - type: ImmunNecroobelisk
   - type: MovementSpeedModifier
     baseWalkSpeed: 3
     baseSprintSpeed: 4.8 # instead of 4.5

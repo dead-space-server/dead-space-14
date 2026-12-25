@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client.ContextMenu.UI;
+using Content.Client.DeadSpace.Stylesheets; // DS14
 using Content.Shared.Verbs;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface.Controls;
@@ -44,6 +45,13 @@ namespace Content.Client.Verbs.UI
             Verb = verb;
 
             Label.SetOnlyStyleClass(verb.TextStyleClass);
+
+            // DS14-start: the option in use is lit; the projected rows have no fill to darken, so a disabled one fades.
+            if (verb.Selected)
+                AddStyleClass(StyleClassContextMenuSelected);
+            else if (verb.Disabled && DeadSpaceStylePalette.Hologram)
+                Label.Modulate = Color.White.WithAlpha(0.45f);
+            // DS14-end
 
             // There are no confirmations in debug fam.
 #if !DEBUG

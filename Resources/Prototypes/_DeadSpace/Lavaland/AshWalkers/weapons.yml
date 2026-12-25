@@ -130,6 +130,9 @@
   - type: Construction
     graph: BowBone
     node: bow
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Objects/Weapons/bone_bow.rsi
+    state: icon
 
 - type: entity
   parent: BaseArrow

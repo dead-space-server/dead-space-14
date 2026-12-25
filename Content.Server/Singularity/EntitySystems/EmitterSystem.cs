@@ -35,6 +35,7 @@ namespace Content.Server.Singularity.EntitySystems
         [Dependency] private GunSystem _gun = default!;
         // DS14-start: readonly dependency for the pre-v288 engine.
         [Dependency] private PowerStateSystem _powerState = default!;
+        [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
         // DS14-end
 
         public override void Initialize()
@@ -53,7 +54,7 @@ namespace Content.Server.Singularity.EntitySystems
             if (args.Anchored)
                 return;
 
-            SwitchOff(uid, component);
+            _unanchorEffect.Defer(uid, component, () => SwitchOff(uid, component)); // DS14: a grid split only moves it
         }
 
         private void OnActivate(EntityUid uid, EmitterComponent component, ActivateInWorldEvent args)

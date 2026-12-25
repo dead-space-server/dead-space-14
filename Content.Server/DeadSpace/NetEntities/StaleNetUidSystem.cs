@@ -17,6 +17,8 @@ public sealed partial class StaleNetUidSystem : EntitySystem
     private readonly Dictionary<EntityUid, List<Slot>> _byOwner = new();
     private readonly Dictionary<EntityUid, List<Slot>> _byTarget = new();
     private readonly HashSet<EntityUid> _found = new();
+    private readonly Dictionary<EntityUid, TrackedComponent> _tracked = new();
+    private readonly List<(EntityUid Target, Type Type)> _links = new();
 
     private HashSet<EntityUid> _pending = new();
     private HashSet<EntityUid> _spare = new();
@@ -40,6 +42,8 @@ public sealed partial class StaleNetUidSystem : EntitySystem
                 continue;
         }
 
+        EntityManager.ComponentAdded += OnComponentAdded;
+        EntityManager.ComponentRemoved += OnComponentRemoved;
         EntityManager.EntityInitialized += OnEntityInitialized;
         EntityManager.EntityDeleted += OnEntityDeleted;
         EntityManager.EntityDirtied += OnEntityDirtied;
@@ -49,6 +53,9 @@ public sealed partial class StaleNetUidSystem : EntitySystem
     public override void Shutdown()
     {
         _running = false;
+        EntityManager.ComponentAdded -= OnComponentAdded;
+        EntityManager.ComponentRemoved -= OnComponentRemoved;
+        _tracked.Clear();
         EntityManager.EntityInitialized -= OnEntityInitialized;
         EntityManager.EntityDeleted -= OnEntityDeleted;
         EntityManager.EntityDirtied -= OnEntityDirtied;
@@ -70,9 +77,48 @@ public sealed partial class StaleNetUidSystem : EntitySystem
         batch.Clear();
     }
 
+    private void OnComponentAdded(AddedComponentEventArgs args)
+    {
+        if (!_bindings.TryGetValue(args.ComponentType.Type, out var bindings))
+            return;
+
+        var uid = args.BaseArgs.Owner;
+        _tracked.TryGetValue(uid, out var head);
+        _tracked[uid] = new TrackedComponent(args.BaseArgs.Component, bindings, head);
+        _pending.Add(uid);
+    }
+
+    private void OnComponentRemoved(RemovedComponentEventArgs args)
+    {
+        var uid = args.BaseArgs.Owner;
+        if (args.Terminating || !_bindings.ContainsKey(args.BaseArgs.Component.GetType()) || !_tracked.TryGetValue(uid, out var current))
+            return;
+
+        TrackedComponent? previous = null;
+        while (current != null)
+        {
+            if (ReferenceEquals(current.Component, args.BaseArgs.Component))
+            {
+                if (previous != null)
+                    previous.Next = current.Next;
+                else if (current.Next != null)
+                    _tracked[uid] = current.Next;
+                else
+                    _tracked.Remove(uid);
+
+                _pending.Add(uid);
+                return;
+            }
+
+            previous = current;
+            current = current.Next;
+        }
+    }
+
     private void OnEntityInitialized(Entity<MetaDataComponent> ent)
     {
-        _pending.Add(ent.Owner);
+        if (_tracked.ContainsKey(ent.Owner))
+            _pending.Add(ent.Owner);
     }
 
     private void OnEntityDeleted(Entity<MetaDataComponent> ent)
@@ -83,31 +129,33 @@ public sealed partial class StaleNetUidSystem : EntitySystem
                 _pending.Add(slot.Owner);
         }
 
+        _tracked.Remove(ent.Owner);
         Unlink(ent.Owner, null);
     }
 
     private void OnEntityDirtied(Entity<MetaDataComponent> ent)
     {
-        if (ent.Comp.EntityLifeStage < EntityLifeStage.Terminating)
+        if (ent.Comp.EntityLifeStage < EntityLifeStage.Terminating && _tracked.ContainsKey(ent.Owner))
             _pending.Add(ent.Owner);
     }
 
     private void Reindex(EntityUid uid)
     {
-        if (!IsLive(uid))
+        if (!_tracked.TryGetValue(uid, out var first) || !IsLive(uid))
         {
             Unlink(uid, null);
             return;
         }
 
-        Unlink(uid, null);
-
-        foreach (var comp in AllComps(uid))
+        _links.Clear();
+        for (var current = first; current != null; current = current.Next)
         {
-            var type = comp.GetType();
-            if (!_bindings.TryGetValue(type, out var bindings) || comp.LifeStage >= ComponentLifeStage.Stopping)
+            var comp = current.Component;
+            if (comp.LifeStage >= ComponentLifeStage.Stopping)
                 continue;
 
+            var type = comp.GetType();
+            var bindings = current.Bindings;
             foreach (var binding in bindings)
                 binding.Collect(comp, _found);
 
@@ -115,7 +163,7 @@ public sealed partial class StaleNetUidSystem : EntitySystem
             foreach (var target in _found)
             {
                 if (IsLive(target))
-                    Link(uid, target, type);
+                    _links.Add((target, type));
                 else
                     changed |= Clear(bindings, comp, target);
             }
@@ -125,6 +173,30 @@ public sealed partial class StaleNetUidSystem : EntitySystem
             if (changed)
                 Dirty(uid, comp);
         }
+
+        if (LinksMatch(uid))
+            return;
+
+        Unlink(uid, null);
+        foreach (var (target, type) in _links)
+            Link(uid, target, type);
+    }
+
+    private bool LinksMatch(EntityUid uid)
+    {
+        if (!_byOwner.TryGetValue(uid, out var current))
+            return _links.Count == 0;
+
+        if (current.Count != _links.Count)
+            return false;
+
+        for (var i = 0; i < current.Count; i++)
+        {
+            if (current[i].Target != _links[i].Target || current[i].CompType != _links[i].Type)
+                return false;
+        }
+
+        return true;
     }
 
     private static bool Clear(MemberBinding[] bindings, IComponent comp, EntityUid target)
@@ -284,6 +356,13 @@ public sealed partial class StaleNetUidSystem : EntitySystem
 
         binding = null;
         return false;
+    }
+
+    private sealed class TrackedComponent(IComponent component, MemberBinding[] bindings, TrackedComponent? next)
+    {
+        public readonly IComponent Component = component;
+        public readonly MemberBinding[] Bindings = bindings;
+        public TrackedComponent? Next = next;
     }
 
     private sealed partial class Slot

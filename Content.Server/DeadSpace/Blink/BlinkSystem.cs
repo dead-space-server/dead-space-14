@@ -2,6 +2,7 @@
 
 using Content.Shared.Mobs.Systems;
 using System.Numerics;
+using Content.Server.DeadSpace.Lavaland;
 using Content.Server.Destructible;
 using Content.Server.Physics.Controllers;
 using Content.Shared.Alert;
@@ -27,6 +28,7 @@ using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 
 namespace Content.Server.DeadSpace.Blink;
 
@@ -46,6 +48,7 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private LavalandBossArenaSystem _arenas = default!;
 
     private static readonly ProtoId<TagPrototype> WindowTag = "Window";
 
@@ -60,7 +63,9 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
 
     private void OnDamage(Entity<DamageableComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || args.Origin == null || args.Origin == ent.Owner)
+        // The weather (storms, cold) deals damage on behalf of the map: that is no hit.
+        if (!args.DamageIncreased || args.Origin is not { } origin || origin == ent.Owner ||
+            HasComp<MapComponent>(origin))
             return;
 
         // The herald's dash pick shrugs off hits.
@@ -110,7 +115,7 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
             origin.MapId != targetMap.MapId || !_transform.IsValid(target))
             return;
 
-        if (Vector2.Distance(origin.Position, targetMap.Position) > blink.Range)
+        if (Vector2.Distance(origin.Position, targetMap.Position) > blink.Range || _arenas.IsJumpBlockedByEdge(user, targetMap))
             return;
 
         if (style is { Style: BlinkStyle.Teleport })

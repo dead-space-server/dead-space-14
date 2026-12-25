@@ -48,6 +48,9 @@ public sealed partial class LavalandMadMinerComponent : Component
 
     [DataField] public TimeSpan CatchUpCooldown = TimeSpan.FromSeconds(4);
 
+    /// <summary>After a blink he holds his fire this long once landed: no point-blank shot on arrival.</summary>
+    [DataField] public TimeSpan PostBlinkShotDelay = TimeSpan.FromSeconds(0.9);
+
     public TimeSpan NextCatchUp;
     [DataField] public TimeSpan BlinkCooldown = TimeSpan.FromSeconds(1.25);
     [DataField] public TimeSpan BlinkDuration = TimeSpan.FromSeconds(0.45);
@@ -86,6 +89,8 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField] public float ExplosivePkaChance = 0.85f;
     /// <summary>Rewards that always drop on death.</summary>
     [DataField] public List<EntProtoId> ExtraRewards = new();
+    /// <summary>Rewards that always drop once it is killed as a necromorph.</summary>
+    [DataField] public List<EntProtoId> RisenRewards = new();
     [DataField] public float SpeechRadius = 12f;
     [DataField] public Color SpeechColor = Color.FromHex("#ff3030");
     [DataField] public TimeSpan SpeechCooldownMin = TimeSpan.FromSeconds(6);
@@ -135,6 +140,11 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))] public TimeSpan HookPullStarts;
     public TimeSpan NextSpeech;
     public TimeSpan NextHud;
+
+    /// <summary>Tip under the health bar while the miner still hooks: how to get its hand off.</summary>
+    [DataField]
+    public LocId HudHint = "lavaland-mad-miner-hud-hint";
+
     public readonly HashSet<ICommonSession> HudRecipients = new();
     public int AttackPattern;
     public int HudId;

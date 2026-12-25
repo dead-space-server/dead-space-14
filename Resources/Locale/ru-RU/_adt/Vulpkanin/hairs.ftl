@@ -193,3 +193,5 @@ marking-ADTVulpkaninVolaju = Воладзю
 marking-ADTVulpkaninWisp = Пряди
 marking-ADTVulpkaninFloorlengthBedhead2 = Небрежная до пола (Альт)
 marking-ADTVulpkaninLongBedhead2 = Небрежная длинная (Альт)
+marking-VulpkaninHairMonday2 = Второй понедельник
+marking-VulpkaninHairPhased = Фаза

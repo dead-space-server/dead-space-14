@@ -35,7 +35,8 @@ public sealed class TtsVoicesMigrationTest
                     'Bald', 'Shaved', '#000000', '#000000', '#000000', '#000000', '#000000', 0);
             """);
 
-        await migrator.MigrateAsync("20261012105708_TtsVoices");
+        // The current EF model requires the latest schema, including migrations after TtsVoices.
+        await migrator.MigrateAsync();
         var profile = await db.Profile.SingleAsync();
         Assert.Multiple(() =>
         {
