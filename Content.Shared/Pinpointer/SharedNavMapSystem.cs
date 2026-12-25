@@ -172,7 +172,16 @@ public abstract partial class SharedNavMapSystem : EntitySystem
             chunks.Add(origin, chunk.TileData);
         }
 
-        args.State = new NavMapDeltaState(chunks, component.Beacons, component.RegionProperties, new(component.Chunks.Keys));
+        //DS-14 start
+        var keys = System.Threading.Interlocked.CompareExchange(ref component.ChunkKeysSnapshot, null, null);
+        if (keys == null)
+        {
+            var snapshot = new HashSet<Vector2i>(component.Chunks.Keys);
+            keys = System.Threading.Interlocked.CompareExchange(ref component.ChunkKeysSnapshot, snapshot, null) ?? snapshot;
+        }
+
+        args.State = new NavMapDeltaState(chunks, component.Beacons, component.RegionProperties, keys);
+        //DS-14 end
     }
 
     private void OnConfigurableExamined(Entity<ConfigurableNavMapBeaconComponent> ent, ref ExaminedEvent args)

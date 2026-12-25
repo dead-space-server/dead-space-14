@@ -7,7 +7,9 @@ namespace Content.Shared.Body.Events;
 /// blood like reagents for metabolism to skip.
 /// </summary>
 [ByRefEvent]
-public readonly record struct MetabolismExclusionEvent()
+//DS-14 start
+public readonly record struct MetabolismExclusionEvent(List<ReagentId> Reagents)
 {
-    public readonly List<ReagentId> Reagents = [];
+    public MetabolismExclusionEvent() : this([]) { }
 }
+//DS-14 end

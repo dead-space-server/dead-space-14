@@ -4,6 +4,7 @@ using Content.Server.Cargo.Components;
 using Content.Server.DeadSpace.Taipan.Components;
 using Content.Server.NameIdentifier;
 using Content.Shared.Access.Components;
+using Content.Shared.Body.Systems; //DS-14
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Prototypes;
@@ -386,8 +387,13 @@ public sealed partial class CargoSystem
         if (!TryComp<ContainerManagerComponent>(uid, out var containers))
             return entities;
 
-        foreach (var container in containers.Containers.Values)
+        //DS-14 start
+        foreach (var (id, container) in containers.Containers)
         {
+            if (id.StartsWith(SharedBodySystem.OrganSlotContainerIdPrefix, StringComparison.Ordinal))
+                continue;
+            //DS-14 end
+
             foreach (var ent in container.ContainedEntities)
             {
                 if (_bountyLabelQuery.HasComponent(ent))

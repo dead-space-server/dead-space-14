@@ -38,9 +38,17 @@ public sealed partial class AtmosMonitoringConsoleSystem : SharedAtmosMonitoring
     private const float UpdateTime = 1.0f;
     private const int ChunkSize = 4;
 
+    //DS-14 start
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridAtmosPipeChunks.Remove(ev.EntityUid);
+    }
+    //DS-14 end
+
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved); //DS-14
 
         // Console events
         SubscribeLocalEvent<AtmosMonitoringConsoleComponent, ComponentInit>(OnConsoleInit);

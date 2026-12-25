@@ -44,16 +44,21 @@ public partial struct ReagentId : IEquatable<ReagentId>
         if (Prototype != other.Prototype)
             return false;
 
-        if (Data == null)
-            return other.Data == null;
+        //DS-14 start
+        if (ReferenceEquals(Data, other.Data))
+            return true;
 
-        if (other.Data == null)
+        if (Data == null || other.Data == null || Data.Count != other.Data.Count)
             return false;
 
-        if (Data.Except(other.Data).Any() || other.Data.Except(Data).Any() || Data.Count != other.Data.Count)
-            return false;
+        if (Data.Count == 0)
+            return true;
 
-        return true;
+        if (Data.Count == 1)
+            return EqualityComparer<ReagentData>.Default.Equals(Data[0], other.Data[0]);
+
+        return !Data.Except(other.Data).Any() && !other.Data.Except(Data).Any();
+        //DS-14 end
     }
 
     public bool Equals(string prototype, List<ReagentData>? otherData = null)
@@ -76,19 +81,19 @@ public partial struct ReagentId : IEquatable<ReagentId>
     {
         // We need to make sure we take the hash code of Data by value in order
         // for hashed key lookups to work properly
-        var hash = 17;
-        unchecked
+        //DS-14 start
+        var hash = 0;
+        if (Data != null)
         {
-            if (Data?.Count != 0)
+            for (var i = 0; i < Data.Count; i++)
             {
-                foreach (var data in Data ?? [])
-                {
-                    hash = hash * 23 + data.GetHashCode();
-                }
+                if (i == 0 || Data.IndexOf(Data[i], 0, i) < 0)
+                    hash ^= Data[i].GetHashCode();
             }
         }
 
-        return HashCode.Combine(Prototype, hash);
+        return HashCode.Combine(Prototype, Data?.Count, hash);
+        //DS-14 end
     }
 
     public string ToString(FixedPoint2 quantity)
