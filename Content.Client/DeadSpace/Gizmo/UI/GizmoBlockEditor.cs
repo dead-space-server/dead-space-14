@@ -15,6 +15,7 @@ public sealed class GizmoBlockEditor : BoxContainer
 {
     private readonly BoxContainer _rows;
     private readonly Label _preview;
+    private readonly Label _previewTitle;
     private readonly OptionButton _templates;
     private Button? _fire;
     private List<GizmoBlock> _blocks = new();
@@ -78,11 +79,19 @@ public sealed class GizmoBlockEditor : BoxContainer
         scroll.AddChild(_rows);
         AddChild(scroll);
 
-        AddChild(new Label { Text = Loc.GetString("gizmo-block-preview"), FontColorOverride = Color.Gray });
+        _previewTitle = new Label { Text = Loc.GetString("gizmo-block-preview") };
+        AddChild(_previewTitle);
         var previewScroll = new ScrollContainer { MinHeight = 110, HScrollEnabled = true };
-        _preview = new Label { FontColorOverride = Color.FromHex("#9cffb0") };
+        _preview = new Label();
+        RefreshTheme();
         previewScroll.AddChild(_preview);
         AddChild(previewScroll);
+    }
+
+    public void RefreshTheme()
+    {
+        _previewTitle.FontColorOverride = GizmoTermTheme.Accent;
+        _preview.FontColorOverride = GizmoTermTheme.Get(GizmoInk.Code);
     }
 
     public void SetParts(List<GizmoTerminalPartInfo> parts, bool hacked)
@@ -201,14 +210,14 @@ public sealed class GizmoBlockEditor : BoxContainer
                 ? GizmoPartPrototype.Writable.Concat(new[] { GizmoPartRole.Shocker, GizmoPartRole.Heater, GizmoPartRole.Flasher, GizmoPartRole.Charge, GizmoPartRole.Trigger, GizmoPartRole.Ammo, GizmoPartRole.Servo, GizmoPartRole.Safety, GizmoPartRole.FanCharge }).ToArray()
                 : GizmoPartPrototype.Writable,
             GizmoBlockKind.Toggle => new[] { GizmoPartRole.Light },
-            GizmoBlockKind.Send => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless },
+            GizmoBlockKind.Send => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationRadio },
             GizmoBlockKind.Tune => new[] { GizmoPartRole.Radio },
             GizmoBlockKind.Pulse => new[] { GizmoPartRole.StationLink },
             GizmoBlockKind.Play => new[] { GizmoPartRole.SoundBank },
             GizmoBlockKind.Point => new[] { GizmoPartRole.LaserPointer },
             GizmoBlockKind.Replay => new[] { GizmoPartRole.Recorder },
             GizmoBlockKind.Pull or GizmoBlockKind.Release or GizmoBlockKind.Throw => new[] { GizmoPartRole.Puller },
-            GizmoBlockKind.Say or GizmoBlockKind.Beep => new[] { GizmoPartRole.Speaker },
+            GizmoBlockKind.Say or GizmoBlockKind.Beep => new[] { GizmoPartRole.Speaker, GizmoPartRole.SpeechSynthesizer },
             GizmoBlockKind.Show => new[] { GizmoPartRole.Display },
             GizmoBlockKind.Drive => new[] { GizmoPartRole.Motor },
             _ => Array.Empty<GizmoPartRole>(),
@@ -237,7 +246,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         {
             PanelOverride = new StyleBoxFlat
             {
-                BackgroundColor = index == _selected ? color : color.WithAlpha(0.55f),
+                BackgroundColor = Color.InterpolateBetween(Color.FromHex("#12151b"), color, index == _selected ? 0.55f : 0.32f),
                 BorderColor = index == _selected ? Color.White : color,
                 BorderThickness = new Thickness(index == _selected ? 2 : 1),
             },
@@ -368,9 +377,11 @@ public sealed class GizmoBlockEditor : BoxContainer
     {
         GizmoPartRole.Arm => new[] { "rotate", "grab", "take", "drop", "insert", "use" },
         GizmoPartRole.Light => new[] { "color", "blink" },
-        GizmoPartRole.Gps => new[] { "save" },
+        GizmoPartRole.Gps => new[] { "save", "point", "select", "clear", "receive" },
         GizmoPartRole.Keyboard => new[] { "prompt" },
-        GizmoPartRole.Radio or GizmoPartRole.Wireless => new[] { "address", "to", "channel" },
+        GizmoPartRole.StationRadio => new[] { "channel", "tts" },
+        GizmoPartRole.SpeechSynthesizer => new[] { "voice", "whisper", "mute" },
+        GizmoPartRole.Radio or GizmoPartRole.Wireless => new[] { "address", "to", "channel", "gps" },
         GizmoPartRole.Recorder => new[] { "clear" },
         GizmoPartRole.Hud => new[] { "color", "1", "2", "3", "4" },
         GizmoPartRole.Display => new[] { "1", "2", "3", "4" },
@@ -420,8 +431,29 @@ public sealed class GizmoBlockEditor : BoxContainer
             }
         }
         row.AddChild(field);
-        if (write)
-            row.AddChild(Field(block.C, v => block.C = v, "gizmo-block-hint-operand", 100));
+        if (!write)
+            return;
+
+        var operand = Field(block.C, v => block.C = v, "gizmo-block-hint-operand", 100);
+        if (part?.Role == GizmoPartRole.SpeechSynthesizer)
+        {
+            var presets = GizmoPartPrototype.VoicePresets.Keys.ToArray();
+            var voices = new OptionButton { MinWidth = 110 };
+            voices.AddItem(Loc.GetString("gizmo-voice-preset"), 0);
+            for (var i = 0; i < presets.Length; i++)
+                voices.AddItem(Loc.GetString("gizmo-voice-" + presets[i]), i + 1);
+            voices.OnItemSelected += args =>
+            {
+                if (args.Id == 0)
+                    return;
+                field.Text = block.B = "voice";
+                operand.Text = block.C = $"\"{presets[args.Id - 1]}\"";
+                voices.SelectId(0);
+                UpdatePreview();
+            };
+            row.AddChild(voices);
+        }
+        row.AddChild(operand);
     }
 
     private static GizmoPartRole[] EventRoles(string ev)
@@ -430,9 +462,10 @@ public sealed class GizmoBlockEditor : BoxContainer
         {
             "press" => new[] { GizmoPartRole.Button },
             "sense" => new[] { GizmoPartRole.Sensor },
+            "point" => new[] { GizmoPartRole.Pointer },
             "hear" => new[] { GizmoPartRole.Microphone, GizmoPartRole.Recorder },
             var e when Array.IndexOf(GizmoParser.DeviceEvents, e) >= 0 => GizmoPartPrototype.Readable,
-            "signal" => new[] { GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink, GizmoPartRole.Peripheral },
+            "signal" => new[] { GizmoPartRole.Radio, GizmoPartRole.StationRadio, GizmoPartRole.Wireless, GizmoPartRole.StationLink, GizmoPartRole.Peripheral },
             "type" => new[] { GizmoPartRole.Keyboard },
             _ => Array.Empty<GizmoPartRole>(),
         };
@@ -522,7 +555,7 @@ public sealed class GizmoBlockEditor : BoxContainer
 
         var button = Part(GizmoPartRole.Button, "button1");
         var light = Part(GizmoPartRole.Light, "light1");
-        var speaker = Part(GizmoPartRole.Speaker, "speaker1");
+        var speaker = Part(GizmoPartRole.Speaker, Part(GizmoPartRole.SpeechSynthesizer, "speaker1"));
         var sensor = Part(GizmoPartRole.Sensor, "sensor1");
         var motor = Part(GizmoPartRole.Motor, "motor1");
         var display = Part(GizmoPartRole.Display, "display1");

@@ -5,6 +5,8 @@
   - GizmoBoardLarge
   - GizmoBoardThirtyTwo
   - GizmoCaseHandheld
+  - GizmoCaseController
+  - GizmoPartCharger
   - GizmoCaseHeavy
   - GizmoCaseGrenade
   - GizmoCaseMounted
@@ -557,3 +559,23 @@
   materials:
     Steel: 500
     Plastic: 200
+
+- type: latheRecipe
+  id: GizmoCombatUpgrade
+  result: GizmoCombatUpgrade
+  materials:
+    Steel: 250
+    Plastic: 250
+- type: latheRecipe
+  id: GizmoCaseController
+  result: GizmoCaseController
+  completetime: 3
+  materials:
+    Plastic: 150
+
+- type: latheRecipe
+  id: GizmoPartCharger
+  result: GizmoPartCharger
+  materials:
+    Steel: 50
+    Glass: 50

@@ -233,6 +233,8 @@
   - type: Item
     sprite: _DeadSpace/Objects/Gizmo/cases.rsi
     heldPrefix: controller
+  - type: GizmoCase
+    individualButtons: true
 
 - type: entity
   parent: GizmoCaseHandheld
@@ -289,6 +291,8 @@
     sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
     state: undertile
     drawdepth: ThinPipe
+  - type: Visibility
+  - type: CollideOnAnchor
   - type: SubFloorHide
   - type: Item
     heldPrefix: undertile
@@ -332,6 +336,7 @@
     size: Huge
   - type: ContainerContainer
     containers:
+      gizmo_disk: !type:ContainerSlot
       gizmo_board: !type:ContainerSlot
       storagebase: !type:Container
 

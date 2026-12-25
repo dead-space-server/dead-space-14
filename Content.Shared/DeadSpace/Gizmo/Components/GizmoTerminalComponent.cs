@@ -42,6 +42,10 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public SoundSpecifier ErrorSound = new SoundPathSpecifier("/Audio/Machines/buzz-sigh.ogg");
 
+    public EntityUid? Operator;
+    public GizmoTerminalView? View;
+    public TimeSpan NextView;
+
     public bool CombatUnlocked;
     public NetUserId? LastUnlockedBy;
 
@@ -128,6 +132,9 @@ public sealed class GizmoTerminalPartInfo
 [Serializable, NetSerializable]
 public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceState
 {
+    public NetEntity? Operator;
+    public bool Sharing;
+    public GizmoTerminalView? View;
     public readonly bool HasBoard;
     public readonly GizmoBoardStage Stage;
     public readonly List<GizmoTerminalPartInfo> Parts;
@@ -262,4 +269,18 @@ public sealed class GizmoTerminalEjectMessage : BoundUserInterfaceMessage
     {
         What = what;
     }
+}
+
+[Serializable, NetSerializable]
+public sealed record GizmoTerminalView(int Page, string Text, string Prompt, int Row, int Column, bool Game, string File, bool Empty);
+
+[Serializable, NetSerializable]
+public sealed class GizmoTerminalViewMessage(GizmoTerminalView view) : BoundUserInterfaceMessage
+{
+    public readonly GizmoTerminalView View = view;
+}
+[Serializable, NetSerializable]
+public sealed class GizmoCameraFeedMessage(NetEntity? camera) : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? Camera = camera;
 }

@@ -13,12 +13,26 @@ public sealed partial class GizmoGameCartridgeSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<GizmoGameCartridgeComponent, CartridgeAddedEvent>(OnAdded);
         SubscribeLocalEvent<GizmoGameCartridgeComponent, CartridgeUiReadyEvent>(OnReady);
+    }
+
+    private void OnAdded(Entity<GizmoGameCartridgeComponent> ent, ref CartridgeAddedEvent args)
+    {
+        if (!TryComp<CartridgeComponent>(ent, out var program) ||
+            program.InstallationStatus != InstallationStatus.Installed ||
+            !TryComp<CartridgeLoaderComponent>(args.Loader, out var loader) ||
+            !TryComp<GizmoGameCartridgeComponent>(loader.CartridgeSlot.Item, out var cartridge))
+            return;
+
+        ent.Comp.Source = SafeSource(cartridge);
     }
 
     private void OnReady(Entity<GizmoGameCartridgeComponent> ent, ref CartridgeUiReadyEvent args)
     {
-        var source = ent.Comp.Source.Length > GizmoGameCartridgeComponent.MaxSource ? "" : ent.Comp.Source;
-        _loader.UpdateCartridgeUiState(args.Loader, new GizmoGameUiState(source));
+        _loader.UpdateCartridgeUiState(args.Loader, new GizmoGameUiState(SafeSource(ent.Comp)));
     }
+
+    private static string SafeSource(GizmoGameCartridgeComponent cartridge) =>
+        cartridge.Source is { Length: <= GizmoGameCartridgeComponent.MaxSource } source ? source : "";
 }

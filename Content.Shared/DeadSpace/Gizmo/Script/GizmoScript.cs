@@ -28,6 +28,7 @@ public enum GizmoEventKind : byte
     Ready,
     Pilot,
     Touch,
+    Point,
 }
 
 public enum GizmoDriveMode : byte
@@ -40,6 +41,7 @@ public enum GizmoDriveMode : byte
     Attack,
     Selected,
     Beacon,
+    Patrol,
 }
 
 public sealed class GizmoArray
@@ -534,7 +536,7 @@ public static class GizmoParser
 
     public static readonly string[] DoorModes = { "open", "close", "toggle", "bolt", "unbolt" };
 
-    public static readonly string[] TargetModes = { "nearest", "holder", "none", "critical", "first", "next", "operator" };
+    public static readonly string[] TargetModes = { "nearest", "holder", "none", "critical", "first", "next", "operator", "pointed" };
 
     public static readonly string[] Sounds = { "beep", "ding", "buzz", "alarm", "honk", "chime", "click", "boop" };
 
@@ -687,6 +689,10 @@ public static class GizmoParser
                     handler.Event = GizmoEventKind.Timer;
                     handler.Target = Identifier();
                     break;
+                case "point" when !_game:
+                    handler.Event = GizmoEventKind.Point;
+                    handler.Target = Part(ev, GizmoPartRole.Pointer);
+                    break;
                 case "scan":
                     handler.Event = GizmoEventKind.Scan;
                     break;
@@ -696,7 +702,7 @@ public static class GizmoParser
                     break;
                 case "signal":
                     handler.Event = GizmoEventKind.Signal;
-                    handler.Target = Part(ev, GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationLink, GizmoPartRole.Peripheral);
+                    handler.Target = Part(ev, GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationRadio, GizmoPartRole.StationLink, GizmoPartRole.Peripheral);
                     break;
                 case "type":
                     handler.Event = GizmoEventKind.Type;
@@ -798,7 +804,7 @@ public static class GizmoParser
                 case "send":
                 {
                     Next();
-                    var target = Part(token, GizmoPartRole.Radio, GizmoPartRole.Wireless);
+                    var target = Part(token, GizmoPartRole.Radio, GizmoPartRole.Wireless, GizmoPartRole.StationRadio);
                     return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Send, Target = target, Value = Expression() };
                 }
                 case "tune":
@@ -867,7 +873,7 @@ public static class GizmoParser
                 case "say":
                 {
                     Next();
-                    var target = Part(token, GizmoPartRole.Speaker);
+                    var target = Part(token, GizmoPartRole.Speaker, GizmoPartRole.SpeechSynthesizer);
                     return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Say, Target = target, Value = Expression() };
                 }
                 case "show":
@@ -881,7 +887,7 @@ public static class GizmoParser
                     Next();
                     if (_game)
                         return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Beep };
-                    var target = Part(token, GizmoPartRole.Speaker);
+                    var target = Part(token, GizmoPartRole.Speaker, GizmoPartRole.SpeechSynthesizer);
                     return new GizmoAction { Line = token.Line, Kind = GizmoActionKind.Beep, Target = target };
                 }
                 case "timer":
@@ -904,6 +910,7 @@ public static class GizmoParser
                         "home" => GizmoDriveMode.Home,
                         "selected" => GizmoDriveMode.Selected,
                         "beacon" => GizmoDriveMode.Beacon,
+                        "patrol" => GizmoDriveMode.Patrol,
                         "attack" => GizmoDriveMode.Attack,
                         _ => throw Error(modeToken, "gizmo-script-error-drive"),
                     };

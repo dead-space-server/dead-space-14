@@ -264,7 +264,8 @@ public sealed partial class GizmoRuntimeSystem
                     return new V(r.ReceivedSequence);
                 return new V(field switch { "address" => r.Address, "sender" => r.Sender, "channel" => r.Channel, _ => r.Message });
             case Role.DoorControl:
-                if (body.LinkedDoor is not { } door || !InReach(ent, door) || !TryComp<DoorComponent>(door, out var state))
+                var selectedDoor = body.Kind == KindId.Robot && Attached(ent, RobotCard) != null ? r.Target : body.LinkedDoor;
+                if (selectedDoor is not { } door || !InReach(ent, door) || !TryComp<DoorComponent>(door, out var state))
                     return V.Zero;
                 return field == "bolted" ? Flag(TryComp<DoorBoltComponent>(door, out var bolts) && bolts.BoltsDown) :
                     Flag(state.State == DoorState.Open);

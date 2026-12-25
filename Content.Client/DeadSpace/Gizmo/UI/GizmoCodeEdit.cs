@@ -3,6 +3,7 @@
 using System.Numerics;
 using System.Text;
 using Content.Client.DeadSpace.PdaArcade;
+using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -43,6 +44,24 @@ public sealed class GizmoCodeEdit : Control
     }
 
     public bool Game { get; set; }
+    public string? WatchPrompt { get; set; }
+
+    public GizmoTerminalView Capture(bool empty)
+    {
+        var prompt = _prompt == '\0' ? "" : $"{_prompt}{_cmdline}";
+        return new GizmoTerminalView(1, Text, prompt, _row, _col, Game, File, empty);
+    }
+
+    public void Mirror(GizmoTerminalView view)
+    {
+        if (Text != view.Text && !SetText(view.Text))
+            return;
+
+        File = view.File;
+        Game = view.Game;
+        WatchPrompt = view.Prompt;
+        _buffer.Place(view.Row, view.Column);
+    }
 
     public GizmoCodeEdit()
     {
@@ -210,12 +229,6 @@ public sealed class GizmoCodeEdit : Control
             return;
         _suppressChar = false;
         var key = args.Key;
-        // Consume arrows while the editor has focus, including key repeats.
-        if (key is Keyboard.Key.Left or Keyboard.Key.Right or Keyboard.Key.Up or Keyboard.Key.Down)
-        {
-            args.Handle();
-            return;
-        }
         if (args.Control || args.Alt || args.System)
             return;
         if (key == Keyboard.Key.Escape)
@@ -256,6 +269,10 @@ public sealed class GizmoCodeEdit : Control
             return;
         var movement = key switch
         {
+            Keyboard.Key.Left => 'h',
+            Keyboard.Key.Right => 'l',
+            Keyboard.Key.Up => 'k',
+            Keyboard.Key.Down => 'j',
             Keyboard.Key.PageUp => 'k',
             Keyboard.Key.PageDown => 'j',
             Keyboard.Key.Home => '0',
@@ -319,7 +336,7 @@ public sealed class GizmoCodeEdit : Control
         "VIM                         Esc / q",
         "i a I A   insert / append",
         "o O       open below / above",
-        "h j k l   left down up right",
+        "arrows or h j k l   move cursor",
         "w b e     word   0 ^ $   line",
         "gg G 7G   top / end / line 7",
         "v V       select chars / lines",
@@ -371,20 +388,26 @@ public sealed class GizmoCodeEdit : Control
             var index = _top + i;
             var y = 4 + i * lineHeight;
             if (index == _watch)
-                handle.DrawRect(new UIBox2(0, y, PixelSize.X, y + lineHeight), GizmoTermTheme.Accent.WithAlpha(0.18f));
+                handle.DrawRect(new UIBox2(0, y, PixelSize.X, y + lineHeight), GizmoTermTheme.Wash);
             var span = Math.Max(_lines[index].Length, 1);
             for (var col = _left; col < Math.Min(span, _left + columns); col++)
             {
                 if (_buffer.Selected(index, col))
-                    handle.DrawRect(new UIBox2(origin + col * advance, y, origin + (col + 1) * advance, y + lineHeight - 1), GizmoTermTheme.Text.WithAlpha(0.28f));
+                    handle.DrawRect(new UIBox2(origin + col * advance, y, origin + (col + 1) * advance, y + lineHeight - 1), GizmoTermTheme.Selection);
             }
 
             DrawLine(handle, font, _lines[index], origin, y, advance);
             if (_left > 0)
                 handle.DrawRect(new UIBox2(0, y, gutter, y + lineHeight), GizmoTermTheme.Background);
             handle.DrawString(font, new Vector2(6, y), (index + 1).ToString().PadLeft(digits), GizmoTermTheme.Muted);
-            if (HasKeyboardFocus() && index == _row && _blink % 1f < 0.5f)
-                handle.DrawRect(new UIBox2(origin + _col * advance, y, origin + _col * advance + advance * 0.7f, y + lineHeight - 2), GizmoTermTheme.Text.WithAlpha(_insert ? 0.85f : 0.35f));
+            if ((WatchPrompt != null || HasKeyboardFocus()) && index == _row && _blink % 1f < 0.5f)
+            {
+                var x = origin + _col * advance;
+                var bottom = y + lineHeight - 1;
+                handle.DrawRect(_insert
+                    ? new UIBox2(x, y, x + 2, bottom)
+                    : new UIBox2(x, bottom - 2, x + advance, bottom), GizmoTermTheme.Get(GizmoInk.Code));
+            }
         }
 
         var kind = Game ? "GAME  " : "BOARD  ";
@@ -392,22 +415,24 @@ public sealed class GizmoCodeEdit : Control
         var status = _prompt != '\0'
             ? new string(_prompt, 1) + _cmdline
             : kind + mode + "  " + (_file.Length == 0 ? "[no name]" : _file) + "  " + _buffer.Pending + "  :help";
-        if (!HasKeyboardFocus())
+        if (WatchPrompt != null)
+            status = WatchPrompt.Length > 0 ? WatchPrompt : kind + "VIEW  " + File;
+        else if (!HasKeyboardFocus())
             status = "click here, then i to type";
         handle.DrawRect(new UIBox2(0, PixelSize.Y - lineHeight * 2 - 4, PixelSize.X, PixelSize.Y), GizmoTermTheme.Wash);
         handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight * 2), status, GizmoTermTheme.Accent);
         if (_errors.Count > 0)
-            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight), _errors[0], Color.FromHex("#ff8a8a"));
+            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight), _errors[0], GizmoTermTheme.Get(GizmoInk.Errors));
     }
 
-    private static void DrawLine(DrawingHandleScreen handle, Font font, string line, float x, float y, float advance)
+    internal static void DrawLine(DrawingHandleScreen handle, Font font, string line, float x, float y, float advance)
     {
         var i = 0;
         while (i < line.Length)
         {
             if (line[i] == '#')
             {
-                handle.DrawString(font, new Vector2(x + i * advance, y), line[i..], GizmoTermTheme.Muted);
+                handle.DrawString(font, new Vector2(x + i * advance, y), line[i..], GizmoTermTheme.Get(GizmoInk.Comments));
                 return;
             }
 
@@ -417,7 +442,7 @@ public sealed class GizmoCodeEdit : Control
                 if (end < 0)
                     end = line.Length - 1;
                 var chunk = line[i..(end + 1)];
-                handle.DrawString(font, new Vector2(x + i * advance, y), chunk, GizmoTermTheme.Accent);
+                handle.DrawString(font, new Vector2(x + i * advance, y), chunk, GizmoTermTheme.Get(GizmoInk.Strings));
                 i += chunk.Length;
                 continue;
             }
@@ -427,7 +452,7 @@ public sealed class GizmoCodeEdit : Control
                 var start = i;
                 while (i < line.Length && (char.IsDigit(line[i]) || line[i] == '.'))
                     i++;
-                handle.DrawString(font, new Vector2(x + start * advance, y), line[start..i], GizmoTermTheme.Accent);
+                handle.DrawString(font, new Vector2(x + start * advance, y), line[start..i], GizmoTermTheme.Get(GizmoInk.Numbers));
                 continue;
             }
 
@@ -437,12 +462,12 @@ public sealed class GizmoCodeEdit : Control
                 while (i < line.Length && (char.IsLetterOrDigit(line[i]) || line[i] == '_'))
                     i++;
                 var word = line[start..i];
-                var color = GizmoParser.IsKeyword(word.ToLowerInvariant()) ? GizmoTermTheme.Accent : GizmoTermTheme.Text;
+                var color = GizmoTermTheme.Get(GizmoParser.IsKeyword(word.ToLowerInvariant()) ? GizmoInk.Keyword : GizmoInk.Code);
                 handle.DrawString(font, new Vector2(x + start * advance, y), word, color);
                 continue;
             }
 
-            handle.DrawString(font, new Vector2(x + i * advance, y), line[i].ToString(), GizmoTermTheme.Text);
+            handle.DrawString(font, new Vector2(x + i * advance, y), line[i].ToString(), GizmoTermTheme.Get(GizmoInk.Code));
             i++;
         }
     }
