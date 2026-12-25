@@ -375,9 +375,10 @@ public sealed partial class UiConstructorWindow : DefaultWindow
         _resources.UserData.CreateDir(SaveDirectory);
         using (var writer = _resources.UserData.OpenWriteText(SaveDirectory / $"{name}.yml"))
             writer.Write(UiLayoutFile.Write(_document));
-        using (var writer = _resources.UserData.OpenWriteText(SaveDirectory / $"{name}.xaml"))
+        // Движок не даёт клиенту сохранять файлы с расширением .xaml.
+        using (var writer = _resources.UserData.OpenWriteText(SaveDirectory / $"{name}.xaml.txt"))
             writer.Write(UiLayoutXaml.Write(_document));
-        SetStatus($"Сохранено: UiConstructor/{name}.xaml");
+        SetStatus($"Сохранено: UiConstructor/{name}.xaml.txt");
     }
 
     private void OpenDialog()
