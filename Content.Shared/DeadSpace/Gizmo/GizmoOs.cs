@@ -61,6 +61,7 @@ public static class GizmoOs
             case "help":
                 output.Add("help  motd  ls  edit  blocks  play  disk  set");
                 output.Add("load name   rm name   pins   trace   put name   get");
+                output.Add("backup   restore   cam [number|off]");
                 output.Add("editor: :help :w :wq :e :make :make game :flash :flashcart :run :q");
                 break;
             case "clear":

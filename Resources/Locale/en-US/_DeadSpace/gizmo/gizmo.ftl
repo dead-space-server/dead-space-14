@@ -211,10 +211,12 @@ gizmo-terminal-help =
     while cond ... end, repeat count ... end, break. A loop stops after 64 passes.
     out <part> value
     say <speaker> "text"
+    write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
+    write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
     show <display> value
     beep <speaker>
     timer <name> seconds
-    drive <motor> stop|wander|follow|flee|home|attack
+    drive <motor> stop|wander|follow|flee|home|selected|beacon|patrol|attack
     stop
     send, tune, pulse, play, point, pull, release, target, door, dispense, fire
 
@@ -719,3 +721,48 @@ gizmo-case-service-locked = You closed the case.
 
 ent-GizmoAdminTerminal = gizmo admin terminal
     .desc = Saves templates of soldered boards and prints copies. Only admins can use it.
+
+gizmo-part-pointer = Pointing sensor
+gizmo-role-pointer = pointing sensor
+gizmo-part-stationradio = Station radio
+gizmo-role-stationradio = station radio
+gizmo-event-point = operator pointed at an object
+gizmo-target-pointed = indicated object
+gizmo-slot-combat = Combat upgrade board
+ent-GizmoPartPointer = pointing sensor
+    .desc = Detects the operator's pointing gesture. Use on point pointer1 and target pointed.
+ent-GizmoPartStationRadio = station radio module
+    .desc = Insert an encryption key into the case. Use read(com1, "channels") to list available channels.
+ent-GizmoCombatUpgrade = combat upgrade board
+    .desc = Insert this board into a gizmo 3D printer to print combat parts.
+
+gizmo-part-speechsynthesizer = Speech synthesizer
+gizmo-role-speechsynthesizer = speech synthesizer
+gizmo-voice-preset = Voice
+gizmo-voice-female = Female (station AI)
+gizmo-voice-male = Male (security borg)
+gizmo-voice-robot = Standard borg
+gizmo-drive-patrol = patrol beacons
+ent-GizmoPartSpeechSynthesizer = speech synthesizer
+    .desc = Replaces a speaker. In a robot it can speak like the station AI, a security borg or a standard borg. Use write tts1 "voice" "male" to choose a voice.
+gizmo-robot-halt = Emergency stop
+gizmo-robot-resume = Resume robot
+gizmo-robot-load-id = Insert door ID card
+gizmo-robot-eject-id = Eject door ID card
+gizmo-robot-transfer = Transfer control to { $name }
+gizmo-robot-control = You now control this robot.
+gizmo-robot-camera = Robot camera
+gizmo-robot-report =
+    Mode { $mode } · charge { $charge } · waypoint { $point }
+    Operator { $owner } · target { $target }
+    Modules { $parts }
+    Last error { $error }
+gizmo-control-buttons = Open the controller menu and pick a button.
+gizmo-part-charger = charging module
+gizmo-role-charger = charger
+ent-GizmoPartCharger = robot charging module
+    .desc = Robots fitted with this module use charge while driving. Recharge at a cyborg charging station.
+ent-GizmoCaseController = multi-button gizmo remote
+    .desc = Fit multiple buttons and press each one separately through the remote's menu.
+gizmo-robot-stopped = Emergency stop is active.
+gizmo-robot-flat = Battery depleted. Place the robot in a cyborg charger.

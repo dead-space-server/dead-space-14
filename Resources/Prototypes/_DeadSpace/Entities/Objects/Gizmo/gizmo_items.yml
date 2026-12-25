@@ -642,3 +642,20 @@
 
 - type: Tag
   id: GizmoPart
+
+- type: entity
+  parent: BaseItem
+  id: GizmoCombatUpgrade
+  name: плата боевых модификаций
+  description: Открывает боевые детали на 3D-принтере гизмосов, пока находится в его разъёме.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: combat
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: combat
+    size: Small
+  - type: GizmoCombatUpgrade
+  - type: StaticPrice
+    price: 20

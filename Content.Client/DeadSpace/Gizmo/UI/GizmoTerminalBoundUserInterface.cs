@@ -3,6 +3,8 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client.DeadSpace.PdaArcade;
+using Content.Client.Eye;
+using Content.Client.Viewport;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
@@ -30,6 +32,7 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     {
         base.Open();
         _window = this.CreateWindow<GizmoTerminalWindow>();
+        _window.OnClose += () => _window?.SetCamera(null);
         _window.OnView += view => SendMessage(new GizmoTerminalViewMessage(view));
         _window.OnUpload += (source, blocks) => SendMessage(new GizmoTerminalUploadMessage(source, blocks));
         _window.OnWriteDisk += kind => SendMessage(new GizmoTerminalWriteDiskMessage(kind));
@@ -44,6 +47,8 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);
+        if (message is GizmoCameraFeedMessage feed)
+            _window?.SetCamera(feed.Camera);
         if (message is GizmoTerminalViewMessage screen)
             _window?.Mirror(screen.View);
         if (message is GizmoOsSaveResult result)
@@ -512,9 +517,61 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         OnView?.Invoke(view);
     }
 
+    private DefaultWindow? _monitor;
+    private NetEntity? _feed;
+    private EntityUid? _cameraEye;
+    private readonly FixedEye _monitorEye = new() { DrawFov = false };
+
+    public void SetCamera(NetEntity? feed)
+    {
+        _feed = feed;
+        var old = _monitor;
+        _monitor = null;
+        old?.Close();
+        if (_cameraEye is { } previous)
+            IoCManager.Resolve<IEntityManager>().System<EyeLerpingSystem>().RemoveEye(previous);
+        _cameraEye = null;
+    }
+
+    private void UpdateCamera()
+    {
+        if (_feed == null)
+            return;
+        var entities = IoCManager.Resolve<IEntityManager>();
+        if (entities.GetEntity(_feed) is not { } camera || !entities.TryGetComponent<EyeComponent>(camera, out var eye))
+            return;
+        _monitorEye.Position = eye.Eye.Position;
+        _monitorEye.Offset = eye.Eye.Offset;
+        _monitorEye.Rotation = eye.Eye.Rotation;
+        _monitorEye.Zoom = eye.Eye.Zoom;
+        if (_monitor != null)
+            return;
+        _cameraEye = camera;
+        entities.System<EyeLerpingSystem>().AddEye(camera);
+        var window = new DefaultWindow { Title = Loc.GetString("gizmo-robot-camera") };
+        window.Contents.AddChild(new ScalingViewport
+        {
+            ViewportSize = new Vector2i(400, 400),
+            MinSize = new Vector2(400, 400),
+            Eye = _monitorEye,
+            MouseFilter = MouseFilterMode.Ignore,
+        });
+        window.OnClose += () =>
+        {
+            if (_monitor != window)
+                return;
+            _monitor = null;
+            SetCamera(null);
+            OnCommand?.Invoke("cam off");
+        };
+        _monitor = window;
+        window.OpenCentered();
+    }
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateCamera();
         if (_followShell > 0)
         {
             _followShell--;

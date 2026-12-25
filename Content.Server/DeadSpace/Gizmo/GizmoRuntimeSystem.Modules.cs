@@ -39,8 +39,10 @@ public sealed partial class GizmoRuntimeSystem
     private readonly List<string> _pulseDue = new();
 
     private bool Operational(EntityUid uid, GizmoCaseComponent body) =>
-        body.Kind is not (KindId.Manipulator or KindId.Industrial) ||
-        Transform(uid).Anchored && TryComp<ApcPowerReceiverComponent>(uid, out var power) && power.Powered;
+        body.Kind == KindId.Robot
+            ? !TryComp<GizmoRuntimeComponent>(uid, out var robot) || !robot.Suspended && !robot.OutOfPower
+            : body.Kind is not (KindId.Manipulator or KindId.Industrial) ||
+                Transform(uid).Anchored && TryComp<ApcPowerReceiverComponent>(uid, out var power) && power.Powered;
 
     private void StartModules(Device ent)
     {
@@ -260,22 +262,100 @@ public sealed partial class GizmoRuntimeSystem
         ent.Comp.EmpCount++;
     }
 
+    private static int NextBeacon(GizmoRuntimeComponent runtime, int current)
+    {
+        for (var i = 0; i < GizmoRuntimeComponent.MaxBeacons; i++)
+        {
+            var slot = (current + i) % GizmoRuntimeComponent.MaxBeacons + 1;
+            if (runtime.Beacons.ContainsKey(slot))
+                return slot;
+        }
+        return 0;
+    }
+
+    private bool EditBeacon(Device ent, string operation, double number)
+    {
+        if (!double.IsFinite(number) || number != Math.Truncate(number) || number is < 1 or > GizmoRuntimeComponent.MaxBeacons)
+            return false;
+
+        var index = (int) number;
+        var r = ent.Comp;
+        switch (operation)
+        {
+            case "save":
+                r.Beacons[index] = _transform.GetMoverCoordinates(ent);
+                break;
+            case "point":
+                if (r.PointLocation is not { } point || !PointInRange(ent.Owner, point))
+                    return false;
+                r.Beacons[index] = point;
+                break;
+            case "receive":
+                if (r.ReceivedPosition is not { } received || !received.IsValid(EntityManager) ||
+                    _transform.ToMapCoordinates(received).MapId != Transform(ent).MapID)
+                    return false;
+                r.Beacons[index] = received;
+                break;
+            case "select":
+                if (!r.Beacons.ContainsKey(index))
+                    return false;
+                break;
+            case "clear":
+                if (!r.Beacons.Remove(index))
+                    return false;
+                if (r.BeaconIndex != index)
+                    return true;
+                index = NextBeacon(r, index);
+                break;
+            default:
+                return false;
+        }
+
+        if (r.Drive == GizmoDriveMode.Patrol && operation is "save" or "point" or "receive" && r.Beacon != null && r.BeaconIndex != index)
+            return true;
+        r.MissedStops = 0;
+        r.BeaconIndex = index;
+        if (r.Drive is GizmoDriveMode.Beacon or GizmoDriveMode.Patrol)
+        {
+            _steering.Unregister(ent);
+            r.Arrived = false;
+            r.NextDrive = TimeSpan.Zero;
+        }
+        return true;
+    }
+
     private void Navigate(Device ent)
     {
         var r = ent.Comp;
+        if (r.Drive == GizmoDriveMode.Patrol && r.Arrived)
+        {
+            var next = NextBeacon(r, r.BeaconIndex);
+            if (next != r.BeaconIndex)
+            {
+                r.BeaconIndex = next;
+                r.Arrived = false;
+            }
+        }
+
         var dest = r.Drive switch
         {
-            GizmoDriveMode.Selected => ValidTarget(ent, 15) is { } target ? Transform(target).Coordinates : (EntityCoordinates?) null,
-            GizmoDriveMode.Beacon => r.Beacon,
+            GizmoDriveMode.Selected => ValidTarget(ent, 15) is { } target ? new EntityCoordinates(target, Vector2.Zero) : (EntityCoordinates?) null,
+            GizmoDriveMode.Beacon or GizmoDriveMode.Patrol => r.Beacon,
             _ => r.Home,
         };
         if (dest == null || !dest.Value.IsValid(EntityManager) ||
             TryComp<NPCSteeringComponent>(ent, out var steering) && steering.Status == SteeringStatus.NoPath ||
             _transform.ToMapCoordinates(dest.Value).MapId != Transform(ent).MapID)
         {
-            r.Drive = GizmoDriveMode.Stop;
             _steering.Unregister(ent);
             Enqueue(ent, Ev.Lost, r.Motor);
+            if (r.Drive == GizmoDriveMode.Patrol && ++r.MissedStops < r.Beacons.Count)
+            {
+                r.BeaconIndex = NextBeacon(r, r.BeaconIndex);
+                r.Arrived = false;
+            }
+            else
+                r.Drive = GizmoDriveMode.Stop;
             return;
         }
         if (Vector2.Distance(_transform.ToMapCoordinates(dest.Value).Position, _transform.GetWorldPosition(ent)) <= 1.15f)
@@ -283,11 +363,15 @@ public sealed partial class GizmoRuntimeSystem
             _steering.Unregister(ent);
             if (!r.Arrived)
                 Enqueue(ent, Ev.Arrive, r.Motor);
+            r.MissedStops = 0;
             r.Arrived = true;
             return;
         }
         r.Arrived = false;
-        Go(ent, dest.Value, 0.8f);
+        var direct = r.Drive == GizmoDriveMode.Selected
+            ? _interact.InRangeUnobstructed(ent.Owner, dest.Value.EntityId, 15f)
+            : _interact.InRangeUnobstructed(ent.Owner, dest.Value, 15f);
+        Go(ent, dest.Value, 0.8f, direct);
     }
 
     private EntityUid? ValidTarget(Device ent, float range = ScanRange)

@@ -70,6 +70,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalEjectMessage>(OnEject);
         SubscribeLocalEvent<GizmoTerminalComponent, ComponentShutdown>((uid, comp, _) =>
         {
+            StopFeed(uid, false);
             _errors.Remove(uid);
             _shell.Remove(uid);
             _traces.Remove(uid);
@@ -88,6 +89,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
         if (ent.Comp.Operator == args.Actor)
         {
+            StopFeed(ent, false);
             ent.Comp.Operator = _ui.GetActors(ent.Owner, GizmoTerminalUiKey.Key).Cast<EntityUid?>().FirstOrDefault();
             ent.Comp.LoadedName = "";
             ent.Comp.View = null;
@@ -456,6 +458,13 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         var arg = parts.Length > 1 ? parts[1].Trim() : "";
         switch (verb)
         {
+            case "cam":
+                CameraCommand(ent, actor, arg, log);
+                return true;
+            case "backup":
+            case "restore":
+                CopyProgram(ent, actor, verb == "backup", log);
+                return true;
             case "pins":
                 Pins(ent, log);
                 return true;
@@ -538,6 +547,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         diskComp.ProgramName = name;
         diskComp.ProgramSource = source;
         diskComp.ProgramGame = file.Game;
+        diskComp.ProgramBlocks = "";
         Push(log, "Disk holds " + name + (file.Game ? " game." : " board."));
     }
 
@@ -605,7 +615,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             else
                 Push(log, ent.Comp.CombatUnlocked ? "Maintenance panel closed." : "Safety interlock already active.");
         }
-        else if (!Machine(ent, args.Line, log, args.Actor))
+        else if (!ent.Comp.Booted || !Machine(ent, args.Line, log, args.Actor))
         {
             foreach (var line in GizmoOs.Command(ent.Comp, log, args.Line))
                 Push(log, line);
@@ -645,6 +655,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void UpdateUi(Entity<GizmoTerminalComponent> ent)
     {
+        if (TerminatingOrDeleted(ent))
+            return;
         var board = Board(ent);
         var disk = _itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot);
         var diskKind = disk != null && TryComp<GizmoDiskComponent>(disk, out var diskComp) ? diskComp.Kind : GizmoDiskKind.Empty;
@@ -681,7 +693,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             GizmoOs.Find(ent.Comp, ent.Comp.LoadedName),
             ent.Comp.LoadedGame)
         {
-            Operator = GetNetEntity(ent.Comp.Operator),
+            Operator = ent.Comp.Operator is { } actor && !TerminatingOrDeleted(actor) ? GetNetEntity(actor) : null,
             Sharing = Sharing(ent.Owner),
             View = ent.Comp.View,
         };
@@ -693,59 +705,72 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         if (ent.Comp.Operator != args.Actor)
             return;
 
+        FlashBoard(ent, args.Actor, args.Source, args.Blocks);
+    }
+
+    private bool FlashBoard(Entity<GizmoTerminalComponent> ent, EntityUid actor, string text, string blocks)
+    {
         if (Board(ent) is not { } board || board.Comp.Stage != GizmoBoardStage.Soldered)
-            return;
+            return false;
 
-        if (args.Blocks.Length > ent.Comp.MaxBlocks || args.Source.Length > ent.Comp.MaxSource)
-            return;
+        if (blocks.Length > ent.Comp.MaxBlocks || text.Length > ent.Comp.MaxSource)
+            return false;
 
-        var fromBlocks = args.Blocks.Length > 0 && args.Source.Length == 0;
+        var fromBlocks = blocks.Length > 0 && text.Length == 0;
 
         var source = fromBlocks
-            ? GizmoBlocks.Generate(GizmoBlocks.Deserialize(args.Blocks))
-            : args.Source;
+            ? GizmoBlocks.Generate(GizmoBlocks.Deserialize(blocks))
+            : text;
 
+        if (source.Length > ent.Comp.MaxSource)
+            return false;
         var parts = PartInfo(board.Comp);
         if (!parts.Exists(p => p.Role == GizmoPartRole.Processor && p.Linked))
         {
-            Fail(ent, args.Actor, new List<string> { Loc.GetString("gizmo-terminal-no-processor") });
-            return;
+            Fail(ent, actor, new List<string> { Loc.GetString("gizmo-terminal-no-processor") });
+            return false;
         }
 
         var program = Compile(source, parts, out var errors);
         if (errors.Count > 0)
         {
-            Fail(ent, args.Actor, errors.ConvertAll(e => e.ToString()));
-            return;
+            Fail(ent, actor, errors.ConvertAll(e => e.ToString()));
+            return false;
         }
 
         var hacked = Hacked(ent);
         if (!hacked && (program.Harmful || GizmoSafety.Restricted(source) || parts.Exists(p => p.Harmful)))
         {
-            Fail(ent, args.Actor, new List<string> { Loc.GetString("gizmo-terminal-safety") });
-            return;
+            Fail(ent, actor, new List<string> { Loc.GetString("gizmo-terminal-safety") });
+            return false;
         }
 
         board.Comp.Trace.Clear();
+        board.Comp.Route.Clear();
         board.Comp.Source = source;
-        board.Comp.Blocks = fromBlocks ? args.Blocks : board.Comp.Blocks;
+        board.Comp.Blocks = fromBlocks ? blocks : "";
         board.Comp.Harmful = hacked && (program.Harmful || parts.Exists(p => p.Harmful));
         Dirty(board);
         _errors.Remove(ent);
         _audio.PlayPvs(ent.Comp.UploadSound, ent);
-        _popup.PopupEntity(Loc.GetString("gizmo-terminal-uploaded"), ent, args.Actor);
+        _popup.PopupEntity(Loc.GetString("gizmo-terminal-uploaded"), ent, actor);
         if (board.Comp.Harmful)
         {
             var dangerous = string.Join(", ", parts.FindAll(p => p.Harmful && p.Linked).ConvertAll(p => p.Name));
-            _adminLog.Add(LogType.Action, LogImpact.Extreme,
-                $"{ToPrettyString(args.Actor):user} flashed a DANGEROUS gizmo program to {ToPrettyString(board):board} on hacked terminal {ToPrettyString(ent):terminal} (unlocked by {ent.Comp.LastUnlockedBy}, dangerous parts: {dangerous}):\n{source}");
+            var impact = EnsureComp<GizmoAlertComponent>(board.Owner)
+                .Impact(GizmoAlert.Firmware, actor, dangerous, _timing.CurTime);
+            _adminLog.Add(LogType.Action, impact,
+                $"{ToPrettyString(actor):user} flashed a DANGEROUS gizmo program to {ToPrettyString(board):board} on hacked terminal {ToPrettyString(ent):terminal} (unlocked by {ent.Comp.LastUnlockedBy}, dangerous parts: {dangerous})");
+            _adminLog.Add(LogType.Action, LogImpact.Medium,
+                $"{ToPrettyString(actor):user} flashed source for {ToPrettyString(board):board} on {ToPrettyString(ent):terminal}:\n{source}");
         }
         else
         {
             _adminLog.Add(LogType.Action, LogImpact.Low,
-                $"{ToPrettyString(args.Actor):user} uploaded gizmo program to {ToPrettyString(board):board} (hacked terminal: {hacked}):\n{source}");
+                $"{ToPrettyString(actor):user} uploaded gizmo program to {ToPrettyString(board):board} (hacked terminal: {hacked}):\n{source}");
         }
         UpdateUi(ent);
+        return true;
     }
 
     private void Fail(Entity<GizmoTerminalComponent> ent, EntityUid user, List<string> errors)

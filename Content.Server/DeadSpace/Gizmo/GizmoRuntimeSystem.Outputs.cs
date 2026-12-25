@@ -52,6 +52,20 @@ public sealed partial class GizmoRuntimeSystem
         key = key.ToLowerInvariant();
         var id = part + "." + key;
         var text = value.ToString();
+        if (proto.Role == Role.Gps && key is "save" or "point" or "select" or "clear" or "receive")
+        {
+            r.Settings[part + ".result"] = Flag(EditBeacon(ent, key, value.AsNumber()));
+            return;
+        }
+        if (proto.Role == Role.SpeechSynthesizer)
+        {
+            if (key == "voice" && GizmoPartPrototype.VoicePresets.ContainsKey(text))
+                value = new V(text);
+            else if (key is "whisper" or "mute")
+                value = Flag(value.Truthy);
+            else
+                return;
+        }
         if (proto.Role is Role.Eeprom or Role.Disk)
         {
             if (Memory(ent, part, proto.Role) is { } data && (data.Count < 64 || data.ContainsKey(id)))
@@ -65,9 +79,6 @@ public sealed partial class GizmoRuntimeSystem
         {
             case Role.Arm:
                 StartArm(ent, part, key == "rotate" ? text : key);
-                break;
-            case Role.Gps when key == "save":
-                r.Beacon = _transform.GetMoverCoordinates(ent);
                 break;
             case Role.Light when key == "color":
                 if (Color.TryFromHex(text, out var color))
@@ -181,6 +192,9 @@ public sealed partial class GizmoRuntimeSystem
             case Role.Arm:
                 StartArm(ent, part, text);
                 return;
+            case Role.SpeechSynthesizer:
+                Say(ent, part, text);
+                return;
             case Role.Display:
                 Panel(ent, part, text, false);
                 return;
@@ -224,6 +238,7 @@ public sealed partial class GizmoRuntimeSystem
                 r.IntakeOpen = value.Truthy;
                 return;
             case Role.Radio:
+            case Role.StationRadio:
             case Role.Wireless:
                 Send(ent, part, text);
                 return;

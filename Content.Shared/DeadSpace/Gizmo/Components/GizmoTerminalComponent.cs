@@ -279,3 +279,8 @@ public sealed class GizmoTerminalViewMessage(GizmoTerminalView view) : BoundUser
 {
     public readonly GizmoTerminalView View = view;
 }
+[Serializable, NetSerializable]
+public sealed class GizmoCameraFeedMessage(NetEntity? camera) : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? Camera = camera;
+}

@@ -55,6 +55,9 @@ public sealed partial class GizmoCaseComponent : Component
     [DataField]
     public string CustomName = "";
 
+    [DataField]
+    public bool IndividualButtons;
+
     [AutoNetworkedField]
     public EntityUid? ServiceUser;
 
@@ -126,6 +129,9 @@ public sealed partial class GizmoDiskComponent : Component
     [DataField, AutoNetworkedField]
     public GizmoDiskKind Kind = GizmoDiskKind.Empty;
 
+    public bool IsAntivirus => Kind is GizmoDiskKind.Antivirus or GizmoDiskKind.AntivirusSpider
+        or GizmoDiskKind.AntivirusGlitch or GizmoDiskKind.AntivirusAdware;
+
     [DataField]
     public float UseDelay = 4f;
 
@@ -139,6 +145,9 @@ public sealed partial class GizmoDiskComponent : Component
 
     [DataField]
     public bool ProgramGame;
+
+    [DataField]
+    public string ProgramBlocks = "";
 }
 
 [Serializable, NetSerializable]

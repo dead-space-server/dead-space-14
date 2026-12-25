@@ -9,6 +9,7 @@
   id: SecDetailTechFab
   recipes:
     - SecDetailTechFabMachineCircuitboard
+    - GizmoCombatUpgrade
 
 - type: latheRecipePack
   id: RIGStartDetails

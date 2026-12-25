@@ -229,12 +229,6 @@ public sealed class GizmoCodeEdit : Control
             return;
         _suppressChar = false;
         var key = args.Key;
-        // Consume arrows while the editor has focus, including key repeats.
-        if (key is Keyboard.Key.Left or Keyboard.Key.Right or Keyboard.Key.Up or Keyboard.Key.Down)
-        {
-            args.Handle();
-            return;
-        }
         if (args.Control || args.Alt || args.System)
             return;
         if (key == Keyboard.Key.Escape)
@@ -275,6 +269,10 @@ public sealed class GizmoCodeEdit : Control
             return;
         var movement = key switch
         {
+            Keyboard.Key.Left => 'h',
+            Keyboard.Key.Right => 'l',
+            Keyboard.Key.Up => 'k',
+            Keyboard.Key.Down => 'j',
             Keyboard.Key.PageUp => 'k',
             Keyboard.Key.PageDown => 'j',
             Keyboard.Key.Home => '0',
@@ -338,7 +336,7 @@ public sealed class GizmoCodeEdit : Control
         "VIM                         Esc / q",
         "i a I A   insert / append",
         "o O       open below / above",
-        "h j k l   left down up right",
+        "arrows or h j k l   move cursor",
         "w b e     word   0 ^ $   line",
         "gg G 7G   top / end / line 7",
         "v V       select chars / lines",

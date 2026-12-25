@@ -802,17 +802,31 @@ public sealed partial class PcbBoardControl : Control
             return;
         var half = new Vector2(PixelStep * 7);
         handle.DrawRect(new UIBox2(tip - half, tip + half), Silk, false);
-        // The hot pixel in the 32x32 inventory sprite is (24, 10).
         // Flip the handle towards the board interior at the edges.
         var step = PixelStep;
         var scale = new Vector2(tip.X + 21 * step > PixelSize.X ? step : -step, tip.Y < 21 * step ? step : -step);
-        var origin = tip - new Vector2(24.5f, 10.5f) * scale;
         if (Feeding)
         {
             Thick(handle, tip, tip + new Vector2(scale.X * 10, scale.Y * 5), step, Silk);
             DrawStamp(handle, "joint", tip, PixelStep * 16);
         }
-        handle.DrawTextureRect(_iron, new UIBox2(origin, origin + scale * 32f));
+        DrawIron(handle, _iron, tip, scale);
+    }
+
+    internal static void DrawIron(DrawingHandleScreen handle, Texture iron, Vector2 tip, Vector2 scale)
+    {
+        // The hot pixel in the 32x32 inventory sprite is (24, 10).
+        var origin = tip - new Vector2(24.5f, 10.5f) * scale;
+        var previous = handle.GetTransform();
+        try
+        {
+            handle.SetTransform(Matrix3x2.CreateScale(scale) * Matrix3x2.CreateTranslation(origin) * previous);
+            handle.DrawTextureRect(iron, new UIBox2(0, 0, 32, 32));
+        }
+        finally
+        {
+            handle.SetTransform(previous);
+        }
     }
 
     private void DrawShorts(DrawingHandleScreen handle)

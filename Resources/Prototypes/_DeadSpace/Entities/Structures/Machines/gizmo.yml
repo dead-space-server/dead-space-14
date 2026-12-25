@@ -319,6 +319,12 @@
   - type: GizmoPrinter
   - type: ItemSlots
     slots:
+      gizmo_combat:
+        name: gizmo-slot-combat
+        swap: false
+        whitelist:
+          components:
+          - GizmoCombatUpgrade
       gizmo_control:
         name: gizmo-slot-control
         whitelist:
@@ -329,9 +335,11 @@
       machine_board: !type:Container
       machine_parts: !type:Container
       gizmo_control: !type:ContainerSlot
+      gizmo_combat: !type:ContainerSlot
   - type: EmptyOnMachineDeconstruct
     containers:
     - gizmo_control
+    - gizmo_combat
 
 - type: entity
   parent: BaseMachineCircuitboard

@@ -233,6 +233,8 @@
   - type: Item
     sprite: _DeadSpace/Objects/Gizmo/cases.rsi
     heldPrefix: controller
+  - type: GizmoCase
+    individualButtons: true
 
 - type: entity
   parent: GizmoCaseHandheld
