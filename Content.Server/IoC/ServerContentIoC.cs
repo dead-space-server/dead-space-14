@@ -8,6 +8,7 @@ using Content.Server.Chat.Managers;
 using Content.Server.Connection;
 using Content.Server.Corvax.DiscordAuth;
 using Content.Server.Corvax.JoinQueue;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Server.Corvax.TTS;
 using Content.Server.Database;
 using Content.Server.Discord;
@@ -72,6 +73,7 @@ internal static class ServerContentIoC
         deps.Register<UserDbDataManager>();
         deps.Register<UserIdAutoMigrationManager>();
         deps.Register<JoinQueueManager>(); // Corvax-Queue
+        deps.Register<CaptchaManager>(); // DS14
         deps.Register<TTSManager>(); // Corvax-TTS
         deps.Register<DiscordAuthManager>(); // Corvax-DiscordAuth
         deps.Register<ServerInfoManager>();

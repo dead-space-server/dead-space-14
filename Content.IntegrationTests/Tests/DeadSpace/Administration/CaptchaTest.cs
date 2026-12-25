@@ -1,0 +1,118 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+#nullable enable
+using System.Linq;
+using Content.Client.DeadSpace.Captcha;
+using Content.IntegrationTests.Pair;
+using Content.Server.DeadSpace.Captcha;
+using Content.Shared.DeadSpace.CCCCVars;
+using Robust.Client.State;
+using Robust.Server.Console;
+using Robust.Shared.Enums;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
+using ClientCaptcha = Content.Client.DeadSpace.Captcha.CaptchaManager;
+using ServerCaptcha = Content.Server.DeadSpace.Captcha.CaptchaManager;
+
+namespace Content.IntegrationTests.Tests.DeadSpace.Administration;
+
+[TestFixture, TestOf(typeof(ServerCaptcha))]
+public sealed class CaptchaTest
+{
+    // The pictures contain only letters.
+    private const string WrongAnswer = "00000";
+
+    [Test]
+    public void AcceptsBothKeyboardLayouts()
+    {
+        Assert.That(CaptchaImage.IsRight("ABCEHKMPTXY", "abcehkmptxy"), Is.True, "Latin");
+        Assert.That(CaptchaImage.IsRight("ABCEHKMPTXY", " авсенкмртху "), Is.True, "Cyrillic");
+        Assert.That(CaptchaImage.IsRight("ABCEH", "ABCEK"), Is.False);
+        Assert.That(CaptchaImage.IsRight("ABCEH", ""), Is.False);
+    }
+
+    [Test]
+    public async Task OnlySolvedCaptchaLetsIntoTheGame()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Destructive = true });
+        var server = pair.Server;
+        var commands = server.ResolveDependency<IConGroupController>();
+
+        // No answer: the player waits outside of the game, cannot use commands and is kicked.
+        await pair.Disconnect();
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(CCCCVars.CaptchaTime, 1);
+            server.CfgMan.SetCVar(CCCCVars.CaptchaEnabled, true);
+        });
+        await Connect(pair);
+        Assert.That(Session(pair)!.Status, Is.EqualTo(SessionStatus.Connected));
+        Assert.That(commands.CanCommand(Session(pair)!, "ooc"), Is.False);
+        await pair.RunSeconds(5);
+        Assert.That(Session(pair), Is.Null);
+        Assert.That(pair.Client.NetMan.IsConnected, Is.False);
+
+        // Wrong answers: a new picture each time, then a kick.
+        await server.WaitPost(() => server.CfgMan.SetCVar(CCCCVars.CaptchaTime, 300));
+        await Connect(pair);
+        for (var i = 0; i < ServerCaptcha.MaxAttempts; i++)
+        {
+            Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.Connected));
+            await WaitForPicture(pair);
+            await Answer(pair, WrongAnswer);
+        }
+        Assert.That(Session(pair), Is.Null);
+
+        // Right answer.
+        await Connect(pair);
+        var answer = await WaitForPicture(pair);
+        Assert.That(pair.Client.ResolveDependency<IStateManager>().CurrentState, Is.TypeOf<CaptchaState>());
+        await Answer(pair, answer);
+        Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.InGame));
+        Assert.That(commands.CanCommand(Session(pair)!, "ooc"), Is.True);
+
+        // The same account is not asked again.
+        await pair.Disconnect();
+        await Connect(pair);
+        Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.InGame));
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static ICommonSession? Session(TestPair pair)
+    {
+        return pair.Server.PlayerMan.Sessions.SingleOrDefault();
+    }
+
+    private static async Task Connect(TestPair pair)
+    {
+        pair.Client.SetConnectTarget(pair.Server);
+        await pair.Client.WaitPost(() =>
+            pair.Client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, "captcha"));
+        await pair.RunTicksSync(20);
+    }
+
+    private static async Task Answer(TestPair pair, string answer)
+    {
+        await pair.Client.WaitPost(() => pair.Client.ResolveDependency<ClientCaptcha>().SendAnswer(answer));
+        await pair.RunTicksSync(20);
+    }
+
+    private static async Task<string> WaitForPicture(TestPair pair)
+    {
+        var captcha = pair.Server.ResolveDependency<ServerCaptcha>();
+        for (var i = 0; i < 500; i++)
+        {
+            await pair.RunTicksSync(1);
+            if (Session(pair) is { } session && captcha.GetAnswer(session) is { } answer)
+            {
+                await pair.RunTicksSync(5);
+                return answer;
+            }
+
+            // Pictures are drawn on another thread, in real time.
+            await Task.Delay(10);
+        }
+
+        throw new TimeoutException("The server did not send a picture.");
+    }
+}

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.Players;
@@ -35,6 +36,7 @@ namespace Content.Server.Administration.Managers
         [Dependency] private ToolshedManager _toolshed = default!;
         [Dependency] private ILogManager _logManager = default!;
         [Dependency] private UserDbDataManager _userDb = default!;
+        [Dependency] private CaptchaManager _captcha = default!; // DS14
 
         private readonly Dictionary<ICommonSession, AdminReg> _admins = new();
         private readonly HashSet<NetUserId> _promotedPlayers = new();
@@ -566,6 +568,11 @@ namespace Content.Server.Administration.Managers
 
         public bool CanCommand(ICommonSession session, string cmdName)
         {
+            // DS14-start: commands such as OOC already work before the player is let into the game.
+            if (_captcha.IsBlocked(session))
+                return false;
+            // DS14-end
+
             if (_commandPermissions.AnyCommands.Contains(cmdName))
             {
                 // Anybody can use this command.
@@ -603,6 +610,14 @@ namespace Content.Server.Administration.Managers
                 error = null;
                 return true; // Server console.
             }
+
+            // DS14-start
+            if (_captcha.IsBlocked(user))
+            {
+                error = new NoPermissionError(command);
+                return false;
+            }
+            // DS14-end
 
             var name = command.Cmd.Name;
             if (!TryGetCommandFlags(command, out var flags))

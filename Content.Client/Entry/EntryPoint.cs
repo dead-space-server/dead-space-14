@@ -4,6 +4,7 @@ using Content.Client.Changelog;
 using Content.Client.Chat.Managers;
 using Content.Client.Corvax.DiscordAuth;
 using Content.Client.Corvax.JoinQueue;
+using Content.Client.DeadSpace.Captcha; // DS14
 using Content.Client.DebugMon;
 using Content.Client.Eui;
 using Content.Client.FeedbackPopup;
@@ -76,6 +77,7 @@ namespace Content.Client.Entry
         [Dependency] private ContentReplayPlaybackManager _playbackMan = default!;
         [Dependency] private JoinQueueManager _queueManager = default!; // Corvax-Queue
         [Dependency] private DiscordAuthManager _discordAuthManager = default!; // Corvax-DiscordAuth
+        [Dependency] private CaptchaManager _captchaManager = default!; // DS14
         [Dependency] private IResourceManager _resourceManager = default!;
         [Dependency] private IReplayLoadManager _replayLoad = default!;
         [Dependency] private ILogManager _logManager = default!;
@@ -192,6 +194,7 @@ namespace Content.Client.Entry
             _userInterfaceManager.SetActiveTheme(_configManager.GetCVar(CVars.InterfaceTheme));
             _queueManager.Initialize(); // Corvax-Queue
             _discordAuthManager.Initialize(); // Corvax-DiscordAuth
+            _captchaManager.Initialize(); // DS14
             _documentParsingManager.Initialize();
             _titleWindowManager.Initialize();
             _feedbackManager.Initialize();
