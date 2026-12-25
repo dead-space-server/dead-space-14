@@ -193,7 +193,6 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
             if (!miner.Active)
                 StartFight(uid, miner, now);
 
-            TryBeginSplitPursuit(uid, miner, now);
             if (miner.HookTargets.Count > 0)
             {
                 SendHud(uid, miner);
@@ -237,89 +236,29 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         target = default;
         var best = float.MaxValue;
         var origin = _transform.GetWorldPosition(xform);
-        // Risen it is already hunting: the fight (and its health bar) starts as soon as anyone is in chase range.
-        var range = miner.Active || miner.Risen ? miner.ChaseRange : miner.NoticeRange;
+        var hunting = miner.Active || miner.Risen;
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
                 HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 Transform(player).MapID != xform.MapID)
                 continue;
+            // Only those of this fight are chased far: anyone else on the planet is left alone.
+            var range = !hunting ? miner.NoticeRange
+                : miner.Hunted.Contains(player) ? miner.ChaseRange
+                : miner.CatchUpDistance;
             var distance = Vector2.DistanceSquared(origin, _transform.GetWorldPosition(player));
             if (distance > range * range || distance >= best)
                 continue;
             best = distance;
             target = player;
         }
-        return target.IsValid();
-    }
 
-    private void TryBeginSplitPursuit(EntityUid uid, LavalandMadMinerComponent miner, TimeSpan now)
-    {
-        if (now < miner.NextSplitPursuit || now < miner.SplitDragUntil)
-            return;
+        if (!target.IsValid())
+            return false;
 
-        var origin = _transform.GetWorldPosition(uid);
-        var map = Transform(uid).MapID;
-        var nearby = new List<EntityUid>();
-        EntityUid farthest = default;
-        var farDistance = 0f;
-        foreach (var session in _players.Sessions)
-        {
-            if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
-                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !HasComp<MobStateComponent>(player) ||
-                Transform(player).MapID != map)
-                continue;
-            var distance = Vector2.Distance(origin, _transform.GetWorldPosition(player));
-            if (distance > miner.ChaseRange)
-                continue;
-            if (distance <= miner.SplitPursuitNearRadius && CanHook(uid, player, miner.SplitPursuitNearRadius + 1f))
-                nearby.Add(player);
-            if (distance <= farDistance)
-                continue;
-            farDistance = distance;
-            farthest = player;
-        }
-
-        if (!farthest.IsValid() || nearby.Count == 0 || farDistance < miner.SplitPursuitFarDistance)
-            return;
-        var distantDirection = _transform.GetWorldPosition(farthest) - origin;
-        var separated = farDistance >= miner.SplitPursuitVeryFarDistance;
-        foreach (var player in nearby)
-        {
-            var closeDirection = _transform.GetWorldPosition(player) - origin;
-            if (farDistance - closeDirection.Length() >= miner.SplitPursuitDistanceGap &&
-                Vector2.Dot(closeDirection, distantDirection) <= 0f)
-                separated = true;
-        }
-        if (!separated)
-            return;
-
-        ClearHooks(uid, miner);
-        if (TryComp<HTNComponent>(uid, out var htn))
-            _htn.SetHTNEnabled((uid, htn), false);
-        miner.Target = farthest;
-        miner.NextSplitPursuit = now + miner.SplitPursuitCooldown;
-        miner.SplitDragUntil = now + miner.BlinkDuration;
-        miner.HookPullStarts = miner.SplitDragUntil;
-        miner.HookEnds = miner.SplitDragUntil + miner.HookDuration;
-        miner.NextHook = miner.HookEnds + miner.HookCooldown;
-        foreach (var player in nearby)
-        {
-            AddHookTarget(uid, miner, player);
-            miner.SplitDragOffsets[player] = _transform.GetWorldPosition(player) - origin;
-        }
-        if (miner.HookSound != null)
-            _audio.PlayPvs(miner.HookSound, uid);
-        BlinkBehind(uid, miner, farthest, now);
-        if (TryComp<PhysicsComponent>(uid, out var body))
-        {
-            foreach (var player in nearby)
-            {
-                if (TryComp<PhysicsComponent>(player, out var victimBody))
-                    _physics.SetLinearVelocity(player, ClampSpeed(body.LinearVelocity, MaxHookedSpeed), body: victimBody);
-            }
-        }
+        miner.Hunted.Add(target);
+        return true;
     }
 
     /// <summary>A raid sends it at least this far (tiles) from the outpost.</summary>
@@ -460,6 +399,9 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
     {
         miner.Active = false;
         miner.Target = null;
+        // About to rise, it still goes for those who killed it.
+        if (miner.RiseAt == null)
+            miner.Hunted.Clear();
         ClearHooks(uid, miner);
         foreach (var session in miner.HudRecipients)
         {
@@ -685,16 +627,18 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         if (retreat.LengthSquared() < 0.01f)
             retreat = _random.NextAngle().ToVec();
         // Only ever back, away from the target: already farther than the retreat distance, it stays where it is
-        // instead of jumping in towards the players.
-        if (current < miner.HookRetreatDistance - 0.5f)
+        // instead of jumping in towards the players. Onto open ground only, closer if there is none that far.
+        for (var back = miner.HookRetreatDistance; back > current + 0.5f; back -= 1f)
         {
-            var destination = new MapCoordinates(
-                targetPosition.Position + Vector2.Normalize(retreat) * miner.HookRetreatDistance,
-                targetPosition.MapId);
+            var destination = targetPosition.Offset(Vector2.Normalize(retreat) * back);
+            if (!IsOpenGround(destination))
+                continue;
+
             var distance = Vector2.Distance(minerPosition.Position, destination.Position);
             var speed = Math.Max(28f, distance / Math.Max(0.05f, (float) miner.BlinkDuration.TotalSeconds));
             if (_blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
                 HoldFire(miner, now);
+            break;
         }
 
         var impactCenter = _transform.GetWorldPosition(target);
@@ -715,32 +659,6 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         if (now >= miner.HookEnds || miner.HookTargets.Count == 0)
         {
             ClearHooks(uid, miner);
-            return;
-        }
-
-        if (now < miner.SplitDragUntil)
-        {
-            var origin = _transform.GetWorldPosition(uid);
-            var velocity = TryComp<PhysicsComponent>(uid, out var dragBody)
-                ? dragBody.LinearVelocity : Vector2.Zero;
-            foreach (var (target, visual) in miner.HookTargets.ToArray())
-            {
-                if (!Exists(target) || IsDead(target) || Transform(target).MapID != Transform(uid).MapID ||
-                    !CanHook(uid, target, miner.HookMaxLength + HookSlack))
-                {
-                    RemoveHookTarget(miner, target);
-                    continue;
-                }
-                if (Exists(visual))
-                    _transform.SetMapCoordinates(visual, _transform.GetMapCoordinates(target));
-                ConstrainHookDistance(uid, target, miner.HookMaxLength);
-                if (miner.SplitDragOffsets.TryGetValue(target, out var offset) &&
-                    TryComp<PhysicsComponent>(target, out var body))
-                {
-                    var correction = origin + offset - _transform.GetWorldPosition(target);
-                    _physics.SetLinearVelocity(target, ClampSpeed(velocity + correction * 10f, MaxHookedSpeed), body: body);
-                }
-            }
             return;
         }
 
@@ -811,12 +729,6 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
     /// </summary>
     private const float MaxHookedSpeed = 12f;
 
-    private static Vector2 ClampSpeed(Vector2 velocity, float max)
-    {
-        var length = velocity.Length();
-        return length > max ? velocity / length * max : velocity;
-    }
-
     private void ConstrainHookDistance(EntityUid miner, EntityUid target, float maxLength)
     {
         if (maxLength <= 0f)
@@ -855,7 +767,6 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
 
     private void RemoveHookTarget(LavalandMadMinerComponent miner, EntityUid target)
     {
-        miner.SplitDragOffsets.Remove(target);
         if (miner.HookTargets.Remove(target, out var visual) && Exists(visual))
             QueueDel(visual);
         RemCompDeferred<LavalandMadMinerHookedComponent>(target);
@@ -873,8 +784,6 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         foreach (var target in miner.HookTargets.Keys.ToArray())
             RemoveHookTarget(miner, target);
         miner.HookAttacker = null;
-        miner.SplitDragOffsets.Clear();
-        miner.SplitDragUntil = TimeSpan.Zero;
         if (!TerminatingOrDeleted(uid) && TryComp<HTNComponent>(uid, out var htn))
             _htn.SetHTNEnabled((uid, htn), true);
     }
@@ -994,10 +903,13 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
 
     private void OnDamageChanged(Entity<LavalandMadMinerComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || ent.Comp.HookTargets.Count == 0 ||
-            args.Origin is not { Valid: true } attacker || attacker == ent.Owner)
+        if (!args.DamageIncreased || args.Origin is not { Valid: true } attacker || attacker == ent.Owner)
             return;
-        ent.Comp.HookAttacker = attacker;
+
+        if (HasComp<ActorComponent>(attacker))
+            ent.Comp.Hunted.Add(attacker);
+        if (ent.Comp.HookTargets.Count > 0)
+            ent.Comp.HookAttacker = attacker;
     }
 
     private void OnMobStateChanged(Entity<LavalandMadMinerComponent> ent, ref MobStateChangedEvent args)
@@ -1125,7 +1037,12 @@ public sealed partial class LavalandMadMinerSystem : EntitySystem
         // With a leg cut off by a plasma cutter it can only crawl after them - no more blinking.
         var legless = TryComp<NecromorphPlasmaCutterWoundsComponent>(uid, out var wounds) && wounds.RemovedLegs > 0;
         var distance = Vector2.Distance(_transform.GetWorldPosition(xform), _transform.GetWorldPosition(target));
-        if (!legless && distance > miner.BlinkDistance && now >= miner.NextBlink)
+        if (!legless && distance > miner.CatchUpDistance)
+        {
+            if (now >= miner.NextCatchUp)
+                CatchUp(uid, miner, target, now);
+        }
+        else if (!legless && distance > miner.BlinkDistance && now >= miner.NextBlink)
             BlinkBehind(uid, miner, target, now);
 
         SendHud(uid, miner);

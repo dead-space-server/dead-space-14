@@ -62,6 +62,15 @@ public sealed class LavalandGenerationTest
         var generatedMapUid = generatedMap.Value;
         Assert.That(entMan.HasComponent<MapComponent>(generatedMapUid), Is.True);
 
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(CountOnMap<LavalandEliteTumorComponent>(entMan, generatedMapUid), Is.EqualTo(2));
+                Assert.That(CountOnMap<LavalandMadMinerComponent>(entMan, generatedMapUid), Is.EqualTo(1));
+            });
+        });
+
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCCCVars.LavalandAutoGenerate, false);
@@ -72,5 +81,18 @@ public sealed class LavalandGenerationTest
             !entMan.EntityExists(generatedMapUid) || entMan.Deleted(generatedMapUid));
 
         await pair.CleanReturnAsync();
+    }
+
+    private static int CountOnMap<T>(IEntityManager entMan, EntityUid map) where T : IComponent
+    {
+        var count = 0;
+        var query = entMan.AllEntityQueryEnumerator<T, TransformComponent>();
+        while (query.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.MapUid == map)
+                count++;
+        }
+
+        return count;
     }
 }

@@ -221,8 +221,9 @@ public sealed partial class LavalandSystem : EntitySystem
         // The custom grids (the ash walkers' base) first: the tendrils keep away from them.
         LoadCustomGrids(mapId, mapUid, grid, biome, planet, random, placedStructures, cancellation);
         await _tendrilPlacement.SetupMap(mapUid, planet, cancellation);
-        await _guaranteedSpawn.SetupMap(mapUid, planet, cancellation);
         await _bossArena.SpawnConfiguredArenas(mapUid, grid, biome, planet, random, cancellation);
+        // After the arenas: the mini-bosses keep away from their grids.
+        await _guaranteedSpawn.SetupMap(mapUid, planet, cancellation);
         await _faunaPopulation.SetupMap(mapUid, planet, cancellation);
         await _chromiteCaves.SetupCaves(mapUid, grid, planet, random, cancellation);
 

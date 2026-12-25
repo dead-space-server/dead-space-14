@@ -264,7 +264,7 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
         if (proto.TryIndex(species, out SpeciesPrototype? speciesProto))
         {
             markingSet = new MarkingSet(appearance.Markings, speciesProto.MarkingPoints, markingManager, proto);
-            markingSet.EnsureValid(markingManager);
+            markingSet.EnsureValid(markingManager, skinColor); // DS14
             markingSet.FilterSponsor(sponsorMarkings, markingManager); // DS14-sponsors
 
             var strategy = proto.Index(speciesProto.SkinColoration).Strategy;
