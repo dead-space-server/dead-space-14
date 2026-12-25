@@ -51,12 +51,12 @@ namespace Content.Server.Administration.Managers
         private readonly AdminCommandPermissions _toolshedCommandPermissions = new();
 
         // DS14-start
-#if FULL_RELEASE
         // Not available to any player on a live server, even with the HOST flag.
         // cvar is here because it can change which FFmpeg executable the server starts.
-        private static readonly string[] BlockedCommands =
+        internal static readonly string[] BlockedCommands =
             ["scsi", "csi", "sudo", "cvar", "vvinvoke", "loadprototype"];
-#endif
+
+        internal bool ExecutionBlocked { get; private set; }
         // DS14-end
 
         private ISawmill _sawmill = default!;
@@ -313,19 +313,25 @@ namespace Content.Server.Administration.Managers
                 _toolshedCommandPermissions.LoadPermissionsFromStream(toolshedPerms);
             }
 
-            // DS14-start
 #if FULL_RELEASE
-            foreach (var command in BlockedCommands)
-            {
-                _commandPermissions.AdminCommands.Remove(command);
-            }
+            BlockExecution(); // DS14
 #endif
-            // DS14-end
 
             _toolshed.ActivePermissionController = this;
 
             InitializeMetrics();
         }
+
+        // DS14-start: there is deliberately no way to undo this without restarting the server.
+        internal void BlockExecution()
+        {
+            ExecutionBlocked = true;
+            foreach (var command in BlockedCommands)
+            {
+                _commandPermissions.AdminCommands.Remove(command);
+            }
+        }
+        // DS14-end
 
         public void PromoteHost(ICommonSession player)
         {
@@ -671,13 +677,7 @@ namespace Content.Server.Administration.Managers
 
         public bool CanScript(ICommonSession session)
         {
-            // DS14-start
-#if FULL_RELEASE
-            return false;
-#else
-            return GetAdminData(session)?.CanScript() ?? false;
-#endif
-            // DS14-end
+            return !ExecutionBlocked && (GetAdminData(session)?.CanScript() ?? false); // DS14
         }
 
         public bool CanAdminMenu(ICommonSession session)
