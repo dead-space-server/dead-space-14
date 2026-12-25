@@ -1,0 +1,16 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  parent: BaseMentalAction
+  id: ActionSurgerySanitation
+  name: Sanitation overlay
+  description: Show contamination around the nearest operating table or around you.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    useDelay: 0.5
+    icon:
+      sprite: Effects/crayondecals.rsi
+      state: biohazard
+  - type: InstantAction
+    event: !type:ToggleSurgerySanitationEvent

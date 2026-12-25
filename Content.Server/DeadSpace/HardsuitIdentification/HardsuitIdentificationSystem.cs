@@ -14,7 +14,9 @@ using Content.Shared.DeadSpace.HardsuitIdentification;
 using Content.Shared.Interaction.Components;
 using Content.Server.Speech.EntitySystems;
 using Content.Shared.Chat;
+using Content.Shared.Emag.Components;
 using Content.Shared.Emag.Systems;
+using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Content.Shared.Speech.Components;
 using Content.Shared.Implants;
@@ -24,16 +26,17 @@ using Content.Shared.DeadSpace.Necromorphs.InfectionDead;
 
 namespace Content.Server.DeadSpace.HardsuitIdentification;
 
-public sealed class HardsuitIdentificationSystem : EntitySystem
+public sealed partial class HardsuitIdentificationSystem : EntitySystem
 {
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly PopupSystem _popupSystem = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly IAdminLogManager _adminLogger = default!;
-    [Dependency] private readonly VocalSystem _vocal = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedSubdermalImplantSystem _implants = default!;
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private PopupSystem _popupSystem = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
+    [Dependency] private VocalSystem _vocal = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedSubdermalImplantSystem _implants = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private EmagSystem _emag = default!;
 
     public override void Initialize()
     {
@@ -42,6 +45,7 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
         SubscribeLocalEvent<HardsuitIdentificationComponent, GetItemActionsEvent>(OnGetActions);
         SubscribeLocalEvent<HardsuitIdentificationComponent, StoreDNAActionEvent>(OnDNAStore);
         SubscribeLocalEvent<HardsuitIdentificationComponent, GotEmaggedEvent>(OnEmagged);
+        SubscribeLocalEvent<HardsuitIdentificationComponent, GetVerbsEvent<UtilityVerb>>(OnGetEmagVerb);
         SubscribeLocalEvent<DnaComponent, GenerateDnaEvent>(OnDnaChanged);
         SubscribeLocalEvent<ZombieComponent, ComponentStartup>(OnZombieStartup);
         SubscribeLocalEvent<DnaComponent, NecroficationStartedEvent>(OnNecroficationStarted);
@@ -242,6 +246,24 @@ public sealed class HardsuitIdentificationSystem : EntitySystem
         }
 
         args.Handled = true;
+    }
+
+    /// <summary>
+    /// A bag with protection takes the emag in as an item on a plain click, so the emag is also offered from the menu.
+    /// </summary>
+    private void OnGetEmagVerb(Entity<HardsuitIdentificationComponent> ent, ref GetVerbsEvent<UtilityVerb> args)
+    {
+        if (!ent.Comp.CanEmag || !args.CanAccess || !args.CanInteract ||
+            args.Using is not { } emag || !HasComp<EmagComponent>(emag))
+            return;
+
+        var user = args.User;
+        var target = args.Target;
+        args.Verbs.Add(new UtilityVerb
+        {
+            Text = Loc.GetString("hardsuit-identification-emag-verb"),
+            Act = () => _emag.TryEmagEffect(emag, user, target),
+        });
     }
 
     public void OnEmagged(EntityUid uid, HardsuitIdentificationComponent comp, GotEmaggedEvent args)

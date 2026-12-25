@@ -7,6 +7,7 @@ namespace Content.Shared.DeadSpace.Surgery;
 public static class SurgeryConditions
 {
     public const float OrganCrackMin = 5f;
+    public const float SkinGraftMin = 1f;
     public const float TraumaMin = 50f;
     public const float WornBelow = 0.95f;
 
@@ -60,7 +61,7 @@ public static class SurgeryConditions
             "Punctured" => !state.Severed && (state.HitPierce > TraumaMin || OpenWound(state) && state.HitPierce > state.HitSlash),
             "Worn" => pool > 0f && !state.Severed && !state.Atrophied && state.Health < pool * WornBelow,
             "Scaffold" => !hasBone && !state.Severed && state.Flesh >= LimbWoundRules.StrainFlesh,
-            "Skin" => !state.Severed && (state.SkinBare || state.Skin >= LimbWoundRules.BurnSecond),
+            "Skin" => !state.Severed && (state.SkinBare || state.Skin >= SkinGraftMin),
             "Damaged" => !state.Severed && (state.Atrophied || state.Flesh >= LimbWoundRules.StrainFlesh || state.Bone >= LimbWoundRules.StrainBone || state.Skin >= LimbWoundRules.BurnFirst || state.Bleed >= 0.5f),
             _ => false,
         };

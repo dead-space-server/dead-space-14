@@ -2,8 +2,8 @@
          xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
          xmlns:ot="clr-namespace:Content.Client.Administration.UI.Tabs.ObjectsTab"
          xmlns:co="clr-namespace:Content.Client.UserInterface.Controls">
-    <BoxContainer Orientation="Vertical">
-        <BoxContainer Orientation="Horizontal">
+    <BoxContainer Orientation="Vertical" Margin="0 6 0 0">
+        <BoxContainer Orientation="Horizontal" SeparationOverride="4" Margin="0 0 0 5"> <!-- DS14 -->
             <Label Text="{Loc object-tab-object-type}" />
             <OptionButton Name="ObjectTypeOptions" HorizontalAlignment="Left" />
             <LineEdit Name="SearchLineEdit" PlaceHolder="{Loc object-tab-object-search}" HorizontalExpand="True"

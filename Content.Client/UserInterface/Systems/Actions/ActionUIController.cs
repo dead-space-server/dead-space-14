@@ -1,3 +1,5 @@
+using Content.Client.DeadSpace.Vampire; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.Linq;
 using System.Numerics;
 using Content.Client.Actions;
@@ -42,13 +44,13 @@ using static Robust.Shared.Input.Binding.PointerInputCmdHandler;
 
 namespace Content.Client.UserInterface.Systems.Actions;
 
-public sealed class ActionUIController : UIController, IOnStateChanged<GameplayState>, IOnSystemChanged<ActionsSystem>
+public sealed partial class ActionUIController : UIController, IOnStateChanged<GameplayState>, IOnSystemChanged<ActionsSystem>
 {
-    [Dependency] private readonly IOverlayManager _overlays = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
-    [Dependency] private readonly IInputManager _input = default!;
-    [Dependency] private readonly IConfigurationManager _cfg = default!; // DS14
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private IInputManager _input = default!;
+    [Dependency] private IConfigurationManager _cfg = default!; // DS14
 
     [UISystemDependency] private readonly ActionsSystem? _actionsSystem = default;
     [UISystemDependency] private readonly InteractionOutlineSystem? _interactionOutline = default;
@@ -994,6 +996,9 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
         // - Draw a red/green ghost entity
         // - Add a yes/no checkmark where the HandItemOverlay usually is
 
+        if (EntityManager.HasComponent<VampireActionComponent>(uid)) //DS-14
+            _interactionOutline?.SetEnabled(false); //DS-14
+
         // Highlight valid entity targets
         if (!EntityManager.TryGetComponent<EntityTargetActionComponent>(uid, out var entity))
             return;
@@ -1008,6 +1013,13 @@ public sealed class ActionUIController : UIController, IOnStateChanged<GameplayS
 
         _interactionOutline?.SetEnabled(false);
         _targetOutline?.Enable(range, target.CheckCanAccess, predicate, entity.Whitelist, entity.Blacklist, null);
+        //DS-14 start
+        if (_targetOutline != null && attachedEnt is { } caster && EntityManager.HasComponent<VampireActionComponent>(uid))
+        {
+            var aim = EntityManager.System<VampireAimSystem>();
+            _targetOutline.FocusTarget = cursor => aim.SelectTarget(caster, (uid, entity), cursor);
+        }
+        //DS-14 end
     }
 
     /// <summary>

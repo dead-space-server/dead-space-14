@@ -7,6 +7,7 @@ using Content.Server.DeadSpace.Blink;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Server.NPC.HTN;
 using Content.Server.Tiles;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -43,40 +44,40 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using Content.Shared.DeadSpace.Maps;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
-public sealed class LavalandMadMinerSystem : EntitySystem
+public sealed partial class LavalandMadMinerSystem : EntitySystem
 {
     private static readonly float[] ShotgunSpread = [-18f, -9f, 0f, 9f, 18f];
 
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly BlinkSystem _blink = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly GunSystem _gun = default!;
-    [Dependency] private readonly HTNSystem _htn = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly IPrototypeManager _prototypes = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly Content.Shared.Administration.Systems.RejuvenateSystem _rejuvenate = default!;
-    [Dependency] private readonly Content.Shared.Mobs.Systems.MobThresholdSystem _mobThreshold = default!;
-    [Dependency] private readonly Content.Shared.Movement.Systems.MovementSpeedModifierSystem _speedModifier = default!;
-    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-    [Dependency] private readonly MetaDataSystem _metaData = default!;
-    [Dependency] private readonly Content.Server.NPC.Systems.NPCSystem _npc = default!;
-    [Dependency] private readonly Content.Shared.Popups.SharedPopupSystem _popup = default!;
-    [Dependency] private readonly Content.Shared.Jittering.SharedJitteringSystem _jitter = default!;
-    [Dependency] private readonly LavalandMadMinerHookSystem _hook = default!;
-    [Dependency] private readonly Content.Shared.Throwing.ThrowingSystem _throwing = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly LavalandFaunaRaidSystem _raids = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private BlinkSystem _blink = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private GunSystem _gun = default!;
+    [Dependency] private HTNSystem _htn = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private Content.Shared.Administration.Systems.RejuvenateSystem _rejuvenate = default!;
+    [Dependency] private Content.Shared.Mobs.Systems.MobThresholdSystem _mobThreshold = default!;
+    [Dependency] private Content.Shared.Movement.Systems.MovementSpeedModifierSystem _speedModifier = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private MetaDataSystem _metaData = default!;
+    [Dependency] private Content.Server.NPC.Systems.NPCSystem _npc = default!;
+    [Dependency] private Content.Shared.Popups.SharedPopupSystem _popup = default!;
+    [Dependency] private Content.Shared.Jittering.SharedJitteringSystem _jitter = default!;
+    [Dependency] private LavalandMadMinerHookSystem _hook = default!;
+    [Dependency] private Content.Shared.Throwing.ThrowingSystem _throwing = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private LavalandFaunaRaidSystem _raids = default!;
 
     private int _nextHudId = 100000;
 
@@ -127,7 +128,7 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         var position = _transform.GetWorldPosition(xform);
         var box = Box2.CenteredAround(position, new Vector2(OtherGridExclusion * 2f));
         var circle = new Circle(position, OtherGridExclusion);
-        foreach (var other in _mapManager.FindGridsIntersecting(xform.MapID, box))
+        foreach (var other in _map.GridsIntersecting(xform.MapID, box))
         {
             // The grid's bounds reach far past its tiles (a large outpost): only its real tiles nearby count.
             if (other.Owner != mapUid && _map.GetTilesIntersecting(other.Owner, other, circle).Any())
@@ -223,8 +224,8 @@ public sealed class LavalandMadMinerSystem : EntitySystem
                 if (_random.Prob(miner.HookAttackChance))
                     BeginHook(uid, miner, target, now);
             }
-            // It shoots on the move of a blink too.
-            else if (now >= miner.NextShot && distance <= 16f)
+            // No shots on the move of a blink - only once it has landed (and HoldFire has run out).
+            else if (now >= miner.NextShot && distance <= 16f && !HasComp<ActiveBlinkDashComponent>(uid))
                 FirePattern(uid, miner, target, now);
 
             SendHud(uid, miner);
@@ -241,7 +242,7 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 Transform(player).MapID != xform.MapID)
                 continue;
             var distance = Vector2.DistanceSquared(origin, _transform.GetWorldPosition(player));
@@ -266,7 +267,7 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || IsDead(player) ||
-                HasComp<GhostComponent>(player) || !HasComp<MobStateComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !HasComp<MobStateComponent>(player) ||
                 Transform(player).MapID != map)
                 continue;
             var distance = Vector2.Distance(origin, _transform.GetWorldPosition(player));
@@ -508,7 +509,16 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         if (_blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
         {
             miner.NextBlink = now + miner.BlinkCooldown;
+            HoldFire(miner, now);
         }
+    }
+
+    /// <summary>Just blinked: no shots on the move nor point blank right on arrival.</summary>
+    private static void HoldFire(LavalandMadMinerComponent miner, TimeSpan now)
+    {
+        var allowed = now + miner.BlinkDuration + miner.PostBlinkShotDelay;
+        if (miner.NextShot < allowed)
+            miner.NextShot = allowed;
     }
 
     /// <summary>
@@ -561,13 +571,14 @@ public sealed class LavalandMadMinerSystem : EntitySystem
             if (miner.BlinkSound != null)
                 _audio.PlayPvs(miner.BlinkSound, uid);
             miner.NextBlink = now + miner.BlinkCooldown;
+            HoldFire(miner, now);
             return;
         }
     }
 
     private bool IsOpenGround(MapCoordinates coordinates)
     {
-        if (!_mapManager.TryFindGridAt(coordinates, out var gridUid, out var grid))
+        if (!_map.TryFindGridAt(coordinates, out var gridUid, out var grid))
             return false;
 
         var tile = _map.TileIndicesFor(gridUid, grid, coordinates);
@@ -612,6 +623,7 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         if (_blink.TryStartDash(uid, spot, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
         {
             miner.NextFeint = now + miner.FeintCooldown;
+            HoldFire(miner, now);
         }
     }
 
@@ -681,7 +693,8 @@ public sealed class LavalandMadMinerSystem : EntitySystem
                 targetPosition.MapId);
             var distance = Vector2.Distance(minerPosition.Position, destination.Position);
             var speed = Math.Max(28f, distance / Math.Max(0.05f, (float) miner.BlinkDuration.TotalSeconds));
-            _blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound);
+            if (_blink.TryStartDash(uid, destination, speed, miner.BlinkDuration, miner.BlinkStallTimeout, miner.BlinkSound))
+                HoldFire(miner, now);
         }
 
         var impactCenter = _transform.GetWorldPosition(target);
@@ -992,6 +1005,10 @@ public sealed class LavalandMadMinerSystem : EntitySystem
         // The necromorph dead for good: the fight is over.
         if (args.NewMobState == MobState.Dead && ent.Comp.Risen)
         {
+            foreach (var reward in ent.Comp.RisenRewards)
+                SpawnReward(ent.Owner, reward, 1f);
+            // Once: brought back by some trick and killed again, it has nothing left.
+            ent.Comp.RisenRewards.Clear();
             EndFight(ent.Owner, ent.Comp);
             return;
         }
@@ -1145,7 +1162,12 @@ public sealed class LavalandMadMinerSystem : EntitySystem
                     musicParams = musicParams.WithPlayOffset((float) _audio.GetAudioLength(resolved).TotalSeconds / 2f);
                 RaiseNetworkEvent(new LavalandBossMusicStartEvent(miner.HudId, resolved, musicParams), session.Channel);
             }
-            RaiseNetworkEvent(new LavalandBossHudUpdateEvent(miner.HudId, name, health, maxHealth, 1), session.Channel);
+            // The risen miner no longer hooks, so the tip about its hand goes away with the first stage.
+            RaiseNetworkEvent(new LavalandBossHudUpdateEvent(miner.HudId, name, health, maxHealth, 1)
+                {
+                    Hint = miner.Risen ? null : miner.HudHint.Id,
+                },
+                session.Channel);
         }
     }
 
@@ -1173,7 +1195,8 @@ public sealed class LavalandMadMinerSystem : EntitySystem
             var anchored = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, center + new Vector2i(x, y));
             while (anchored.MoveNext(out var entity))
             {
-                if (entity is { } obstacle && MetaData(obstacle).EntityPrototype?.ID.StartsWith("WallRockBasalt") == true)
+                if (entity is { } obstacle && MetaData(obstacle).EntityPrototype?.ID is { } id &&
+                    (id.StartsWith("WallRockBasalt") || id.StartsWith("WallRockSnow")))
                     QueueDel(obstacle);
             }
         }

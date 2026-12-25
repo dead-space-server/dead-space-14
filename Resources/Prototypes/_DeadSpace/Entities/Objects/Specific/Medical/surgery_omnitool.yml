@@ -1,0 +1,24 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: ClothingHandsSurgeryOmnitool
+  parent: ClothingHandsBase
+  name: surgical omnitool gloves
+  description: Sterile gloves with retractable surgical tools. Mark the incision, empty your hands and activate the worn gloves. Use the alternative interaction to switch tools. Retract the tools to pick up items.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Medical/SurgeryOmnitool/omnitool.rsi
+    state: Omnihand-med_icon
+  - type: Clothing
+    sprite: _DeadSpace/Objects/Specific/Medical/SurgeryOmnitool/omnitool.rsi
+    equippedState: Omnihand-med_empty
+    quickEquip: true
+  - type: SurgeryOmnitool
+  - type: SurgeryTool
+    precision: 0.95
+    slip: 0.05
+    wobble: 8
+    sawHits: 3
+    verbs: [Incise, Retract, Clamp, SawBone, Amputate, Cauterize, Stanch, Extract, PullEmbedded]
+    plantVerbs: [Retract, Clamp, Extract, PullEmbedded]
+    softVerbs: [Incise, Retract, Clamp, Extract, PullEmbedded]

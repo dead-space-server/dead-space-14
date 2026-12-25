@@ -13,7 +13,7 @@ public sealed partial class LavalandSensorTabletComponent : Component
     [DataField] public Color DeadColor = Color.Black;
     [DataField] public Color FaunaColor = Color.Red;
     [DataField] public Color OreColor = Color.Gold;
-    [DataField] public Color LavaColor = Color.OrangeRed;
+    [DataField] public Color LavaColor = Color.Orchid;
     [DataField] public Color FloorColor = new(80, 55, 45);
     [DataField] public Color RockColor = new(150, 105, 75);
     [DataField] public Color BaseFloorColor = new(40, 75, 90);
@@ -55,6 +55,9 @@ public sealed partial class LavalandSensorTabletComponent : Component
 
     /// <summary>The sonar catches mini-bosses only this close (tiles).</summary>
     [DataField] public float SonarMinibossRange = 60f;
+
+    /// <summary>The same, when no megafauna arena is left on the layer.</summary>
+    [DataField] public float SonarMinibossRangeNoArena = 1000f;
 
     public TimeSpan NextSonar;
     public LavalandSonarPing? LastPing;

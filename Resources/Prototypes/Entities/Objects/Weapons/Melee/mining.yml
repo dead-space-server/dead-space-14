@@ -180,10 +180,20 @@
   - type: UseDelayOnShoot
   - type: UseDelay
     delay: 0.9
-  - type: LeechOnMarker
-    leech:
-      groups:
-        Brute: -6
+  #DS14-Start: the kinetic marker is built in - no capsules; its mark, struck, heals any damage
+  - type: LavalandMarkerReward
+    heal: 5
+  - type: AttachmentHolder
+    trophyHunter: true
+    blockedSlots:
+    - upgrade_slot_main
+    slots:
+    - upgrade_slot_blade
+    - upgrade_slot_handle
+    - trophy_slot_1
+    - trophy_slot_2
+    - trophy_slot_3
+  #DS14-End
   - type: Gun
     soundGunshot: /Audio/Weapons/plasma_cutter.ogg
     fireRate: 1
@@ -193,24 +203,25 @@
     rechargeSound:
       path: /Audio/Weapons/Guns/MagIn/kinetic_reload.ogg
   - type: BasicEntityAmmoProvider
-    proto: BulletCharge
+    proto: BulletChargeCrusher # DS14
     capacity: 1
     count: 1
   - type: MeleeWeapon
-    attackRate: 1
+    range: 2 # DS14-value
+    attackRate: 1.1 # DS14-value
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 10 # DS14-value
-        Slash: 7 # DS14-value
+        Blunt: 9 # DS14-value
+        Slash: 5 # DS14-value
     soundHit:
       collection: MetalThud
   - type: Wieldable
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 10 # DS14-value
-        Slash: 4 # DS14-value
+        Blunt: 8 # DS14-value
+        Slash: 5 # DS14-value
         Structural: 30
   - type: GunRequiresWield
   - type: DisarmMalus
@@ -287,26 +298,23 @@
   - type: UseDelay
     delay: 1.9
   - type: BasicEntityAmmoProvider
-    proto: BulletChargeGlaive
+    proto: BulletChargeCrusher # DS14
     capacity: 1
     count: 1
-  - type: LeechOnMarker
-    leech:
-      groups:
-        Brute: -11 # DS14-value
   - type: Tag
     tags:
       - Pickaxe
   - type: MeleeWeapon
-    attackRate: 1
+    range: 2.3 # DS14-value
+    attackRate: 0.7 # DS14-value
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 5 # DS14-value
-        Slash: 12 # DS14-value
+        Blunt: 6 # DS14-value
+        Slash: 10 # DS14-value
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 4 # DS14-value
+        Blunt: 5 # DS14-value
         Slash: 10 # DS14-value
         Structural: 20

@@ -1,7 +1,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreIron
   entityMask:
-    WallRockBasalt: WallRockBasaltTin
+    WallRockSnowyard: WallRockSnowTin
   maxCount: 86
   minGroupSize: 7
   maxGroupSize: 12
@@ -10,7 +10,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreCoal
   entityMask:
-    WallRockBasalt: WallRockBasaltCoal
+    WallRockSnowyard: WallRockSnowCoal
   maxCount: 94
   minGroupSize: 5
   maxGroupSize: 9
@@ -19,7 +19,7 @@
 - type: biomeMarkerLayer
   id: LavalandOrePlasma
   entityMask:
-    WallRockBasalt: WallRockBasaltPlasma
+    WallRockSnowyard: WallRockSnowPlasma
   maxCount: 82
   minGroupSize: 5
   maxGroupSize: 9
@@ -28,7 +28,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreQuartz
   entityMask:
-    WallRockBasalt: WallRockBasaltQuartz
+    WallRockSnowyard: WallRockSnowQuartz
   maxCount: 80
   minGroupSize: 4
   maxGroupSize: 8
@@ -37,7 +37,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreSalt
   entityMask:
-    WallRockBasalt: WallRockBasaltSalt
+    WallRockSnowyard: WallRockSnowSalt
   maxCount: 88
   minGroupSize: 4
   maxGroupSize: 7
@@ -46,7 +46,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreSilver
   entityMask:
-    WallRockBasalt: WallRockBasaltSilver
+    WallRockSnowyard: WallRockSnowSilver
   maxCount: 74
   minGroupSize: 4
   maxGroupSize: 8
@@ -55,7 +55,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreGold
   entityMask:
-    WallRockBasalt: WallRockBasaltGold
+    WallRockSnowyard: WallRockSnowGold
   maxCount: 74
   minGroupSize: 4
   maxGroupSize: 8
@@ -64,7 +64,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreMagmite
   entityMask:
-    WallRockBasalt: WallRockBasaltMagmite
+    WallRockSnowyard: WallRockSnowMagmite
   maxCount: 26
   minGroupSize: 2
   maxGroupSize: 4
@@ -73,7 +73,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreUranium
   entityMask:
-    WallRockBasalt: WallRockBasaltUranium
+    WallRockSnowyard: WallRockSnowUranium
   maxCount: 68
   minGroupSize: 3
   maxGroupSize: 6
@@ -82,7 +82,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreBananium
   entityMask:
-    WallRockBasalt: WallRockBasaltBananium
+    WallRockSnowyard: WallRockSnowBananium
   maxCount: 15
   minGroupSize: 1
   maxGroupSize: 3
@@ -91,7 +91,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreArtifactFragment
   entityMask:
-    WallRockBasalt: WallRockBasaltArtifactFragment
+    WallRockSnowyard: WallRockSnowArtifactFragment
   maxCount: 42
   minGroupSize: 1
   maxGroupSize: 3
@@ -100,7 +100,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreDiamond
   entityMask:
-    WallRockBasalt: WallRockBasaltDiamond
+    WallRockSnowyard: WallRockSnowDiamond
   maxCount: 26
   minGroupSize: 2
   maxGroupSize: 3
@@ -109,7 +109,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreBluespaceCrystal
   entityMask:
-    WallRockBasalt: WallRockBasaltBluespaceCrystal
+    WallRockSnowyard: WallRockSnowBluespaceCrystal
   maxCount: 21
   minGroupSize: 2
   maxGroupSize: 3
@@ -118,7 +118,7 @@
 - type: biomeMarkerLayer
   id: LavalandOreGibtonite
   entityMask:
-    WallRockBasalt: WallRockBasaltGibtonite
+    WallRockSnowyard: WallRockSnowGibtonite
   maxCount: 28
   minGroupSize: 2
   maxGroupSize: 3

@@ -169,4 +169,4 @@ ent-CutterMachineCircuitboard = резательный станок (машин�
 ent-SmartFridgeCircuitboard = умный холодильник (машинная плата)
     .desc = Печатная плата для умного холодильника.
 ent-MessengerServerCircuitboard = сервер NanoChat (машинная плата)
-    .desc = Должно провести связь на лаваленде.
+    .desc = Должно провести связь на Тау Волантис.

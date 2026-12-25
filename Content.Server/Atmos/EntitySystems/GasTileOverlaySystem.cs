@@ -26,14 +26,13 @@ using System.Runtime.CompilerServices;
 namespace Content.Server.Atmos.EntitySystems
 {
     [UsedImplicitly]
-    public sealed class GasTileOverlaySystem : SharedGasTileOverlaySystem
+    public sealed partial class GasTileOverlaySystem : SharedGasTileOverlaySystem
     {
-        [Robust.Shared.IoC.Dependency] private readonly IGameTiming _gameTiming = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IPlayerManager _playerManager = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IMapManager _mapManager = default!;
-        [Robust.Shared.IoC.Dependency] private readonly IParallelManager _parMan = default!;
-        [Robust.Shared.IoC.Dependency] private readonly AtmosphereSystem _atmosphereSystem = default!;
-        [Robust.Shared.IoC.Dependency] private readonly ChunkingSystem _chunkingSys = default!;
+        [Robust.Shared.IoC.Dependency] private IGameTiming _gameTiming = default!;
+        [Robust.Shared.IoC.Dependency] private IPlayerManager _playerManager = default!;
+        [Robust.Shared.IoC.Dependency] private IParallelManager _parMan = default!;
+        [Robust.Shared.IoC.Dependency] private AtmosphereSystem _atmosphereSystem = default!;
+        [Robust.Shared.IoC.Dependency] private ChunkingSystem _chunkingSys = default!;
 
         /// <summary>
         /// Per-tick cache of sessions.
@@ -76,7 +75,6 @@ namespace Content.Server.Atmos.EntitySystems
                 ChunkIndexPool = _chunkIndexPool,
                 Sessions = _sessions,
                 ChunkingSys = _chunkingSys,
-                MapManager = _mapManager,
                 ChunkViewerPool = _chunkViewerPool,
                 LastSentChunks = _lastSentChunks,
                 GridQuery = _gridQuery,
@@ -400,7 +398,6 @@ namespace Content.Server.Atmos.EntitySystems
             public int BatchSize => 2;
 
             public IEntityManager EntManager;
-            public IMapManager MapManager;
             public ChunkingSystem ChunkingSys;
             public GasTileOverlaySystem System;
             public ObjectPool<HashSet<Vector2i>> ChunkIndexPool;
@@ -418,7 +415,7 @@ namespace Content.Server.Atmos.EntitySystems
                 var chunksInRange = ChunkingSys.GetChunksForSession(playerSession, ChunkSize, ChunkIndexPool, ChunkViewerPool);
                 var previouslySent = LastSentChunks[playerSession];
 
-                var ev = new GasOverlayUpdateEvent();
+                GasOverlayUpdateEvent? ev = null; //DS-14
                 var toRemove = new ValueList<NetEntity>(); // DS14 Edit: defer dictionary removals until after enumeration.
 
                 foreach (var (netGrid, oldIndices) in previouslySent)
@@ -441,7 +438,7 @@ namespace Content.Server.Atmos.EntitySystems
                     if (old.Count == 0)
                         ChunkIndexPool.Return(old);
                     else
-                        ev.RemovedChunks.Add(netGrid, old);
+                        (ev ??= new()).RemovedChunks.Add(netGrid, old); //DS-14
                 }
 
                 // DS14-Start: apply deferred removals from the player's previous gas chunks.
@@ -452,7 +449,7 @@ namespace Content.Server.Atmos.EntitySystems
 
                     // If grid was deleted then don't worry about sending it to the client.
                     if (!EntManager.TryGetEntity(netGrid, out var gridId) || GridQuery.HasComp(gridId.Value))
-                        ev.RemovedChunks[netGrid] = oldIndices;
+                        (ev ??= new()).RemovedChunks[netGrid] = oldIndices; //DS-14
                     else
                     {
                         oldIndices.Clear();
@@ -465,10 +462,15 @@ namespace Content.Server.Atmos.EntitySystems
                 {
                     // Not all grids have atmospheres.
                     if (!EntManager.TryGetEntity(netGrid, out var grid) || !EntManager.TryGetComponent(grid, out GasTileOverlayComponent? overlay))
+                    //DS-14 start
+                    {
+                        gridChunks.Clear();
+                        ChunkIndexPool.Return(gridChunks);
                         continue;
+                    }
 
-                    List<GasOverlayChunk> dataToSend = new();
-                    ev.UpdatedChunks[netGrid] = dataToSend;
+                    List<GasOverlayChunk>? dataToSend = null;
+                    //DS-14 end
 
                     previouslySent.TryGetValue(netGrid, out var previousChunks);
 
@@ -477,17 +479,14 @@ namespace Content.Server.Atmos.EntitySystems
                         if (!overlay.Chunks.TryGetValue(gIndex, out var value))
                             continue;
 
-                        // If the chunk was updated since we last sent it, send it again
-                        if (value.LastUpdate > LastSessionUpdate)
-                        {
-                            dataToSend.Add(value);
-                            continue;
-                        }
-
-                        // Always send it if we didn't previously send it
-                        if (previousChunks == null || !previousChunks.Contains(gIndex))
-                            dataToSend.Add(value);
+                        //DS-14 start
+                        if (value.LastUpdate > LastSessionUpdate || previousChunks == null || !previousChunks.Contains(gIndex))
+                            (dataToSend ??= new()).Add(value);
                     }
+
+                    if (dataToSend != null)
+                        (ev ??= new()).UpdatedChunks.Add(netGrid, dataToSend);
+                    //DS-14 end
 
                     previouslySent[netGrid] = gridChunks;
                     if (previousChunks != null)
@@ -497,7 +496,12 @@ namespace Content.Server.Atmos.EntitySystems
                     }
                 }
 
-                if (ev.UpdatedChunks.Count != 0 || ev.RemovedChunks.Count != 0)
+                //DS-14 start
+                chunksInRange.Clear();
+                ChunkViewerPool.Return(chunksInRange);
+                //DS-14 end
+
+                if (ev != null) //DS-14
                     System.RaiseNetworkEvent(ev, playerSession.Channel);
             }
         }

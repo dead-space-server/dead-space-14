@@ -189,3 +189,51 @@
     - state: overlay
       color: "#cec8ac"
     - state: icon-default
+
+- type: entity
+  abstract: true
+  parent: BaseFlatpack
+  id: BaseGizmoFlatpack
+  description: Поставьте упаковку на свободную клетку и разверните оборудование мультитулом.
+  components:
+  - type: StaticPrice
+    price: 0
+  - type: Sprite
+    layers:
+    - state: base
+    - state: overlay
+      color: "#D381C9"
+      map: ["enum.FlatpackVisualLayers.Overlay"]
+    - state: icon-default
+
+- type: entity
+  parent: BaseGizmoFlatpack
+  id: GizmoPrinterFlatpack
+  name: упаковка 3D-принтера
+  components:
+  - type: Flatpack
+    entity: GizmoPrinter
+
+- type: entity
+  parent: BaseGizmoFlatpack
+  id: GizmoTerminalFlatpack
+  name: упаковка терминала программирования
+  components:
+  - type: Flatpack
+    entity: GizmoTerminal
+
+- type: entity
+  parent: BaseGizmoFlatpack
+  id: GizmoEtchBathFlatpack
+  name: упаковка травильной ванны
+  components:
+  - type: Flatpack
+    entity: GizmoEtchBath
+
+- type: entity
+  parent: BaseGizmoFlatpack
+  id: GizmoWorkbenchFlatpack
+  name: упаковка монтажного стола
+  components:
+  - type: Flatpack
+    entity: GizmoWorkbench

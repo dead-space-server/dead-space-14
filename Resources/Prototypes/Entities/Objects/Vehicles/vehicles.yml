@@ -91,6 +91,7 @@
   - type: Vehicle
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: MovementSpeedModifier
     weightlessModifier: 0
     baseAcceleration: 1.7
@@ -138,6 +139,7 @@
     movementSoundDistance: 1.5
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: MovementSpeedModifier
     weightlessModifier: 0
     baseAcceleration: 1.7
@@ -185,7 +187,7 @@
     enabled: false
     radius: 3.5
     softness: 2
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
   - type: Destructible
     thresholds:

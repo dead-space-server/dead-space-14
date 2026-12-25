@@ -11,12 +11,12 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// lavalanddeepnight [phase] - starts the phase (night by default) on every lavaland, turning it into a deep night.
 /// </summary>
 [AdminCommand(AdminFlags.Admin)]
-public sealed class LavalandDeepNightCommand : IConsoleCommand
+public sealed partial class LavalandDeepNightCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "lavalanddeepnight";
-    public string Description => "Запустить глубокую ночь на Лаваленде (через минуту предупреждения).";
+    public string Description => "Запустить глубокую ночь на Тау Волантис (через минуту предупреждения).";
     public string Help => "Usage: lavalanddeepnight [phase index, default 1]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -37,6 +37,6 @@ public sealed class LavalandDeepNightCommand : IConsoleCommand
             count++;
         }
 
-        shell.WriteLine(count == 0 ? "Лаваленд не найден." : $"Глубокая ночь запущена на {count} карт(ах).");
+        shell.WriteLine(count == 0 ? "Тау Волантис не найден." : $"Глубокая ночь запущена на {count} карт(ах).");
     }
 }

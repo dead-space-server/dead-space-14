@@ -12,12 +12,12 @@ namespace Content.Server.DeadSpace.Lavaland;
 /// and its boss follow as usual.
 /// </summary>
 [AdminCommand(AdminFlags.Admin)]
-public sealed class LavalandStrongStormCommand : IConsoleCommand
+public sealed partial class LavalandStrongStormCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "lavalandstrongstorm";
-    public string Description => "Вызвать сильную бурю на Лаваленде (через минуту тревоги).";
+    public string Description => "Вызвать сильную бурю на Тау Волантис (через минуту тревоги).";
     public string Help => "Usage: lavalandstrongstorm";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
@@ -32,7 +32,7 @@ public sealed class LavalandStrongStormCommand : IConsoleCommand
         }
 
         shell.WriteLine(count == 0
-            ? "Лаваленд не найден, сильная буря выключена или уже идёт."
+            ? "Тау Волантис не найден, сильная буря выключена или уже идёт."
             : $"Сильная буря поднимается на {count} карт(ах).");
     }
 }

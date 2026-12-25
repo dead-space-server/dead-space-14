@@ -62,7 +62,7 @@ public sealed class LavalandBossHudControl : PanelContainer
             MaxValue = 1,
             Value = 1,
             SetHeight = 10,
-            ForegroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = DeadSpaceStylePalette.NegativeBorder },
+            ForegroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = Color.FromHex("#7a5cff") },
         };
         root.AddChild(_healthBar);
 

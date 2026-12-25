@@ -9,12 +9,16 @@
     Orientation="Vertical"
     HorizontalAlignment="Center">
     <BoxContainer Orientation="Vertical">
-        <BoxContainer Name="SingleStorageContainer"
-                      Access="Public"
-                      HorizontalAlignment="Center"
-                      HorizontalExpand="True"
-                      Margin="10">
-        </BoxContainer>
+        <!-- DS14-start: windows that do not fit in one row go to the next one instead of overlapping -->
+        <WrapContainer Name="SingleStorageContainer"
+                       Access="Public"
+                       HorizontalAlignment="Center"
+                       HorizontalExpand="True"
+                       Justification="Center"
+                       Reverse="True"
+                       Margin="10">
+        </WrapContainer>
+        <!-- DS14-end -->
         <BoxContainer Name="DoubleStorageContainer"
                       Access="Public"
                       HorizontalAlignment="Stretch"

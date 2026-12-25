@@ -1,9 +1,11 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Server.Chat.Systems;
+using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Server.StationEvents.Components;
+using Content.Shared.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Station.Components;
 using Robust.Shared.Audio;
@@ -14,11 +16,11 @@ using Robust.Shared.Random;
 namespace Content.Server.DeadSpace.CentComm;
 
 /// <summary>Keeps station-event effects and announcements on the same station map.</summary>
-public sealed class GameRuleStationSystem : EntitySystem
+public sealed partial class GameRuleStationSystem : EntitySystem
 {
-    [Dependency] private readonly StationSystem _station = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly ChatSystem _chat = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private ChatSystem _chat = default!;
 
     public EntityUid? GetTargetStation(EntityUid rule)
     {
@@ -75,15 +77,13 @@ public sealed class GameRuleStationSystem : EntitySystem
         var filter = Filter.Empty();
         if (GetTargetStation(source) is { } target)
         {
-            if (GetStationMap(target) is { } map)
-                filter.AddInMap(map);
+            AddStationCrew(filter, target);
             return filter;
         }
 
         if (HasComp<StationDataComponent>(source))
         {
-            if (GetStationMap(source) is { } map)
-                filter.AddInMap(map);
+            AddStationCrew(filter, source);
             return filter;
         }
 
@@ -99,16 +99,36 @@ public sealed class GameRuleStationSystem : EntitySystem
 
     public Filter GetStationPlayers()
     {
-        // Round-wide modes can affect multiple playable stations, but never auxiliary maps or CentComm.
+        // Round-wide modes can affect multiple playable stations, but never CentComm.
         var filter = Filter.Empty();
         var query = EntityQueryEnumerator<StationEventEligibleComponent>();
         while (query.MoveNext(out var station, out _))
         {
-            if (GetStationMap(station) is { } map)
-                filter.AddInMap(map);
+            AddStationCrew(filter, station);
         }
 
         return filter;
+    }
+
+    /// <summary>Adds everyone on the station map, on its lavaland and in the caves under it.</summary>
+    private void AddStationCrew(Filter filter, EntityUid station)
+    {
+        if (GetStationMap(station) is { } map)
+            filter.AddInMap(map);
+
+        var lavalands = EntityQueryEnumerator<LavalandMapComponent, TransformComponent>();
+        while (lavalands.MoveNext(out _, out var lavaland, out var xform))
+        {
+            if (lavaland.Station == station)
+                filter.AddInMap(xform.MapID);
+        }
+
+        var caves = EntityQueryEnumerator<LavalandChromiteCavesComponent, TransformComponent>();
+        while (caves.MoveNext(out _, out var cave, out var xform))
+        {
+            if (TryComp<LavalandMapComponent>(cave.LavalandMap, out var lavaland) && lavaland.Station == station)
+                filter.AddInMap(xform.MapID);
+        }
     }
 
     public void Announce(

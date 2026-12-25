@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server.DeadSpace.Lavaland; // DS14
 using Content.Server.Shuttles.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -223,7 +224,7 @@ public sealed partial class DockingSystem
 
                     // Check if there's no intersecting grids (AKA oh god it's docking at cargo).
                     grids.Clear();
-                    _mapManager.FindGridsIntersecting(targetGridXform.MapID, dockedBounds, ref grids, includeMap: false);
+                    _mapSystem.FindGridsIntersecting(targetGridXform.MapID, dockedBounds, ref grids, includeMap: false);
                     if (grids.Any(o => o.Owner != targetGrid && o.Owner != targetGridXform.MapUid))
                     {
                         continue;
@@ -301,6 +302,15 @@ public sealed partial class DockingSystem
         List<Entity<DockingComponent>> gridDocks,
         string? priorityTag = null)
     {
+        // DS14-start: the mining planet shuttle's docks are never taken by anyone else's autopilot.
+        if (priorityTag != LavalandShuttleSystem.DockTag.Id)
+        {
+            gridDocks = gridDocks
+                .Where(dock => CompOrNull<PriorityDockComponent>(dock)?.Tag != LavalandShuttleSystem.DockTag.Id)
+                .ToList();
+        }
+        // DS14-end
+
         var validDockConfigs = GetDockingConfigs(shuttleUid, targetGrid, shuttleDocks, gridDocks);
 
         if (validDockConfigs.Count <= 0)

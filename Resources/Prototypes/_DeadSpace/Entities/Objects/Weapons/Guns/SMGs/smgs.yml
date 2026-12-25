@@ -162,7 +162,7 @@
 
 - type: entity
   name: MP-5
-  parent: [BaseWeaponSubMachineGun, BaseSecurityContraband]
+  parent: [BaseWeaponSubMachineGun, BaseSecurityContraband, BaseGunButtStrikeSMG] # DS14
   id: WeaponSubMachineGunMP5
   description: Лёгкий пистолет-пулемет, точный и компактный, самая лучшая замена простому Дрозду. Использует патроны калибра 9х19 мм.
   suffix: Пистолет-пулемёт

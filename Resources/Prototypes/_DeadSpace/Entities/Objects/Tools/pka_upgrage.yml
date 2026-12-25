@@ -14,6 +14,7 @@
       color: "#912903"
   - type: GunUpgrade
     tags: [ GunUpgradeDamage ]
+    cost: 40
     examineText: gun-upgrade-examine-text-damage
   - type: GunUpgradeDamage
     damage:

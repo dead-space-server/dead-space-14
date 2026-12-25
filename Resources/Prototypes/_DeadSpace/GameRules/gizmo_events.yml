@@ -1,0 +1,17 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: MachineMalfunctionEvent
+  parent: BaseGameRule
+  components:
+  - type: StationEvent
+    startAnnouncement: station-event-machine-malfunction-announcement
+    startAudio:
+      path: /Audio/_DeadSpace/Announcements/announce.ogg
+      params:
+        volume: -2
+    weight: 6
+    duration: 1
+    minimumPlayers: 10
+    reoccurrenceDelay: 30
+  - type: MachineMalfunctionRule

@@ -8,10 +8,10 @@ namespace Content.Server.DeadSpace.Lavaland.Components;
 public sealed partial class LavalandBubblegumComponent : Component
 {
     [DataField]
-    public TimeSpan RangedCooldown = TimeSpan.FromSeconds(3.1);
+    public TimeSpan RangedCooldown = TimeSpan.FromSeconds(2.4);
 
     [DataField]
-    public TimeSpan ForcePressureAfter = TimeSpan.FromSeconds(5.5);
+    public TimeSpan ForcePressureAfter = TimeSpan.FromSeconds(4);
 
     [DataField]
     public TimeSpan TargetSwitchCooldown = TimeSpan.FromSeconds(3.5);
@@ -38,7 +38,7 @@ public sealed partial class LavalandBubblegumComponent : Component
     public TimeSpan BloodSprayStepDelay = TimeSpan.FromSeconds(0.055);
 
     [DataField]
-    public TimeSpan ChargeWindup = TimeSpan.FromSeconds(0.45);
+    public TimeSpan ChargeWindup = TimeSpan.FromSeconds(0.35);
 
     [DataField]
     public TimeSpan ChargeStepDelay = TimeSpan.FromSeconds(0.05);
@@ -86,10 +86,14 @@ public sealed partial class LavalandBubblegumComponent : Component
     public int MaxActiveSlaughterlings = 6;
 
     [DataField]
-    public int MaxSummonsPerCast = 6;
+    public int MaxSummonsPerCast = 8;
 
     [DataField]
     public float ChargeThrowSpeed = 7f;
+
+    /// <summary>Those it rams itself lie on the ground this long; its copies only push.</summary>
+    [DataField]
+    public TimeSpan ChargeKnockdown = TimeSpan.FromSeconds(1.5);
 
     [DataField]
     public float BloodGrabChance = 0.25f;
@@ -250,10 +254,10 @@ public sealed partial class LavalandBubblegumComponent : Component
     public readonly List<LavalandBubblegumHallucinationWave> HallucinationWaves = new();
 
     [DataField]
-    public float CloneHealthThreshold = 0.5f;
+    public float CloneHealthThreshold = 0.75f;
 
     [DataField]
-    public float CloneCriticalHealthThreshold = 0.25f;
+    public float CloneCriticalHealthThreshold = 0.4f;
 
     [DataField]
     public int CloneCount = 2;

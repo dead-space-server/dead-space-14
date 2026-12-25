@@ -20,16 +20,16 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Surgery;
 
-public sealed class SurgeryMannequinSystem : EntitySystem
+public sealed partial class SurgeryMannequinSystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly StandingStateSystem _standing = default!;
-    [Dependency] private readonly StatusEffectsSystem _status = default!;
-    [Dependency] private readonly SharedHumanoidAppearanceSystem _humanoid = default!;
-    [Dependency] private readonly MetaDataSystem _meta = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedBuckleSystem _buckle = default!;
-    [Dependency] private readonly MobStateSystem _mobs = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
 
     private float _accumulator;
 
@@ -94,6 +94,15 @@ public sealed class SurgeryMannequinSystem : EntitySystem
             return;
 
         var target = ent.Owner;
+        if (ent.Comp.Examiner is { } examiner && TerminatingOrDeleted(examiner))
+            ent.Comp.Examiner = null;
+        if (ent.Comp.Examiner != null && ent.Comp.Examiner != args.User)
+            return;
+
+        Training(ent, look.Species.Id, args);
+        if (ent.Comp.Examiner != null)
+            return;
+
         var speciesCategory = new VerbCategory("surgery-mannequin-verb-species", null);
         foreach (var species in _prototype.EnumeratePrototypes<SpeciesPrototype>())
         {
@@ -106,6 +115,7 @@ public sealed class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString(species.Name),
                 Category = speciesCategory,
                 Disabled = look.Species == id,
+                Selected = look.Species == id,
                 Act = () => Swap(target, id),
             });
         }
@@ -122,6 +132,7 @@ public sealed class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString($"humanoid-profile-editor-sex-{picked.ToString().ToLowerInvariant()}-text"),
                 Category = sexCategory,
                 Disabled = look.Sex == picked,
+                Selected = look.Sex == picked,
                 Act = () => _humanoid.SetSex(target, picked),
             });
         }

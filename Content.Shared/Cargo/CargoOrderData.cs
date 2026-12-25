@@ -60,6 +60,18 @@ namespace Content.Shared.Cargo
         [DataField]
         public ProtoId<CargoAccountPrototype> Account;
 
+        // DS14-start
+        /// <summary>
+        /// Changes to the default contents of the crate.
+        /// </summary>
+        public List<CargoCrateChange>? CrateChanges;
+
+        /// <summary>
+        /// The changes are to the goods of the restock box in the crate, not crate contents.
+        /// </summary>
+        public bool ChangesRestock;
+        // DS14-end
+
         public CargoOrderData(int orderId, string productId, string productName, int price, int amount, string requester, string reason, ProtoId<CargoAccountPrototype> account)
         {
             OrderId = orderId;

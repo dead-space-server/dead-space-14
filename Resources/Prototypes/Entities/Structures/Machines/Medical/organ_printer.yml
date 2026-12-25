@@ -26,6 +26,20 @@
   - type: OrganPrinter
     printDuration: 6
     entries:
+    # DS14 start
+    - product: SurgeryAppendageTailTajaran
+      group: Feline
+      cost: 5
+    - product: SurgeryAppendageTailShark
+      group: Shark
+      cost: 5
+    - product: SurgeryAppendageTailVulp
+      group: Canine
+      cost: 5
+    - product: SurgeryAppendageTailArkan
+      group: Demon
+      cost: 5
+    # DS14 end
     # сердца
     - product: OrganHumanHeart
       cost: 6

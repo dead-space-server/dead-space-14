@@ -33,13 +33,13 @@ public abstract partial class SharedStunSystem
 {
     private EntityQuery<CrawlerComponent> _crawlerQuery;
 
-    [Dependency] private readonly EntityLookupSystem _entityLookup = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedPhysicsSystem _physics = default!;
-    [Dependency] private readonly StandingStateSystem _standingState = default!;
-    [Dependency] private readonly IConfigurationManager _cfgManager = default!;
-    [Dependency] private readonly SpeedSlidingSystem _speedSliding = default!; // DS14
+    [Dependency] private EntityLookupSystem _entityLookup = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private StandingStateSystem _standingState = default!;
+    [Dependency] private IConfigurationManager _cfgManager = default!;
+    [Dependency] private SpeedSlidingSystem _speedSliding = default!; // DS14
 
     public static readonly ProtoId<AlertPrototype> KnockdownAlert = "Knockdown";
 
@@ -114,6 +114,11 @@ public abstract partial class SharedStunSystem
 
     private void OnKnockInit(Entity<KnockedDownComponent> entity, ref ComponentInit args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         if (HasComp<StunImmuneComponent>(entity.Owner))
         {
             RemCompDeferred<KnockedDownComponent>(entity);
@@ -127,6 +132,11 @@ public abstract partial class SharedStunSystem
 
     private void OnKnockShutdown(Entity<KnockedDownComponent> entity, ref ComponentShutdown args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         // This is jank but if we don't do this it'll still use the knockedDownComponent modifiers for friction because it hasn't been deleted quite yet.
         entity.Comp.FrictionModifier = 1f;
         entity.Comp.SpeedModifier = 1f;
@@ -561,6 +571,11 @@ public abstract partial class SharedStunSystem
 
     private void OnWeightlessnessChanged(Entity<KnockedDownComponent> entity, ref WeightlessnessChangedEvent args)
     {
+        // DS14-start
+        if (GameTiming.ApplyingState)
+            return;
+        // DS14-end
+
         // I probably don't need this check since weightless -> non-weightless you shouldn't be knocked down
         // But you never know.
         if (!args.Weightless)

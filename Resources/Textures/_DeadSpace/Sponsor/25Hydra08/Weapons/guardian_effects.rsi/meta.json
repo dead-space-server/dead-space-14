@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Original Esferato sprites for 25Hydra08.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "muzzle",
+      "delays": [
+        [
+          0.035,
+          0.035,
+          0.03,
+          0.03,
+          0.03
+        ]
+      ]
+    },
+    {
+      "name": "impact-vortex",
+      "delays": [
+        [
+          0.03,
+          0.03,
+          0.03,
+          0.03,
+          0.03,
+          0.03,
+          0.03,
+          0.03,
+          0.03
+        ]
+      ]
+    }
+  ]
+}

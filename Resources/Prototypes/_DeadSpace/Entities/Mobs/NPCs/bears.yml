@@ -140,6 +140,7 @@
   - type: NpcFactionMember
     factions:
       - Passive
+      - PolarBear
   - type: HTN
     rootTask:
       task: SimpleHostileCompound

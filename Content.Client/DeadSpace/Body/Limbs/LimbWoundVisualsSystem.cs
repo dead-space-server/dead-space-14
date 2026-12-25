@@ -6,12 +6,15 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Body.Limbs;
 
-public sealed class LimbWoundVisualsSystem : EntitySystem
-{
-    [Dependency] private readonly SpriteSystem _sprite = default!;
-    [Dependency] private readonly IResourceCache _cache = default!;
+[ByRefEvent]
+public readonly record struct LimbVisualsUpdatedEvent(LimbBodyComponent Body);
 
-    private sealed class WoundLayer
+public sealed partial class LimbWoundVisualsSystem : EntitySystem
+{
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private IResourceCache _cache = default!;
+
+    private sealed partial class WoundLayer
     {
         public readonly string Key;
         public readonly string Group;
@@ -29,7 +32,7 @@ public sealed class LimbWoundVisualsSystem : EntitySystem
         }
     }
 
-    private sealed class WoundLayers
+    private sealed partial class WoundLayers
     {
         public readonly Dictionary<LimbZone, List<WoundLayer>> ByZone = new();
         public readonly List<WoundLayer> All = new();
@@ -58,7 +61,12 @@ public sealed class LimbWoundVisualsSystem : EntitySystem
         Refresh(ent);
     }
 
-    private void OnBodyState(Entity<LimbBodyComponent> ent, ref AfterAutoHandleStateEvent args) => Refresh(ent);
+    private void OnBodyState(Entity<LimbBodyComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        Refresh(ent);
+        var updated = new LimbVisualsUpdatedEvent(ent.Comp);
+        RaiseLocalEvent(ent.Owner, ref updated);
+    }
 
     private void OnPartState(Entity<LimbPartWoundComponent> ent, ref AfterAutoHandleStateEvent args) => Refresh(ent);
 

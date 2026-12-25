@@ -29,6 +29,8 @@ public sealed partial class FTLComponent : Component
     [ViewVariables(VVAccess.ReadWrite)]
     public float TravelTime = 0f;
 
+    public bool RoundEndCreditsFlight; //DS-14
+
     [DataField]
     public EntProtoId? VisualizerProto = "FtlVisualizerEntity";
 

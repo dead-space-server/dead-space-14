@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "handheld"
+    },
+    {
+      "name": "handheld-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "handheld-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "remote"
+    },
+    {
+      "name": "remote-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "remote-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "controller"
+    },
+    {
+      "name": "controller-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "controller-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "scanner"
+    },
+    {
+      "name": "scanner-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "scanner-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "airlock"
+    },
+    {
+      "name": "airlock-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "airlock-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "gun"
+    },
+    {
+      "name": "gun-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "gun-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "grenade"
+    },
+    {
+      "name": "grenade-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "grenade-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "heavy"
+    },
+    {
+      "name": "heavy-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "heavy-inhand-right",
+      "directions": 4
+    }
+  ]
+}

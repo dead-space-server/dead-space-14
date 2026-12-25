@@ -256,7 +256,7 @@
     sprite: _ADT/Structures/Storage/tanks.rsi
     state: watertank-2
   product: SpaceCleanerTankFull
-  cost: 5500
+  cost: 2500 # DS14-value
   category: cargoproduct-category-name-service
   group: service
 

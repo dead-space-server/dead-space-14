@@ -10,9 +10,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.UserInterface.Controls;
 
-public sealed class MenuButton : ContainerButton
+public sealed partial class MenuButton : ContainerButton
 {
-    [Dependency] private readonly IInputManager _inputManager = default!;
+    [Dependency] private IInputManager _inputManager = default!;
     public const string StyleClassLabelTopButton = "topButtonLabel";
     // public const string StyleClassRedTopButton = "topButtonLabel";
 
@@ -44,7 +44,7 @@ public sealed class MenuButton : ContainerButton
         set
         {
             _function = value;
-            _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+            UpdateKeyLabel(); // DS14
         }
     }
 
@@ -66,6 +66,7 @@ public sealed class MenuButton : ContainerButton
         _buttonLabel = new Label
         {
             Text = "",
+            Visible = false, // DS14
             HorizontalAlignment = HAlignment.Center,
             ModulateSelfOverride = ColorNormal,
             StyleClasses = {StyleClassLabelTopButton}
@@ -85,6 +86,7 @@ public sealed class MenuButton : ContainerButton
 
     protected override void EnteredTree()
     {
+        base.EnteredTree();
         _inputManager.OnKeyBindingAdded += OnKeyBindingChanged;
         _inputManager.OnKeyBindingRemoved += OnKeyBindingChanged;
         _inputManager.OnInputModeChanged += OnKeyBindingChanged;
@@ -92,21 +94,30 @@ public sealed class MenuButton : ContainerButton
 
     protected override void ExitedTree()
     {
+        base.ExitedTree();
         _inputManager.OnKeyBindingAdded -= OnKeyBindingChanged;
         _inputManager.OnKeyBindingRemoved -= OnKeyBindingChanged;
         _inputManager.OnInputModeChanged -= OnKeyBindingChanged;
     }
 
 
+    // DS14-start: a button without a key has no caption line, so its icon stays in the middle
     private void OnKeyBindingChanged(IKeyBinding obj)
     {
-        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        UpdateKeyLabel();
     }
 
     private void OnKeyBindingChanged()
     {
-        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        UpdateKeyLabel();
     }
+
+    private void UpdateKeyLabel()
+    {
+        _buttonLabel!.Text = _function == null ? "" : BoundKeyHelper.ShortKeyName(_function.Value);
+        _buttonLabel.Visible = !string.IsNullOrEmpty(_buttonLabel.Text);
+    }
+    // DS14-end
 
     protected override void StylePropertiesChanged()
     {

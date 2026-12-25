@@ -1,0 +1,20 @@
+- files:
+  - Gran_mode_delta.ogg
+  - Gran_mode_epsilon.ogg
+  - Gran_mode_zeta.ogg
+  - Gran_mode_sigma.ogg
+  - Gran_mode_omega.ogg
+  - Gran_owner_link.ogg
+  - Gran_owner_clear.ogg
+  - Gran_compromised.ogg
+  - Gran_empty.ogg
+  license: Custom
+  copyright: Записи Fish Audio предоставлены 25Hydra08 для комплекта Эсферато. Щелчки
+    и сигналы синтезированы для комплекта.
+  source: NA
+- files:
+  - ScaleGuardian_empty.ogg
+  license: Custom
+  copyright: Запись Fish Audio предоставлена 25Hydra08. Сигнал custom_deny.ogg из
+    CEV-Eris/Bay, CC-BY-NC-4.0.
+  source: https://github.com/discordia-space/CEV-Eris/commit/35bbad6764b14e15c03a816e3e89aa1751660ba9

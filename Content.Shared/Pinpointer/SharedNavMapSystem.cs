@@ -11,7 +11,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.Pinpointer;
 
-public abstract class SharedNavMapSystem : EntitySystem
+public abstract partial class SharedNavMapSystem : EntitySystem
 {
     public const int Categories = 3;
     public const int Directions = 4; // Not directly tied to number of atmos directions
@@ -24,8 +24,8 @@ public abstract class SharedNavMapSystem : EntitySystem
     public const int WallMask = AllDirMask << (int) NavMapChunkType.Wall;
     public const int FloorMask = AllDirMask << (int) NavMapChunkType.Floor;
 
-    [Robust.Shared.IoC.Dependency] private readonly TagSystem _tagSystem = default!;
-    [Robust.Shared.IoC.Dependency] private readonly INetManager _net = default!;
+    [Robust.Shared.IoC.Dependency] private TagSystem _tagSystem = default!;
+    [Robust.Shared.IoC.Dependency] private INetManager _net = default!;
 
     private static readonly ProtoId<TagPrototype>[] WallTags = {"Window"};
     private EntityQuery<NavMapDoorComponent> _doorQuery;
@@ -172,7 +172,16 @@ public abstract class SharedNavMapSystem : EntitySystem
             chunks.Add(origin, chunk.TileData);
         }
 
-        args.State = new NavMapDeltaState(chunks, component.Beacons, component.RegionProperties, new(component.Chunks.Keys));
+        //DS-14 start
+        var keys = System.Threading.Interlocked.CompareExchange(ref component.ChunkKeysSnapshot, null, null);
+        if (keys == null)
+        {
+            var snapshot = new HashSet<Vector2i>(component.Chunks.Keys);
+            keys = System.Threading.Interlocked.CompareExchange(ref component.ChunkKeysSnapshot, snapshot, null) ?? snapshot;
+        }
+
+        args.State = new NavMapDeltaState(chunks, component.Beacons, component.RegionProperties, keys);
+        //DS-14 end
     }
 
     private void OnConfigurableExamined(Entity<ConfigurableNavMapBeaconComponent> ent, ref ExaminedEvent args)
@@ -191,7 +200,7 @@ public abstract class SharedNavMapSystem : EntitySystem
     #region: System messages
 
     [Serializable, NetSerializable]
-    protected sealed class NavMapState(
+    protected sealed partial class NavMapState(
         Dictionary<Vector2i, int[]> chunks,
         Dictionary<NetEntity, NavMapBeacon> beacons,
         Dictionary<NetEntity, NavMapRegionProperties> regions)
@@ -203,7 +212,7 @@ public abstract class SharedNavMapSystem : EntitySystem
     }
 
     [Serializable, NetSerializable]
-    protected sealed class NavMapDeltaState(
+    protected sealed partial class NavMapDeltaState(
         Dictionary<Vector2i, int[]> modifiedChunks,
         Dictionary<NetEntity, NavMapBeacon> beacons,
         Dictionary<NetEntity, NavMapRegionProperties> regions,
@@ -248,18 +257,13 @@ public abstract class SharedNavMapSystem : EntitySystem
         {
             var chunks = new Dictionary<Vector2i, int[]>(state.Chunks.Count);
 
-            foreach (var (index, data) in state.Chunks)
+            // DS14-start: the copies went the wrong way and new chunks were lost.
+            foreach (var index in AllChunks)
             {
-                if (!AllChunks!.Contains(index))
-                    continue;
-
-                var newData = chunks[index] = new int[ArraySize];
-
-                if (ModifiedChunks.TryGetValue(index, out var updatedData))
-                    Array.Copy(newData, updatedData, ArraySize);
-                else
-                    Array.Copy(newData, data, ArraySize);
+                if (ModifiedChunks.TryGetValue(index, out var data) || state.Chunks.TryGetValue(index, out data))
+                    chunks[index] = (int[]) data.Clone();
             }
+            // DS14-end
 
             return new NavMapState(chunks, new(Beacons), new(Regions));
         }

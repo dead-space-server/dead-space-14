@@ -8,6 +8,19 @@
       part: TorsoAnimal
 
 - type: body
+  id: AnimalMetabolic
+  name: "животное"
+  root: torso
+  slots:
+    torso:
+      part: TorsoAnimal
+      organs:
+        stomach: OrganAnimalStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys
+
+- type: body
   id: Animal
   name: "животное" # DS14
   root: torso
@@ -16,6 +29,19 @@
       part: TorsoAnimal
       organs:
         stomach: OrganAnimalStomach
+
+- type: body
+  id: CritterMouse
+  name: "мышь"
+  root: torso
+  slots:
+    torso:
+      part: TorsoAnimal
+      organs:
+        stomach: OrganMouseStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys
 
 - type: body
   id: Mouse

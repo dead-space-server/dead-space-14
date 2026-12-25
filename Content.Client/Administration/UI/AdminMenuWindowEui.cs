@@ -28,7 +28,9 @@ namespace Content.Client.Administration.UI
                 Announcer = _window.Announcer.Text,
                 AnnounceType = target.Type,
                 CloseAfter = !_window.KeepWindowOpen.Pressed,
-                Voice = (string) (_window.VoiceSelector.SelectedMetadata ?? ""),
+                Voice = _window.VoiceSelector.ItemCount > 0
+                    ? _window.VoiceSelector.SelectedMetadata as string ?? string.Empty
+                    : string.Empty,
                 LanguageId = (string)(_window.LanguageSelector.SelectedMetadata ?? ""), // DS14-Languages
                 EnableTTS = _window.EnableTTS.Pressed,
                 CustomTTS = _window.CustomTTS.Pressed,

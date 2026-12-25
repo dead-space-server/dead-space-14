@@ -57,6 +57,7 @@
     ADTDrinkJuiceBerryCarton: 3 # ADT
     ADTDrinkJuiceLemonCarton: 3 # ADT
     ADTDrinkVodkaAntivirusBottleFull: 2 # ADT
+    JagermeisterBottleFull: 3 # DS14-Soyuz
   contrabandInventory:
     ChemistryBottleEthanol: 3
     DrinkBottleOfNothingFull: 1

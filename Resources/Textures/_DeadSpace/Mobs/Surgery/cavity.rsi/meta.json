@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "thorax"
+    },
+    {
+      "name": "abdomen"
+    },
+    {
+      "name": "head"
+    },
+    {
+      "name": "arm"
+    },
+    {
+      "name": "hand"
+    },
+    {
+      "name": "leg"
+    },
+    {
+      "name": "foot"
+    },
+    {
+      "name": "eyes"
+    },
+    {
+      "name": "mouth"
+    },
+    {
+      "name": "arm-mirror"
+    },
+    {
+      "name": "hand-mirror"
+    },
+    {
+      "name": "leg-mirror"
+    },
+    {
+      "name": "foot-mirror"
+    },
+    {
+      "name": "slime"
+    },
+    {
+      "name": "diona"
+    },
+    {
+      "name": "arachnid"
+    },
+    {
+      "name": "xeno"
+    },
+    {
+      "name": "ipc"
+    },
+    {
+      "name": "ipc-limb"
+    },
+    {
+      "name": "slime-limb"
+    },
+    {
+      "name": "diona-limb"
+    }
+  ]
+}

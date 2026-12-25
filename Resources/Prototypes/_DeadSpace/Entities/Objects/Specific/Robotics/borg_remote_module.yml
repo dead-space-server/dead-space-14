@@ -6,7 +6,7 @@
   components:
   - type: Sprite
     sprite: Objects/Specific/Robotics/mmi.rsi
-    state: mmi_off
+    state: borg_remote_module
   - type: BorgBrain
   - type: BorgRemoteModule
     chassisWhitelist:

@@ -17,10 +17,10 @@ namespace Content.Shared.DoAfter;
 
 public abstract partial class SharedDoAfterSystem : EntitySystem
 {
-    [Dependency] protected readonly IGameTiming GameTiming = default!;
-    [Dependency] private readonly ActionBlockerSystem _actionBlocker = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly TagSystem _tag = default!;
+    [Dependency] protected IGameTiming GameTiming = default!;
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tag = default!;
 
     /// <summary>
     ///     We'll use an excess time so stuff like finishing effects can show.
@@ -198,6 +198,11 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
             return DoAfterStatus.Finished;
         }
 
+        // DS14-start
+        if (_tag.HasTag(doAfter.User, InstantDoAftersTag))
+            return DoAfterStatus.Finished;
+        // DS14-end
+
         var tcs = new TaskCompletionSource<DoAfterStatus>();
         component.AwaitedDoAfters.Add(id.Value.Index, tcs);
         return await tcs.Task;
@@ -241,6 +246,14 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
             id = null;
             return false;
         }
+
+        // DS14-start: steady hands keep working on the move, but a hit still knocks them off it
+        if (HasComp<Content.Shared.DeadSpace.DoAfter.SteadyDoAfterComponent>(args.User))
+        {
+            args.BreakOnMove = false;
+            args.BreakOnDamage = true;
+        }
+        // DS14-end
 
         id = new DoAfterId(args.User, comp.NextId++);
         var doAfter = new DoAfter(id.Value.Index, args, GameTiming.CurTime);

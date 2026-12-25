@@ -15,6 +15,9 @@ public sealed class TTSProviderCVars
     public static readonly CVarDef<string> NttsApiToken =
         CVarDef.Create("tts.ntts_api_token", "", CVar.SERVERONLY | CVar.CONFIDENTIAL);
 
-    public static readonly CVarDef<bool> NttsPauses =
-        CVarDef.Create("tts.ntts_pauses", true, CVar.SERVERONLY | CVar.ARCHIVE);
+    public static readonly CVarDef<string> NttsFfmpegPath =
+        CVarDef.Create("tts.ntts_ffmpeg_path", "ffmpeg", CVar.SERVERONLY | CVar.ARCHIVE);
+
+    public static readonly CVarDef<bool> NttsAutoInstallFfmpeg =
+        CVarDef.Create("tts.ntts_auto_install_ffmpeg", true, CVar.SERVERONLY | CVar.ARCHIVE);
 }

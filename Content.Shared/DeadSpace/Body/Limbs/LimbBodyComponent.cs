@@ -96,6 +96,11 @@ public sealed partial class LimbBodyComponent : Component
 
     public TimeSpan FireOriginTime;
 
+    /// <summary>The limb that a strike killed this tick: that blow still reaches the body, later ones do not.</summary>
+    public LimbZone? KilledZone;
+
+    public TimeSpan KilledTime;
+
     public bool StrikeOpen;
 
     public bool StaminaArmed;
@@ -115,6 +120,23 @@ public sealed partial class LimbBodyComponent : Component
 
     [DataField]
     public float Decay;
+
+    [DataField]
+    public float? BrainDecay;
+
+    [DataField]
+    public float BrainDecayDamage;
+
+    [DataField]
+    public bool BrainDecayRupture;
+
+    public void ResetDecay()
+    {
+        Decay = 0f;
+        BrainDecay = null;
+        BrainDecayDamage = 0f;
+        BrainDecayRupture = false;
+    }
 
     [DataField]
     public bool LimbDeath;

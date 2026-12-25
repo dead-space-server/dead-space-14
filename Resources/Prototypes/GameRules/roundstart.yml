@@ -327,7 +327,7 @@
   id: TraitorUltra
   components:
   - type: TraitorRule
-    startingBalance: 30
+    startingBalance: 35
     giveUplink: false
   - type: TraitorUltraRule
   - type: AntagSelection
@@ -545,6 +545,10 @@
         - NamesWizardFirst
         - NamesWizardLast
         nameFormat: name-format-wizard
+      - type: RuneCaster # DS14
+      - type: CustomNameOnSpawn # DS14
+        title: custom-name-on-start-wizard-title
+        prompt: custom-name-on-start-wizard-prompt
       mindRoles:
       - MindRoleWizard
       sponsorsPriority: true

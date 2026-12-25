@@ -86,7 +86,7 @@ public sealed partial class LavalandColossusComponent : Component
 
     /// <summary>Running speed at the players while furious, tiles per second.</summary>
     [DataField]
-    public float FuryChaseSpeed = 3f;
+    public float FuryChaseSpeed = 3.3f;
 
     [DataField]
     public float FuryChaseReach = 2f;

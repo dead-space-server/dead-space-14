@@ -1239,6 +1239,21 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("age");
 
+                    // DS14-barks-start
+                    b.Property<float>("BarkPitch")
+                        .HasColumnType("real")
+                        .HasColumnName("bark_pitch");
+
+                    b.Property<float>("BarkSpeed")
+                        .HasColumnType("real")
+                        .HasColumnName("bark_speed");
+
+                    b.Property<string>("BarkVoice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bark_voice");
+                    // DS14-barks-end
+
                     b.Property<string>("CharacterName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1661,8 +1676,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.HasKey("OldUserId", "NewUserId")
                         .HasName("PK_user_id_login_migrations");
 
-                    b.HasIndex("NewUserId")
-                        .IsUnique();
+                    b.HasIndex("NewUserId");
 
                     b.HasIndex("OldUserId")
                         .IsUnique();

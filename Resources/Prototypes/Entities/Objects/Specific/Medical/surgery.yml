@@ -143,6 +143,7 @@
   description: A pointy piece of glass, abraded to an edge and wrapped in tape for a handle. # Could become a decent tool or weapon with right tool mods.
   components:
   - type: SurgeryTool
+    improvised: true #DS-14
     precision: 0.55
     slip: 0.35
     wobble: 28
@@ -301,6 +302,7 @@
   description: A wicked serrated blade made of whatever nasty sharp things you could find. # It would make a pretty decent weapon, given there are more space for some tool mods too.
   components:
   - type: SurgeryTool
+    improvised: true #DS-14
     precision: 0.45
     slip: 0.4
     wobble: 30

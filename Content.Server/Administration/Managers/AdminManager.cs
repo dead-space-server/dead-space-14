@@ -24,17 +24,17 @@ namespace Content.Server.Administration.Managers
 {
     public sealed partial class AdminManager : IAdminManager, IPostInjectInit, IConGroupControllerImplementation
     {
-        [Dependency] private readonly IPlayerManager _playerManager = default!;
-        [Dependency] private readonly IServerDbManager _dbManager = default!;
-        [Dependency] private readonly IConfigurationManager _cfg = default!;
-        [Dependency] private readonly IServerNetManager _netMgr = default!;
-        [Dependency] private readonly IConGroupController _conGroup = default!;
-        [Dependency] private readonly IResourceManager _res = default!;
-        [Dependency] private readonly IServerConsoleHost _consoleHost = default!;
-        [Dependency] private readonly IChatManager _chat = default!;
-        [Dependency] private readonly ToolshedManager _toolshed = default!;
-        [Dependency] private readonly ILogManager _logManager = default!;
-        [Dependency] private readonly UserDbDataManager _userDb = default!;
+        [Dependency] private IPlayerManager _playerManager = default!;
+        [Dependency] private IServerDbManager _dbManager = default!;
+        [Dependency] private IConfigurationManager _cfg = default!;
+        [Dependency] private IServerNetManager _netMgr = default!;
+        [Dependency] private IConGroupController _conGroup = default!;
+        [Dependency] private IResourceManager _res = default!;
+        [Dependency] private IServerConsoleHost _consoleHost = default!;
+        [Dependency] private IChatManager _chat = default!;
+        [Dependency] private ToolshedManager _toolshed = default!;
+        [Dependency] private ILogManager _logManager = default!;
+        [Dependency] private UserDbDataManager _userDb = default!;
 
         private readonly Dictionary<ICommonSession, AdminReg> _admins = new();
         private readonly HashSet<NetUserId> _promotedPlayers = new();
@@ -49,6 +49,15 @@ namespace Content.Server.Administration.Managers
 
         private readonly AdminCommandPermissions _commandPermissions = new();
         private readonly AdminCommandPermissions _toolshedCommandPermissions = new();
+
+        // DS14-start
+        // Not available to any player on a live server, even with the HOST flag.
+        // cvar is here because it can change which FFmpeg executable the server starts.
+        internal static readonly string[] BlockedCommands =
+            ["scsi", "csi", "sudo", "cvar", "vvinvoke", "loadprototype"];
+
+        internal bool ExecutionBlocked { get; private set; }
+        // DS14-end
 
         private ISawmill _sawmill = default!;
 
@@ -304,10 +313,25 @@ namespace Content.Server.Administration.Managers
                 _toolshedCommandPermissions.LoadPermissionsFromStream(toolshedPerms);
             }
 
+#if FULL_RELEASE
+            BlockExecution(); // DS14
+#endif
+
             _toolshed.ActivePermissionController = this;
 
             InitializeMetrics();
         }
+
+        // DS14-start: there is deliberately no way to undo this without restarting the server.
+        internal void BlockExecution()
+        {
+            ExecutionBlocked = true;
+            foreach (var command in BlockedCommands)
+            {
+                _commandPermissions.AdminCommands.Remove(command);
+            }
+        }
+        // DS14-end
 
         public void PromoteHost(ICommonSession player)
         {
@@ -433,7 +457,7 @@ namespace Content.Server.Administration.Managers
         {
             var promoteHost = IsLocal(session) && _cfg.GetCVar(CCVars.ConsoleLoginLocal)
                               || _promotedPlayers.Contains(session.UserId)
-                              || session.Name == _cfg.GetCVar(CCVars.ConsoleLoginHostUser);
+                              || IsLoginHostUser(session.Name, _cfg.GetCVar(CCVars.ConsoleLoginHostUser)); // DS14
 
             if (promoteHost)
             {
@@ -500,6 +524,13 @@ namespace Content.Server.Administration.Managers
                 return (data, dbData.AdminRankId, false);
             }
         }
+
+        // DS14-start: the CVar is empty by default, which must not match a player with an empty name.
+        internal static bool IsLoginHostUser(string userName, string hostUser)
+        {
+            return !string.IsNullOrWhiteSpace(hostUser) && userName == hostUser;
+        }
+        // DS14-end
 
         private static bool IsLocal(ICommonSession player)
         {
@@ -646,7 +677,7 @@ namespace Content.Server.Administration.Managers
 
         public bool CanScript(ICommonSession session)
         {
-            return GetAdminData(session)?.CanScript() ?? false;
+            return !ExecutionBlocked && (GetAdminData(session)?.CanScript() ?? false); // DS14
         }
 
         public bool CanAdminMenu(ICommonSession session)
@@ -665,7 +696,7 @@ namespace Content.Server.Administration.Managers
             OnPermsChanged?.Invoke(new AdminPermsChangedEventArgs(session, flags));
         }
 
-        private sealed class AdminReg
+        private sealed partial class AdminReg
         {
             public readonly ICommonSession Session;
 

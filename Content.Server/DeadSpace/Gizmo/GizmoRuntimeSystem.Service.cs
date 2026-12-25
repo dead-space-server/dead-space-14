@@ -1,0 +1,236 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System.Linq;
+using Content.Shared.Access.Components;
+using Content.Shared.Database;
+using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.DeadSpace.Gizmo.Script;
+using Content.Shared.Doors.Components;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Power.Components;
+using Content.Shared.SurveillanceCamera.Components;
+using Content.Shared.Tools.Systems;
+using Content.Shared.Verbs;
+using Robust.Shared.Containers;
+using Robust.Shared.Player;
+using Device = Robust.Shared.GameObjects.Entity<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>;
+using Robot = Robust.Shared.GameObjects.Entity<Content.Shared.DeadSpace.Gizmo.Components.GizmoCaseComponent>;
+
+namespace Content.Server.DeadSpace.Gizmo;
+
+public sealed partial class GizmoRuntimeSystem
+{
+    [Dependency] private SharedToolSystem _tools = default!;
+    private const string PulseTool = "Pulsing";
+    private const string RobotCard = "gizmo_robot_id";
+    private const float RobotCapacity = 900f;
+
+    private bool Researcher(Robot robot, EntityUid user) =>
+        _caseAccess.IsOpenFor(robot.Comp, user) ||
+        _idCard.TryFindIdCard(user, out var card) && _caseAccess.HasResearchAccess(card.Owner);
+
+    private bool MayFold(Robot robot, EntityUid user) =>
+        !TerminatingOrDeleted(robot) && InReach(user, robot) &&
+        (!TryComp<GizmoRuntimeComponent>(robot, out var runtime) ||
+            !PilotedByMind(robot) && (runtime.Operator == user || Researcher(robot, user)));
+
+    private void AddRobotControls(Robot robot, GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!TryComp<GizmoRuntimeComponent>(robot, out var runtime))
+            return;
+        var user = args.User;
+        if (Researcher(robot, user))
+        {
+            var stop = !runtime.Suspended;
+            args.Verbs.Add(new AlternativeVerb
+            {
+                Text = Loc.GetString(stop ? "gizmo-robot-halt" : "gizmo-robot-resume"),
+                Act = () =>
+                {
+                    if (!Researcher(robot, user) || !InReach(user, robot) ||
+                        !TryComp<GizmoRuntimeComponent>(robot, out var live) || live != runtime || live.Suspended == stop)
+                        return;
+                    live.Suspended = stop;
+                    if (stop)
+                        HaltRobot((robot, live));
+                    else
+                        live.PendingStart = true;
+                    _adminLog.Add(LogType.Action, LogImpact.Medium,
+                        $"{ToPrettyString(user):user} set emergency stop on {ToPrettyString(robot):robot} to {stop}");
+                },
+            });
+        }
+        if (runtime.Operator != user && !_caseAccess.IsOpenFor(robot.Comp, user))
+            return;
+
+        if (Has((robot, runtime), GizmoPartRole.DoorControl, out _))
+        {
+            if (Attached(robot, RobotCard) is { } inserted)
+            {
+                args.Verbs.Add(new AlternativeVerb
+                {
+                    Text = Loc.GetString("gizmo-robot-eject-id"),
+                    Act = () =>
+                    {
+                        if (CanService() && Attached(robot, RobotCard) == inserted &&
+                            _container.TryGetContainer(robot, RobotCard, out var bin) && _container.Remove(inserted, bin))
+                            _hands.TryPickupAnyHand(user, inserted);
+                    },
+                });
+            }
+            else if (_hands.GetActiveItem(user) is { } held && HasComp<IdCardComponent>(held))
+            {
+                args.Verbs.Add(new AlternativeVerb
+                {
+                    Text = Loc.GetString("gizmo-robot-load-id"),
+                    Act = () =>
+                    {
+                        if (CanService() && _hands.GetActiveItem(user) == held && Attached(robot, RobotCard) == null)
+                            _container.Insert(held, _container.EnsureContainer<ContainerSlot>(robot, RobotCard));
+                    },
+                });
+            }
+        }
+
+        if (Attached(robot, RobotCard) != null)
+            return;
+        _mobs.Clear();
+        _lookup.GetEntitiesInRange(Transform(robot).Coordinates, 2f, _mobs);
+        foreach (var mob in _mobs)
+        {
+            var recipient = mob.Owner;
+            if (recipient == robot.Owner || recipient == runtime.Operator || !HasComp<ActorComponent>(recipient) ||
+                !_mobState.IsAlive(recipient) || !InReach(robot, recipient))
+                continue;
+            args.Verbs.Add(new AlternativeVerb
+            {
+                Text = Loc.GetString("gizmo-robot-transfer", ("name", Name(recipient))),
+                Act = () =>
+                {
+                    if (!CanService() || !HasComp<ActorComponent>(recipient) || !_mobState.IsAlive(recipient) ||
+                        !InReach(robot, recipient) || Attached(robot, RobotCard) != null)
+                        return;
+                    HaltRobot((robot, runtime));
+                    runtime.Operator = recipient;
+                    runtime.Pointed = null;
+                    runtime.PointLocation = null;
+                    runtime.Target = null;
+                    runtime.PendingStart = true;
+                    _popup.PopupEntity(Loc.GetString("gizmo-robot-control"), robot, recipient);
+                    _adminLog.Add(LogType.Action, LogImpact.Medium,
+                        $"{ToPrettyString(user):user} transferred {ToPrettyString(robot):robot} to {ToPrettyString(recipient):recipient}");
+                },
+            });
+        }
+
+        bool CanService() => !TerminatingOrDeleted(robot) && TryComp<GizmoRuntimeComponent>(robot, out var current) &&
+            current == runtime && InReach(user, robot) && (runtime.Operator == user || _caseAccess.IsOpenFor(robot.Comp, user));
+    }
+
+    private void HaltRobot(Device ent)
+    {
+        var r = ent.Comp;
+        r.Drive = GizmoDriveMode.Stop;
+        r.Arrived = false;
+        r.Timers.Clear();
+        r.Delays.Clear();
+        r.Blink = 0;
+        _light.SetEnabled(ent, false);
+        r.ArmAction = "";
+        r.FinishArm = TimeSpan.Zero;
+        _steering.Unregister(ent);
+        if (_pulling.GetPulling(ent) is { } item && TryComp<PullableComponent>(item, out var pullable))
+            _pulling.TryStopPull(item, pullable, ent);
+        _queue.RemoveAll(e => e.Runtime == r);
+        r.Queued = 0;
+    }
+
+    private void DiagnoseRobot(Robot robot, EntityUid user)
+    {
+        if (!TryComp<GizmoRuntimeComponent>(robot, out var r))
+        {
+            _popup.PopupEntity(Loc.GetString("gizmo-case-no-board"), robot, user);
+            return;
+        }
+
+        string Describe(EntityUid? uid) => uid is { } id && !TerminatingOrDeleted(id) ? Name(id) : "-";
+        var parts = string.Join(", ", r.Parts.Select(p => p.Key + (!r.Net.Powered[p.Value] ? " (0V)" :
+            r.Net.Protos[p.Value]?.Role is GizmoPartRole.Battery or GizmoPartRole.Processor ||
+            r.Net.LinkedToProcessor(p.Value) ? "" : " (-)")));
+        var status = r.Suspended ? "STOP" : r.OutOfPower ? "0%" : r.Tripped ? "FUSE" :
+            r.Faults > MaxFaults ? "HALT" : r.Drive.ToString();
+        _popup.PopupEntity(Loc.GetString("gizmo-robot-report", ("mode", status), ("owner", Describe(r.Operator)),
+            ("target", Describe(r.Target)), ("point", r.BeaconIndex), ("parts", parts),
+            ("charge", HasComp<GizmoChargingComponent>(robot) ? ReadCharge((robot, r), "").ToString() + "%" : "-"),
+            ("error", r.LastError.Length > 0 ? r.LastError : r.Error.Length > 0 ? r.Error : "-")), robot, user);
+    }
+
+    private void UseRobotCard(Device ent, EntityUid card, string mode)
+    {
+        if (mode is not ("open" or "close" or "toggle") ||
+            !Has(ent, GizmoPartRole.DoorControl, out var module) || !ent.Comp.Net.LinkedToProcessor(ent.Comp.Parts[module]) ||
+            !TryComp<AccessComponent>(card, out var access) || !access.Enabled ||
+            ValidTarget(ent, TouchRange) is not { } target || !InReach(ent, target) ||
+            !TryComp<DoorComponent>(target, out var door) || !_access.IsAllowed(card, target) || !Ready(ent, "door", 0.5f))
+            return;
+        var open = mode == "open" || mode == "toggle" && door.State == DoorState.Closed;
+        if (open ? _doors.TryOpen(target, door, card) : _doors.TryClose(target, door, card))
+            _adminLog.Add(LogType.Action, LogImpact.Low,
+                $"{ToPrettyString(ent):robot} used {mode} on {ToPrettyString(target):door} with {ToPrettyString(card):card}");
+    }
+
+    private void InstallRobotEquipment(Device ent)
+    {
+        if (Kind(ent) != GizmoCaseKind.Robot || !ent.Comp.Roles.ContainsKey(GizmoPartRole.Charger) ||
+            HasComp<BatteryComponent>(ent))
+            return;
+        var cell = EnsureComp<BatteryComponent>(ent);
+        EnsureComp<GizmoChargingComponent>(ent);
+        _battery.SetMaxCharge((ent, cell), RobotCapacity);
+        var charge = Comp<GizmoBoardComponent>(ent.Comp.Board).StoredCharge ?? RobotCapacity;
+        _battery.SetCharge((ent, cell), charge);
+        ent.Comp.OutOfPower = charge <= 0;
+    }
+
+    private void RemoveRobotEquipment(Device ent)
+    {
+        if (_container.TryGetContainer(ent, RobotCard, out var bin))
+            _container.EmptyContainer(bin);
+        if (!RemComp<GizmoChargingComponent>(ent))
+            return;
+        if (TryComp<GizmoBoardComponent>(ent.Comp.Board, out var board) && TryComp<BatteryComponent>(ent, out var cell))
+            board.StoredCharge = _battery.GetCharge((ent, cell));
+        RemComp<BatteryComponent>(ent);
+    }
+
+    private void UpdateCharge(Device ent, TimeSpan now)
+    {
+        var r = ent.Comp;
+        if (now < r.NextDrain || !HasComp<GizmoChargingComponent>(ent) || !TryComp<BatteryComponent>(ent, out var cell))
+            return;
+        r.NextDrain = now + TimeSpan.FromSeconds(1);
+        if (!r.Suspended && !HasComp<InsideChargerComponent>(ent) && r.Drive != GizmoDriveMode.Stop)
+            _battery.UseCharge((ent, cell), 1f);
+        var charge = _battery.GetCharge((ent, cell));
+        if (TryComp<GizmoBoardComponent>(r.Board, out var board))
+            board.StoredCharge = charge;
+        var empty = charge <= 0;
+        if (empty == r.OutOfPower)
+            return;
+        r.OutOfPower = empty;
+        if (empty)
+            HaltRobot(ent);
+        else
+            r.PendingStart = true;
+    }
+
+    private GizmoValue ReadCharge(Device ent, string field)
+    {
+        if (!HasComp<GizmoChargingComponent>(ent) || !TryComp<BatteryComponent>(ent, out var cell))
+            return GizmoValue.Zero;
+        return field == "docked" ? Flag(HasComp<InsideChargerComponent>(ent)) :
+            new GizmoValue(Math.Ceiling(_battery.GetChargeLevel((ent, cell)) * 100));
+    }
+}

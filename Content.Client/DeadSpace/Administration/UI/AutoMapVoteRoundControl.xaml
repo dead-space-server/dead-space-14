@@ -26,7 +26,7 @@
                 </BoxContainer>
             </BoxContainer>
 
-            <Label Name="HintLabel" StyleClasses="LabelSubText" />
+            <RichTextLabel Name="HintLabel" HorizontalExpand="True" />
 
             <BoxContainer Orientation="Horizontal" SeparationOverride="8">
                 <Button

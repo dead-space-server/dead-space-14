@@ -456,5 +456,6 @@
     - id: DiamondOre1
       amount: 1
       maxAmount: 3
-    - id: PKAUpgradeExplosiveLavaland #DS14
-      prob: 0.01
+    # DS14: the explosive modkit now drops only from the minibosses
+    # - id: PKAUpgradeExplosiveLavaland
+    #   prob: 0.01

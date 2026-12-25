@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.Client.CharacterInfo;
 using Content.Client.DeadSpace.Stylesheets;
+using Content.Client.DeadSpace.UserInterface.Hologram.Character; // DS14
 using Content.Client.Gameplay;
+using Content.Client.Roles; // DS14
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Character.Controls;
@@ -26,11 +28,11 @@ using static Robust.Client.UserInterface.Controls.BaseButton;
 namespace Content.Client.UserInterface.Systems.Character;
 
 [UsedImplicitly]
-public sealed class CharacterUIController : UIController, IOnStateEntered<GameplayState>, IOnStateExited<GameplayState>, IOnSystemChanged<CharacterInfoSystem>
+public sealed partial class CharacterUIController : UIController, IOnStateEntered<GameplayState>, IOnStateExited<GameplayState>, IOnSystemChanged<CharacterInfoSystem>
 {
-    [Dependency] private readonly IEntityManager _ent = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IEntityManager _ent = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
 
     [UISystemDependency] private readonly CharacterInfoSystem _characterInfo = default!;
     [UISystemDependency] private readonly SpriteSystem _sprite = default!;
@@ -142,6 +144,16 @@ public sealed class CharacterUIController : UIController, IOnStateEntered<Gamepl
         _window.SubText.Text = job != null
             ? Loc.GetString(job.Name)
             : Loc.GetString("character-info-no-profession");
+        // DS14-start
+        if (job != null && _ent.System<JobSystem>().TryGetPrimaryDepartment(job.ID, out var department))
+        {
+            _window.SubText.Text = Loc.GetString("hologram-character-subtitle",
+                ("job", _window.SubText.Text),
+                ("department", Loc.GetString(department.Name)));
+        }
+
+        _window.SubText.Text = _window.SubText.Text?.ToUpperInvariant();
+        // DS14-end
         _window.Objectives.RemoveAllChildren();
         _window.ObjectivesLabel.Visible = objectives.Any();
 
@@ -157,7 +169,7 @@ public sealed class CharacterUIController : UIController, IOnStateEntered<Gamepl
                 var objectiveControl = new CharacterObjectiveControl
                 {
                     Orientation = BoxContainer.LayoutOrientation.Vertical,
-                    Modulate = DeadSpaceStylePalette.TextPlaceholder // DS14
+                    Modulate = DeadSpaceStylePalette.Hologram ? Color.White : DeadSpaceStylePalette.TextPlaceholder // DS14: the projection keeps objectives and their status colours at full brightness
                 };
 
                 objectiveControl.AddChild(new Label
@@ -188,6 +200,8 @@ public sealed class CharacterUIController : UIController, IOnStateEntered<Gamepl
 
                 _window.Memory.AddChild(objectiveControl);
             }
+
+            _window.MemorySection.Visible = _window.Memory.ChildCount > 0; // DS14
         }
         // end backmen: currency
 
@@ -203,7 +217,7 @@ public sealed class CharacterUIController : UIController, IOnStateEntered<Gamepl
             var objectiveControl = new CharacterObjectiveControl
             {
                 Orientation = BoxContainer.LayoutOrientation.Vertical,
-                Modulate = DeadSpaceStylePalette.TextPlaceholder // DS14
+                Modulate = DeadSpaceStylePalette.Hologram ? Color.White : DeadSpaceStylePalette.TextPlaceholder // DS14: the projection keeps objectives and their status colours at full brightness
             };
 
 
@@ -232,8 +246,10 @@ public sealed class CharacterUIController : UIController, IOnStateEntered<Gamepl
 
                 conditionControl.Title.SetMessage(titleMessage);
                 conditionControl.Description.SetMessage(descriptionMessage);
+                conditionControl.AddChild(ObjectiveStatusTag.Create(condition.Progress)); // DS14
 
                 objectiveControl.AddChild(conditionControl);
+                objectiveControl.AddChild(new PanelContainer { StyleClasses = { StyleClass.LowDivider } }); // DS14
             }
 
             _window.Objectives.AddChild(objectiveControl);

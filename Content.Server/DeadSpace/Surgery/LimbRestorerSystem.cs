@@ -16,7 +16,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Surgery;
 
-public sealed class LimbRestorerSystem : EntitySystem
+public sealed partial class LimbRestorerSystem : EntitySystem
 {
     private static readonly LimbZone[] RegrowOrder =
     {
@@ -30,14 +30,14 @@ public sealed class LimbRestorerSystem : EntitySystem
         LimbZone.FootRight,
     };
 
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly LimbWoundSystem _limbs = default!;
-    [Dependency] private readonly SurgeryLimbPort _port = default!;
-    [Dependency] private readonly Content.Server.DeadSpace.Body.LimbHearingSystem _hearing = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private LimbWoundSystem _limbs = default!;
+    [Dependency] private SurgeryLimbPort _port = default!;
+    [Dependency] private Content.Server.DeadSpace.Body.LimbHearingSystem _hearing = default!;
 
     public override void Initialize()
     {
@@ -110,7 +110,7 @@ public sealed class LimbRestorerSystem : EntitySystem
             return false;
         }
 
-        Restore(target, ent.Comp);
+        Restore(target, ent.Comp.Heal, ent.Comp.Health, ent.Comp.Regrow);
         if (ent.Comp.Cost != null)
             _damage.TryChangeDamage(target, ent.Comp.Cost, true, false);
 
@@ -253,7 +253,7 @@ public sealed class LimbRestorerSystem : EntitySystem
             return;
 
         args.Handled = true;
-        Restore(target, ent.Comp);
+        Restore(target, ent.Comp.Heal, ent.Comp.Health, ent.Comp.Regrow);
         if (ent.Comp.Cost != null)
             _damage.TryChangeDamage(target, ent.Comp.Cost, true, false);
 
@@ -267,19 +267,22 @@ public sealed class LimbRestorerSystem : EntitySystem
             QueueDel(ent);
     }
 
-    private void Restore(EntityUid patient, LimbRestorerComponent restorer)
+    /// <summary>Mends what <paramref name="heal"/> lists in every limb and organ of the patient.</summary>
+    /// <param name="keepLedger">
+    /// Leave the damage the limbs took on the body: a whole limb otherwise gives back every hit it remembers.
+    /// </param>
+    public void Restore(EntityUid patient, List<LimbRestore> heal, float health = 0.6f, float regrow = 0.3f, bool keepLedger = false)
     {
         if (!TryComp<LimbBodyComponent>(patient, out var limbs))
             return;
 
-        var heal = restorer.Heal;
         if (heal.Contains(LimbRestore.Limbs))
         {
             foreach (var zone in RegrowOrder)
             {
                 var index = LimbWoundRules.Index(zone);
                 if ((uint) index < (uint) limbs.Zones.Count && limbs.Zones[index].Severed)
-                    _limbs.TryRegrowZone(patient, zone, restorer.Regrow);
+                    _limbs.TryRegrowZone(patient, zone, regrow);
             }
         }
 
@@ -293,7 +296,7 @@ public sealed class LimbRestorerSystem : EntitySystem
                 continue;
 
             var state = limbs.Zones[index];
-            var edit = new LimbEdit();
+            var edit = new LimbEdit { KeepLedger = keepLedger };
             if (heal.Contains(LimbRestore.Bleed))
             {
                 edit.SetBleed = true;
@@ -321,7 +324,7 @@ public sealed class LimbRestorerSystem : EntitySystem
             if (heal.Contains(LimbRestore.Shard))
                 edit.ClearEmbedded = true;
 
-            var floor = LimbWoundRules.HealthFor(zone, limbs) * restorer.Health;
+            var floor = LimbWoundRules.HealthFor(zone, limbs) * health;
             if (heal.Contains(LimbRestore.Health) && state.Health < floor)
             {
                 edit.SetHealth = true;

@@ -11,6 +11,10 @@
       "name": "dead"
     },
     {
+      "name": "equipped-NECK",
+      "directions": 4
+    },
+    {
       "name": "harvest"
     },
     {

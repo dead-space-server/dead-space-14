@@ -224,7 +224,7 @@
   - type: HitscanBasicDamage
     damage:
       types:
-        Heat: 30
+        Heat: 25 # DS14-value
 
 - type: entity
   id: BulletLaserWindowPiercingMagnumTrace
@@ -348,6 +348,17 @@
         state: omnilaser
       color: "#0047AB"
       scale: 0.9, 0.9
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 18 # DS14-value
+
+- type: entity
+  id: LaserImpulseM1911BulletTrace
+  name: impulse laser bolt
+  parent: LaserImpulseSMGBulletTrace
+  categories: [ HideSpawnMenu ]
+  components:
   - type: HitscanBasicDamage
     damage:
       types:

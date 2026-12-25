@@ -1,0 +1,23 @@
+﻿{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "InteQ by PuroSlavKing (Github)",
+    "size": {
+        "x": 8,
+        "y": 8
+    },
+    "states": [
+        {
+            "name": "InteQ"
+        },
+        {
+            "name": "InteQ-com"
+        },
+        {
+            "name": "InteQ-med"
+        },
+        {
+            "name": "InteQ-ops"
+        }
+    ]
+}

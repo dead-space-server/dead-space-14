@@ -22,6 +22,8 @@ public sealed partial class NavMapComponent : Component
     [ViewVariables]
     public Dictionary<Vector2i, NavMapChunk> Chunks = new();
 
+    public HashSet<Vector2i>? ChunkKeysSnapshot; //DS-14
+
     /// <summary>
     /// List of station beacons.
     /// </summary>

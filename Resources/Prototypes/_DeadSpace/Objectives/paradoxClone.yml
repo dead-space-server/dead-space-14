@@ -1,0 +1,16 @@
+- type: entity
+  parent: [BaseParadoxCloneObjective]
+  id: ParadoxCloneKillAllObjective
+  name: Fix the space-time paradox.
+  description: Eliminate your original and every other paradox clone. Only one may remain.
+  components:
+  - type: Objective
+    unique: false
+    icon:
+      sprite: Mobs/Ghosts/ghost_human.rsi
+      state: icon
+  - type: ObjectiveBlacklistRequirement
+    blacklist:
+      components:
+      - SocialObjective
+  - type: ParadoxCloneKillAllCondition

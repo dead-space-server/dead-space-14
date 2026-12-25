@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "heart"
+    },
+    {
+      "name": "lungs"
+    },
+    {
+      "name": "kidneys"
+    },
+    {
+      "name": "portable"
+    },
+    {
+      "name": "defib"
+    },
+    {
+      "name": "defib-screen"
+    },
+    {
+      "name": "defib-ready"
+    },
+    {
+      "name": "heart-off"
+    },
+    {
+      "name": "heart-idle"
+    },
+    {
+      "name": "heart-running",
+      "delays": [
+        [
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135
+        ]
+      ]
+    },
+    {
+      "name": "heart-reserve-1"
+    },
+    {
+      "name": "heart-secondary-1"
+    },
+    {
+      "name": "heart-reserve-2"
+    },
+    {
+      "name": "heart-secondary-2"
+    },
+    {
+      "name": "heart-reserve-3"
+    },
+    {
+      "name": "heart-secondary-3"
+    },
+    {
+      "name": "heart-reserve-4"
+    },
+    {
+      "name": "heart-secondary-4"
+    },
+    {
+      "name": "heart-reserve-5"
+    },
+    {
+      "name": "heart-secondary-5"
+    },
+    {
+      "name": "lungs-off"
+    },
+    {
+      "name": "lungs-idle"
+    },
+    {
+      "name": "lungs-running",
+      "delays": [
+        [
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17,
+          0.17
+        ]
+      ]
+    },
+    {
+      "name": "lungs-reserve-1"
+    },
+    {
+      "name": "lungs-reserve-2"
+    },
+    {
+      "name": "lungs-reserve-3"
+    },
+    {
+      "name": "lungs-reserve-4"
+    },
+    {
+      "name": "lungs-reserve-5"
+    },
+    {
+      "name": "kidneys-off"
+    },
+    {
+      "name": "kidneys-idle"
+    },
+    {
+      "name": "kidneys-running",
+      "delays": [
+        [
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135,
+          0.135
+        ]
+      ]
+    },
+    {
+      "name": "kidneys-reserve-1"
+    },
+    {
+      "name": "kidneys-secondary-1"
+    },
+    {
+      "name": "kidneys-reserve-2"
+    },
+    {
+      "name": "kidneys-secondary-2"
+    },
+    {
+      "name": "kidneys-reserve-3"
+    },
+    {
+      "name": "kidneys-secondary-3"
+    },
+    {
+      "name": "kidneys-reserve-4"
+    },
+    {
+      "name": "kidneys-secondary-4"
+    },
+    {
+      "name": "kidneys-reserve-5"
+    },
+    {
+      "name": "kidneys-secondary-5"
+    },
+    {
+      "name": "portable-off"
+    },
+    {
+      "name": "portable-idle"
+    },
+    {
+      "name": "portable-running",
+      "delays": [
+        [
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21,
+          0.21
+        ]
+      ]
+    },
+    {
+      "name": "portable-reserve-1"
+    },
+    {
+      "name": "portable-secondary-1"
+    },
+    {
+      "name": "portable-reserve-2"
+    },
+    {
+      "name": "portable-secondary-2"
+    },
+    {
+      "name": "portable-reserve-3"
+    },
+    {
+      "name": "portable-secondary-3"
+    },
+    {
+      "name": "portable-reserve-4"
+    },
+    {
+      "name": "portable-secondary-4"
+    },
+    {
+      "name": "portable-reserve-5"
+    },
+    {
+      "name": "portable-secondary-5"
+    }
+  ]
+}

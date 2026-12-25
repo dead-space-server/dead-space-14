@@ -1,5 +1,5 @@
 - type: entity
-  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband]
+  parent: [BaseWeaponBattery, BaseGunWieldable, BaseSecurityContraband, BaseGunButtStrike] # DS14
   id: WeaponLaserRifle
   name: плазменный автомат
   description: Продвинутое плазменное оружие с автоматическим режимом стрельбы.

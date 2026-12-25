@@ -11,7 +11,7 @@ lavaland-jaunter-blocked = Джаунтер не находит здесь ни 
 lavaland-blessing-noslip = Благословение Селестиала: вы больше не поскальзываетесь.
 lavaland-blessing-armor = Благословение Селестиала: ваше тело стало крепче, как броня.
 lavaland-blessing-health = Благословение Селестиала: вы стали живучее.
-lavaland-blessing-nobreathing = Благословение Селестиала: вам больше не нужно дышать, а пепельная буря вас не трогает.
+lavaland-blessing-nobreathing = Благословение Селестиала: вам больше не нужно дышать, а давление вам не вредит.
 lavaland-blessing-regeneration = Благословение Селестиала: ваши раны затягиваются сами.
 
 lavaland-secret-boss-awaken-line-1 = ...

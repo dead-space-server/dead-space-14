@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "license": "CC-BY-NC-4.0",
+  "copyright": "Создано 25Hydra08 для личного пользования",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "unshaded"
+    },
+    {
+      "name": "equipped-back",
+      "directions": 4
+    },
+    {
+      "name": "equipped-unshaded",
+      "directions": 4
+    }
+  ]
+}

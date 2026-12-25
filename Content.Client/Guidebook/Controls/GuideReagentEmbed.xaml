@@ -1,7 +1,7 @@
 ﻿<BoxContainer xmlns="https://spacestation14.io"
               Orientation="Vertical"
               Margin="5 5 5 5">
-    <PanelContainer HorizontalExpand="True" StyleClasses="DeadSpaceSurface"> <!-- DS14 -->
+    <PanelContainer HorizontalExpand="True" StyleClasses="DeadSpaceSurface DeadSpaceGuideCard"> <!-- DS14 -->
         <BoxContainer Orientation="Vertical">
             <PanelContainer Name="NameBackground" HorizontalExpand="True" VerticalExpand="False">
                 <RichTextLabel Name="ReagentName" HorizontalAlignment="Center"

@@ -27,6 +27,16 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PROTOTYPES = REPOSITORY_ROOT / "Resources/Prototypes/_Corvax/TTS/silero.yml"  # DS14
 DEFAULT_LOCALE = REPOSITORY_ROOT / "Resources/Locale/ru-RU/corvax/tts/tts-voices.ftl"
 
+# DS14-start
+EXCLUDED_SPEAKERS = {
+    "spongebob", "patrick", "plankton", "squidward",
+    "mrkrabs/spongebob/en", "mrspuff/spongebob/en", "sandy/spongebob/en",
+    "plankton+spongebob+en", "sbsp_squidward_en", "sbsp_patrick_en", "sbsp_spongebob_en",
+    "miside_dream", "miside_ghost",
+    "biden", "obama", "trump", "stalin", "lenin",
+}
+# DS14-end
+
 
 @dataclass(frozen=True)
 class Prototype:
@@ -239,6 +249,7 @@ def main() -> int:
         (handle, row)
         for handle, row in catalog.items()
         if is_enabled(row, args.include_hd) and handle not in existing_by_speaker
+        and handle.casefold() not in EXCLUDED_SPEAKERS  # DS14
     ]
     selected_rows.sort(key=lambda item: (float(item[1].get("rank") or 1e12), item[0].casefold()))
 

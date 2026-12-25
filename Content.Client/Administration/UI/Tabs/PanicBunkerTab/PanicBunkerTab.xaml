@@ -2,12 +2,13 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.Administration.UI.Tabs.PanicBunkerTab"
     xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
-    Margin="4">
-    <BoxContainer Orientation="Vertical">
+    Margin="0 6 0 0">
+    <BoxContainer Orientation="Vertical" SeparationOverride="4"> <!-- DS14 -->
         <cc:CommandButton Name="EnabledButton" Command="panicbunker" ToggleMode="True"
                           Text="{Loc admin-ui-panic-bunker-disabled}"
                           ToolTip="{Loc admin-ui-panic-bunker-tooltip}" />
-        <BoxContainer Orientation="Horizontal">
+        <!-- DS14: one under another, the captions are too long for a row -->
+        <BoxContainer Orientation="Vertical" SeparationOverride="4">
             <cc:CommandButton Name="DisableAutomaticallyButton" HorizontalExpand="True"
                               Command="panicbunker_disable_with_admins"
                               ToggleMode="True"
@@ -27,15 +28,15 @@
         <cc:CommandButton Name="ShowReasonButton" Command="panicbunker_show_reason"
                           ToggleMode="True" Text="{Loc admin-ui-panic-bunker-show-reason}"
                           ToolTip="{Loc admin-ui-panic-bunker-show-reason-tooltip}" />
-        <BoxContainer Orientation="Vertical" Margin="0 10 0 0">
-            <BoxContainer Orientation="Horizontal" Margin="2">
-                <Label Text="{Loc admin-ui-panic-bunker-min-account-age}" MinWidth="175" />
-                <LineEdit Name="MinAccountAge" MinWidth="50" Margin="0 0 5 0" />
+        <BoxContainer Orientation="Vertical" SeparationOverride="4" Margin="0 10 0 0">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                <RichTextLabel Text="{Loc admin-ui-panic-bunker-min-account-age}" HorizontalExpand="True" VerticalAlignment="Center" />
+                <LineEdit Name="MinAccountAge" SetWidth="80" VerticalAlignment="Center" />
                 <Label Text="{Loc generic-minutes}" />
             </BoxContainer>
-            <BoxContainer Orientation="Horizontal" Margin="2">
-                <Label Text="{Loc admin-ui-panic-bunker-min-overall-minutes}" MinWidth="175" />
-                <LineEdit Name="MinOverallMinutes" MinWidth="50" Margin="0 0 5 0" />
+            <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                <RichTextLabel Text="{Loc admin-ui-panic-bunker-min-overall-minutes}" HorizontalExpand="True" VerticalAlignment="Center" />
+                <LineEdit Name="MinOverallMinutes" SetWidth="80" VerticalAlignment="Center" />
                 <Label Text="{Loc generic-minutes}" />
             </BoxContainer>
         </BoxContainer>

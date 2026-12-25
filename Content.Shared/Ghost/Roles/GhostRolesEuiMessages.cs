@@ -14,6 +14,10 @@ namespace Content.Shared.Ghost.Roles
         public string Rules { get; set; }
 
         public string Category { get; set; } // DS14
+        //DS-14 start
+        public NetEntity? SpawnGroup { get; set; }
+        public int? SpawnLocation { get; set; }
+        //DS-14 end
 
         /// <summary>
         /// A list of all antag and job prototype IDs of the ghost role and its mind role(s).
@@ -79,6 +83,19 @@ namespace Content.Shared.Ghost.Roles
             Identifier = identifier;
         }
     }
+
+    // DS14-start
+    [NetSerializable, Serializable]
+    public sealed class SelectGhostRoleCharacterMessage : EuiMessageBase
+    {
+        public int CharacterIndex { get; }
+
+        public SelectGhostRoleCharacterMessage(int characterIndex)
+        {
+            CharacterIndex = characterIndex;
+        }
+    }
+    // DS14-end
 
     /// <summary>
     /// Determines whether a ghost role is a raffle role, and if it is, whether it's running.

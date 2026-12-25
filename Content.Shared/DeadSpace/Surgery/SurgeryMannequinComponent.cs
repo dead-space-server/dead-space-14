@@ -10,12 +10,17 @@ using Robust.Shared.Network;
 namespace Content.Shared.DeadSpace.Surgery;
 
 [RegisterComponent, NetworkedComponent]
-public sealed partial class SurgeryMannequinComponent : Component;
-
-public sealed class SurgeryMannequinStandSystem : EntitySystem
+public sealed partial class SurgeryMannequinComponent : Component
 {
-    [Dependency] private readonly MobStateSystem _mobs = default!;
-    [Dependency] private readonly INetManager _net = default!;
+    public LimbZone PracticeZone = LimbZone.Torso;
+    public EntityUid? Examiner;
+    public int Mistakes;
+}
+
+public sealed partial class SurgeryMannequinStandSystem : EntitySystem
+{
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {

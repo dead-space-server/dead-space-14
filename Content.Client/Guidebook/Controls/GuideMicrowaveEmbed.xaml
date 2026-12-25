@@ -1,6 +1,6 @@
 <PanelContainer xmlns="https://spacestation14.io"
               Margin="5 5 5 5"
-              StyleClasses="DeadSpaceSurface"> <!-- DS14 -->
+              StyleClasses="DeadSpaceSurface DeadSpaceGuideCard"> <!-- DS14 -->
 
     <BoxContainer Orientation="Vertical">
         <PanelContainer HorizontalExpand="True" StyleClasses="DeadSpaceSectionHeader"> <!-- DS14 -->

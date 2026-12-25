@@ -1,6 +1,5 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Shared.Buckle.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
@@ -9,8 +8,6 @@ using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Fluids.Components;
-using Content.Shared.Inventory;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -18,21 +15,20 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Surgery;
 
-public sealed class SurgeryInfectionSystem : EntitySystem
+public sealed partial class SurgeryInfectionSystem : EntitySystem
 {
     private const string Rules = "Default";
     private const string Cures = "Default";
 
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly LimbWoundSystem _limbs = default!;
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly MobStateSystem _mobs = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SurgerySanitationSystem _sanitation = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private LimbWoundSystem _limbs = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
 
     private static readonly SurgeryVerbKind[] Invasive =
     {
@@ -47,22 +43,12 @@ public sealed class SurgeryInfectionSystem : EntitySystem
         SurgeryVerbKind.Seat,
     };
 
-    public void Contaminate(EntityUid user, EntityUid patient, SurgerySiteComponent site, SurgeryVerbKind verb, bool done)
+    public void Contaminate(EntityUid user, EntityUid patient, SurgerySiteComponent site, SurgeryVerbKind verb, bool done, EntityUid? tool)
     {
         if (!done || !site.Sterile || Array.IndexOf(Invasive, verb) < 0 || RulesFor() is not { Enabled: true } rules)
             return;
 
-        var germs = 0f;
-        if (!Wears(user, "gloves", rules.Gloves))
-            germs += rules.NoGloves;
-        if (!Wears(user, "mask", rules.Mask))
-            germs += rules.NoMask;
-        if (!Wears(user, "head", rules.Head))
-            germs += rules.NoHead;
-        if (!OnTable(patient))
-            germs += rules.OffTable;
-
-        germs += _lookup.GetEntitiesInRange<PuddleComponent>(Transform(patient).Coordinates, rules.PuddleRange).Count * rules.Puddle;
+        var germs = _sanitation.Exposure(user, patient, rules, tool);
         site.Germs = Math.Clamp(site.Germs + germs * 0.35f, 0f, 100f);
     }
 
@@ -205,21 +191,6 @@ public sealed class SurgeryInfectionSystem : EntitySystem
         }
 
         return false;
-    }
-
-    private bool Wears(EntityUid user, string slot, List<string> allowed)
-    {
-        if (!_inventory.TryGetSlotEntity(user, slot, out var worn))
-            return false;
-
-        return allowed.Count == 0 || MetaData(worn.Value).EntityPrototype is { } proto && allowed.Contains(proto.ID);
-    }
-
-    private bool OnTable(EntityUid patient)
-    {
-        return TryComp<BuckleComponent>(patient, out var buckle)
-               && buckle.BuckledTo is { } strap
-               && HasComp<SurgerySurfaceComponent>(strap);
     }
 
     private SurgerySterilePrototype? RulesFor()

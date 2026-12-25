@@ -36,26 +36,35 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.Lathe
 {
-    [UsedImplicitly]
-    public sealed class LatheSystem : SharedLatheSystem
+    //DS-14 start
+    [ByRefEvent]
+    public struct LatheQueueLogEvent(LatheRecipePrototype recipe)
     {
-        [Dependency] private readonly IGameTiming _timing = default!;
-        [Dependency] private readonly IPrototypeManager _proto = default!;
-        [Dependency] private readonly IAdminLogManager _adminLogger = default!;
-        [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
-        [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
-        [Dependency] private readonly SharedAudioSystem _audio = default!;
-        [Dependency] private readonly ContainerSystem _container = default!;
-        [Dependency] private readonly EmagSystem _emag = default!;
-        [Dependency] private readonly UserInterfaceSystem _uiSys = default!;
-        [Dependency] private readonly MaterialStorageSystem _materialStorage = default!;
-        [Dependency] private readonly PopupSystem _popup = default!;
-        [Dependency] private readonly PuddleSystem _puddle = default!;
-        [Dependency] private readonly ReagentSpeedSystem _reagentSpeed = default!;
-        [Dependency] private readonly SharedSolutionContainerSystem _solution = default!;
-        [Dependency] private readonly StackSystem _stack = default!;
-        [Dependency] private readonly TransformSystem _transform = default!;
-        [Dependency] private readonly RadioSystem _radio = default!;
+        public readonly LatheRecipePrototype Recipe = recipe;
+        public LogImpact Impact = LogImpact.Low;
+    }
+    //DS-14 end
+
+    [UsedImplicitly]
+    public sealed partial class LatheSystem : SharedLatheSystem
+    {
+        [Dependency] private IGameTiming _timing = default!;
+        [Dependency] private IPrototypeManager _proto = default!;
+        [Dependency] private IAdminLogManager _adminLogger = default!;
+        [Dependency] private AtmosphereSystem _atmosphere = default!;
+        [Dependency] private SharedAppearanceSystem _appearance = default!;
+        [Dependency] private SharedAudioSystem _audio = default!;
+        [Dependency] private ContainerSystem _container = default!;
+        [Dependency] private EmagSystem _emag = default!;
+        [Dependency] private UserInterfaceSystem _uiSys = default!;
+        [Dependency] private MaterialStorageSystem _materialStorage = default!;
+        [Dependency] private PopupSystem _popup = default!;
+        [Dependency] private PuddleSystem _puddle = default!;
+        [Dependency] private ReagentSpeedSystem _reagentSpeed = default!;
+        [Dependency] private SharedSolutionContainerSystem _solution = default!;
+        [Dependency] private StackSystem _stack = default!;
+        [Dependency] private TransformSystem _transform = default!;
+        [Dependency] private RadioSystem _radio = default!;
 
         /// <summary>
         /// Per-tick cache
@@ -305,6 +314,13 @@ namespace Content.Server.Lathe
                 producing = node.Value.Recipe;
 
             var state = new LatheUpdateState(GetAvailableRecipes(uid, component), component.Queue.ToArray(), producing);
+            // DS14-start: lets the menu show the time left on the current item.
+            if (component.CurrentRecipe != null && TryComp<LatheProducingComponent>(uid, out var producingComp))
+            {
+                state.ProductionEnd = producingComp.StartTime + producingComp.ProductionLength;
+                state.ProductionLength = producingComp.ProductionLength;
+            }
+            // DS14-end
             _uiSys.SetUiState(uid, LatheUiKey.Key, state);
         }
 
@@ -502,6 +518,31 @@ namespace Content.Server.Lathe
             RaiseLocalEvent(uid, ref ev);
         }
 
+        //DS-14 start
+        public void CancelRecipes(Entity<LatheComponent> ent, HashSet<ProtoId<LatheRecipePrototype>> recipes)
+        {
+            var lathe = ent.Comp;
+            for (var node = lathe.Queue.First; node != null;)
+            {
+                var next = node.Next;
+                if (recipes.Contains(node.Value.Recipe))
+                {
+                    RefundBatch(ent, lathe, node.Value);
+                    lathe.Queue.Remove(node);
+                }
+                node = next;
+            }
+
+            if (lathe.CurrentRecipe is not { } current || !recipes.Contains(current))
+                return;
+            RefundCurrentRecipe(ent, lathe);
+            lathe.CurrentRecipe = null;
+            RemComp<LatheProducingComponent>(ent);
+            UpdateRunningAppearance(ent, false);
+            TryStartProducing(ent, lathe);
+        }
+        //DS-14 end
+
         public void AbortProduction(EntityUid uid, LatheComponent? component = null)
         {
             if (!Resolve(uid, ref component))
@@ -538,11 +579,16 @@ namespace Content.Server.Lathe
         {
             if (_proto.TryIndex(args.ID, out LatheRecipePrototype? recipe))
             {
-                if (TryAddToQueue(uid, recipe, args.Quantity, component))
+                var quantity = Math.Min(args.Quantity, MaxItemsPerRequest); //DS-14
+                if (TryAddToQueue(uid, recipe, quantity, component)) //DS-14
                 {
+                    //DS-14 start
+                    var log = new LatheQueueLogEvent(recipe);
+                    RaiseLocalEvent(uid, ref log);
                     _adminLogger.Add(LogType.Action,
-                        LogImpact.Low,
-                        $"{ToPrettyString(args.Actor):player} queued {args.Quantity} {GetRecipeName(recipe)} at {ToPrettyString(uid):lathe}");
+                        log.Impact,
+                        $"{ToPrettyString(args.Actor):player} queued {quantity} {GetRecipeName(recipe)} at {ToPrettyString(uid):lathe}");
+                    //DS-14 end
                 }
             }
             TryStartProducing(uid, component);

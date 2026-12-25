@@ -56,7 +56,7 @@
     angle: 0
     animation: WeaponArcBite
   - type: Body
-    prototype: Animal
+    prototype: AnimalMetabolic
   - type: Climbing
   - type: NameIdentifier
     group: GenericNumber
@@ -124,7 +124,6 @@
       types:
         Heat: 1.5
 
-# DS14: cockroaches, mice, bees and butterflies. No blood, lungs, hunger or organs.
 - type: entity
   parent:
   - BaseMob
@@ -132,6 +131,7 @@
   - MobPolymorphable
   - MobCombat
   - MobFlammable
+  - MobBloodstream
   id: CritterMobBase
   suffix: AI
   abstract: true
@@ -170,7 +170,7 @@
     rootTask:
       task: CritterSnackCompound
   - type: Body
-    prototype: Critter
+    prototype: AnimalMetabolic
   - type: Climbing
   - type: NameIdentifier
     group: GenericNumber

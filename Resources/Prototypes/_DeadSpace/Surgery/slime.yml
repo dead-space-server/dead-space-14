@@ -324,6 +324,7 @@
 
 - type: surgeryOperation
   id: AmputateSlime
+  inheritClose: false
   side: Front
   soft: true
   name: surgery-op-amputate-slime
@@ -359,9 +360,48 @@
     layer: Skin
     game: Glue
     hint: SlimeStir
+    optional: true
+
+- type: surgeryOperation
+  id: AttachLimbSlime
+  inheritClose: false
+  side: Front
+  soft: true
+  name: surgery-op-attach
+  limb: true
+  order: 6
+  icon:
+    sprite: /Textures/Mobs/Species/Slime/parts.rsi
+    state: r_arm
+  across: true
+  stump: true
+  zones:
+  - ArmLeft
+  - ArmRight
+  - HandLeft
+  - HandRight
+  - LegLeft
+  - LegRight
+  - FootLeft
+  - FootRight
+  steps:
+  - verb: Incise
+    layer: Skin
+    hint: SlimeStretch
+    undo: MendBone
+  - verb: Retract
+    layer: Skin
+    game: Steady
+  - verb: Seat
+    layer: Skin
+  - verb: MendBone
+    layer: Skin
+    game: Glue
+    hint: SlimeStir
 
 - type: surgeryOperation
   id: AmputateHeadSlime
+  inheritClose: false
   side: Front
   soft: true
   name: surgery-op-amputate-head-slime
@@ -388,6 +428,7 @@
     layer: Skin
     game: Glue
     hint: SlimeStir
+    optional: true
 
 - type: surgeryOperation
   id: TailRemoveSlime

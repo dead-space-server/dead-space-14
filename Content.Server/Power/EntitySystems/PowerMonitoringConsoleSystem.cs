@@ -22,9 +22,9 @@ namespace Content.Server.Power.EntitySystems;
 [UsedImplicitly]
 internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitoringConsoleSystem
 {
-    [Dependency] private readonly UserInterfaceSystem _userInterfaceSystem = default!;
-    [Dependency] private readonly SharedMapSystem _sharedMapSystem = default!;
-    [Dependency] private readonly SharedBatterySystem _battery = default!;
+    [Dependency] private UserInterfaceSystem _userInterfaceSystem = default!;
+    [Dependency] private SharedMapSystem _sharedMapSystem = default!;
+    [Dependency] private SharedBatterySystem _battery = default!;
 
     // Note: this data does not need to be saved
     private Dictionary<EntityUid, Dictionary<Vector2i, PowerCableChunk>> _gridPowerCableChunks = new();
@@ -34,9 +34,18 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
     private const float UpdateTime = 1.0f;
     private const float RoguePowerConsumerThreshold = 100000;
 
+    //DS-14 start
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridPowerCableChunks.Remove(ev.EntityUid);
+        _gridBrokenPowerCableChunks.Remove(ev.EntityUid);
+    }
+    //DS-14 end
+
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved); //DS-14
 
         // Console events
         SubscribeLocalEvent<PowerMonitoringConsoleComponent, ComponentInit>(OnConsoleInit);

@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from https://github.com/shiptest-ss13/Shiptest | Edited by PuroSlavKing (Github) | vox by vetochka_igrit (Discord)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon_beret"
+    },
+    {
+      "name": "equipped-HELMET_beret",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left_beret",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right_beret",
+      "directions": 4
+    },
+    {
+      "name": "icon_headband"
+    },
+    {
+      "name": "equipped-HELMET_headband",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left_headband",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right_headband",
+      "directions": 4
+    },
+    {
+      "name": "icon_honorable_beret"
+    },
+    {
+      "name": "equipped-HELMET_honorable_beret",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left_honorable_beret",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right_honorable_beret",
+      "directions": 4
+    },
+    {
+      "name": "icon_peaked"
+    },
+    {
+      "name": "equipped-HELMET_peaked",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left_peaked",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right_peaked",
+      "directions": 4
+    },
+    {
+      "name": "icon"
+    },
+    {
+      "name": "icon_flipped"
+    },
+    {
+      "name": "equipped-HELMET",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "flipped-equipped-HELMET",
+      "directions": 4
+    },
+    {
+      "name": "flipped-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "flipped-inhand-right",
+      "directions": 4
+    }
+  ]
+}
+

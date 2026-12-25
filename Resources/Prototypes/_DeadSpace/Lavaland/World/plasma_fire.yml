@@ -1,0 +1,42 @@
+# The violet plasma fire of Tau Volantis (LavalandPlasmaFireSystem).
+
+# The ordinary fire alert icon, recoloured: pink background, white flame.
+- type: entity
+  id: AlertSpriteViewLavalandPlasmaFire
+  parent: AlertSpriteView
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "enum.AlertVisualLayers.Base" ]
+      shader: LavalandPlasmaFireAlert
+
+# How the plasma fire burns, goes out and looks (LavalandPlasmaFirePrototype).
+- type: lavalandPlasmaFire
+  id: LavalandPlasmaFire
+  maxStacks: 10
+  damage:
+    types:
+      Heat: 2
+  # Body heat per stack every interval, as much as the ordinary fire gives.
+  heatPerStack: 12500
+  interval: 1
+  fade: 0.1
+  waterToExtinguish: 15
+  spinsToExtinguish: 3
+  spinGap: 1
+  # Rolling faster than this counts as this: three turns take a second at least.
+  maxSpinsPerSecond: 3
+  spinRequiresCombatMode: true
+  # Rolling on the ground: a little turn while walking puts out nothing.
+  spinRequiresLying: true
+  alert: LavalandPlasmaFire
+  shader: LavalandPlasmaFireFlame
+  lightColor: "#c070ff"
+
+- type: alert
+  id: LavalandPlasmaFire
+  icons: [ /Textures/Interface/Alerts/Fire/fire.png ]
+  alertViewEntity: AlertSpriteViewLavalandPlasmaFire
+  name: alerts-lavaland-plasma-fire-name
+  description: alerts-lavaland-plasma-fire-desc

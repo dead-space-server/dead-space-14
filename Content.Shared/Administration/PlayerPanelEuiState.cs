@@ -16,7 +16,8 @@ public sealed class PlayerPanelEuiState(
     bool? whitelisted,
     bool canFreeze,
     bool frozen,
-    bool canAhelp)
+    bool canAhelp,
+    bool? linkedBanExempt) //DS-14
     : EuiStateBase
 {
     public readonly NetUserId Guid = guid;
@@ -30,8 +31,16 @@ public sealed class PlayerPanelEuiState(
     public readonly bool CanFreeze = canFreeze;
     public readonly bool Frozen = frozen;
     public readonly bool CanAhelp = canAhelp;
+    public readonly bool? LinkedBanExempt = linkedBanExempt; //DS-14
 }
 
+//DS-14 start
+[Serializable, NetSerializable]
+public sealed class PlayerPanelLinkedBanExemptionMessage(bool enabled) : EuiMessageBase
+{
+    public readonly bool Enabled = enabled;
+}
+//DS-14 end
 
 [Serializable, NetSerializable]
 public sealed class PlayerPanelFreezeMessage : EuiMessageBase

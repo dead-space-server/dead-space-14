@@ -10,6 +10,18 @@ namespace Content.Tests.Shared.DeadSpace.Surgery;
 public sealed class SurgeryCutTest
 {
     [Test]
+    public void StageBoundsBothIdentifiers()
+    {
+        var max = new string('a', 64);
+        Assert.That(SurgeryStage.ValidIds(max, max), Is.True);
+        Assert.That(SurgeryStage.ValidIds("", ""), Is.True);
+        Assert.That(SurgeryStage.ValidIds(max + "a", ""), Is.False);
+        Assert.That(SurgeryStage.ValidIds("", max + "a"), Is.False);
+        Assert.That(SurgeryStage.ValidIds(null, ""), Is.False);
+        Assert.That(SurgeryStage.ValidIds("", null), Is.False);
+    }
+
+    [Test]
     public void CauteryOverAnOpenMuscleSealsAPocket()
     {
         var result = SurgeryCut.Resolve(new SurgeryRequest
@@ -68,6 +80,74 @@ public sealed class SurgeryCutTest
             Assert.That(result.Finished, Is.True);
             Assert.That(result.Flesh, Is.EqualTo(-40f));
             Assert.That(result.Key, Is.EqualTo("surgery-slime-gel"));
+        });
+    }
+
+    [Test]
+    public void IncisingBareSkinDebridesALivingPatient()
+    {
+        var result = SurgeryCut.Resolve(new SurgeryRequest
+        {
+            Verb = SurgeryVerbKind.Incise,
+            Zone = LimbZone.Torso,
+            Kind = SurgeryLayerKind.Skin,
+            Progress = 1f,
+            ToolPrecision = 1f,
+            SkinBare = true,
+            CurrentSkin = 90f,
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Skin, Is.EqualTo(-90f));
+            Assert.That(result.ClearSkinBare, Is.True);
+            Assert.That(result.Key, Is.EqualTo("surgery-debrided"));
+        });
+    }
+
+    [Test]
+    public void IncisingBareSkinDoesNotDebrideACorpse()
+    {
+        var result = SurgeryCut.Resolve(new SurgeryRequest
+        {
+            Verb = SurgeryVerbKind.Incise,
+            Zone = LimbZone.Torso,
+            Kind = SurgeryLayerKind.Skin,
+            Progress = 1f,
+            ToolPrecision = 1f,
+            SkinBare = true,
+            CurrentSkin = 90f,
+            Dead = true,
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Skin, Is.EqualTo(0f));
+            Assert.That(result.ClearSkinBare, Is.False);
+            Assert.That(result.Key, Is.EqualTo("surgery-layer-open"));
+        });
+    }
+
+    [Test]
+    public void IncisingAnAtrophiedCorpseDoesNotReviveIt()
+    {
+        var result = SurgeryCut.Resolve(new SurgeryRequest
+        {
+            Verb = SurgeryVerbKind.Incise,
+            Zone = LimbZone.Head,
+            Kind = SurgeryLayerKind.Skin,
+            Progress = 1f,
+            ToolPrecision = 1f,
+            Atrophied = true,
+            Pool = LimbWoundRules.HealthFor(LimbZone.Head),
+            Dead = true,
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ClearAtrophy, Is.False);
+            Assert.That(result.SetHealth, Is.False);
+            Assert.That(result.Health, Is.EqualTo(0f));
         });
     }
 

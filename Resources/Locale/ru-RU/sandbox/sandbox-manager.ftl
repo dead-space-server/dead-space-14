@@ -17,6 +17,7 @@ sandbox-window-toggle-device-links-button = Отображать связи ус
 sandbox-window-toggle-disposal-button = Показать сеть труб
 sandbox-window-toggle-cable-button = Показать проводку
 sandbox-window-toggle-atmos-button = Показать сеть атмоса
+sandbox-window-toggle-thermal-vision = Переключить тепловое зрение
 sandbox-window-toggle-suicide-button = Самоубийство
 sandbox-window-show-spawns-button = Показать спавны
 sandbox-window-show-bb-button = Показать BB

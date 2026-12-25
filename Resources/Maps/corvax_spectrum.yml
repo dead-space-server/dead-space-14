@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: b756dec5fc67ab80ffd9cb4b41ff2e371e201e6d
   time: 11/08/2026 13:04:19
-  entityCount: 43014
+  entityCount: 43016
 maps:
 - 1
 grids:
@@ -227016,6 +227016,18 @@ entities:
     - type: Transform
       pos: -43.5,15.5
       parent: 2
+- proto: SpawnPointTechEngineer
+  entities:
+  - uid: 43015
+    components:
+    - type: Transform
+      pos: -27.5,-32.5
+      parent: 2
+  - uid: 43016
+    components:
+    - type: Transform
+      pos: -18.5,-34.5
+      parent: 2
 - proto: SpawnPointTechnicalAssistant
   entities:
   - uid: 29412
@@ -279470,7 +279482,7 @@ entities:
       pos: 7.5,-8.5
       parent: 36867
     - type: WarpPoint
-      location: '[Гейт] - Лаваленд'
+      location: '[Гейт] - Тау Волантис'
   - uid: 43007
     components:
     - type: Transform

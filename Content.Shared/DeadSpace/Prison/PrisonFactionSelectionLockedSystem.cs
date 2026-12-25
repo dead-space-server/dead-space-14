@@ -10,15 +10,15 @@ using Content.Shared.Throwing;
 
 namespace Content.Shared.DeadSpace.Prison;
 
-public sealed class PrisonFactionSelectionLockedSystem : EntitySystem
+public sealed partial class PrisonFactionSelectionLockedSystem : EntitySystem
 {
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly PullingSystem _pulling = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private PullingSystem _pulling = default!;
 
     public override void Initialize()
     {
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentShutdown>(OnComponentChanged);
+        SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, UseAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<PrisonFactionSelectionLockedComponent, PickupAttemptEvent>(OnAttempt);
@@ -41,12 +41,11 @@ public sealed class PrisonFactionSelectionLockedSystem : EntitySystem
         _blocker.UpdateCanMove(uid);
     }
 
-    private void OnComponentChanged(
-        EntityUid uid,
-        PrisonFactionSelectionLockedComponent component,
-        EntityEventArgs args)
+    private void OnShutdown(
+        Entity<PrisonFactionSelectionLockedComponent> ent,
+        ref ComponentShutdown args)
     {
-        _blocker.UpdateCanMove(uid);
+        _blocker.UpdateCanMove(ent);
     }
 
     private void OnUpdateCanMove(

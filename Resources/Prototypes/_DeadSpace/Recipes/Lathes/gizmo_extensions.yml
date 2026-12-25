@@ -1,0 +1,437 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: latheRecipePack
+  id: GizmoExtensionPack
+  recipes:
+  - GizmoPartIlluminance
+  - GizmoPartAcoustic
+  - GizmoPartAccelerometer
+  - GizmoPartGyroscope
+  - GizmoPartDosimeter
+  - GizmoPartLiquidSensor
+  - GizmoPartEmpSensor
+  - GizmoPartEnergy
+  - GizmoPartFloorSensor
+  - GizmoPartMetalDetector
+  - GizmoPartStationRadio
+  - GizmoPartSpeechSynthesizer
+  - GizmoPartPointer
+  - GizmoPartItemScanner
+  - GizmoPartTouch
+  - GizmoPartRangefinder
+  - GizmoPartDiagnostics
+  - GizmoPartPressurePlate
+  - GizmoPartContents
+  - GizmoPartPresence
+  - GizmoPartMagnet
+  - GizmoPartArm
+  - GizmoPartPump
+  - GizmoPartSprinkler
+  - GizmoPartDoser
+  - GizmoPartVacuum
+  - GizmoPartPusher
+  - GizmoPartLatch
+  - GizmoPartRelay
+  - GizmoPartRotor
+  - GizmoPartPrinter
+  - GizmoPartProjector
+  - GizmoPartCollector
+  - GizmoPartFuse
+  - GizmoPartIntake
+  - GizmoPartEjector
+  - GizmoPartSorter
+  - GizmoPartCounter
+  - GizmoPartBarcode
+  - GizmoPartMarker
+  - GizmoPartEeprom
+  - GizmoPartRam
+  - GizmoPartClock
+  - GizmoPartLogger
+  - GizmoPartDisk
+  - GizmoPartOscillator
+  - GizmoPartMux
+  - GizmoPartAdc
+  - GizmoPartAndGate
+  - GizmoPartOrGate
+  - GizmoPartNotGate
+  - GizmoPartXorGate
+  - GizmoPartNandGate
+  - GizmoPartFlipFlop
+  - GizmoPartPulseCounter
+  - GizmoPartDelay
+  - GizmoPartDoorControl
+  - GizmoPartConveyor
+  - GizmoPartMachine
+  - GizmoPartStackControl
+  - GizmoPartHud
+  - GizmoPartPeripheral
+  - GizmoCaseEmbedded
+  - GizmoCaseIndustrial
+  - GizmoCaseCart
+  - GizmoCaseBall
+  - GizmoCaseCassette
+  - GizmoCaseManipulator
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartIlluminance
+  result: GizmoPartIlluminance
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAcoustic
+  result: GizmoPartAcoustic
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAccelerometer
+  result: GizmoPartAccelerometer
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartGyroscope
+  result: GizmoPartGyroscope
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDosimeter
+  result: GizmoPartDosimeter
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartLiquidSensor
+  result: GizmoPartLiquidSensor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartEmpSensor
+  result: GizmoPartEmpSensor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartEnergy
+  result: GizmoPartEnergy
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartFloorSensor
+  result: GizmoPartFloorSensor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMetalDetector
+  result: GizmoPartMetalDetector
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartItemScanner
+  result: GizmoPartItemScanner
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartTouch
+  result: GizmoPartTouch
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRangefinder
+  result: GizmoPartRangefinder
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDiagnostics
+  result: GizmoPartDiagnostics
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPressurePlate
+  result: GizmoPartPressurePlate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartContents
+  result: GizmoPartContents
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPresence
+  result: GizmoPartPresence
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMagnet
+  result: GizmoPartMagnet
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartArm
+  result: GizmoPartArm
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPump
+  result: GizmoPartPump
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSprinkler
+  result: GizmoPartSprinkler
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDoser
+  result: GizmoPartDoser
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartVacuum
+  result: GizmoPartVacuum
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPusher
+  result: GizmoPartPusher
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartLatch
+  result: GizmoPartLatch
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRelay
+  result: GizmoPartRelay
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRotor
+  result: GizmoPartRotor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPrinter
+  result: GizmoPartPrinter
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartProjector
+  result: GizmoPartProjector
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartCollector
+  result: GizmoPartCollector
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartFuse
+  result: GizmoPartFuse
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartIntake
+  result: GizmoPartIntake
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartEjector
+  result: GizmoPartEjector
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSorter
+  result: GizmoPartSorter
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartCounter
+  result: GizmoPartCounter
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartBarcode
+  result: GizmoPartBarcode
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMarker
+  result: GizmoPartMarker
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartEeprom
+  result: GizmoPartEeprom
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRam
+  result: GizmoPartRam
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartClock
+  result: GizmoPartClock
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartLogger
+  result: GizmoPartLogger
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDisk
+  result: GizmoPartDisk
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartOscillator
+  result: GizmoPartOscillator
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMux
+  result: GizmoPartMux
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAdc
+  result: GizmoPartAdc
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAndGate
+  result: GizmoPartAndGate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartOrGate
+  result: GizmoPartOrGate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartNotGate
+  result: GizmoPartNotGate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartXorGate
+  result: GizmoPartXorGate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartNandGate
+  result: GizmoPartNandGate
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartFlipFlop
+  result: GizmoPartFlipFlop
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPulseCounter
+  result: GizmoPartPulseCounter
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDelay
+  result: GizmoPartDelay
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDoorControl
+  result: GizmoPartDoorControl
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartConveyor
+  result: GizmoPartConveyor
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMachine
+  result: GizmoPartMachine
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartStackControl
+  result: GizmoPartStackControl
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartHud
+  result: GizmoPartHud
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPeripheral
+  result: GizmoPartPeripheral
+
+- type: latheRecipe
+  id: GizmoCaseEmbedded
+  result: GizmoCaseEmbedded
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoCaseIndustrial
+  result: GizmoCaseIndustrial
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoCaseCart
+  result: GizmoCaseCart
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoCaseBall
+  result: GizmoCaseBall
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoCaseCassette
+  result: GizmoCaseCassette
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoCaseManipulator
+  result: GizmoCaseManipulator
+  completetime: 3
+  materials:
+    Steel: 250
+    Glass: 100
+    Plastic: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPointer
+  result: GizmoPartPointer
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartStationRadio
+  result: GizmoPartStationRadio
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSpeechSynthesizer
+  result: GizmoPartSpeechSynthesizer

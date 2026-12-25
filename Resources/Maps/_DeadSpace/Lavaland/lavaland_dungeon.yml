@@ -5,7 +5,7 @@ meta:
   forkId: dsfobos
   forkVersion: b97df653534de103f98b07b9929a1e20a1f4cb41
   time: 05/11/2026 08:55:34
-  entityCount: 1896
+  entityCount: 1876
 maps:
 - 1
 grids:
@@ -14,7 +14,7 @@ orphans: []
 nullspace: []
 tilemap:
   0: Space
-  15: FloorBasalt
+  15: FloorSnow
   11: FloorBrokenWood
   29: FloorDark
   4: FloorDarkMarble
@@ -4195,132 +4195,6 @@ entities:
     - type: Transform
       rot: -1.5707963267948966 rad
       pos: 7.5,2.5
-      parent: 1
-- proto: BasaltFive
-  entities:
-  - uid: 33
-    components:
-    - type: Transform
-      pos: 2.5,14.5
-      parent: 1
-  - uid: 34
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 10.5,30.5
-      parent: 1
-  - uid: 35
-    components:
-    - type: Transform
-      pos: 9.5,0.5
-      parent: 1
-- proto: BasaltFour
-  entities:
-  - uid: 36
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 8.5,32.5
-      parent: 1
-  - uid: 37
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 2.5,40.5
-      parent: 1
-- proto: BasaltOne
-  entities:
-  - uid: 38
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 10.5,32.5
-      parent: 1
-  - uid: 39
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 5.5,38.5
-      parent: 1
-- proto: BasaltRandom
-  entities:
-  - uid: 40
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 4.5,14.5
-      parent: 1
-  - uid: 41
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 3.5,7.5
-      parent: 1
-- proto: BasaltThree
-  entities:
-  - uid: 42
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 6.5,7.5
-      parent: 1
-  - uid: 43
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 2.5,30.5
-      parent: 1
-  - uid: 44
-    components:
-    - type: Transform
-      pos: 4.5,38.5
-      parent: 1
-  - uid: 45
-    components:
-    - type: Transform
-      pos: 7.5,1.5
-      parent: 1
-  - uid: 46
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 9.5,3.5
-      parent: 1
-- proto: BasaltTwo
-  entities:
-  - uid: 47
-    components:
-    - type: Transform
-      pos: 3.5,14.5
-      parent: 1
-  - uid: 48
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 3.5,9.5
-      parent: 1
-  - uid: 49
-    components:
-    - type: Transform
-      rot: 1.5707963267948966 rad
-      pos: 7.5,8.5
-      parent: 1
-  - uid: 50
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 3.5,32.5
-      parent: 1
-  - uid: 51
-    components:
-    - type: Transform
-      rot: 3.141592653589793 rad
-      pos: 1.5,38.5
-      parent: 1
-  - uid: 52
-    components:
-    - type: Transform
-      pos: 7.5,4.5
       parent: 1
 - proto: BaseResearchAndDevelopmentPointSource
   entities:
@@ -9973,7 +9847,7 @@ entities:
     - type: Transform
       pos: 8.720264,36.380226
       parent: 1
-- proto: FloorChasmEntity
+- proto: FloorSnowChasm
   entities:
   - uid: 1014
     components:
@@ -10171,7 +10045,7 @@ entities:
       parent: 1
     - type: Fixtures
       fixtures: {}
-- proto: FloorLavaEntity
+- proto: FloorLiquidPlasmaEntity
   entities:
   - uid: 1058
     components:

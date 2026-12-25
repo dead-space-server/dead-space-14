@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from https://github.com/shiptest-ss13/Shiptest | equipped-INNERCLOTHING-monkey sprited by PuroSlavKing (Github) | reptilian by vetochka_igrit (Discord)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon-formal"
+    },
+    {
+      "name": "equipped-INNERCLOTHING-formal",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-formal",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-formal",
+      "directions": 4
+    },
+    {
+      "name": "icon-maid"
+    },
+    {
+      "name": "equipped-INNERCLOTHING-maid",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-maid",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-maid",
+      "directions": 4
+    },
+    {
+      "name": "icon-medical"
+    },
+    {
+      "name": "equipped-INNERCLOTHING-medical",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-medical",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-medical",
+      "directions": 4
+    },
+    {
+      "name": "icon-operative"
+    },
+    {
+      "name": "equipped-INNERCLOTHING-operative",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-operative",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-operative",
+      "directions": 4
+    }
+  ]
+}

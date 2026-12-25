@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Client.DamageState;
 using Content.Client.Gameplay;
+using Content.Client.Clothing;
 using Content.Client.Humanoid;
 using Content.Client.Sirena.Animations;
 using Content.Client.UserInterface.Systems.Chat;
@@ -14,6 +15,7 @@ using Content.Shared.DeadSpace.Psychiatry;
 using Content.Shared.Follower.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
 using Content.Shared.Mind.Components;
 using Content.Shared.Item;
 using Content.Shared.Mobs;
@@ -43,25 +45,28 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Psychiatry;
 
-public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
+public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
 {
-    [Dependency] private readonly IConfigurationManager _cfg = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IOverlayManager _overlays = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
-    [Dependency] private readonly IPrototypeManager _proto = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly IUserInterfaceManager _ui = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedTransformSystem _xform = default!;
-    [Dependency] private readonly SpriteSystem _sprites = default!;
-    [Dependency] private readonly EmoteAnimationSystem _emotes = default!;
-    [Dependency] private readonly TagSystem _tags = default!;
-    [Dependency] private readonly IInputManager _input = default!;
-    [Dependency] private readonly IEyeManager _eye = default!;
-    [Dependency] private readonly IStateManager _state = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedTransformSystem _xform = default!;
+    [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private EmoteAnimationSystem _emotes = default!;
+    [Dependency] private TagSystem _tags = default!;
+    [Dependency] private IInputManager _input = default!;
+    [Dependency] private IEyeManager _eye = default!;
+    [Dependency] private IStateManager _state = default!;
+    [Dependency] private HumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private ClientClothingSystem _clothing = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
 
     private static readonly SoundPathSpecifier SfxFallback = new("/Audio/Magic/fireball.ogg");
 
@@ -151,6 +156,7 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
     public override void Shutdown()
     {
         base.Shutdown();
+        _overlays.RemoveOverlay<LavalandMayhemOverlay>();
         ClearVisuals();
         RemoveOverlays();
     }
@@ -223,6 +229,9 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
         var sweep = _sweepAccum >= 0.5f;
         if (sweep)
             _sweepAccum = 0f;
+
+        if (UpdateMayhem(frameTime))
+            return;
 
         if (!TryGetSubject(out var subject, out var schizo))
         {
@@ -703,7 +712,25 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
             return;
 
         ApplySavedVisibility(uid, sprite, remap);
-        RemCompDeferred<PsychiatryRemapComponent>(uid);
+        RebuildLooks(uid);
+        // At once: a deferred removal lets the next remap pick up the dying component and leave its layer behind.
+        RemComp<PsychiatryRemapComponent>(uid);
+    }
+
+    /// <summary>
+    /// The saved visibility goes by layer index, and those shift whenever the body or its clothes are redrawn under
+    /// the fake: after leaving view, the server sends them anew. The body, clothes and appearance draw themselves again.
+    /// </summary>
+    private void RebuildLooks(EntityUid uid)
+    {
+        if (!HasComp<HumanoidAppearanceComponent>(uid))
+            return;
+
+        _humanoid.RefreshAppearance(uid);
+        if (TryComp<InventoryComponent>(uid, out var inventory))
+            _clothing.InitClothing(uid, inventory);
+        if (TryComp<AppearanceComponent>(uid, out var appearance))
+            _appearance.QueueUpdate(uid, appearance);
     }
 
     private void ApplySavedVisibility(EntityUid uid, SpriteComponent sprite, PsychiatryRemapComponent remap)
@@ -848,6 +875,10 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
                     continue;
                 _hallucinationKeys.Add((rsi.RsiPath.ToString(), rsi.RsiState));
             }
+
+            // The mayhem demons are no remap prototype, but a stuck one must come off all the same.
+            foreach (var state in MayhemDemonStates)
+                _hallucinationKeys.Add((DemonRsi.ToString(), state));
         }
 
         var sprites = new List<EntityUid>();
@@ -888,6 +919,7 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
         {
             for (var n = remove.Count - 1; n >= 0; n--)
                 _sprites.RemoveLayer(ent, remove[n], false);
+            RebuildLooks(uid);
         }
 
     }
@@ -1092,6 +1124,7 @@ public sealed class PsychiatryClientSystem : SharedPsychiatrySystem
             }
 
             ApplySavedVisibility(uid, sprite, remap);
+            RebuildLooks(uid);
         }
 
         RemCompDeferred<PsychiatryRemapComponent>(uid);

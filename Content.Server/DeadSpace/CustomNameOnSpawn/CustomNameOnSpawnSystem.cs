@@ -11,13 +11,13 @@ using Robust.Shared.Player;
 
 namespace Content.Server.DeadSpace.CustomNameOnSpawn;
 
-public sealed class CustomNameOnSpawnSystem : EntitySystem
+public sealed partial class CustomNameOnSpawnSystem : EntitySystem
 {
-    [Dependency] private readonly AntagSelectionSystem _antagSelection = default!;
-    [Dependency] private readonly MetaDataSystem _metaSystem = default!;
-    [Dependency] private readonly QuickDialogSystem _quickDialog = default!;
-    [Dependency] private readonly IChatManager _chatManager = default!;
-    [Dependency] private readonly IConfigurationManager _cfgManager = default!;
+    [Dependency] private AntagSelectionSystem _antagSelection = default!;
+    [Dependency] private MetaDataSystem _metaSystem = default!;
+    [Dependency] private QuickDialogSystem _quickDialog = default!;
+    [Dependency] private IChatManager _chatManager = default!;
+    [Dependency] private IConfigurationManager _cfgManager = default!;
 
     public override void Initialize()
     {
@@ -58,13 +58,15 @@ public sealed class CustomNameOnSpawnSystem : EntitySystem
     {
         var maxNameLength = _cfgManager.GetCVar(CCVars.MaxNameLength);
 
-        var dialogTitle = component.NamePrefix != null
-            ? Loc.GetString("custom-name-on-start-dialog-title-prefix", ("prefix", component.NamePrefix))
-            : Loc.GetString("custom-name-on-start-dialog-title");
+        var dialogTitle = component.Title is { } title
+            ? Loc.GetString(title)
+            : component.NamePrefix != null
+                ? Loc.GetString("custom-name-on-start-dialog-title-prefix", ("prefix", component.NamePrefix))
+                : Loc.GetString("custom-name-on-start-dialog-title");
 
         _quickDialog.OpenDialog(player,
             dialogTitle,
-            Loc.GetString("custom-name-on-start-dialog-newname-text"),
+            Loc.GetString(component.Prompt ?? "custom-name-on-start-dialog-newname-text"),
             (string newName) =>
             {
                 newName = newName.Trim();

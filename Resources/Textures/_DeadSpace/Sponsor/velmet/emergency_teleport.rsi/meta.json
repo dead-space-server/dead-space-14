@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Original pixel effect generated for this project; no external sprites incorporated.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "teleport",
+      "directions": 1,
+      "delays": [
+        [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.06,
+          0.07,
+          0.08,
+          0.09,
+          0.1,
+          0.1
+        ]
+      ]
+    }
+  ]
+}

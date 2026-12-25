@@ -11,13 +11,14 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Weapons.Marker;
 
-public abstract class SharedDamageMarkerSystem : EntitySystem
+public abstract partial class SharedDamageMarkerSystem : EntitySystem
 {
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly INetManager _netManager = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private INetManager _netManager = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+    [Dependency] private SharedProjectileSystem _projectiles = default!; // DS14
 
     public override void Initialize()
     {
@@ -85,6 +86,11 @@ public abstract class SharedDamageMarkerSystem : EntitySystem
             return;
         }
 
+        // DS14-start
+        if (_projectiles.WasReflected(uid, projectile, args.OtherEntity))
+            return;
+        // DS14-end
+
         // Markers are exclusive, deal with it.
         var marker = EnsureComp<DamageMarkerComponent>(args.OtherEntity);
         marker.Damage = new DamageSpecifier(component.Damage);
@@ -93,6 +99,7 @@ public abstract class SharedDamageMarkerSystem : EntitySystem
         // DS14-start
         if (component.Effect != null)
             marker.Effect = component.Effect;
+        marker.Color = component.Color;
         // DS14-end
         component.Amount--;
         Dirty(args.OtherEntity, marker);

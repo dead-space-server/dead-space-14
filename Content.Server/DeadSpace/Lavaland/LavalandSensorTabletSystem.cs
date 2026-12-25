@@ -18,6 +18,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Inventory;
 using Robust.Shared.Player;
+using Content.Shared.Tiles;
 using Content.Shared.Wall;
 using Robust.Shared.Containers;
 using Robust.Server.GameObjects;
@@ -31,25 +32,24 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Lavaland;
 
-public sealed class LavalandSensorTabletSystem : EntitySystem
+public sealed partial class LavalandSensorTabletSystem : EntitySystem
 {
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedMapSystem _map = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly UserInterfaceSystem _ui = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly LavalandDayCycleSystem _dayCycle = default!;
-    [Dependency] private readonly LavalandSecretBossSystem _secretBoss = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedPointLightSystem _pointLight = default!;
-    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly IChatManager _chat = default!;
-    [Dependency] private readonly ISharedPlayerManager _players = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private LavalandDayCycleSystem _dayCycle = default!;
+    [Dependency] private LavalandSecretBossSystem _secretBoss = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedPointLightSystem _pointLight = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private IChatManager _chat = default!;
+    [Dependency] private ISharedPlayerManager _players = default!;
 
     private static readonly TimeSpan BaseCacheLifetime = TimeSpan.FromSeconds(30);
 
@@ -145,8 +145,10 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
         _audio.PlayPvs(SonarSound, ent);
 
         var origin = _transform.GetWorldPosition(xform);
-        var minibosses = FindMinibosses(map, origin, ent.Comp.SonarMinibossRange);
         var hasArena = TryGetNearestArena(map, origin, out var arenaCenter, out var arenaRadius);
+        // No megafauna left on the layer: the ping reaches out for the mini-bosses instead.
+        var minibosses = FindMinibosses(map, origin,
+            hasArena ? ent.Comp.SonarMinibossRange : ent.Comp.SonarMinibossRangeNoArena);
 
         var center = Vector2.Zero;
         var radius = 0f;
@@ -166,7 +168,7 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
                 ("distance", (int) shownDistance),
                 ("direction", Loc.GetString(DirectionLoc(center - origin)))));
         }
-        else
+        else if (minibosses.Count == 0)
         {
             SendSonarChat(user, Loc.GetString("lavaland-sonar-nothing"));
         }
@@ -364,8 +366,9 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
         var scannedTiles = new HashSet<(EntityUid Grid, Vector2i Tile)>();
         var users = new HashSet<EntityUid>();
 
-        // The Ash Wolf is marked with its orange head wherever it is on lavaland, lying or fighting. Beaten and
-        // turned into the miners' borg it is one of them: shown as a miner, with the ground around it.
+        // The Ash Wolf jams the sensors wherever it is on lavaland, lying or fighting: the tablet shows a patch of
+        // interference, not the beast itself. Beaten and turned into the miners' borg it is one of them: shown as a
+        // miner, with the ground around it.
         var wolves = EntityQueryEnumerator<LavalandAshWolfComponent, TransformComponent>();
         while (wolves.MoveNext(out var wolfUid, out var wolf, out var wolfXform))
         {
@@ -379,8 +382,8 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
                 continue;
             }
 
-            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1e"), 1f,
-                LavalandRadarPointKind.BossHead));
+            points.Add(new LavalandRadarPoint(_transform.GetWorldPosition(wolfXform), Color.FromHex("#ff8a1ecc"), 6f,
+                LavalandRadarPointKind.CelestialNoise));
         }
 
         var sensors = EntityQueryEnumerator<SuitSensorComponent>();
@@ -451,7 +454,7 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
         }
 
         var grids = new List<Entity<MapGridComponent>>();
-        _mapManager.FindGridsIntersecting(userXform.MapID,
+        _map.FindGridsIntersecting(userXform.MapID,
             Box2.CenteredAround(userPosition, new Vector2(ent.Comp.ScanRadius * 2)),
             ref grids, includeMap: true);
         foreach (var grid in grids)
@@ -597,7 +600,7 @@ public sealed class LavalandSensorTabletSystem : EntitySystem
                 size = tablet.TerrainPointSize;
                 kind = LavalandRadarPointKind.Rock;
             }
-            else if (MetaData(candidate).EntityPrototype?.ID == "FloorLavaEntity")
+            else if (HasComp<LavaComponent>(candidate))
             {
                 color = tablet.LavaColor;
                 size = tablet.TerrainPointSize;

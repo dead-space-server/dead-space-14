@@ -33,17 +33,17 @@ public sealed partial class BloodstreamSystem : EntitySystem
 {
     public static readonly EntProtoId Bloodloss = "StatusEffectBloodloss";
 
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!; // DS14 - current engine baseline has no EntitySystem.ProtoMan shortcut.
-    [Dependency] private readonly INetManager _netManager = default!; // DS14
-    [Dependency] private readonly SharedSolutionContainerSystem _solutionContainer = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedPuddleSystem _puddle = default!;
-    [Dependency] private readonly StatusEffectsSystem _status = default!;
-    [Dependency] private readonly AlertsSystem _alertsSystem = default!;
-    [Dependency] private readonly MobStateSystem _mobStateSystem = default!;
-    [Dependency] private readonly DamageableSystem _damageableSystem = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!; // DS14 - current engine baseline has no EntitySystem.ProtoMan shortcut.
+    [Dependency] private INetManager _netManager = default!; // DS14
+    [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedPuddleSystem _puddle = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private AlertsSystem _alertsSystem = default!;
+    [Dependency] private MobStateSystem _mobStateSystem = default!;
+    [Dependency] private DamageableSystem _damageableSystem = default!;
 
     // DS14-start: current engine uses explicit event subscriptions.
     public override void Initialize()
@@ -109,7 +109,8 @@ public sealed partial class BloodstreamSystem : EntitySystem
                 else
                 {
                     // If they're healthy, we'll try and heal some bloodloss instead.
-                    _damageableSystem.TryChangeDamage(uid, bloodstream.BloodlossHealDamage * bloodPercentage, ignoreResistances: true, interruptsDoAfters: false);
+                    if (!bloodstream.BlockNaturalBloodlossRecovery) // DS14
+                        _damageableSystem.TryChangeDamage(uid, bloodstream.BloodlossHealDamage * bloodPercentage, ignoreResistances: true, interruptsDoAfters: false);
 
                     _status.TryRemoveStatusEffect(uid, Bloodloss);
                 }
@@ -341,7 +342,7 @@ public sealed partial class BloodstreamSystem : EntitySystem
     private void OnMetabolismExclusion(Entity<BloodstreamComponent> ent, ref MetabolismExclusionEvent args)
     {
         // Adding all blood reagents for filtering blood in metabolizer
-        foreach (var (reagent, _) in ent.Comp.BloodReferenceSolution)
+        foreach (var (reagent, _) in ent.Comp.BloodReferenceSolution.Contents) //DS-14
         {
             args.Reagents.Add(reagent);
         }
@@ -384,6 +385,17 @@ public sealed partial class BloodstreamSystem : EntitySystem
         ent.Comp.BloodlossThreshold = threshold;
         DirtyField(ent, ent.Comp, nameof(BloodstreamComponent.BloodlossThreshold));
     }
+
+    // DS14-start
+    public void SetNaturalBloodlossRecoveryBlocked(Entity<BloodstreamComponent?> ent, bool blocked)
+    {
+        if (!Resolve(ent, ref ent.Comp, logMissing: false) || ent.Comp.BlockNaturalBloodlossRecovery == blocked)
+            return;
+
+        ent.Comp.BlockNaturalBloodlossRecovery = blocked;
+        DirtyField(ent, ent.Comp, nameof(BloodstreamComponent.BlockNaturalBloodlossRecovery));
+    }
+    // DS14-end
 
     /// <summary>
     /// Attempt to transfer a provided solution to internal solution.

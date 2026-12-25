@@ -10,7 +10,7 @@ namespace Content.Shared.Nutrition.EntitySystems;
 
 public sealed partial class IngestionSystem
 {
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     private void TryCritterGraze(Entity<BodyComponent> entity, ref AttemptIngestEvent args)
     {
@@ -91,9 +91,14 @@ public sealed partial class IngestionSystem
             }
         }
 
-        graze.NextGraze = _timing.CurTime + TimeSpan.FromSeconds(
-            _random.NextDouble(graze.MinCooldown.TotalSeconds, graze.MaxCooldown.TotalSeconds));
+        SetGrazeCooldown(graze);
         args.Handled = true;
         args.Repeat = false;
+    }
+
+    private void SetGrazeCooldown(CritterGrazeComponent graze)
+    {
+        graze.NextGraze = _timing.CurTime + TimeSpan.FromSeconds(
+            _random.NextDouble(graze.MinCooldown.TotalSeconds, graze.MaxCooldown.TotalSeconds));
     }
 }

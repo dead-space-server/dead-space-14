@@ -99,6 +99,7 @@ namespace Content.Client.Input
             human.AddFunction(DeadSpaceKeys.SwitchComponentMode); // DS14
             human.AddFunction(DeadSpaceKeys.SwitchGunAmmoMode); // DS14
             human.AddFunction(ContentKeyFunctions.Parry); // DS14
+            human.AddFunction(ContentKeyFunctions.Salute); // DS14
             human.AddFunction(ContentKeyFunctions.AimShot); // DS14
             human.AddFunction(ContentKeyFunctions.LimbDoll); // DS14
 

@@ -3,17 +3,17 @@
          xmlns:ui="clr-namespace:Content.Client.Options.UI">
     <BoxContainer Orientation="Vertical">
         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-            <BoxContainer Orientation="Vertical" Margin="8">
+            <BoxContainer Orientation="Vertical" SeparationOverride="6" Margin="8">
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-admin-player-panel'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 0 0 2"/>
                 <!-- DS14-end -->
                 <ui:OptionDropDown Name="DropDownPlayerTabSymbolSetting" Title="{Loc 'ui-options-admin-player-tab-symbol-setting'}" />
                 <ui:OptionDropDown Name="DropDownPlayerTabRoleSetting" Title="{Loc 'ui-options-admin-player-tab-role-setting'}" />
                 <ui:OptionDropDown Name="DropDownPlayerTabColorSetting" Title="{Loc 'ui-options-admin-player-tab-color-setting'}" />
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-admin-overlay-title'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <CheckBox Name="EnableOverlayOnObserverCheckBox"
                           Text="{Loc 'ui-options-admin-overlay-auto-enable-on-observer'}" />
                 <!-- DS14-end -->
@@ -26,7 +26,7 @@
                 <ui:OptionSlider Name="OverlayGhostHideSlider"  Title="{Loc 'ui-options-admin-overlay-ghost-hide-distance'}"/>
                 <!-- DS14-start -->
                 <Label Text="{Loc 'ui-options-admin-strip-overlay-title'}"
-                       StyleClasses="DeadSpaceSectionTitle"/>
+                       StyleClasses="DeadSpaceSectionTitle" Margin="0 12 0 2"/>
                 <!-- DS14-end -->
                 <CheckBox Name="EnableAdminStripOverlayDefault" Text="{Loc 'ui-options-admin-strip-overlay-setting'}" />
             </BoxContainer>

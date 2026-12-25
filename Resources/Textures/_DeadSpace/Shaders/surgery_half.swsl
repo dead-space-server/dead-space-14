@@ -1,0 +1,10 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+uniform highp float edge;
+
+void fragment()
+{
+    if ((edge > 0.0 && UV.x < edge) || (edge < 0.0 && UV.x >= -edge))
+        discard;
+    COLOR = zTexture(UV);
+}

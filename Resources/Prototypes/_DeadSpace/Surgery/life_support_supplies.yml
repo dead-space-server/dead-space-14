@@ -1,0 +1,58 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: Tag
+  id: SurgeryDialysisFilter
+
+- type: Tag
+  id: SurgeryOxygenator
+
+- type: entity
+  id: SurgeryDialysisFilter
+  parent: BaseItem
+  name: dialyzer cartridge
+  description: A replaceable membrane cartridge. Its remaining capacity follows the cartridge between machines.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/stock_parts.rsi
+    state: adv_electrolite
+  - type: Item
+    size: Small
+  - type: Tag
+    tags:
+    - SurgeryDialysisFilter
+  - type: SurgeryDialysisFilter
+    capacity: 600
+
+- type: entity
+  id: SurgeryOxygenator
+  parent: BaseItem
+  name: membrane oxygenator
+  description: A reusable module for the bypass machine. Requires a separate oxygen tank.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/stock_parts.rsi
+    state: matter_bin
+  - type: Item
+    size: Small
+  - type: Tag
+    tags:
+    - SurgeryOxygenator
+
+- type: reagent
+  id: SurgeryDialysate
+  name: reagent-name-surgery-dialysate
+  desc: reagent-desc-surgery-dialysate
+  group: Medicine
+  physicalDesc: reagent-physical-desc-salty
+  flavor: salty
+  color: "#76BBD1"
+
+- type: reaction
+  id: SurgeryDialysate
+  reactants:
+    Saline:
+      amount: 4
+    SodiumCarbonate:
+      amount: 1
+  products:
+    SurgeryDialysate: 5

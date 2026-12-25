@@ -44,6 +44,10 @@
   id: WeaponWandFireball
   description: Great big balls of fire!
   components:
+  - type: Tag
+    tags:
+    - WizardWand
+    - AshWalkerUsableGun
   - type: Sprite
     layers:
     - state: fire
@@ -122,6 +126,10 @@
   id: WeaponWandPolymorphDoor
   description: For when you need a get-away route.
   components:
+  - type: Tag
+    tags:
+    - WizardWand
+    - AshWalkerUsableGun
   - type: Sprite
     layers:
     - state: door

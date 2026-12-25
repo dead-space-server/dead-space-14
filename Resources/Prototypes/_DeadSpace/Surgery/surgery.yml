@@ -217,6 +217,26 @@
   woundSprite: /Textures/_DeadSpace/Mobs/Surgery/xeno.rsi
   ink: Acid
   graft: false
+  organSprite: /Textures/_DeadSpace/Sponsor/Mobs/Species/Xenomorph/organs.rsi
+  organSpots:
+    Heart:
+    - state: heart_xeno
+      x: 11
+      y: 5
+      w: 10
+      h: 21
+      cx: 0.39
+      cy: 0.4
+      height: 0.46
+    Stomach:
+    - state: stomach_xeno
+      x: 8
+      y: 7
+      w: 19
+      h: 20
+      cx: 0.64
+      cy: 0.6
+      height: 0.32
 
 - type: surgeryGraft
   id: Default
@@ -241,6 +261,43 @@
 - type: surgerySpecies
   id: Arachnid
   lineage: Arachnid
+  organSprite: /Textures/Mobs/Species/Arachnid/organs.rsi
+  organSpots:
+    Heart:
+    - state: heart-off
+      x: 5
+      y: 10
+      w: 21
+      h: 12
+      cx: 0.5
+      cy: 0.36
+      height: 0.18
+    Lungs:
+    - state: lung-l
+      x: 7
+      y: 9
+      w: 9
+      h: 12
+      cx: 0.27
+      cy: 0.38
+      height: 0.3
+    - state: lung-r
+      x: 15
+      y: 9
+      w: 9
+      h: 12
+      cx: 0.73
+      cy: 0.38
+      height: 0.3
+    Stomach:
+    - state: stomach
+      x: 9
+      y: 8
+      w: 13
+      h: 15
+      cx: 0.66
+      cy: 0.66
+      height: 0.24
 
 - type: surgerySpecies
   id: Felinid
@@ -269,6 +326,7 @@
 - type: surgerySpecies
   id: Vox
   lineage: Vox
+  breathingGas: Nitrogen
 
 - type: surgerySpecies
   id: Shark
@@ -470,21 +528,21 @@
     y: 10
     w: 8
     h: 13
-    cx: 0.38
-    cy: 0.86
-    height: 0.16
+    cx: 0.34
+    cy: 0.45
+    height: 0.32
     hitX: 12
     hitY: 19
     hitW: 6
     hitH: 3
   - state: kidney-r
-    x: 16
+    x: 15
     y: 10
     w: 8
     h: 13
-    cx: 0.62
-    cy: 0.86
-    height: 0.16
+    cx: 0.66
+    cy: 0.45
+    height: 0.32
   film:
   - kind: Oval
     zone: Groin
@@ -510,6 +568,15 @@
   slot: brain
   zone: Head
   vital: true
+  spots:
+  - state: brain
+    x: 9
+    y: 10
+    w: 13
+    h: 11
+    cx: 0.50
+    cy: 0.42
+    height: 0.56
   machineSpots:
   - state: tonguerobot
     x: 8
@@ -540,6 +607,23 @@
   slot: eyes
   zone: Eyes
   pair: true
+  spots:
+  - state: eyeball-r
+    x: 16
+    y: 9
+    w: 12
+    h: 15
+    cx: 0.30
+    cy: 0.46
+    height: 0.32
+  - state: eyeball-l
+    x: 6
+    y: 8
+    w: 12
+    h: 11
+    cx: 0.69
+    cy: 0.46
+    height: 0.26
   machineZone: Head
   machineSpots:
   - state: cybernetic_eyeballs
@@ -944,9 +1028,6 @@
   id: Insert
   name: surgery-hint-insert
   color: "#5ccf6a"
-  icons:
-  - sprite: /Textures/Mobs/Species/Human/organs.rsi
-    state: heart-off
 
 - type: surgeryHint
   id: SetBone
@@ -1334,6 +1415,38 @@
   ax: 13.5
   ay: 6.5
   bx: 17.5
+  by: 6.5
+
+- type: surgeryPart
+  id: EyeLeft
+  zone: Head
+  anatomy: Eyes
+  operation: TakeEye
+  put: PutEye
+  organ: Eyes
+  cover: Eyes
+  state: eyeball-l
+  wound: false
+  order: 2
+  ax: 16.5
+  ay: 6.5
+  bx: 18.5
+  by: 6.5
+
+- type: surgeryPart
+  id: EyeRight
+  zone: Head
+  anatomy: Eyes
+  operation: TakeEye
+  put: PutEye
+  organ: Eyes
+  cover: Eyes
+  state: eyeball-r
+  wound: false
+  order: 3
+  ax: 12.5
+  ay: 6.5
+  bx: 14.5
   by: 6.5
 
 - type: surgeryPart
@@ -2025,9 +2138,10 @@
   name: surgery-op-mend-cuts
   when: Lacerated
   order: 3
+  color: "#ff5a3c"
   icon:
-    sprite: /Textures/Objects/Specific/Medical/Surgery/cautery.rsi
-    state: cautery
+    sprite: /Textures/Objects/Specific/Medical/Surgery/scissors.rsi
+    state: hemostat
   zones:
   - Head
   - Torso
@@ -2257,6 +2371,8 @@
 
 - type: surgeryOperation
   id: AmputateHead
+  closeRetract: false
+  inheritClose: false
   side: Front
   name: surgery-op-amputate
   order: 10
@@ -2279,6 +2395,7 @@
   - verb: Cauterize
     layer: Skin
     undo: Incise
+    optional: true
 
 - type: surgeryOperation
   id: GraftSkin
@@ -2345,6 +2462,7 @@
 
 - type: surgeryOperation
   id: AttachHead
+  inheritClose: false
   side: Front
   name: surgery-op-attach-head
   zone: Head
@@ -2364,8 +2482,6 @@
     layer: Skin
   - verb: MendBone
     layer: Bone
-  - verb: Cauterize
-    layer: Skin
 
 - type: surgeryOperation
   id: CureInfection
@@ -2606,6 +2722,7 @@
   enabled: true
   gloves:
   - ClothingHandsGlovesLatex
+  - ClothingHandsSurgeryOmnitool
   - ClothingHandsGlovesNitrile
   mask:
   - ClothingMaskSterile
@@ -2617,7 +2734,12 @@
   noMask: 5
   noHead: 2
   puddle: 3
-  puddleRange: 2
+  trash: 3
+  clutter: 1.5
+  animal: 5
+  bioWaste: 6
+  bystander: 0.5
+  improvised: 4
   offTable: 6
   threshold: 12
   delayMin: 240

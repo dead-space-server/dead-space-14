@@ -5,9 +5,9 @@ namespace Content.Shared.Actions;
 /// <summary>
 /// <see cref="ActionGrantComponent"/>
 /// </summary>
-public sealed class ActionGrantSystem : EntitySystem
+public sealed partial class ActionGrantSystem : EntitySystem
 {
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
 
     public override void Initialize()
     {
@@ -54,4 +54,21 @@ public sealed class ActionGrantSystem : EntitySystem
             _actions.RemoveAction(ent.Owner, actionEnt);
         }
     }
+
+    // DS14-start
+    public void RemoveAndDeleteGrantedActions(Entity<ActionGrantComponent> ent)
+    {
+        foreach (var actionEnt in ent.Comp.ActionEntities)
+        {
+            if (!Exists(actionEnt))
+                continue;
+
+            _actions.RemoveAction(ent.Owner, actionEnt);
+            if (Exists(actionEnt))
+                QueueDel(actionEnt);
+        }
+
+        ent.Comp.ActionEntities.Clear();
+    }
+    // DS14-end
 }

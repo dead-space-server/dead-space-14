@@ -32,6 +32,7 @@ void fragment() {
     else
       alpha = 0.0;
 
+    sprite.rg *= max(visibility, 0.0);
     COLOR.xyz = mix(background.xyz, sprite.xyz, alpha);
     COLOR.a = 1.0;
 }

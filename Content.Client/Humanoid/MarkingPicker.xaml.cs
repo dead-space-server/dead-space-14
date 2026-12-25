@@ -20,9 +20,9 @@ public sealed partial class MarkingPicker : Control
 {
     private const float MarkingIconScale = 1.25f; // DS14
 
-    [Dependency] private readonly MarkingManager _markingManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IEntityManager _entityManager = default!;
+    [Dependency] private MarkingManager _markingManager = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IEntityManager _entityManager = default!;
     private IClientSponsorsManager? _sponsorsManager; // DS14-sponsors
 
     private readonly SpriteSystem _sprite;
@@ -385,6 +385,38 @@ public sealed partial class MarkingPicker : Control
         Populate(CMarkingSearch.Text);
         PopulateUsed();
     }
+
+    // DS14-start
+    /// <summary>Whether the category dropdown is shown; the appearance screen picks the category through its slots.</summary>
+    public bool CategorySelectorVisible
+    {
+        get => CMarkingCategoryButton.Visible;
+        set => CMarkingCategoryButton.Visible = value;
+    }
+
+    /// <summary>Puts the unused and used lists one above the other, for a narrow panel.</summary>
+    public bool StackLists
+    {
+        get => CMarkingLists.Orientation == BoxContainer.LayoutOrientation.Vertical;
+        set => CMarkingLists.Orientation = value
+            ? BoxContainer.LayoutOrientation.Vertical
+            : BoxContainer.LayoutOrientation.Horizontal;
+    }
+
+    /// <summary>Switches the picker to a category, as choosing it in the dropdown does. False if it isn't offered.</summary>
+    public bool SelectCategory(MarkingCategories category)
+    {
+        var id = _markingCategories.IndexOf(category);
+        if (id < 0 || !CMarkingCategoryButton.TrySelectId(id))
+            return false;
+
+        _selectedMarkingCategory = category;
+        Populate(CMarkingSearch.Text);
+        PopulateUsed();
+        UpdatePoints();
+        return true;
+    }
+    // DS14-end
 
     private void UpdatePoints()
     {

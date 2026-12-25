@@ -1,3 +1,5 @@
+using Content.Client.DeadSpace.Vampire; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using System.IO;
 using System.Linq;
 using Content.Shared.Actions;
@@ -24,16 +26,16 @@ using YamlDotNet.RepresentationModel;
 namespace Content.Client.Actions
 {
     [UsedImplicitly]
-    public sealed class ActionsSystem : SharedActionsSystem
+    public sealed partial class ActionsSystem : SharedActionsSystem
     {
         public delegate void OnActionReplaced(EntityUid actionId);
 
-        [Dependency] private readonly ActionAvailabilitySystem _availability = default!; //DS-14
-        [Dependency] private readonly IPlayerManager _playerManager = default!;
-        [Dependency] private readonly IPrototypeManager _proto = default!;
-        [Dependency] private readonly IResourceManager _resources = default!;
-        [Dependency] private readonly MetaDataSystem _metaData = default!;
-        [Dependency] private readonly ISerializationManager _serialization = default!;
+        [Dependency] private ActionAvailabilitySystem _availability = default!; //DS-14
+        [Dependency] private IPlayerManager _playerManager = default!;
+        [Dependency] private IPrototypeManager _proto = default!;
+        [Dependency] private IResourceManager _resources = default!;
+        [Dependency] private MetaDataSystem _metaData = default!;
+        [Dependency] private ISerializationManager _serialization = default!;
 
         public event Action<EntityUid>? OnActionAdded;
         public event Action<EntityUid>? OnActionRemoved;
@@ -368,7 +370,11 @@ namespace Content.Client.Actions
             // DS14-start
             args.Handled = true;
 
-            if (args.Input.EntityUid is not { Valid: true } entity)
+            var entity = args.Input.EntityUid;
+            if (HasComp<VampireActionComponent>(uid))
+                entity = EntityManager.System<VampireAimSystem>().SelectTarget(args.User, ent, EntityManager.System<SharedTransformSystem>().ToMapCoordinates(args.Input.Coordinates)) ?? EntityUid.Invalid;
+
+            if (!entity.Valid)
                 return;
             // DS14-end
 

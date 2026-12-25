@@ -22,6 +22,14 @@
     {
       "name": "china_tail",
       "directions": 4
+    },
+    {
+      "name": "phased",
+      "directions": 4
+    },
+    {
+      "name": "monday2",
+      "directions": 4
     }
   ]
 }

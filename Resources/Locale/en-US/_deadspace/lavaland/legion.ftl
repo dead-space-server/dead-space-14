@@ -10,14 +10,16 @@ lavaland-storm-staff-no-storm = There is nothing to dispel here.
 lavaland-storm-staff-dispel-start = You hold the staff up to the sky...
 lavaland-storm-staff-dispelled = { CAPITALIZE(THE($user)) } holds the staff skyward and the storm fades!
 
-lavaland-stabilizer-invalid = The serum only works on a legion soul.
-lavaland-stabilizer-already = This soul is already stabilized.
-lavaland-stabilizer-success = The legion soul is stabilized and will no longer fade.
-lavaland-stabilizer-examine-stable = [color=lightblue]The soul is stabilized and will not fade.[/color]
-lavaland-stabilizer-examine-decaying = [color=orange]The soul is unstable and will fade soon. A stabilizing serum would prevent that.[/color]
-lavaland-regenerative-core-self = The legion soul's power closes your wounds at once!
-lavaland-regenerative-core-other = The legion soul's power closes { THE($target) }'s wounds at once!
-lavaland-regenerative-core-dead = A legion soul cannot raise the dead.
+lavaland-stabilizer-invalid = The serum only works on a legion core.
+lavaland-stabilizer-already = This core is already stabilized.
+lavaland-stabilizer-success = The legion core is stabilized and will no longer fade.
+lavaland-stabilizer-examine-stable = [color=lightblue]The core is stabilized and will not fade.[/color]
+lavaland-stabilizer-examine-decaying = [color=orange]The core is unstable and will fade soon. A stabilizing serum would prevent that.[/color]
+lavaland-regenerative-core-self = The legion core's power closes your wounds at once!
+lavaland-regenerative-core-other = The legion core's power closes { THE($target) }'s wounds at once!
+lavaland-regenerative-core-dead = A legion core cannot raise the dead.
+lavaland-implant-core-already = A legion core already beats inside you.
+lavaland-implant-core-done = The core grows into your palm and sinks deep into your body.
 
 lavaland-lava-staff-point = { CAPITALIZE(THE($user)) } points the staff of lava at the ground!
 lavaland-lava-staff-created = The ground under { THE($user) }'s staff turns into lava!

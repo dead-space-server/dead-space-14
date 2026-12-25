@@ -5,6 +5,7 @@ using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Maps;
+using Content.Shared.Polymorph;
 using Content.Shared.Roles;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
@@ -32,6 +33,9 @@ public sealed partial class LavalandMayhemBottleComponent : Component
 
     [DataField]
     public SoundSpecifier? Sound;
+
+    [DataField]
+    public EntProtoId Objective = "LavalandMayhemObjective";
 }
 
 /// <summary>A creature in a mayhem frenzy.</summary>
@@ -41,8 +45,16 @@ public sealed partial class LavalandMayhemAffectedComponent : Component
     [ViewVariables]
     public EntityUid? Weapon;
 
+    /// <summary>The mind given the order to rip and tear.</summary>
+    [ViewVariables]
+    public EntityUid? Mind;
+
     public TimeSpan EndsAt;
 }
+
+/// <summary>Rip and tear: an order of the frenzy itself, done as long as it lasts.</summary>
+[RegisterComponent]
+public sealed partial class LavalandMayhemObjectiveComponent : Component;
 
 public enum LavalandCrystalEffect : byte
 {
@@ -97,6 +109,24 @@ public sealed partial class LavalandAnomalousCrystalComponent : Component
     public TimeSpan? FireAt;
     public EntityUid? Activator;
 }
+
+/// <summary>Wendigo blood: drink it to gain the power to turn into a beast and back at will.</summary>
+[RegisterComponent]
+public sealed partial class LavalandShapeshiftBloodComponent : Component
+{
+    [DataField(required: true)]
+    public ProtoId<PolymorphPrototype> Polymorph;
+
+    [DataField]
+    public SoundSpecifier Sound = new SoundPathSpecifier("/Audio/Items/drink.ogg");
+}
+
+/// <summary>
+/// The beast someone turned into. It is in no faction, so the fauna leaves it be: except those it hits
+/// and those that were already after its owner.
+/// </summary>
+[RegisterComponent]
+public sealed partial class LavalandBeastFormComponent : Component;
 
 /// <summary>The colossus' vocal cords: eat them to gain the voice of god.</summary>
 [RegisterComponent]

@@ -1,4 +1,5 @@
-﻿using Content.Shared.Whitelist;
+﻿using Content.Shared.Chemistry.Reagent; // DS14
+using Content.Shared.Whitelist;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
@@ -87,4 +88,18 @@ public readonly partial record struct CargoBountyItemEntry()
     /// </summary>
     [DataField]
     public LocId Name { get; init; } = string.Empty;
+
+    // DS14-start
+    /// <summary>
+    /// If set, the entry asks for this many units of the reagent, gathered from the solutions of the items.
+    /// </summary>
+    [DataField]
+    public ProtoId<ReagentPrototype>? Reagent { get; init; } = null;
+
+    /// <summary>
+    /// If set, only entities of these prototypes satisfy the entry.
+    /// </summary>
+    [DataField]
+    public List<EntProtoId>? Prototypes { get; init; } = null;
+    // DS14-end
 }

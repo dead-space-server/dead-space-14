@@ -6,6 +6,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Fluids;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
+using Content.Shared.DeadSpace.Body.Limbs; //DS-14
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -23,11 +24,11 @@ namespace Content.Shared.Forensics.Systems;
 public sealed partial class SharedForensicsSystem : EntitySystem
 {
     // DS14-start: current engine uses readonly IoC fields and explicit event subscriptions.
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly SharedDoAfterSystem _doAfterSystem = default!;
-    [Dependency] private readonly SharedPopupSystem _popupSystem = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutionContainerSystem = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedDoAfterSystem _doAfterSystem = default!;
+    [Dependency] private SharedPopupSystem _popupSystem = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutionContainerSystem = default!;
 
     public override void Initialize()
     {
@@ -315,7 +316,14 @@ public sealed partial class SharedForensicsSystem : EntitySystem
         }
 
         if (TryComp<FingerprintComponent>(user, out var fingerprint) && CanAccessFingerprint(user, out _))
-            component.Fingerprints.Add(fingerprint.Fingerprint ?? "");
+        //DS-14 start
+        {
+            var contact = new ContactPrintEvent(target, fingerprint.Fingerprint);
+            RaiseLocalEvent(user, ref contact);
+            if (!string.IsNullOrEmpty(contact.Print))
+                component.Fingerprints.Add(contact.Print);
+        }
+        //DS-14 end
 
         Dirty(target, component);
     }

@@ -51,6 +51,9 @@
   components:
     - type: StationCargoShuttle
       path: /Maps/Shuttles/cargo.yml
+    # DS14: the Snowyard expedition shuttle is disabled for now
+    # - type: StationLavalandShuttle
+    #   path: /Maps/Shuttles/ds_lavaland_shuttle.yml
     - type: GridSpawn
       groups:
         #DS14-Start

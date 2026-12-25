@@ -6,6 +6,7 @@ using Content.Shared.Actions.Events;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Actions; //DS-14
+using Content.Shared.DeadSpace.Vampire; //DS-14
 using Content.Shared.DoAfter;
 using Content.Shared.Hands;
 using Content.Shared.Interaction;
@@ -24,17 +25,17 @@ namespace Content.Shared.Actions;
 
 public abstract partial class SharedActionsSystem : EntitySystem
 {
-    [Dependency] protected readonly IGameTiming GameTiming = default!;
-    [Dependency] private   readonly ISharedAdminLogManager _adminLogger = default!;
-    [Dependency] private   readonly ActionBlockerSystem _actionBlocker = default!;
-    [Dependency] private   readonly ActionContainerSystem _actionContainer = default!;
-    [Dependency] private   readonly EntityWhitelistSystem _whitelist = default!;
-    [Dependency] private   readonly RotateToFaceSystem _rotateToFace = default!;
-    [Dependency] private   readonly SharedAudioSystem _audio = default!;
-    [Dependency] private   readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private   readonly SharedTransformSystem _transform = default!;
-    [Dependency] private   readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private   readonly ActionAvailabilitySystem _availability = default!; //DS-14
+    [Dependency] protected IGameTiming GameTiming = default!;
+    [Dependency] private   ISharedAdminLogManager _adminLogger = default!;
+    [Dependency] private   ActionBlockerSystem _actionBlocker = default!;
+    [Dependency] private   ActionContainerSystem _actionContainer = default!;
+    [Dependency] private   EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private   RotateToFaceSystem _rotateToFace = default!;
+    [Dependency] private   SharedAudioSystem _audio = default!;
+    [Dependency] private   SharedInteractionSystem _interaction = default!;
+    [Dependency] private   SharedTransformSystem _transform = default!;
+    [Dependency] private   SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private   ActionAvailabilitySystem _availability = default!; //DS-14
 
     private EntityQuery<ActionComponent> _actionQuery;
     private EntityQuery<ActionsComponent> _actionsQuery;
@@ -450,14 +451,14 @@ public abstract partial class SharedActionsSystem : EntitySystem
             return comp.CanTargetSelf;
 
         var targetAction = Comp<TargetActionComponent>(uid);
+        var range = targetAction.Range * (TryComp<VampireActionComponent>(ent, out var vampire) ? vampire.RangeMultiplier : 1f); //DS-14
 
         // not using the ValidateBaseTarget logic since its raycast fails if the target is e.g. a wall
         if (targetAction.CheckCanAccess)
-            return _interaction.InRangeAndAccessible(user, target, targetAction.Range, targetAction.AccessMask);
+            return _interaction.InRangeAndAccessible(user, target, range, targetAction.AccessMask); //DS-14
 
         // Just check normal in range, allowing <= 0 range to mean infinite range.
-        if (targetAction.Range > 0
-            && !_transform.InRange(user, target, targetAction.Range))
+        if (range > 0 && !_transform.InRange(user, target, range)) //DS-14
             return false;
 
         // If checkCanAccess isn't set, we allow targeting things in containers
@@ -473,18 +474,19 @@ public abstract partial class SharedActionsSystem : EntitySystem
     private bool ValidateBaseTarget(EntityUid user, EntityCoordinates coords, Entity<TargetActionComponent> ent)
     {
         var comp = ent.Comp;
+        var range = comp.Range * (TryComp<VampireActionComponent>(ent, out var vampire) ? vampire.RangeMultiplier : 1f); //DS-14
         if (comp.CheckCanAccess)
-            return _interaction.InRangeUnobstructed(user, coords, range: comp.Range);
+            return _interaction.InRangeUnobstructed(user, coords, range: range); //DS-14
 
         // even if we don't check for obstructions, we may still need to check the range.
         var xform = Transform(user);
         if (xform.MapID != _transform.GetMapId(coords))
             return false;
 
-        if (comp.Range <= 0)
+        if (range <= 0) //DS-14
             return true;
 
-        return _transform.InRange(coords, xform.Coordinates, comp.Range);
+        return _transform.InRange(coords, xform.Coordinates, range); //DS-14
     }
 
     private void OnInstantGetEvent(Entity<InstantActionComponent> ent, ref ActionGetEventEvent args)

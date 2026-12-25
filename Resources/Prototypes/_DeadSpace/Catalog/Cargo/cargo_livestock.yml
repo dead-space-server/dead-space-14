@@ -24,7 +24,7 @@
     sprite: /Textures/_DeadSpace/Mobs/Animals/raki.rsi
     state: rak
   product: CrateNPCRak
-  cost: 4000
+  cost: 1800
   category: cargoproduct-category-name-livestock
   group: service 
 
@@ -44,7 +44,7 @@
     sprite: /Textures/_DeadSpace/Mobs/Animals/Dino.rsi
     state: icon
   product: CrateNPCDino
-  cost: 20000
+  cost: 7000
   category: cargoproduct-category-name-livestock
   group: service 
 
@@ -64,7 +64,7 @@
     sprite: _DeadSpace/Mobs/Animals/Seal/seal.rsi
     state: seal_idle
   product: CrateNPCSeal
-  cost: 50000
+  cost: 9500
   category: cargoproduct-category-name-livestock
   group: service
 
@@ -74,6 +74,6 @@
     sprite: _DeadSpace/Mobs/Animals/Seal/pup.rsi
     state: lilseal_idle
   product: CrateNPCSealPup
-  cost: 75000
+  cost: 15000
   category: cargoproduct-category-name-livestock
   group: service

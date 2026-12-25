@@ -10,15 +10,14 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.Weather;
 
-public abstract class SharedWeatherSystem : EntitySystem
+public abstract partial class SharedWeatherSystem : EntitySystem
 {
-    [Dependency] protected readonly IGameTiming Timing = default!;
-    [Dependency] protected readonly IPrototypeManager ProtoMan = default!;
-    [Dependency] private readonly ITileDefinitionManager _tileDefManager = default!;
-    [Dependency] private readonly MetaDataSystem _metadata = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedMapSystem _mapSystem = default!;
-    [Dependency] private readonly SharedRoofSystem _roof = default!;
+    [Dependency] protected IGameTiming Timing = default!;
+    [Dependency] private ITileDefinitionManager _tileDefManager = default!;
+    [Dependency] private MetaDataSystem _metadata = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private SharedRoofSystem _roof = default!;
 
     private EntityQuery<BlockWeatherComponent> _blockQuery;
 
@@ -68,9 +67,18 @@ public abstract class SharedWeatherSystem : EntitySystem
     public float GetPercent(WeatherData component, EntityUid mapUid)
     {
         var pauseTime = _metadata.GetPauseTime(mapUid);
-        var elapsed = Timing.CurTime - (component.StartTime + pauseTime);
-        var duration = component.Duration;
-        var remaining = duration - elapsed;
+        // DS14-Start
+        var startTime = AddClamped(component.StartTime, pauseTime);
+        var elapsed = SubtractClamped(Timing.CurTime, startTime);
+
+        if (elapsed <= TimeSpan.Zero)
+            return 0f;
+
+        var remaining = component.EndTime is { } endTime
+            ? SubtractClamped(AddClamped(endTime, pauseTime), Timing.CurTime)
+            : TimeSpan.MaxValue;
+        // DS14-End
+
         float alpha;
 
         if (remaining < WeatherComponent.ShutdownTime)
@@ -86,9 +94,22 @@ public abstract class SharedWeatherSystem : EntitySystem
             alpha = 1f;
         }
 
-        return alpha;
+        // DS14-Start
+        return Math.Clamp(alpha, 0f, 1f);
     }
 
+    private static TimeSpan AddClamped(TimeSpan a, TimeSpan b)
+    {
+        var ticks = (decimal) a.Ticks + b.Ticks;
+        return TimeSpan.FromTicks((long) Math.Clamp(ticks, long.MinValue, long.MaxValue));
+    }
+
+    private static TimeSpan SubtractClamped(TimeSpan a, TimeSpan b)
+    {
+        var ticks = (decimal) a.Ticks - b.Ticks;
+        return TimeSpan.FromTicks((long) Math.Clamp(ticks, long.MinValue, long.MaxValue));
+    }
+        // DS14-End  
 
     public override void Update(float frameTime)
     {
@@ -232,7 +253,7 @@ public abstract class SharedWeatherSystem : EntitySystem
     }
 
     [Serializable, NetSerializable]
-    protected sealed class WeatherComponentState : ComponentState
+    protected sealed partial class WeatherComponentState : ComponentState
     {
         public Dictionary<ProtoId<WeatherPrototype>, WeatherData> Weather;
 

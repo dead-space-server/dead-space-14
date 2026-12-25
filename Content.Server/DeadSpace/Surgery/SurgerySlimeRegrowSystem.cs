@@ -11,8 +11,10 @@ using Robust.Shared.Random;
 
 namespace Content.Server.DeadSpace.Surgery;
 
-public sealed class SurgerySlimeRegrowSystem : EntitySystem
+public sealed partial class SurgerySlimeRegrowSystem : EntitySystem
 {
+    [Dependency] private SurgerySystem _surgery = default!;
+
     private static readonly LimbZone[] Order =
     {
         LimbZone.Head,
@@ -26,12 +28,12 @@ public sealed class SurgerySlimeRegrowSystem : EntitySystem
         LimbZone.FootRight,
     };
 
-    [Dependency] private readonly SharedActionsSystem _actions = default!;
-    [Dependency] private readonly LimbWoundSystem _limbs = default!;
-    [Dependency] private readonly DamageableSystem _damage = default!;
-    [Dependency] private readonly MobStateSystem _mobs = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private LimbWoundSystem _limbs = default!;
+    [Dependency] private DamageableSystem _damage = default!;
+    [Dependency] private MobStateSystem _mobs = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override void Initialize()
     {
@@ -81,6 +83,7 @@ public sealed class SurgerySlimeRegrowSystem : EntitySystem
             return;
         }
 
+        _surgery.Regrown(ent.Owner, target.Value);
         var hurt = new DamageSpecifier();
         hurt.DamageDict["Blunt"] = LimbWoundRules.HealthFor(target.Value, CompOrNull<LimbBodyComponent>(ent.Owner)) * 0.15f;
         _damage.TryChangeDamage(ent.Owner, hurt, true, false);

@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Original Esferato sprites for 25Hydra08",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "mag-unshaded-0"
+    },
+    {
+      "name": "mag-unshaded-1",
+      "delays": [
+        [
+          0.12,
+          0.1,
+          0.1,
+          0.1,
+          0.14,
+          0.12,
+          0.1,
+          0.12
+        ]
+      ]
+    },
+    {
+      "name": "mag-unshaded-2",
+      "delays": [
+        [
+          0.12,
+          0.1,
+          0.1,
+          0.1,
+          0.14,
+          0.12,
+          0.1,
+          0.12
+        ]
+      ]
+    },
+    {
+      "name": "icon",
+      "delays": [
+        [
+          0.12,
+          0.1,
+          0.1,
+          0.1,
+          0.14,
+          0.12,
+          0.1,
+          0.12
+        ]
+      ]
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-0",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-2",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-3",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-4",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-0",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-2",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-3",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-4",
+      "directions": 4
+    },
+    {
+      "name": "inhand-middle-0",
+      "directions": 4
+    },
+    {
+      "name": "inhand-middle-1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-middle-2",
+      "directions": 4
+    },
+    {
+      "name": "inhand-middle-3",
+      "directions": 4
+    },
+    {
+      "name": "inhand-middle-4",
+      "directions": 4
+    },
+    {
+      "name": "equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    }
+  ]
+}

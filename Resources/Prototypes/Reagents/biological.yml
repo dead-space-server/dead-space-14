@@ -172,7 +172,17 @@
   flavor: bitter
   color: "#2b0700"
   decorativePuddle: true # DS14
+  worksOnTheDead: true # DS14
   metabolisms:
+    # DS14-start
+    Medicine:
+      effects:
+      - !type:CauseZombieInfection
+        conditions:
+        - !type:ReagentCondition
+          reagent: ZombieBlood
+          min: 5
+    # DS14-end
     Drink:
       # Disgusting!
       effects:

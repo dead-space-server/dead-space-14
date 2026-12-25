@@ -1,4 +1,6 @@
-<Control xmlns="https://spacestation14.io" HorizontalExpand="True">
+<Control xmlns="https://spacestation14.io"
+         xmlns:ds="clr-namespace:Content.Client.DeadSpace.UserInterface.Controls"
+         HorizontalExpand="True">
     <BoxContainer Name="MainContainer"
                   Orientation="Horizontal"
                   HorizontalExpand="True">
@@ -16,7 +18,8 @@
                               VerticalExpand="True"
                               HorizontalExpand="True"
                               Margin="-5 0 0 0">
-                    <Label Name="ReagentNameLabel" />
+                    <!-- DS14: a long name slides instead of being cut -->
+                    <ds:MarqueeLabel Name="ReagentNameLabel" HorizontalExpand="True" />
                     <Label Name="FillLabel"
                            StyleClasses="LabelSubText"
                            Margin="0 -5 0 0" />

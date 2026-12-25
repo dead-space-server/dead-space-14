@@ -15,7 +15,7 @@ namespace Content.Client.Materials.UI;
 [GenerateTypedNameReferences]
 public sealed partial class MaterialStorageControl : ScrollContainer
 {
-    [Dependency] private readonly IEntityManager _entityManager = default!;
+    [Dependency] private IEntityManager _entityManager = default!;
     private readonly MaterialStorageSystem _materialStorage;
 
     private EntityUid? _owner;
@@ -91,6 +91,14 @@ public sealed partial class MaterialStorageControl : ScrollContainer
             var volume = mats[mat];
             MaterialList.AddChild(new MaterialDisplay(_owner.Value, mat, volume, canEject));
         }
+
+        // DS14-start: bars of the Dead Space style, against the storage limit or the largest stack.
+        var reference = (float) (materialStorage.StorageLimit ?? Math.Max(1, mats.Values.DefaultIfEmpty(0).Max()));
+        foreach (var display in MaterialList.Children.OfType<MaterialDisplay>())
+        {
+            display.UpdateHologram(mats.TryGetValue(display.Material, out var amount) ? amount / reference : 0f);
+        }
+        // DS14-end
 
         _currentMaterials = mats;
         NoMatsLabel.Visible = MaterialList.ChildCount == 1;

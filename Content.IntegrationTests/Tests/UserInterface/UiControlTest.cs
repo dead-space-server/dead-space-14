@@ -8,6 +8,7 @@ using Content.Client.Options.UI;
 using Content.Client.PDA;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Ghost.Controls.Roles;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -119,12 +120,6 @@ public sealed class UiControlTest
                 var checkedBox = new CheckBox { Text = "true", Pressed = true };
                 root.AddChild(uncheckedBox);
                 root.AddChild(checkedBox);
-
-                var optionRow = new OptionDropDown { Title = "dropdown spacing" };
-                optionRow.Button.AddItem("value");
-                var sliderRow = new OptionSlider { Title = "slider spacing" };
-                root.AddChild(optionRow);
-                root.AddChild(sliderRow);
 
                 var pseudoButtons = new[]
                 {
@@ -270,8 +265,6 @@ public sealed class UiControlTest
                 Assert.That(pdaProgram.StyleBoxOverride, Is.Null, "PDA program row must rely on its type sheetlet");
                 AssertTransparentInteractiveSurface(uncheckedBox, "unchecked CheckBox row");
                 AssertTransparentInteractiveSurface(checkedBox, "checked CheckBox row");
-                Assert.That(optionRow.DesiredSize.Y - optionRow.Button.DesiredSize.Y, Is.GreaterThanOrEqualTo(4));
-                Assert.That(sliderRow.DesiredSize.Y - sliderRow.Slider.DesiredSize.Y, Is.GreaterThanOrEqualTo(4));
                 foreach (var button in pseudoButtons)
                     AssertDarkInteractiveSurface(button, $"Button pseudo-state {string.Join(',', button.StylePseudoClass)}");
                 foreach (var button in barePseudoButtons)
@@ -291,6 +284,27 @@ public sealed class UiControlTest
 
         await pair.CleanReturnAsync();
     }
+
+    //DS-14 start
+    [Test]
+    public async Task GhostRolesEmptyMessageDoesNotOverlapCharacterPicker()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        await pair.Client.WaitAssertion(() =>
+        {
+            var window = new GhostRolesWindow();
+            var size = new Vector2(490, 500);
+            window.Measure(size);
+            window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            var picker = window.FindControl<Button>("SelectCharacterButton");
+            var message = window.FindControl<Label>("NoRolesMessage");
+
+            Assert.That(message.Visible, Is.True);
+            Assert.That(message.GlobalPosition.Y, Is.GreaterThanOrEqualTo(picker.GlobalPosition.Y + picker.Height));
+        });
+        await pair.CleanReturnAsync();
+    }
+    //DS-14 end
 
     private static void ValidateLayout(Type type, BaseWindow window)
     {

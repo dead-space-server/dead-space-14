@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "weaponmount"
+    },
+    {
+      "name": "weaponmount-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "weaponmount-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "trigger"
+    },
+    {
+      "name": "trigger-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "trigger-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "ammo"
+    },
+    {
+      "name": "ammo-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "ammo-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "servo"
+    },
+    {
+      "name": "servo-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "servo-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "iff"
+    },
+    {
+      "name": "iff-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "iff-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "safety"
+    },
+    {
+      "name": "safety-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "safety-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "fancharge"
+    },
+    {
+      "name": "fancharge-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "fancharge-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "turret"
+    },
+    {
+      "name": "turret-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "turret-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "directionalmine"
+    },
+    {
+      "name": "directionalmine-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "directionalmine-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "turret1"
+    },
+    {
+      "name": "turret2"
+    },
+    {
+      "name": "turret3"
+    },
+    {
+      "name": "directionalmine1"
+    },
+    {
+      "name": "directionalmine2"
+    },
+    {
+      "name": "directionalmine3"
+    }
+  ]
+}

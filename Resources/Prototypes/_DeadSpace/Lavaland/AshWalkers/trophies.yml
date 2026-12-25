@@ -12,7 +12,7 @@
   parent: BaseAshWalkerTrophy
   id: AshDrakeTrophy
   name: drake spine
-  description: A fire-hardened spine from an ash drake, surrounded by a mantle of thick scales. A master hunter can work it into a suit of armor.
+  description: A fire-hardened spine from a plasma drake, surrounded by a mantle of thick scales. A master hunter can work it into a suit of armor.
   components:
   - type: Sprite
     state: tail_spike

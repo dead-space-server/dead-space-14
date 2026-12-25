@@ -27,6 +27,7 @@
     - RandomSentience
     - GreytideVirus
     - LowVirusPandemic
+    - MachineMalfunctionEvent
     - GameRuleMeteorSwarmSmall
 
 - type: gameRuleCategory
@@ -76,6 +77,8 @@
     - DemonsInvasion
     - ShadowDemonInvasion
     - NinjaSpawn
+    - VampireSpawn
+    - VampireClanWar
     - RevenantSpawn
     - ImmovableRodSpawn
     - BlobSpawn
@@ -217,6 +220,10 @@
 - type: gameRuleDisplayName
   id: LowVirusPandemic
   name: Слабая пандемия вируса
+
+- type: gameRuleDisplayName
+  id: MachineMalfunctionEvent
+  name: Сбой оборудования
 
 - type: gameRuleDisplayName
   id: PowerGridCheck
@@ -419,6 +426,10 @@
   name: Космический ниндзя (от ~ 40 минут)
 
 - type: gameRuleDisplayName
+  id: VampireSpawn
+  name: Вампир
+
+- type: gameRuleDisplayName
   id: RevenantSpawn
   name: Ревенант (от ~ 45 минут)
 
@@ -453,3 +464,7 @@
 - type: gameRuleDisplayName
   id: ShadowlingMidround
   name: Тенеморф (от ~ 45 минут)
+
+- type: gameRuleDisplayName
+  id: VampireClanWar
+  name: vampire-clan-war-name

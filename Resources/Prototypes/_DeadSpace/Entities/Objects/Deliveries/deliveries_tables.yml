@@ -1,0 +1,39 @@
+# Extra package contents: medicine, food, toys and other small things worth unwrapping.
+- type: entityTable
+  id: PackageUncommonDeadSpaceTable
+  table: !type:GroupSelector
+    children:
+    - id: WehMedipen
+    - id: BruteAutoInjector
+    - id: PunctAutoInjector
+    - id: AntiPoisonMedipen
+    - id: BurnAutoInjector
+    - id: AirlossAutoInjector
+    - id: CelestinMedipen
+    - id: FoodSnackSwirlLollipop
+    - id: FoodPieBananaCream
+    - id: FoodAmbrosiaDeus
+    - id: ADTDumbbell5
+    - id: SmokeGrenade
+    - id: OrganHumanAppendix
+    - id: ADTClothingNeckJeton
+    - id: ToyEnergySwordDouble
+    - id: SmokingCarpInjectorAfter
+
+# Rare finds: valuable, odd or plainly dangerous.
+- type: entityTable
+  id: PackageRareDeadSpaceTable
+  table: !type:GroupSelector
+    children:
+    - id: RGBStaff
+    - id: WeaponRevolverVerdict
+    - id: MobTick
+    - id: ClothingEyesGlassesCommand
+    - id: Chainsaw
+    - id: ClothingMaskGasVoice
+    - id: ClothingMaskGoldenCursed
+    - id: SheetUranium
+    - id: ClothingBackpackSatchelTaipan
+    - id: CyberPen
+    - id: PowerCellHyper
+    - id: SyndicateSpongeBox

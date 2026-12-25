@@ -1,22 +1,22 @@
 - type: lavalandPlanet
   id: Lavaland
   biome: LavalandSurface
-  mapName: Lavaland
-  lightColor: "#A34931"
+  mapName: Tau Volantis
+  lightColor: "#5E7596"
   mapHalfSize: 350
   boundaryEnabled: true
   boundaryWallWidth: 2
   boundaryLavaWidth: 3
-  boundaryTile: FloorBasalt
+  boundaryTile: FloorSnow
   boundaryWallEntity: WallRockBasaltLavalandBoundary
-  boundaryLavaEntity: FloorLavaEntity
+  boundaryLavaEntity: FloorLiquidPlasmaEntity
   landingPadRadius: 24
-  landingPadTile: FloorBasalt
+  landingPadTile: FloorSnow
   terminalReservationEnabled: true
   terminalReservationSize: 70
-  terminalTile: FloorBasalt
+  terminalTile: FloorSnow
   terminalGridPath: /Maps/_DeadSpace/Lavaland/LavaLandBase.yml
-  terminalGridName: Lavaland Mining Outpost
+  terminalGridName: Tau Volantis Mining Outpost
   jaunterDestinationOffset: -10,-0.15
   minStructureDistance: 140
   maxStructureDistance: 310
@@ -51,7 +51,10 @@
     LavalandAshDrakeArena: 1
     LavalandBubblegumArena: 1
     LavalandColossusArena: 1
+    LavalandWendigoArena: 1
     LavalandLegionArena: 1
+    # Last: the arenas before it keep their places, and it keeps clear of them.
+    LavalandMadMinerArena: 1
   markerLayers:
   - LavalandOreIron
   - LavalandOreCoal
@@ -73,6 +76,24 @@
     playerCooldown: 300
     requireOre: true
     prototype: MobLavalandGoldgrub
+  # Necromorphs dig out from under the snow by those far out on the land (LavalandNecromorphAmbushSystem).
+  necromorphAmbush:
+    enabled: true
+    minAxisDistance: 100
+    playerCooldown: 300
+    chance: 0.5
+    settings: [ LavalandAmbushNecromorf ]
+    minCount: 1
+    maxCount: 1
+    spawnDistanceMin: 4
+    spawnDistanceMax: 7
+    emergeDelay: 0.5
+    # Climbing out of the snow: it neither moves nor attacks meanwhile.
+    emergeDuration: 2
+    emergeEffect: LavalandNecromorphEmerge
+    emergeSound:
+      path: /Audio/_DeadSpace/Necromorfs/necro-scream-other-1.ogg
+    faction: LavalandNecromorfs
   wildWhelps:
     enabled: true
     prototype: MobLavalandWildAshWhelp
@@ -89,13 +110,13 @@
     startPhase: 0
     phases:
     - duration: 900
-      lightColor: "#A34931"
+      lightColor: "#5E7596"
       message: lavaland-day-cycle-day
-      messageColor: "#ffb347"
+      messageColor: "#cfe8ff"
     - duration: 900
-      lightColor: "#16213D"
+      lightColor: "#0A1022"
       message: lavaland-day-cycle-night
-      messageColor: "#c46a3a"
+      messageColor: "#7d9bc9"
       deepNight:
         chance: 0.15
         duration: 300
@@ -150,8 +171,8 @@
     sleepStatusEffect: StatusEffectLavalandCelestialSleep
     arenaParallax: AsteroidsOutpost
     bossPrototype: MobCelestialLavaland
-    bossHealth: 4500
-    bossHealthPerExtraPlayer: 750
+    bossHealth: 5000
+    bossHealthMultiplierPerExtraPlayer: 1.7
     phase2Fraction: 0.5
     wipeDelay: 20
     lossSleep: 15
@@ -326,25 +347,46 @@
   atmosphere:
     volume: 2500
     temperature: 300
+    # No oxygen or nitrogen: only an internals tank keeps you alive.
+    # Thin inert helium (~37 kPa) holds the pressure the kinetic guns need.
     moles:
-    - 14
-    - 23
+      Helium: 37
   ashStormEnabled: true
-  ashStormWarningWeather: AshfallLight
-  ashStormWeather: AshfallHeavy
+  ashStormWarningWeather: SnowfallMedium
+  ashStormWeather: SnowfallHeavy
   ashStormWarningDuration: 45
   ashStormDurationMin: 100
   ashStormDurationMax: 150
   ashStormCooldownMin: 600
   ashStormCooldownMax: 750
   ashStormDamageInterval: 1
+  snowStormWarningWeather: SnowfallMedium
+  snowStormDamage:
+    types:
+      Radiation: 5
+  calmWeather: LavalandSnowfallCalm
+  calmWeatherDurationMin: 180
+  calmWeatherDurationMax: 300
+  calmWeatherPauseMin: 120
+  calmWeatherPauseMax: 240
+  # Out in the open without warm clothes the frost takes a man in about a minute; a winter coat keeps it off.
+  openSkyCooling: 2
+  openSkyMinTemperature: 215
   ashStormDamage:
     types:
       Heat: 20
-  ftlBeaconName: Lavaland Landing Zone
-  ftlBeaconOffset: 0,-180
+  strongStorm:
+    warningWeather: SnowfallMedium
+    weather: SnowfallHeavy
+    damage:
+      types:
+        Radiation: 8
+  ftlBeaconName: Tau Volantis Landing Zone
+  ambientMusic: SnowyardAmbientMusic
+  # Just south of the outpost: shuttles without a dock of their own land around it, not out in the wastes.
+  ftlBeaconOffset: 0,-60
   ftlFallbackMinOffset: 8
-  ftlFallbackMaxOffset: 96
+  ftlFallbackMaxOffset: 40
   ftlDockWhitelist:
     components:
     - LavalandShuttle
@@ -367,7 +409,7 @@
     spawnAttempts: 160
   - path: /Maps/Lavaland/LavaScrap.yml
     count: 1
-    name: Лавовые обломки
+    name: Заснеженные обломки
     minDistance: 120
     maxDistance: 300
     minSeparation: 80
