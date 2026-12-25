@@ -433,7 +433,7 @@ namespace Content.Server.Administration.Managers
         {
             var promoteHost = IsLocal(session) && _cfg.GetCVar(CCVars.ConsoleLoginLocal)
                               || _promotedPlayers.Contains(session.UserId)
-                              || session.Name == _cfg.GetCVar(CCVars.ConsoleLoginHostUser);
+                              || IsLoginHostUser(session.Name, _cfg.GetCVar(CCVars.ConsoleLoginHostUser)); // DS14
 
             if (promoteHost)
             {
@@ -500,6 +500,13 @@ namespace Content.Server.Administration.Managers
                 return (data, dbData.AdminRankId, false);
             }
         }
+
+        // DS14-start: the CVar is empty by default, which must not match a player with an empty name.
+        internal static bool IsLoginHostUser(string userName, string hostUser)
+        {
+            return !string.IsNullOrWhiteSpace(hostUser) && userName == hostUser;
+        }
+        // DS14-end
 
         private static bool IsLocal(ICommonSession player)
         {
