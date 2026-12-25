@@ -93,11 +93,32 @@ public sealed class SurgeryOrganPicker : Control
 
     public Vector2? Local(Vector2 screen)
     {
-        var position = (screen - GlobalPixelPosition) / UIScale;
-        return UIBox2.FromDimensions(Vector2.Zero, Size).Contains(position) ? position - Inset : null;
+        return Local(screen - GlobalPixelPosition, Size, UIScale);
     }
 
+    internal static Vector2? Local(Vector2 pixels, Vector2 size, float scale)
+    {
+        var position = pixels / scale;
+        return UIBox2.FromDimensions(Vector2.Zero, size).Contains(position) ? position - Inset : null;
+    }
+
+    internal static Matrix3x2 PanelTransform(float scale, Matrix3x2 parent) => Matrix3x2.CreateScale(scale) * parent;
+
     protected override void Draw(DrawingHandleScreen handle)
+    {
+        var previous = handle.GetTransform();
+        handle.SetTransform(PanelTransform(UIScale, previous));
+        try
+        {
+            DrawPanel(handle);
+        }
+        finally
+        {
+            handle.SetTransform(previous);
+        }
+    }
+
+    private void DrawPanel(DrawingHandleScreen handle)
     {
         var accent = _field.Stanching ? Color.FromHex("#EF958A") : Color.FromHex("#7FDAC6");
         SurgeryHint.Plate(handle, Vector2.Zero, Size, accent);

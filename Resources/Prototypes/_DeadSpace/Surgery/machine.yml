@@ -48,6 +48,14 @@
     state: icon
 
 - type: surgeryHint
+  id: MachineExtract
+  name: surgery-hint-machine-extract
+  color: "#4aa3df"
+  icons:
+  - sprite: /Textures/Objects/Tools/crowbar.rsi
+    state: icon
+
+- type: surgeryHint
   id: MachineWire
   name: surgery-hint-machine-wire
   color: "#5ccf6a"

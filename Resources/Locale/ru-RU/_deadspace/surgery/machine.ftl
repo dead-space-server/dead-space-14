@@ -5,6 +5,7 @@ surgery-organ-ipc-voice = голосовой модуль
 surgery-organ-ipc-eyes = оптические сенсоры
 surgery-hint-machine-unscrew = Открутить винты (провести по точкам)
 surgery-hint-machine-pry = Поддеть монтировкой (держать ЛКМ)
+surgery-hint-machine-extract = Извлечь модуль в боковом окне
 surgery-hint-machine-wire = Проложить провода (держать ЛКМ)
 surgery-hint-machine-pulse = Прозвонить разъёмы (провести по точкам)
 surgery-hint-machine-weld = Заварить шов

@@ -23,6 +23,11 @@ using Robust.Shared.Random;
 
 namespace Content.Server.Fluids.EntitySystems;
 
+//DS-14 start
+[ByRefEvent]
+public readonly record struct BeforeSplashEvent(Solution Solution, EntityCoordinates Coordinates, float Range);
+//DS-14 end
+
 /// <summary>
 /// Handles solutions on floors. Also handles the spreader logic for where the solution overflows a specified volume.
 /// </summary>
@@ -433,7 +438,15 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
         var spilled = solution.SplitSolution(solution.Volume);
         var targets = new List<EntityUid>();
         var reactive = new HashSet<Entity<ReactiveComponent>>();
-        _lookup.GetEntitiesInRange(coordinates, 1.0f, reactive);
+        //DS-14 start
+        const float range = 1.0f;
+        var splash = new BeforeSplashEvent(spilled, coordinates, range);
+        RaiseLocalEvent(ref splash);
+        if (spilled.Volume == 0)
+            return true;
+
+        _lookup.GetEntitiesInRange(coordinates, range, reactive);
+        //DS-14 end
 
         // Get reactive entities nearby--if there are some, it'll spill a bit on them instead.
         foreach (var ent in reactive)

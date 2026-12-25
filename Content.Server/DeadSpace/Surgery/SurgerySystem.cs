@@ -2925,7 +2925,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     public void TreatBurn(EntityUid patient, LimbZone zone)
     {
-        if (_mobs.IsDead(patient) || !TryComp<DamageableComponent>(patient, out var damage)
+        if (!TryComp<DamageableComponent>(patient, out var damage)
             || !TryComp<LimbBodyComponent>(patient, out var limbs))
             return;
 
@@ -2942,20 +2942,24 @@ public sealed partial class SurgerySystem : EntitySystem
 
         var heat = damage.Damage.DamageDict.GetValueOrDefault("Heat");
         var cold = damage.Damage.DamageDict.GetValueOrDefault("Cold");
-        var total = heat + cold;
+        var caustic = damage.Damage.DamageDict.GetValueOrDefault("Caustic");
+        var total = heat + cold + caustic;
         if (total > 0)
         {
             var budget = FixedPoint2.Min(total, FixedPoint2.New(amount));
             var heal = new DamageSpecifier();
             var warm = FixedPoint2.New(budget.Float() * heat.Float() / total.Float());
             heal.DamageDict["Heat"] = -warm;
-            heal.DamageDict["Cold"] = warm - budget;
+            var acid = FixedPoint2.New(budget.Float() * caustic.Float() / total.Float());
+            heal.DamageDict["Cold"] = warm + acid - budget;
+            heal.DamageDict["Caustic"] = -acid;
             _damage.TryChangeDamage(patient, heal, true, false);
         }
 
         _limbs.ApplyEdit(patient, zone, new LimbEdit { ClearBurn = true, ClearSkinBare = true, KeepLedger = true });
-        var left = damage.Damage.DamageDict.GetValueOrDefault("Heat") + damage.Damage.DamageDict.GetValueOrDefault("Cold");
-        if (left.Float() >= LimbTuning.BurnSecond && !limbs.Zones.Any(state => !state.Severed && state.Skin >= LimbTuning.BurnSecond))
+        var left = damage.Damage.DamageDict.GetValueOrDefault("Heat") + damage.Damage.DamageDict.GetValueOrDefault("Cold")
+                   + damage.Damage.DamageDict.GetValueOrDefault("Caustic");
+        if (left.Float() >= SurgeryConditions.SkinGraftMin && !limbs.Zones.Any(state => !state.Severed && state.Skin >= SurgeryConditions.SkinGraftMin))
             _limbs.ApplyEdit(patient, zone, new LimbEdit { Skin = left.Float(), KeepLedger = true });
     }
 

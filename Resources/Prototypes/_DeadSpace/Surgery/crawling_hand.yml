@@ -7,6 +7,8 @@
   description: A severed hand, flexing its fingers.
   components:
   - type: SurgeryCrawlingHand
+  - type: Item
+    size: Small
   - type: Hands
     showInHands: false
   - type: ComplexInteraction
