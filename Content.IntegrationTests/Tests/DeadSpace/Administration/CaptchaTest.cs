@@ -33,7 +33,12 @@ public sealed class CaptchaTest
     [Test]
     public async Task OnlySolvedCaptchaLetsIntoTheGame()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Destructive = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+            Destructive = true,
+            DummyTicker = false, // The dummy one does not clean up the player data, so nobody can join twice.
+        });
         var server = pair.Server;
         var commands = server.ResolveDependency<IConGroupController>();
 
