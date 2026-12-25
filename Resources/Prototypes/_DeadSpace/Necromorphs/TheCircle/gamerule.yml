@@ -207,6 +207,7 @@
           style: Teleport
   - type: LoadMapRule
     mapPath: /Maps/Nonstations/ds_thecircle_outpost_docked.yml
+  - type: CircleTauOutpost # the outpost moves to the edge of Tau Volantis
   - type: AntagSelection
     selectionTime: PrePlayerSpawn
     definitions:

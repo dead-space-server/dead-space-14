@@ -16,6 +16,10 @@ public sealed partial class LavalandMapComponent : Component
     [DataField]
     public int Seed;
 
+    /// <summary>Everything the planet starts with is in place.</summary>
+    [DataField]
+    public bool Generated;
+
     [DataField]
     public LavalandWeatherStage WeatherStage = LavalandWeatherStage.Calm;
 

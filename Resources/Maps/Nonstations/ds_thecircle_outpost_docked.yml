@@ -18312,12 +18312,10 @@ entities:
     - type: Transform
       pos: 7.5,-7.5
       parent: 2
-- proto: StructureBlackObelisk2
+- proto: StructureCircleObelisk
   entities:
   - uid: 1738
     components:
-    - type: MetaData
-      desc: От него веет смертью. Кажется, что он не настоящий, но взывает к себе не хуже истины.
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: -13.5,1.5
@@ -18327,9 +18325,6 @@ entities:
       energy: 0.5
       color: '#E39C40FF'
       radius: 2.5
-    missingComponents:
-    - Necroobelisk
-    - WarpPoint
 - proto: SubstationBasic
   entities:
   - uid: 1739
