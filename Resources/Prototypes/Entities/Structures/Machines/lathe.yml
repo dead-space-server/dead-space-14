@@ -109,6 +109,7 @@
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -186,6 +187,7 @@
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -317,6 +319,7 @@
       map: ["enum.LatheVisualLayers.IsRunning"]
     - state: fab-load
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: fab-o
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -361,6 +364,7 @@
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -421,6 +425,7 @@
           map: ["enum.PowerDeviceVisualLayers.Powered"]
         - state: inserting
           map: ["enum.MaterialStorageVisualLayers.Inserting"]
+          visible: false # DS14
         - state: panel
           map: ["enum.WiresVisualLayers.MaintenancePanel"]
           visible: false # DS14
@@ -457,6 +462,7 @@
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -548,6 +554,7 @@
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
+      visible: false # DS14
     - state: panel
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
       visible: false # DS14
@@ -600,6 +607,7 @@
           map: ["enum.PowerDeviceVisualLayers.Powered"]
         - state: inserting
           map: ["enum.MaterialStorageVisualLayers.Inserting"]
+          visible: false # DS14
         - state: panel
           map: ["enum.WiresVisualLayers.MaintenancePanel"]
           visible: false # DS14
