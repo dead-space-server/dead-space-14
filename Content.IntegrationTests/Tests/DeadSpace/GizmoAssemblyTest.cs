@@ -69,6 +69,8 @@ public sealed class GizmoAssemblyTest
     private static readonly ProtoId<JobPrototype> Scientist = "Scientist";
     private static readonly ProtoId<RoleLoadoutPrototype> TechnicianLoadout = "JobTechEngineer";
     private static readonly ProtoId<VendingMachineInventoryPrototype> Robotics = "RoboticsInventory";
+    private static readonly ProtoId<RadioChannelPrototype> EngineeringChannel = "Engineering";
+    private static readonly ProtoId<RadioChannelPrototype> ScienceChannel = "Science";
 
     private static EntityUid Board(IEntityManager entities, EntityCoordinates at, string program,
         params (string Id, string Name)[] modules)
@@ -1808,6 +1810,14 @@ public sealed class GizmoAssemblyTest
         var entities = server.EntMan;
         var map = await pair.CreateTestMap();
         EntityUid device = default, user = default;
+
+        void Receive(ProtoId<RadioChannelPrototype> channel, string message)
+        {
+            var proto = server.ResolveDependency<IPrototypeManager>().Index(channel);
+            var ev = new RadioReceiveEvent(message, user, proto, user, default, default, new());
+            entities.EventBus.RaiseLocalEvent(device, ref ev);
+        }
+
         await server.WaitAssertion(() =>
         {
             EntityUid Spawn(string id) => entities.SpawnAtPosition(id, map.GridCoords);
@@ -1831,23 +1841,17 @@ public sealed class GizmoAssemblyTest
             var runtime = entities.GetComponent<GizmoRuntimeComponent>(device);
             Assert.That(runtime.Vm, Is.Not.Null);
             var keys = entities.GetComponent<EncryptionKeyHolderComponent>(device);
-            void Receive(string channel, string message)
-            {
-                var proto = server.ResolveDependency<IPrototypeManager>().Index<RadioChannelPrototype>(channel);
-                var ev = new RadioReceiveEvent(message, user, proto, user, default, default, new());
-                entities.EventBus.RaiseLocalEvent(device, ref ev);
-            }
-            Receive("Engineering", "blocked");
+            Receive(EngineeringChannel, "blocked");
             Assert.That(runtime.Queued, Is.Zero);
             var key = entities.SpawnAtPosition("EncryptionKeyEngineering", map.GridCoords);
             var insert = new InteractUsingEvent(user, key, device, map.GridCoords);
             entities.EventBus.RaiseLocalEvent(device, insert);
             Assert.That(insert.Handled, Is.True);
             Assert.That(keys.KeyContainer.ContainedEntities, Does.Contain(key));
-            Receive("Science", "wrong");
+            Receive(ScienceChannel, "wrong");
             Assert.That(runtime.Queued, Is.Zero);
             server.System<MetaDataSystem>().SetEntityName(user, new string('a', 199) + "🔧" + new string('b', 300));
-            Receive("Engineering", "test");
+            Receive(EngineeringChannel, "test");
             Assert.That(runtime.Settings["com1.sender"].Text, Is.EqualTo(new string('a', 199)));
             Assert.That(runtime.Queued, Is.EqualTo(1));
         });
@@ -1860,9 +1864,7 @@ public sealed class GizmoAssemblyTest
             Assert.That(runtime.Settings["com1.result"].Truthy, Is.True);
             var keys = entities.GetComponent<EncryptionKeyHolderComponent>(device);
             server.System<SharedContainerSystem>().EmptyContainer(keys.KeyContainer);
-            var engineering = server.ResolveDependency<IPrototypeManager>().Index<RadioChannelPrototype>("Engineering");
-            var ev = new RadioReceiveEvent("revoked", user, engineering, user, default, default, new());
-            entities.EventBus.RaiseLocalEvent(device, ref ev);
+            Receive(EngineeringChannel, "revoked");
             Assert.That(runtime.Queued, Is.Zero);
         });
         await pair.CleanReturnAsync();
