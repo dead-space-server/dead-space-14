@@ -2,16 +2,25 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Content.Server.Anomaly;
 using Content.Server.DeadSpace.Anomaly;
 using Content.Server.DeadSpace.Research;
 using Content.Server.DeadSpace.Research.Components;
 using Content.Shared.Anomaly.Components;
+using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Anomaly;
 using Content.Shared.DeadSpace.Research;
 using Content.Shared.DeadSpace.Research.Prototypes;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -21,6 +30,16 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Research;
 public sealed class ResearchReworkTest
 {
     private static readonly EntProtoId ReactiveArmor = "ClothingOuterReactiveArmor";
+
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  parent: ClothingOuterReactiveArmor
+  id: ResearchReworkTestArmor
+  components:
+  - type: ReactiveArmor
+    chance: 1
+";
 
     /// <summary>Генератор бросает исключение, если решения нет, поэтому хватает самой генерации.</summary>
     [Test]
@@ -136,7 +155,6 @@ public sealed class ResearchReworkTest
                 foreach (var effect in AnomalyParticles.Effects)
                 {
                     Assert.That(loc.HasString(AnomalyParticles.GetLocKey(effect)), effect.ToString());
-                    Assert.That(loc.HasString($"{AnomalyParticles.GetLocKey(effect)}-popup"), effect.ToString());
                 }
             });
         });
@@ -170,6 +188,84 @@ public sealed class ResearchReworkTest
                     Assert.That(resonance != null && loc.HasString(resonance.Description), proto.ID);
                     Assert.That(anomaly!.CorePrototype is { } core && cores.Contains(core.Id), proto.ID);
                     Assert.That(anomaly.CoreInertPrototype is { } inert && cores.Contains(inert.Id), proto.ID);
+                }
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Технологическое ядро разряжает вещи нападающего, а жидкостное сбивает его с ног.</summary>
+    [Test]
+    [TestCase("AnomalyCoreTech")]
+    [TestCase("AnomalyCoreLiquid")]
+    public async Task ReactiveArmorAffectsAttacker(string coreId)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var battery = server.System<SharedBatterySystem>();
+            var hands = server.System<SharedHandsSystem>();
+
+            // Оба на одной плитке, другой на тестовой карте нет.
+            var wearer = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.1f, 0.5f));
+            var attacker = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.9f, 0.5f));
+            var wearerCell = entMan.SpawnEntity("PowerCellMedium", map.GridCoords);
+            var attackerCell = entMan.SpawnEntity("PowerCellMedium", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(wearer, wearerCell, checkActionBlocker: false));
+            Assert.That(hands.TryPickupAnyHand(attacker, attackerCell, checkActionBlocker: false));
+
+            var armor = entMan.SpawnEntity("ResearchReworkTestArmor", map.GridCoords);
+            var core = entMan.SpawnEntity(coreId, map.GridCoords);
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(armor, "core_slot", core, null));
+            Assert.That(server.System<InventorySystem>().TryEquip(wearer, armor, "outerClothing", silent: true, force: true));
+
+            var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = 10 } };
+            server.System<DamageableSystem>().TryChangeDamage(wearer, damage, origin: attacker);
+
+            var tech = coreId == "AnomalyCoreTech";
+            Assert.Multiple(() =>
+            {
+                Assert.That(battery.GetCharge(attackerCell) <= 0f, Is.EqualTo(tech));
+                Assert.That(battery.GetCharge(wearerCell), Is.GreaterThan(0f));
+                Assert.That(entMan.HasComponent<KnockedDownComponent>(attacker), Is.EqualTo(!tech));
+                Assert.That(entMan.HasComponent<KnockedDownComponent>(wearer), Is.False);
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Заражённых изучают как обычные аномалии, после излечения профиль пропадает.</summary>
+    [Test]
+    public async Task InfectedHostsHaveParticleProfile()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var anomalies = server.System<AnomalySystem>();
+            var factory = server.ResolveDependency<IComponentFactory>();
+            Assert.Multiple(() =>
+            {
+                foreach (var proto in server.ProtoMan.EnumeratePrototypes<EntityPrototype>())
+                {
+                    if (proto.Abstract || !proto.TryGetComponent<InnerBodyAnomalyInjectorComponent>(out var injector, factory))
+                        continue;
+
+                    var host = entMan.SpawnEntity("MobHuman", map.GridCoords);
+                    entMan.AddComponents(host, injector.InjectionComponents);
+                    Assert.That(entMan.GetComponentOrNull<AnomalyParticleProfileComponent>(host)?.Effects.Count,
+                        Is.EqualTo(AnomalyParticles.Types.Length), proto.ID);
+                    Assert.That(entMan.GetComponentOrNull<AnomalyResearchFieldComponent>(host)?.Fields.Count,
+                        Is.GreaterThan(0), proto.ID);
+                    Assert.That(entMan.HasComponent<AnomalyResonanceComponent>(host), proto.ID);
+
+                    anomalies.EndAnomaly(host);
+                    Assert.That(entMan.HasComponent<AnomalyParticleProfileComponent>(host), Is.False, proto.ID);
                 }
             });
         });

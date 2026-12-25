@@ -16,9 +16,11 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
 using Content.Shared.Inventory;
+using Content.Shared.Maps;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.RepulseAttract;
+using Content.Shared.Slippery;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -44,9 +46,17 @@ public sealed partial class ReactiveArmorSystem : EntitySystem
     [Dependency] private SharedEmpSystem _emp = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SlipperySystem _slippery = default!;
+    [Dependency] private TurfSystem _turf = default!;
 
     private static readonly EntProtoId ColdStatus = "AnomalyColdStatusEffect";
     private static readonly ProtoId<ReagentPrototype> Lubricant = "SpaceLube";
+
+    /// <summary>Лужа меньше 15 единиц не скользкая.</summary>
+    private const int LubricantAmount = 30;
+
+    /// <summary>Радиус внутри тела нападающего: импульс достаёт до его вещей, но не до владельца брони рядом.</summary>
+    private const float EmpRange = 0.2f;
 
     private static readonly Vector2[] Around = { new(1f, 0f), new(-1f, 0f), new(0f, 1f), new(0f, -1f) };
 
@@ -137,10 +147,10 @@ public sealed partial class ReactiveArmorSystem : EntitySystem
                     _damageable.TryChangeDamage(wearer, reaction.Damage, true, false);
                 break;
             case ReactiveArmorEffect.Emp when reached:
-                _emp.TryEmpEffects(attacker, 5000f, TimeSpan.FromSeconds(10), wearer);
+                _emp.EmpPulse(Transform(attacker).Coordinates, EmpRange, 5000f, TimeSpan.FromSeconds(10), wearer, predicted: false);
                 break;
             case ReactiveArmorEffect.Slip when reached:
-                _puddle.TrySpillAt(Transform(attacker).Coordinates, new Solution(Lubricant, 10), out _);
+                SpillLubricant(attacker);
                 break;
             case ReactiveArmorEffect.Spawn when reaction.Spawn is { } proto:
                 foreach (var offset in Around)
@@ -153,5 +163,16 @@ public sealed partial class ReactiveArmorSystem : EntitySystem
 
         if (reached && reaction.Effect != ReactiveArmorEffect.Heal && reaction.Damage != null)
             _damageable.TryChangeDamage(attacker, reaction.Damage, origin: wearer);
+    }
+
+    /// <summary>Лужа под нападающим, на которой он сразу поскальзывается.</summary>
+    private void SpillLubricant(EntityUid attacker)
+    {
+        if (_turf.TryGetTileRef(Transform(attacker).Coordinates, out var tile) &&
+            _puddle.TrySpillAt(tile.Value, new Solution(Lubricant, LubricantAmount), out var puddle, tileReact: false) &&
+            TryComp<SlipperyComponent>(puddle, out var slippery))
+        {
+            _slippery.TrySlip(puddle, slippery, attacker, requiresContact: false);
+        }
     }
 }

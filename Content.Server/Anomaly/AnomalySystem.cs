@@ -122,7 +122,7 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         if (TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile) &&
             profile.Effects.TryGetValue(particle.ParticleType, out var effect))
         {
-            ApplyParticle(anomaly, particle, effect, VaryValue);
+            ApplyParticle(anomaly, profile, particle, effect, VaryValue);
             var affected = new AnomalyAffectedByParticleEvent(anomaly, args.OtherEntity);
             RaiseLocalEvent(anomaly, ref affected);
             return;

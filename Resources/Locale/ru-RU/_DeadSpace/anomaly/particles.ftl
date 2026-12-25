@@ -117,45 +117,25 @@ signal-port-description-set-particle-upsilon = Устанавливает тип
 
 # Последствия частиц
 anomaly-effect-severityup = Повышает опасность
-anomaly-effect-severityup-popup = Аномалия гудит громче.
 anomaly-effect-severitydown = Снижает опасность
-anomaly-effect-severitydown-popup = Гул аномалии становится тише.
 anomaly-effect-growth = Переводит в рост
-anomaly-effect-growth-popup = Аномалия жадно впитывает энергию.
 anomaly-effect-decay = Переводит в распад
-anomaly-effect-decay-popup = От аномалии отслаиваются тусклые клочья.
 anomaly-effect-stabilize = Стабилизирует
-anomaly-effect-stabilize-popup = Аномалия замирает в равновесии.
 anomaly-effect-healthup = Укрепляет
-anomaly-effect-healthup-popup = Контуры аномалии становятся чётче.
 anomaly-effect-healthdown = Ослабляет
-anomaly-effect-healthdown-popup = Контуры аномалии расплываются.
 anomaly-effect-sizeup = Увеличивает размер
-anomaly-effect-sizeup-popup = Аномалия раздувается!
 anomaly-effect-sizedown = Уменьшает размер
-anomaly-effect-sizedown-popup = Аномалия сжимается!
 anomaly-effect-invisible = Делает невидимой
-anomaly-effect-invisible-popup = Аномалия преломляет свет вокруг себя!
 anomaly-effect-visible = Делает видимой
-anomaly-effect-visible-popup = Свет вокруг аномалии выравнивается.
 anomaly-effect-radiationup = Усиливает излучение
-anomaly-effect-radiationup-popup = От аномалии веет жаром и привкусом металла.
 anomaly-effect-radiationdown = Ослабляет излучение
-anomaly-effect-radiationdown-popup = Воздух вокруг аномалии становится чище.
 anomaly-effect-pulsedelay = Откладывает импульс
-anomaly-effect-pulsedelay-popup = Мерцание аномалии замедляется.
 anomaly-effect-pulsehasten = Приближает импульс
-anomaly-effect-pulsehasten-popup = Мерцание аномалии учащается.
 anomaly-effect-pulsetrigger = Вызывает импульс
-anomaly-effect-pulsetrigger-popup = Аномалия содрогается!
 anomaly-effect-behavior = Меняет поведение
-anomaly-effect-behavior-popup = Узор на поверхности аномалии перестраивается.
 anomaly-effect-teleport = Перемещает
-anomaly-effect-teleport-popup = Аномалия исчезает и появляется в другом месте!
 anomaly-effect-resonance = Вызывает резонанс
-anomaly-effect-resonance-popup = Аномалия входит в резонанс!
 anomaly-effect-shockwave = Создаёт ударную волну
-anomaly-effect-shockwave-popup = Аномалия отбрасывает всё вокруг!
 
 # Сканер
 anomaly-scanner-collapse-low = Вероятность коллапса: [color=forestgreen]низкая[/color]

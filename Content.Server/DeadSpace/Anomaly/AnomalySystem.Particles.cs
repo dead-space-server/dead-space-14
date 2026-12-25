@@ -50,12 +50,13 @@ public sealed partial class AnomalySystem
     private const string GeneratorCoreSlot = "core_slot";
     private const float ScaleStep = 1.2f;
     private const float RadiationStep = 0.5f;
-    private const float MaxRadiation = 4f;
     private const float ShockwaveSpeed = 8f;
     private const float ShockwaveRange = 4f;
 
     private void InitializeParticles()
     {
+        SubscribeLocalEvent<AnomalyParticleProfileComponent, MapInitEvent>(OnProfileMapInit);
+        SubscribeLocalEvent<AnomalyParticleProfileComponent, ComponentShutdown>(OnProfileShutdown);
         Subs.BuiEvents<AnomalyVesselControlComponent>(AnomalyVesselUiKey.Key,
             subs =>
             {
@@ -67,13 +68,36 @@ public sealed partial class AnomalySystem
 
     #region Particles
 
-    /// <summary>Новая аномалия сразу нестабильна: растёт или распадается.</summary>
+    private void OnProfileMapInit(Entity<AnomalyParticleProfileComponent> ent, ref MapInitEvent args)
+    {
+        RandomizeProfile(ent.Comp);
+    }
+
+    /// <summary>Заражённый излечился: его тело возвращается в прежний вид.</summary>
+    private void OnProfileShutdown(Entity<AnomalyParticleProfileComponent> ent, ref ComponentShutdown args)
+    {
+        if (TerminatingOrDeleted(ent))
+            return;
+
+        if (ent.Comp.OriginalScale is { } scale)
+            _scale.SetSpriteScale(ent, scale);
+
+        if (ent.Comp.AddedStealth)
+            RemCompDeferred<StealthComponent>(ent);
+
+        if (ent.Comp.AddedRadiation)
+            RemCompDeferred<RadiationSourceComponent>(ent);
+    }
+
+    /// <summary>
+    /// Новая аномалия сразу нестабильна: растёт или распадается.
+    /// Заражённых это не касается, профиль приходит к ним позже: постоянный рост разорвал бы носителя.
+    /// </summary>
     private void InitializeProfile(Entity<AnomalyComponent> anomaly)
     {
         if (!TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile))
             return;
 
-        RandomizeProfile(profile);
         var target = _random.Prob(profile.DecayChance)
             ? anomaly.Comp.DecayThreshold * 0.5f
             : anomaly.Comp.GrowthThreshold + 0.1f;
@@ -105,12 +129,12 @@ public sealed partial class AnomalySystem
 
     private void ApplyParticle(
         Entity<AnomalyComponent> anomaly,
+        AnomalyParticleProfileComponent profile,
         AnomalousParticleComponent particle,
         AnomalyParticleEffect effect,
         Func<float, float> vary)
     {
         var (uid, comp) = anomaly;
-        Popup.PopupEntity(Loc.GetString($"{AnomalyParticles.GetLocKey(effect)}-popup"), uid, PopupType.Medium);
 
         switch (effect)
         {
@@ -137,25 +161,27 @@ public sealed partial class AnomalySystem
                 ChangeAnomalyHealth(uid, -Math.Abs(vary(particle.HealthPerWeakeningeHit)), comp);
                 break;
             case AnomalyParticleEffect.SizeUp:
-                ScaleAnomaly(uid, ScaleStep);
+                ScaleAnomaly(uid, profile, ScaleStep);
                 break;
             case AnomalyParticleEffect.SizeDown:
-                ScaleAnomaly(uid, 1f / ScaleStep);
+                ScaleAnomaly(uid, profile, 1f / ScaleStep);
                 break;
             case AnomalyParticleEffect.Invisible:
-                var stealth = EnsureComp<StealthComponent>(uid);
+                if (!EnsureComp<StealthComponent>(uid, out var stealth))
+                    profile.AddedStealth = true;
+
                 _stealth.SetEnabled(uid, true, stealth);
-                _stealth.SetVisibility(uid, 0f, stealth);
+                _stealth.SetVisibility(uid, profile.HiddenVisibility, stealth);
                 break;
             case AnomalyParticleEffect.Visible:
                 if (TryComp<StealthComponent>(uid, out var visible))
                     _stealth.SetEnabled(uid, false, visible);
                 break;
             case AnomalyParticleEffect.RadiationUp:
-                ChangeRadiation(uid, RadiationStep);
+                ChangeRadiation(uid, profile, RadiationStep);
                 break;
             case AnomalyParticleEffect.RadiationDown:
-                ChangeRadiation(uid, -RadiationStep);
+                ChangeRadiation(uid, profile, -RadiationStep);
                 break;
             case AnomalyParticleEffect.PulseDelay:
                 comp.NextPulseTime += PulseShift;
@@ -213,13 +239,15 @@ public sealed partial class AnomalySystem
         return _random.Pick(options);
     }
 
-    private void ScaleAnomaly(EntityUid uid, float factor)
+    private void ScaleAnomaly(EntityUid uid, AnomalyParticleProfileComponent profile, float factor)
     {
-        var scale = Math.Clamp(_scale.GetSpriteScale(uid).X * factor, ScaleLimits.X, ScaleLimits.Y);
+        var current = _scale.GetSpriteScale(uid);
+        profile.OriginalScale ??= current;
+        var scale = Math.Clamp(current.X * factor, ScaleLimits.X, ScaleLimits.Y);
         _scale.SetSpriteScale(uid, new Vector2(scale));
     }
 
-    private void ChangeRadiation(EntityUid uid, float change)
+    private void ChangeRadiation(EntityUid uid, AnomalyParticleProfileComponent profile, float change)
     {
         if (!TryComp<RadiationSourceComponent>(uid, out var source))
         {
@@ -228,9 +256,10 @@ public sealed partial class AnomalySystem
 
             source = AddComp<RadiationSourceComponent>(uid);
             source.Intensity = 0f;
+            profile.AddedRadiation = true;
         }
 
-        source.Intensity = Math.Clamp(source.Intensity + change, 0f, Math.Max(source.Intensity, MaxRadiation));
+        source.Intensity = Math.Clamp(source.Intensity + change, 0f, Math.Max(source.Intensity, profile.MaxRadiation));
         _radiation.SetSourceEnabled((uid, source), source.Intensity > 0f);
     }
 
