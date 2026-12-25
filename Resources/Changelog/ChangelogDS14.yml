@@ -11779,3 +11779,10 @@ Entries:
   changes:
   - type: Add
     message: Метаболизм животным
+- id: 1121
+  author: Manstari
+  time: '2026-12-25T12:52:05.691701+00:00'
+  pr: 3014
+  changes:
+  - type: Fix
+    message: При отделении грида от станции атмосфера отделяемого грида сохраняется
