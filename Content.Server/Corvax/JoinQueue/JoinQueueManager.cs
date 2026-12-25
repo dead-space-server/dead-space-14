@@ -1,6 +1,6 @@
 using System.Linq;
 using Content.Server.Connection;
-using Content.Server.Corvax.DiscordAuth;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Shared.CCVar;
 using Content.Shared.Corvax.CCCVars;
 using Content.Shared.Corvax.JoinQueue;
@@ -40,7 +40,7 @@ public sealed partial class JoinQueueManager
     [Dependency] private IConnectionManager _connectionManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerNetManager _netManager = default!;
-    [Dependency] private DiscordAuthManager _discordAuthManager = default!;
+    [Dependency] private CaptchaManager _captchaManager = default!; // DS14: runs after the Discord check
 
     /// <summary>
     ///     Queue of active player sessions
@@ -50,7 +50,7 @@ public sealed partial class JoinQueueManager
     private bool _isEnabled = false;
 
     public int PlayerInQueueCount => _queue.Count;
-    public int ActualPlayersCount => _playerManager.PlayerCount - PlayerInQueueCount; // Now it's only real value with actual players count that in game
+    public int ActualPlayersCount => _playerManager.PlayerCount - PlayerInQueueCount - _captchaManager.PendingCount; // Now it's only real value with actual players count that in game // DS14: bots on the captcha must not hold the queue
 
     public void Initialize()
     {
@@ -58,7 +58,7 @@ public sealed partial class JoinQueueManager
 
         _cfg.OnValueChanged(CCCVars.QueueEnabled, OnQueueCVarChanged, true);
         _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
-        _discordAuthManager.PlayerVerified += OnPlayerVerified;
+        _captchaManager.PlayerPassed += OnPlayerVerified; // DS14
     }
 
     private void OnQueueCVarChanged(bool value)
@@ -83,7 +83,7 @@ public sealed partial class JoinQueueManager
         }
 
         var isPrivileged = await _connectionManager.HavePrivilegedJoin(session.UserId);
-        var currentOnline = _playerManager.PlayerCount - 1; // Do not count current session in general online, because we are still deciding her fate
+        var currentOnline = _playerManager.PlayerCount - _captchaManager.PendingCount - 1; // DS14 // Do not count current session in general online, because we are still deciding her fate
         var haveFreeSlot = currentOnline < _cfg.GetCVar(CCVars.SoftMaxPlayers);
         if (isPrivileged || haveFreeSlot)
         {
