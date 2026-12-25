@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Corvax.DiscordAuth;
 using Content.Shared.DeadSpace.Captcha;
@@ -25,6 +26,12 @@ public sealed partial class CaptchaManager
     /// </summary>
     private static readonly TimeSpan NetworkGrace = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// The captcha is shown when the client reports that it is ready. A bot that never does would hold its slot forever.
+    /// Long, because a slow client first has to download the resources uploaded by admins.
+    /// </summary>
+    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
+
     [Dependency] private IServerNetManager _net = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -40,7 +47,12 @@ public sealed partial class CaptchaManager
     private ISawmill _sawmill = default!;
     private bool _enabled;
 
-    public int PendingCount => _pending.Count;
+    /// <summary>
+    /// Connections that have not solved the captcha or have not got to it yet.
+    /// </summary>
+    public int PendingCount => _enabled
+        ? _pending.Count + _player.Sessions.Count(session => session.Status == SessionStatus.Connecting)
+        : 0;
 
     /// <summary>
     /// Raised when the player solved the captcha or did not have to.
@@ -52,6 +64,7 @@ public sealed partial class CaptchaManager
         _sawmill = _log.GetSawmill("captcha");
         _net.RegisterNetMessage<MsgCaptcha>();
         _net.RegisterNetMessage<MsgCaptchaAnswer>(OnAnswer);
+        _net.Connected += OnConnected;
         _discordAuth.PlayerVerified += OnPlayerVerified;
         _player.PlayerStatusChanged += OnPlayerStatusChanged;
         _cfg.OnValueChanged(CCCCVars.CaptchaEnabled, OnEnabledChanged, true);
@@ -84,6 +97,21 @@ public sealed partial class CaptchaManager
         {
             PlayerPassed?.Invoke(this, session);
         }
+    }
+
+    private void OnConnected(object? sender, NetChannelArgs args)
+    {
+        var channel = args.Channel;
+        Timer.Spawn(ReadyTimeout, () =>
+        {
+            if (_enabled
+                && _player.TryGetSessionByChannel(channel, out var session)
+                && session.Channel == channel // Not a later connection of the same account.
+                && session.Status == SessionStatus.Connecting)
+            {
+                Kick(session, "captcha-kick-time");
+            }
+        });
     }
 
     private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)

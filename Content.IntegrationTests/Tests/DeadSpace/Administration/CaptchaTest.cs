@@ -62,6 +62,13 @@ public sealed class CaptchaTest
         }
         Assert.That(Session(pair), Is.Null);
 
+        // Never ready for the captcha: kicked as well, instead of holding the slot forever.
+        await Connect(pair);
+        await server.WaitPost(() => server.PlayerMan.SetStatus(Session(pair)!, SessionStatus.Connecting));
+        await server.WaitRunTicks(pair.SecondsToTicks(125));
+        await pair.RunTicksSync(5);
+        Assert.That(Session(pair), Is.Null);
+
         // Right answer.
         await Connect(pair);
         var answer = await WaitForPicture(pair);
