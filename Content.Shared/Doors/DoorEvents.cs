@@ -15,6 +15,17 @@ namespace Content.Shared.Doors
         }
     }
 
+    //DS14-start
+    public sealed class DoorOpenedEvent : EntityEventArgs
+    {
+        public EntityUid? User;
+
+        public DoorOpenedEvent(EntityUid? user)
+        {
+            User = user;
+        }
+    }
+    //DS14-end
     /// <summary>
     /// Raised when the door's bolt status was changed.
     /// </summary>
