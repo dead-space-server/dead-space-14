@@ -50,6 +50,15 @@ namespace Content.Server.Administration.Managers
         private readonly AdminCommandPermissions _commandPermissions = new();
         private readonly AdminCommandPermissions _toolshedCommandPermissions = new();
 
+        // DS14-start
+#if FULL_RELEASE
+        // Not available to any player on a live server, even with the HOST flag.
+        // cvar is here because it can change which FFmpeg executable the server starts.
+        private static readonly string[] BlockedCommands =
+            ["scsi", "csi", "sudo", "cvar", "vvinvoke", "loadprototype"];
+#endif
+        // DS14-end
+
         private ISawmill _sawmill = default!;
 
         public bool IsAdmin(ICommonSession session, bool includeDeAdmin = false)
@@ -303,6 +312,15 @@ namespace Content.Server.Administration.Managers
             {
                 _toolshedCommandPermissions.LoadPermissionsFromStream(toolshedPerms);
             }
+
+            // DS14-start
+#if FULL_RELEASE
+            foreach (var command in BlockedCommands)
+            {
+                _commandPermissions.AdminCommands.Remove(command);
+            }
+#endif
+            // DS14-end
 
             _toolshed.ActivePermissionController = this;
 
@@ -653,7 +671,13 @@ namespace Content.Server.Administration.Managers
 
         public bool CanScript(ICommonSession session)
         {
+            // DS14-start
+#if FULL_RELEASE
+            return false;
+#else
             return GetAdminData(session)?.CanScript() ?? false;
+#endif
+            // DS14-end
         }
 
         public bool CanAdminMenu(ICommonSession session)
