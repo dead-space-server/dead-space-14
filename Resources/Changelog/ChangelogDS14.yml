@@ -11656,3 +11656,10 @@ Entries:
   changes:
   - type: Remove
     message: Лаваленд в картах раунда
+- id: 1116
+  author: IvanKuvalda
+  time: '2026-12-25T12:36:19.628465+00:00'
+  pr: 2877
+  changes:
+  - type: Add
+    message: Вазоны в игру
