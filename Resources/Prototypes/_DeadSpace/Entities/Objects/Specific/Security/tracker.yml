@@ -37,6 +37,7 @@
     whitelist:
       components:
         - MobState
+        - Clothing
   - type: Item
     size: Tiny
   - type: Sprite

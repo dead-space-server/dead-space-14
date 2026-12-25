@@ -5,6 +5,7 @@ using Content.Shared.Examine;
 using Content.Shared.Verbs;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Database;
+using Content.Shared.Destructible;
 using Robust.Shared.Containers;
 
 
@@ -24,7 +25,7 @@ public sealed partial class TrackerAttachedSystem : EntitySystem
 
         SubscribeLocalEvent<TrackerAttachedComponent, ComponentInit>(OnTrackerAttachedInit);
         SubscribeLocalEvent<TrackerAttachedComponent, ComponentShutdown>(OnShutdown);
-        SubscribeLocalEvent<TrackerAttachedComponent, GibbedBeforeDeletionEvent>(OnGibbed);
+        SubscribeLocalEvent<TrackerAttachedComponent, DestructionEventArgs>(OnDestroy);
     }
 
     private void OnTrackerAttachedInit(Entity<TrackerAttachedComponent> ent, ref ComponentInit args)
@@ -82,7 +83,7 @@ public sealed partial class TrackerAttachedSystem : EntitySystem
         _container.CleanContainer(ent.Comp.TrackerContainer);
     }
 
-    private void OnGibbed(Entity<TrackerAttachedComponent> ent, ref GibbedBeforeDeletionEvent args)
+    private void OnDestroy(Entity<TrackerAttachedComponent> ent, ref DestructionEventArgs args)
     {
         _container.EmptyContainer(ent.Comp.TrackerContainer, destination: Transform(ent).Coordinates);
     }

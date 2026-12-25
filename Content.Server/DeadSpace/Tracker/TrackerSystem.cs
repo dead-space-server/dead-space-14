@@ -10,6 +10,7 @@ using Content.Shared.Database;
 using Content.Shared.DeadSpace.Tracker;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Examine;
 using Content.Shared.Popups;
 using Content.Shared.Whitelist;
@@ -65,7 +66,14 @@ public sealed partial class TrackerSystem : EntitySystem
         if (!CheckTarget(target, comp.Whitelist, comp.Blacklist))
             return;
 
-        if (!_inventorySystem.TryGetSlotEntity(target, comp.TargetSlotId, out var clothes) || clothes == null)
+        EntityUid? clothes = null;
+
+        if (HasComp<ClothingComponent>(target))
+        {
+            clothes = target;
+        }
+
+        if (clothes == null && !_inventorySystem.TryGetSlotEntity(target, comp.TargetSlotId, out clothes))
         {
             _popup.PopupEntity(Loc.GetString("tracker-attach-failed-clothes"), target, user);
             return;
@@ -76,7 +84,7 @@ public sealed partial class TrackerSystem : EntitySystem
 
         if (trackerContainer.Count != 0)
         {
-            _popup.PopupEntity(Loc.GetString("tracker-attached"), target, user);
+            _popup.PopupEntity(Loc.GetString("tracker-attach-failed"), target, user);
             return;
         }
 
