@@ -3,7 +3,7 @@
   parent: BaseStructure
   id: StructureCircleObelisk
   name: чёрный обелиск
-  description: От него веет смертью. Он принимает руду и человеческую плоть, а взамен отдаёт оружие, скафандры и клинки.
+  description: От него веет смертью. Он принимает руду и плоть людей и зверей, а взамен отдаёт оружие, скафандры и клинки.
   suffix: Круг
   components:
   - type: RangedDamageSound
@@ -63,12 +63,9 @@
       path: /Audio/Effects/Fluids/splat.ogg
     finishSound:
       path: /Audio/_DeadSpace/Necromorfs/bone.ogg
+    # Organs of animals are taken, their legs are not.
     rejectedFlesh:
-    - Animal
-    - Mouse
-    - OrganRat
-    - Bloodsucker
-    - EggSpider
+    - LegsAnimal
     - OrganSlimes
     - Nymph
     - Corgi

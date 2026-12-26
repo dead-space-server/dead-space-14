@@ -8,7 +8,7 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.TheCircle.Obelisk;
 
-/// <summary>The Circle's obelisk: takes ore and human flesh, gives equipment and smelted ore.</summary>
+/// <summary>The Circle's obelisk: takes ore and flesh, gives equipment and smelted ore.</summary>
 [RegisterComponent]
 public sealed partial class CircleObeliskComponent : Component
 {
@@ -35,7 +35,7 @@ public sealed partial class CircleObeliskComponent : Component
     [DataField]
     public ProtoId<NpcFactionPrototype> Faction = "Necromorfs";
 
-    /// <summary>Limbs and organs with one of these in the prototype's id are not human enough.</summary>
+    /// <summary>Limbs and organs with one of these in the prototype's id are not taken.</summary>
     [DataField]
     public List<string> RejectedFlesh = new();
 
