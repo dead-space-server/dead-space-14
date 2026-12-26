@@ -163,6 +163,7 @@
     movementSoundDistance: 1.5
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: PointLight
     enabled: false
     radius: 10.5
@@ -368,6 +369,7 @@
     movementSoundDistance: 1.5
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: PointLight
     enabled: false
     radius: 10.5

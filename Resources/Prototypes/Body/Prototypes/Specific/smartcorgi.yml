@@ -11,6 +11,9 @@
       organs:
         brain: OrganHumanBrain # feels strange but it is what it is
         stomach: OrganAnimalStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys
     lefthand:
       part: LeftHandSmartCorgi
     righthand:

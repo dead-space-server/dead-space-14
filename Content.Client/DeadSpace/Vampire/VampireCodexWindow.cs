@@ -266,6 +266,13 @@ public sealed partial class VampireCodexWindow : BaseWindow
             title.Align = Label.AlignMode.Center;
             card.AddChild(title);
             card.AddChild(Artwork($"{motif}_motto", 172, 23));
+            card.AddChild(new Label
+            {
+                Text = Loc.GetString(clan.Difficulty),
+                Align = Label.AlignMode.Center,
+                FontColorOverride = accent,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
             var summary = Paragraph(Loc.GetString(clan.Summary));
             summary.VerticalAlignment = VAlignment.Top;
             summary.LineHeightScale = 0.9f;

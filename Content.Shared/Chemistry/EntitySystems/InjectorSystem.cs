@@ -5,6 +5,7 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Events;
 using Content.Shared.Chemistry.Prototypes;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Medical.BloodPacks; // DS14
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Forensics.Systems;
@@ -400,6 +401,14 @@ public sealed partial class InjectorSystem : EntitySystem
             return false; // If already full, fail drawing.
         }
 
+        // DS14-start
+        if (HasComp<DrawableBloodPackStackComponent>(target))
+        {
+            doAfterTime = activeMode.ContainerDrawTime;
+            return true;
+        }
+        // DS14-end
+
         if (!_solutionContainer.TryGetDrawableSolution(target, out _, out var drawableSol))
         {
             _popup.PopupClient(Loc.GetString("injector-component-cannot-draw-message", ("target", Identity.Entity(target, EntityManager))), injector, user);
@@ -439,6 +448,12 @@ public sealed partial class InjectorSystem : EntitySystem
             return false;
 
         var isOpenOrIgnored = injector.Comp.IgnoreClosed || !_openable.IsClosed(target);
+
+        // DS14-start
+        if (isOpenOrIgnored && activeMode.Behavior.HasAnyFlag(InjectorBehavior.Draw | InjectorBehavior.Dynamic)
+            && TryComp<DrawableBloodPackStackComponent>(target, out var bloodPack))
+            return TryDrawFromBloodPack(injector, user, (target, bloodPack));
+        // DS14-end
 
         LocId msg = target == user ? "injector-component-cannot-transfer-message-self" : "injector-component-cannot-transfer-message";
 

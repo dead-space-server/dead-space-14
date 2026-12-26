@@ -119,7 +119,7 @@ public static class SurgeryCut
                     break;
                 }
 
-                result.ClearSkinBare = !request.Dead;
+                result.ClearSkinBare = true;
                 result.Integrity = 0.4f;
                 result.Retracted = false;
                 result.Finished = true;

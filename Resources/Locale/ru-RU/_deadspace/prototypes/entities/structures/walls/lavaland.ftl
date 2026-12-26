@@ -1,4 +1,4 @@
-ent-WallRockBasaltLavalandBoundary = древний базальт
+ent-WallRockBasaltLavalandBoundary = древняя промёрзшая порода
     .desc = Выглядит неразрушимым.
 ent-LavalandNecropolisTendrilWatcher = отросток некрополя
     .desc = Пульсирующий мерзкий органический отросток, берущий начало глубоко под землёй. Из его основания вырываются твари.
@@ -12,3 +12,7 @@ ent-LavalandNecropolisTendrilRaidLegion = { ent-LavalandNecropolisTendrilLegion 
     .desc = { ent-LavalandNecropolisTendrilLegion.desc } Пылает алым: пока идёт рейд, его не разрушить - продержитесь до конца.
 ent-LavalandNecropolisTendrilRaidGoliath = { ent-LavalandNecropolisTendrilGoliath }
     .desc = { ent-LavalandNecropolisTendrilGoliath.desc } Пылает алым: пока идёт рейд, его не разрушить - продержитесь до конца.
+ent-WallRockSnowyard = заснеженная порода
+    .desc = Плотная порода под коркой снега и льда.
+ent-WallRockSnowGibtonite = { ent-WallRockSnowyard }
+    .desc = { ent-WallRockSnowyard.desc }

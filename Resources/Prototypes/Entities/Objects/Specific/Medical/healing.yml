@@ -253,6 +253,10 @@
   suffix: Full
   components:
   - type: VampireBloodPack
+  # DS14-start
+  - type: DrawableBloodPackStack
+    openedPack: BloodpackOpened
+  # DS14-end
   - type: Item
     heldPrefix: bloodpack
   - type: Tag

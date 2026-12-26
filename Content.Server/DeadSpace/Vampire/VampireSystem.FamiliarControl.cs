@@ -4,6 +4,7 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Ghost.Roles.Events;
 using Content.Server.NPC.HTN;
+using Content.Shared.DeadSpace.Languages.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.Item;
 using Content.Shared.Mind;
@@ -46,6 +47,16 @@ public sealed partial class VampireSystem
             despawn.Lifetime *= caster.Comp.PowerMultiplier;
         caster.Comp.Familiar = bat;
         EnsureComp<VampireFamiliarComponent>(bat).Master = caster.Owner;
+        if (TryComp<LanguageComponent>(caster, out var master))
+        {
+            var familiar = EnsureComp<LanguageComponent>(bat);
+            foreach (var language in master.KnownLanguages)
+            {
+                if (!master.CantSpeakLanguages.Contains(language) && familiar.KnownLanguages.Add(language))
+                    familiar.CantSpeakLanguages.Add(language);
+            }
+            Dirty(bat, familiar);
+        }
         RemComp<HTNComponent>(bat);
         _actions.AddAction(caster.Owner, ref caster.Comp.FamiliarControl, PilotFamiliarAction);
         ScatterBats(position, 4);

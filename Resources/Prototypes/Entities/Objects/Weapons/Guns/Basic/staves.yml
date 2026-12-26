@@ -27,6 +27,9 @@
   id: WeaponStaffPolymorphDoor
   description: For when you need a get-away route.
   components:
+  - type: Tag
+    tags:
+    - AshWalkerUsableGun
   - type: Sprite
     layers:
     - state: door

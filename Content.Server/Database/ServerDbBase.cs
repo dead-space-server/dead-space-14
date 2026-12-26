@@ -104,6 +104,10 @@ namespace Content.Server.Database
                 if (processedAt != null &&
                     !await HasLoginMigrationTailRowsAsync(guard.DbContext, oldUserId, processedAt.Value, cancel))
                 {
+                    await RetireMigratedPlayerNameAsync(guard.DbContext, oldUserId, cancel);
+                    await guard.DbContext.SaveChangesAsync(cancel);
+                    await transaction.CommitAsync(cancel);
+
                     var processedReport = new UserIdMigrationReport(oldUserId, newUserId)
                     {
                         AlreadyProcessed = true
@@ -120,6 +124,7 @@ namespace Content.Server.Database
                 {
                     if (mode == UserIdMigrationMode.Login)
                     {
+                        await RetireMigratedPlayerNameAsync(guard.DbContext, oldUserId, cancel);
                         await RecordUserIdLoginMigrationAsync(guard.DbContext, oldUserId, newUserId, cancel);
                         await guard.DbContext.SaveChangesAsync(cancel);
                         await transaction.CommitAsync(cancel);
@@ -129,6 +134,8 @@ namespace Content.Server.Database
                 }
 
                 await ApplyUserIdMigrationCoreAsync(guard.DbContext, report, mode, cancel);
+                if (mode == UserIdMigrationMode.Login)
+                    await RetireMigratedPlayerNameAsync(guard.DbContext, oldUserId, cancel);
                 if (mode is UserIdMigrationMode.Login or UserIdMigrationMode.Full)
                     await RecordUserIdLoginMigrationAsync(guard.DbContext, oldUserId, newUserId, cancel);
 
@@ -185,6 +192,31 @@ namespace Content.Server.Database
             {
                 userLock.Release();
             }
+        }
+
+        public async Task<Guid?> GetUserIdLoginMigrationTargetAsync(
+            Guid oldUserId,
+            CancellationToken cancel = default)
+        {
+            await using var db = await GetDb(cancel);
+            return await db.DbContext.UserIdLoginMigrations
+                .Where(migration => migration.OldUserId == oldUserId)
+                .Select(migration => (Guid?) migration.NewUserId)
+                .SingleOrDefaultAsync(cancel);
+        }
+
+        private static async Task RetireMigratedPlayerNameAsync(
+            ServerDbContext db,
+            Guid oldUserId,
+            CancellationToken cancel)
+        {
+            var oldPlayer = await db.Player.SingleOrDefaultAsync(p => p.UserId == oldUserId, cancel);
+            if (oldPlayer == null)
+                return;
+
+            var retired = "migrated-" + oldUserId.ToString("N");
+            if (!string.Equals(oldPlayer.LastSeenUserName, retired, StringComparison.Ordinal))
+                oldPlayer.LastSeenUserName = retired;
         }
 
         private static async Task<DateTime?> GetUserIdLoginMigrationProcessedAtAsync(
@@ -592,15 +624,15 @@ namespace Content.Server.Database
                 return;
             }
 
+            // Another external UUID already merged into this same MK UUID is expected.
+            // A conflict is a source that already went elsewhere, a source that is itself
+            // a merge target, or a target that was already migrated onward.
             var conflictingMigration = await db.UserIdLoginMigrations
                 .AsNoTracking()
                 .Where(migration =>
-                    (migration.OldUserId == oldUserId ||
-                     migration.NewUserId == oldUserId ||
-                     migration.OldUserId == newUserId ||
-                     migration.NewUserId == newUserId) &&
-                    (migration.OldUserId != oldUserId ||
-                     migration.NewUserId != newUserId))
+                    (migration.OldUserId == oldUserId && migration.NewUserId != newUserId) ||
+                    migration.NewUserId == oldUserId ||
+                    migration.OldUserId == newUserId)
                 .Select(migration => new { migration.OldUserId, migration.NewUserId })
                 .FirstOrDefaultAsync(cancel);
 

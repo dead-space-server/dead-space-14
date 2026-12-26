@@ -29,6 +29,17 @@
   parent: BulletKineticShotgun
   components:
   - type: ProjectileSpread
-    proto: BulletKineticShotgun
+    proto: BulletKineticSeniorPellet
     count: 3 
     spread: 23
+
+- type: entity
+  parent: BulletKineticShotgun
+  id: BulletKineticSeniorPellet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 12
+        Structural: 30

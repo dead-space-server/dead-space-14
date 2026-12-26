@@ -5,6 +5,7 @@
   description: A bed that massively slows down the patient's metabolism and prevents bodily decay, allowing more time to administer a proper treatment for stabilization.
   components:
   - type: StasisBed
+  - type: Malfunctionable # DS14
   - type: AntiRotOnBuckle
   - type: HealOnBuckle
     damage:

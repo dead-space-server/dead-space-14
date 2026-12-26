@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Server.Mindshield;
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.Languages.Components;
 using Content.Shared.DeadSpace.Vampire;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
@@ -45,9 +46,9 @@ public sealed partial class VampireSystem
 
     private static int RiteCost(VampireRite rite) => rite switch
     {
-        VampireRite.Bind => 12,
-        VampireRite.Embrace => 22,
-        _ => 8,
+        VampireRite.Bind => 6,
+        VampireRite.Embrace => 11,
+        _ => 4,
     };
 
     private bool IsMindlessThrall(EntityUid body, EntityUid sire) =>
@@ -167,6 +168,9 @@ public sealed partial class VampireSystem
         {
             case VampireRite.Bind:
             {
+                var languages = CompOrNull<LanguageComponent>(target);
+                var known = languages?.KnownLanguages.ToArray();
+                var passive = languages?.CantSpeakLanguages.ToArray();
                 BreakThrallMindShield(target);
                 var thrall = EnsureComp<VampireThrallComponent>(target);
                 thrall.Sire = caster;
@@ -179,6 +183,13 @@ public sealed partial class VampireSystem
                     BindThrallMind(caster, (target, thrall), (thrallMind, mind));
                 else
                     caster.Comp.BoundBodies.Add(target);
+                if (known != null && passive != null)
+                {
+                    var speech = EnsureComp<LanguageComponent>(target);
+                    speech.KnownLanguages.UnionWith(known);
+                    speech.CantSpeakLanguages.UnionWith(passive);
+                    Dirty(target, speech);
+                }
                 GrantCommuneReply(target, caster);
                 RefreshClanCodices(caster);
                 if (_mobs.IsCritical(target))

@@ -1,7 +1,10 @@
+using Content.Server.Administration.Logs; //DS14
 using Content.Server.DeadSpace.Research; // DS14
+using Content.Server.Research.Disk; //DS14
 using Content.Server.Research.Systems;
 using Content.Server.Research.TechnologyDisk.Components;
 using Content.Server.UserInterface;
+using Content.Shared.Database; //DS14
 using Content.Shared.DeadSpace.Research; // DS14
 using Content.Shared.DeadSpace.Research.Prototypes; // DS14
 using Content.Shared.Research;
@@ -19,6 +22,7 @@ public sealed partial class DiskConsoleSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private ResearchSystem _research = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;//DS14
     [Dependency] private UserInterfaceSystem _ui = default!;
     // DS14-start
     [Dependency] private ResearchDataSystem _data = default!;
@@ -31,6 +35,7 @@ public sealed partial class DiskConsoleSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<DiskConsoleComponent, DiskConsolePrintDiskMessage>(OnPrintDisk);
+        SubscribeLocalEvent<DiskConsoleComponent, DiskConsolePrintResearchDiskMessage>(OnPrintResearchDisk); //DS14
         SubscribeLocalEvent<DiskConsoleComponent, ResearchServerPointsChangedEvent>(OnPointsChanged);
         SubscribeLocalEvent<DiskConsoleComponent, ResearchRegistrationChangedEvent>(OnRegistrationChanged);
         SubscribeLocalEvent<DiskConsoleComponent, ResearchDataChangedEvent>(OnDataChanged); // DS14
@@ -49,8 +54,20 @@ public sealed partial class DiskConsoleSystem : EntitySystem
             if (printing.FinishTime > _timing.CurTime)
                 continue;
 
+            //DS14-start
+            if (printing.Points == null)
+            {
+                SpawnAtPosition(console.DiskPrototype, xform.Coordinates);
+            }
+            else
+            {
+                var entity = SpawnAtPosition(console.ResearchDiskPrototype, xform.Coordinates);
+                var researchDisk = EnsureComp<ResearchDiskComponent>(entity);
+                researchDisk.Points = printing.Points.Value;
+            }
+            //DS14-end
+
             RemComp(uid, printing);
-            Spawn(console.DiskPrototype, xform.Coordinates);
         }
     }
 
@@ -82,6 +99,45 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         printing.FinishTime = _timing.CurTime + component.PrintDuration;
         UpdateUserInterface(uid, component);
     }
+
+    //DS14-start
+    private void OnPrintResearchDisk(EntityUid uid, DiskConsoleComponent component, DiskConsolePrintResearchDiskMessage args)
+    {
+        if (HasComp<DiskConsolePrintingComponent>(uid))
+            return;
+
+        if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
+            return;
+
+        if (args.Amount <= 0)
+            return;
+
+        if (_data.TryGetDataServer(uid, out var dataServer))
+        {
+            // Неполная единица данных оплачивается целиком.
+            if (!_data.TrySpend(dataServer, DiskField, (args.Amount - 1) / SharedResearchMosaicSystem.PointsPerData + 1))
+                return;
+        }
+        else
+        {
+            if (serverComp.Points < args.Amount)
+                return;
+
+            _research.ModifyServerPoints(server.Value, -args.Amount, serverComp);
+        }
+
+        _audio.PlayPvs(component.PrintSound, uid);
+
+        var printing = EnsureComp<DiskConsolePrintingComponent>(uid);
+        printing.FinishTime = _timing.CurTime + component.PrintDuration;
+        printing.Points = args.Amount;
+        UpdateUserInterface(uid, component);
+
+        // The actor comes from the server, not from the message: a client cannot put someone else's name in the log.
+        _adminLogger.Add(LogType.Action, LogImpact.Medium,
+            $"{ToPrettyString(args.Actor):user} printed a research disk with {args.Amount} points from the server {ToPrettyString(server):server} using {ToPrettyString(uid):console}");
+    }
+    //DS14-end
 
     private void OnPointsChanged(EntityUid uid, DiskConsoleComponent component, ref ResearchServerPointsChangedEvent args)
     {

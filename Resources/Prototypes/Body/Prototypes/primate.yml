@@ -35,6 +35,9 @@
       - legs
       organs:
         stomach: OrganAnimalStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys
     hands:
       part: HandsAnimal
     legs:

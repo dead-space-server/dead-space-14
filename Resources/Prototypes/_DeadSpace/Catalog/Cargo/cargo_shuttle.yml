@@ -4,7 +4,7 @@
     sprite: _DeadSpace/Structures/Shuttles/Thrusters/medium_cargo.rsi
     state: base_cargolist
   product: CrateEngineeringThrusterMedium
-  cost: 9000
+  cost: 3500
   category: cargoproduct-category-name-shuttle
   group: engineering # DS14
 
@@ -14,6 +14,6 @@
     sprite: _DeadSpace/Structures/Shuttles/Thrusters/large_cargo.rsi
     state: base_cargolist
   product: CrateEngineeringThrusterLarge
-  cost: 18000
+  cost: 7000
   category: cargoproduct-category-name-shuttle
   group: engineering # DS14

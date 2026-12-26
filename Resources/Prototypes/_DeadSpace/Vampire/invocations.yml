@@ -18,7 +18,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Command
-        blood: 6
+        blood: 3
         magnitude: 2
         range: 5
 
@@ -105,7 +105,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Heal
-        blood: 4
+        blood: 2
         magnitude: 4
 
 - type: entity
@@ -123,7 +123,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Sanguine
-        blood: 5
+        blood: 2.5
         magnitude: 16
 
 - type: entity
@@ -141,7 +141,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Sense
-        blood: 4
+        blood: 2
         range: 7
 
 - type: entity
@@ -159,7 +159,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Recall
-        blood: 12
+        blood: 6
         seconds: 3
 
 - type: entity
@@ -177,7 +177,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Call
-        blood: 2
+        blood: 1
         magnitude: 9
 
 - type: entity
@@ -197,7 +197,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Veil
-        blood: 5
+        blood: 2.5
         range: 5
 
 - type: entity
@@ -215,7 +215,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Haste
-        blood: 7
+        blood: 3.5
         magnitude: 1.22
         seconds: 4
 
@@ -239,7 +239,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Rouse
-        blood: 10
+        blood: 5
         magnitude: 9
         range: 2
 
@@ -263,7 +263,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Soothe
-        blood: 5
+        blood: 2.5
         magnitude: 18
         range: 2
 
@@ -287,7 +287,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Slow
-        blood: 8
+        blood: 4
         requiresCompatibleBlood: true
         seconds: 4
         range: 3.5
@@ -310,7 +310,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Blackout
-        blood: 13
+        blood: 6.5
         seconds: 12
         magnitude: 5
         range: 6
@@ -332,7 +332,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Blink
-        blood: 13
+        blood: 6.5
         range: 3
 
 - type: entity
@@ -352,7 +352,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Decoy
-        blood: 6
+        blood: 3
         magnitude: 7
         range: 6
 
@@ -373,7 +373,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Dash
-        blood: 7
+        blood: 3.5
         magnitude: 6
         range: 3.5
 
@@ -397,7 +397,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: StolenWhisper
-        blood: 9
+        blood: 4.5
         seconds: 10
         range: 2
 
@@ -421,7 +421,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Pull
-        blood: 12
+        blood: 6
         magnitude: 2
         seconds: 1.25
         range: 3
@@ -447,7 +447,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: ColdPanic
-        blood: 8
+        blood: 4
         magnitude: 55
         range: 4
 
@@ -471,7 +471,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: DarkTrip
-        blood: 11
+        blood: 5.5
         seconds: 0.5
         range: 1.5
 
@@ -490,7 +490,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Hunt
-        blood: 7
+        blood: 3.5
         range: 14
 
 - type: entity
@@ -510,7 +510,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: ShadowSnare
-        blood: 11
+        blood: 5.5
         seconds: 5
         magnitude: 3.5
         range: 6
@@ -535,7 +535,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Damage
-        blood: 8
+        blood: 4
         magnitude: 15
         range: 1.5
         overt: true
@@ -560,7 +560,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Repel
-        blood: 10
+        blood: 5
         magnitude: 3
         range: 1.8
         overt: true
@@ -585,7 +585,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Pull
-        blood: 11
+        blood: 5.5
         magnitude: 2.4
         range: 3
         overt: true
@@ -610,7 +610,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Terror
-        blood: 7
+        blood: 3.5
         magnitude: 24
         range: 3.5
         overt: true
@@ -632,7 +632,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Dash
-        blood: 13
+        blood: 6.5
         magnitude: 10
         range: 5
 
@@ -651,7 +651,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Haste
-        blood: 12
+        blood: 6
         magnitude: 1.45
         seconds: 3
 
@@ -670,7 +670,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Heal
-        blood: 20
+        blood: 10
         magnitude: 19
         overt: true
 
@@ -689,7 +689,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Sanguine
-        blood: 10
+        blood: 5
         magnitude: 32
 
 - type: entity
@@ -712,7 +712,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Slow
-        blood: 10
+        blood: 5
         seconds: 6
         range: 2
         overt: true
@@ -737,7 +737,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Daze
-        blood: 17
+        blood: 8.5
         seconds: 3
         range: 1.5
         overt: true
@@ -762,7 +762,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Damage
-        blood: 10
+        blood: 5
         requiresCompatibleBlood: true
         magnitude: 12
         range: 5
@@ -788,7 +788,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Drain
-        blood: 13
+        blood: 6.5
         magnitude: 12
         range: 5
         overt: true
@@ -813,7 +813,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Slow
-        blood: 11
+        blood: 5.5
         requiresCompatibleBlood: true
         seconds: 7
         range: 5
@@ -839,7 +839,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Silence
-        blood: 12
+        blood: 6
         seconds: 5
         range: 4
         overt: true
@@ -864,7 +864,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Mark
-        blood: 10
+        blood: 5
         seconds: 30
         range: 6
         overt: true
@@ -886,7 +886,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Glyph
-        blood: 21
+        blood: 10.5
         seconds: 3.5
         range: 5
         overt: true
@@ -908,7 +908,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Glyph
-        blood: 12
+        blood: 6
         seconds: 1.5
         range: 6
         overt: true
@@ -933,7 +933,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Pull
-        blood: 13
+        blood: 6.5
         requiresCompatibleBlood: true
         magnitude: 2.5
         range: 6
@@ -959,7 +959,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Rouse
-        blood: 16
+        blood: 8
         magnitude: 16
         range: 5
         overt: true
@@ -982,7 +982,7 @@
       spell:
         effect: VaultMist
         seconds: 6
-        blood: 6
+        blood: 3
         range: 8
 
 - type: entity
@@ -1015,7 +1015,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: DeepMend
-        blood: 26
+        blood: 13
         magnitude: 18
 
 - type: entity
@@ -1033,7 +1033,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Rebirth
-        blood: 45
+        blood: 22.5
 
 - type: entity
   parent: BaseVampireAction
@@ -1055,7 +1055,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Puppet
-        blood: 22
+        blood: 11
         seconds: 7
         range: 4
 
@@ -1079,7 +1079,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: Lure
-        blood: 16
+        blood: 8
         seconds: 5
         range: 3
 
@@ -1098,7 +1098,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Camouflage
-        blood: 5
+        blood: 2.5
 
 - type: entity
   parent: BaseVampireAction
@@ -1115,7 +1115,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: Bloodquake
-        blood: 27
+        blood: 13.5
         magnitude: 4
         seconds: 3
         range: 6
@@ -1138,7 +1138,7 @@
     event: !type:VampireWorldInvocationEvent
       spell:
         effect: Eruption
-        blood: 31
+        blood: 15.5
         magnitude: 3.5
         range: 6
         overt: true
@@ -1147,7 +1147,7 @@
   parent: BaseVampireAction
   id: ActionVampireSharedBlood
   name: "Blood Bond"
-  description: "Each second, share accumulated damage evenly between you and the living members of your clan's retinue. The healthier take on wounds from the injured. Costs 5 fl oz of blood per second. Cast again to break the bond."
+  description: "Each second, share accumulated damage evenly between you and the living members of your clan's retinue. The healthier take on wounds from the injured. Costs 2.5 fl oz of blood per second. Cast again to break the bond."
   components:
   - type: Action
     useDelay: 2
@@ -1158,7 +1158,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: BloodBond
-        blood: 5
+        blood: 2.5
 
 - type: entity
   parent: BaseVampireAction
@@ -1175,7 +1175,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: MassHysteria
-        blood: 25
+        blood: 12.5
         range: 8
         seconds: 4
         magnitude: 30
@@ -1185,7 +1185,7 @@
   parent: BaseVampireAction
   id: ActionVampireEternalDarkness
   name: "Eternal Darkness"
-  description: "Carry darkness with you. Station lights go out within 4 tiles and enemies within 6 tiles freeze down to −40 °C. Costs 5 fl oz of blood per second. Cast again to end the aura."
+  description: "Carry darkness with you. Station lights go out within 4 tiles and enemies within 6 tiles freeze down to −40 °C. Costs 2.5 fl oz of blood per second. Cast again to end the aura."
   components:
   - type: Action
     useDelay: 10
@@ -1196,7 +1196,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: EternalDarkness
-        blood: 5
+        blood: 2.5
         overt: true
 
 - type: entity
@@ -1230,7 +1230,7 @@
         effect: BloodTithe
         range: 7
         magnitude: 3
-        blood: 29
+        blood: 14.5
         overt: true
 
 - type: entity
@@ -1251,7 +1251,7 @@
         range: 7
         magnitude: 3.5
         seconds: 2.5
-        blood: 38
+        blood: 19
         overt: true
 
 - type: entity
@@ -1270,7 +1270,7 @@
         range: 6
         magnitude: 50
         seconds: 15
-        blood: 34
+        blood: 17
         overt: true
 
 - type: entity
@@ -1291,5 +1291,5 @@
         range: 7
         magnitude: 4.5
         seconds: 7
-        blood: 31
+        blood: 15.5
         overt: true

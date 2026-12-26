@@ -21,7 +21,7 @@ public sealed partial class VampireSystem
 {
     [Dependency] private TemperatureSystem _vampireTemperature = default!;
 
-    private const int GreaterRiteUpkeep = 5;
+    private const float GreaterRiteUpkeep = 2.5f;
     private static readonly TimeSpan GreaterRiteInterval = TimeSpan.FromSeconds(1);
     private static readonly ProtoId<VampireLessonPrototype> BloodBondLesson = "VampireSharedBlood";
     private static readonly ProtoId<VampireLessonPrototype> EternalDarknessLesson = "VampireEternalDarkness";

@@ -32,15 +32,26 @@ public sealed partial class SurgeryHeadBrainDoAfterEvent : SimpleDoAfterEvent
 }
 
 [Serializable, NetSerializable]
+public readonly record struct SurgeryStage(int Revision, int Step, int CloseStep, LimbZone Zone, string Part, string Operation)
+{
+    public static bool ValidIds(string part, string operation)
+        => part is { Length: <= 64 } && operation is { Length: <= 64 };
+
+    public static SurgeryStage From(SurgerySiteComponent site)
+        => new(site.Revision, site.Step, site.CloseStep, site.Zone, site.Part, site.Queued);
+}
+
+[Serializable, NetSerializable]
 public sealed class SurgeryBoardMessage : EntityEventArgs
 {
+    public SurgeryStage Stage;
     public NetEntity Patient;
     public byte Zone;
     public float Wobble;
     public float Lag;
     public float SurfaceSlip;
     public float BoneFloor;
-    public byte Asleep;
+    public byte Anesthetized;
     public string Line = string.Empty;
     public byte[] Verbs = Array.Empty<byte>();
     public byte[] LayerKinds = Array.Empty<byte>();
@@ -54,6 +65,7 @@ public sealed class SurgeryBoardMessage : EntityEventArgs
     public byte StepVerb = 255;
     public byte StepLayer = 255;
     public byte Chosen = 255;
+    public bool Clamped;
     public byte StepGame = 255;
     public string Part = "";
     public byte CloseVerb = 255;
@@ -69,8 +81,21 @@ public sealed class SurgeryBoardMessage : EntityEventArgs
 }
 
 [Serializable, NetSerializable]
+public sealed class SurgeryStrokeMessage : EntityEventArgs
+{
+    public NetEntity Patient;
+    public int Revision;
+    public SurgeryVerbKind Verb;
+    public byte X;
+    public byte Y;
+    public byte Progress;
+    public NetEntity Tool;
+}
+
+[Serializable, NetSerializable]
 public sealed class SurgeryCutMessage : EntityEventArgs
 {
+    public SurgeryStage Stage;
     public NetEntity Patient;
     public byte Verb;
     public byte Layer;
@@ -98,6 +123,7 @@ public sealed class SurgeryCancelMessage : EntityEventArgs
 [Serializable, NetSerializable]
 public sealed class SurgeryPickMessage : EntityEventArgs
 {
+    public SurgeryStage Stage;
     public NetEntity Patient;
     public byte Organ;
 }

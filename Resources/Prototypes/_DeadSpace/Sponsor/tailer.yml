@@ -155,16 +155,20 @@
     radius: 5
     energy: 3
   - type: HideLayerClothing
-    slots:
-    - Hair
-    - Snout
-    - HeadTop
-    - HeadSide
-    - FacialHair
     clothingSlots:
     - ears
+    - eyes
+    - mask
     bodyLayers:
     - Head
+    - Eyes
+    - Hair
+    - FacialHair
+    - Snout
+    - SnoutCover
+    - HeadTop
+    - HeadSide
+    - Special
   - type: Tag
     tags: [ ]
 

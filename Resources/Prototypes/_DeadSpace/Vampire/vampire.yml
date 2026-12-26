@@ -25,7 +25,6 @@
     objectives:
     - VampireStationTakeoverObjective
     - VampireCommandTakeoverObjective
-    - VampireSoloDevourObjective
     - VampireMasqueradeObjective
     - VampireCoffinObjective
     - VampireSurviveObjective
@@ -43,6 +42,7 @@
     maxOccurrences: 1
   - type: AntagLoadProfileRule
     speciesOverride: Human
+    speciesOverrideBlacklist: [ IPC ]
   - type: AntagSelection
     agentName: vampire-role-name
     definitions:
@@ -327,6 +327,8 @@
     - prefRoles: [ Vampire ]
       requireFullSelection: true
       requireNotDead: true
+      blacklist:
+        tags: [ SiliconIPCEmotes ]
       min: 3
       max: 3
       playerRatio: 5
@@ -368,13 +370,3 @@
   - type: VampireRiteObjective
     rite: Bind
     count: 4
-
-- type: entity
-  parent: BaseVampireClanObjective
-  id: VampireSoloDevourObjective
-  name: "Sate the ancient hunger"
-  description: "Devour at least two blood-bound victims."
-  components:
-  - type: VampireRiteObjective
-    rite: Devour
-    count: 2

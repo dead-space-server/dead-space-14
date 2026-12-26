@@ -98,7 +98,6 @@ public sealed partial class VampireSystem
             else if (!vampire.Comp.MidroundElder)
             {
                 _minds.TryAddObjective(mindId, mind, "VampireSoloBindObjective");
-                _minds.TryAddObjective(mindId, mind, "VampireSoloDevourObjective");
                 _minds.TryAddObjective(mindId, mind, "VampireMasqueradeObjective");
             }
         }
@@ -117,7 +116,7 @@ public sealed partial class VampireSystem
         vampire.Comp.Profile = clan;
         vampire.Comp.Clan = clan.Clan;
         vampire.Comp.Blood = Math.Min(vampire.Comp.BloodCapacity, vampire.Comp.Blood);
-        vampire.Comp.BloodDue = _timing.CurTime + TimeSpan.FromSeconds(45);
+        vampire.Comp.BloodDue = _timing.CurTime + BloodDrainInterval;
         RefreshCombatState(vampire);
         _actions.AddAction(vampire, ref vampire.Comp.Feed, FeedAction);
 

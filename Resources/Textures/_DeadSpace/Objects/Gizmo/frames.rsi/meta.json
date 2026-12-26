@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "embedded"
+    },
+    {
+      "name": "embedded-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "embedded-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "industrial"
+    },
+    {
+      "name": "industrial-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "industrial-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "cart"
+    },
+    {
+      "name": "cart-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "cart-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "ball"
+    },
+    {
+      "name": "ball-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "ball-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "cassette"
+    },
+    {
+      "name": "cassette-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "cassette-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "manipulator"
+    },
+    {
+      "name": "manipulator-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "manipulator-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "arm0-loaded"
+    },
+    {
+      "name": "arm0-loaded-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm0"
+    },
+    {
+      "name": "arm0-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm1-loaded"
+    },
+    {
+      "name": "arm1-loaded-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm1"
+    },
+    {
+      "name": "arm1-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm2-loaded"
+    },
+    {
+      "name": "arm2-loaded-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm2"
+    },
+    {
+      "name": "arm2-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm3-loaded"
+    },
+    {
+      "name": "arm3-loaded-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    },
+    {
+      "name": "arm3"
+    },
+    {
+      "name": "arm3-moving",
+      "delays": [
+        [
+          0.08,
+          0.09,
+          0.09,
+          0.09
+        ]
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@
   variants: 1
   placementVariants: [1]
   edgeSpritePriority: 2
-  baseTurf: FloorBasalt
+  baseTurf: FloorSnow
   edgeSprites:
     SouthEast: /Textures/_Goob/Lavaland/Tiles/Planet/Ash/single_edge.png
     NorthEast: /Textures/_Goob/Lavaland/Tiles/Planet/Ash/single_edge.png
@@ -39,6 +39,27 @@
 - type: tile
   id: FloorBasaltArena
   parent: FloorBasalt
+  weather: false
+
+- type: tile
+  id: FloorSnowArena
+  parent: FloorSnow
+  weather: false
+
+# The strip along the walls of the wendigo's arena: ice to look at, not slippery.
+- type: tile
+  id: FloorIceArena
+  parent: BaseFloorPlanet
+  name: tiles-ice
+  sprite: /Textures/Tiles/Planet/Snow/ice.png
+  weather: false
+  indestructible: true
+  footstepSounds:
+    collection: FootstepSnow
+
+- type: tile
+  id: FloorSnowDugArena
+  parent: FloorSnowDug
   weather: false
 
 - type: tile

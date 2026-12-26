@@ -39,7 +39,7 @@
   - type: PointLight
     radius: 2
     energy: 2
-    color: "#9b2e2e"
+    color: "#4a7dff"
   - type: Fixtures
     fixtures:
       fix1:
@@ -74,13 +74,15 @@
   - type: Sprite
     noRot: true
     drawdepth: Mobs
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilGolit.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/Broodmother.rsi
     layers:
-    - state: tendril
+    - state: dead
     scale: 1.2, 1.2
   - type: Icon
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilGolit.rsi
-    state: tendril
+    sprite: _DeadSpace/Lavaland/Mobs/Broodmother.rsi
+    state: dead
+  - type: PointLight
+    color: "#4a7dff"
   - type: LavalandNecropolisTendril
     spawnPrototypes:
     - MobLavalandGoliath
@@ -93,12 +95,16 @@
   - type: Sprite
     noRot: true
     drawdepth: Mobs
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilLegion.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/LegionSmall.rsi
     layers:
-    - state: tendril
+    - state: legion
+    - state: legion_unshaded
     scale: 1.6, 1.6
   - type: Icon
-    sprite: _DeadSpace/Lavaland/Structures/NecropolisTendrilLegion.rsi
+    sprite: _DeadSpace/Lavaland/Mobs/LegionSmall.rsi
+    state: legion
+  - type: PointLight
+    color: "#4a7dff"
   - type: LavalandNecropolisTendril
     spawnPrototypes:
     - MobLavalandLegion
@@ -226,6 +232,8 @@
     containers:
       entity_storage: !type:NestedSelector
         tableId: LavalandNecropolisChestLootTable
+  - type: LavalandMimicableChest
+    mimic: MobLavalandChestMimic
   - type: StaticPrice
     price: 2500
 
@@ -240,6 +248,8 @@
     containers:
       entity_storage: !type:NestedSelector
         tableId: LavalandNecropolisChestHardsuitLootTable
+  - type: LavalandMimicableChest
+    mimic: MobLavalandChestMimicHardsuit
 
 - type: entityTable
   id: LavalandNecropolisChestLootTable
@@ -513,7 +523,7 @@
     - !type:AllSelector
       weight: 0.5
       children:
-      - id: ClothingOuterLavalandBerserker
+      - id: ClothingOuterSpaceMarinne
       - id: MedkitCombatFilled
       - id: ClothingEyesHudAdvanced
       - id: ClothingMaskBreath
@@ -648,6 +658,6 @@
     - id: LavalandFlightPotion
     - id: LavalandRodOfAsclepius
     - id: ClothingNeckLavalandMementoMori
-    - id: ClothingOuterLavalandBerserker
+    # The champion hardsuit comes from the hardsuit chests only.
     - id: ClothingHandsGlovesConcussiveGauntlets
     - id: LavalandParadoxBagRed

@@ -33,6 +33,29 @@ public sealed class LavalandBluespaceWellTest
         await pair.CleanReturnAsync();
     }
 
+    [TestCase("PKAUpgradeDamage", 2)] // 40 each, the third does not fit into 100
+    [TestCase("PKAUpgradeFireRate", 3)] // 30 each
+    public async Task SameUpgradesStackUpToCapacity(string prototype, int expected)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            var gun = entities.SpawnEntity("WeaponProtoKineticAccelerator", MapCoordinates.Nullspace);
+            for (var i = 0; i < 4; i++)
+            {
+                var upgrade = entities.SpawnEntity(prototype, MapCoordinates.Nullspace);
+                var ev = new AfterInteractUsingEvent(gun, upgrade, gun, entities.GetComponent<TransformComponent>(gun).Coordinates, true);
+                entities.EventBus.RaiseLocalEvent(gun, ev);
+            }
+
+            var upgrades = server.System<GunUpgradeSystem>().GetCurrentUpgrades((gun, entities.GetComponent<UpgradeableGunComponent>(gun)));
+            Assert.That(upgrades, Has.Count.EqualTo(expected));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task BagTransferPreservesOreAndLeavesNonOre()
     {

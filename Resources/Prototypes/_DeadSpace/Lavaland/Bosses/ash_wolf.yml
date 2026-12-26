@@ -66,7 +66,7 @@
       100000: Dead
   - type: ParryableBoss
   - type: LavalandAshWolf
-    maxHealth: 3500
+    maxHealth: 4000
     music:
     - /Audio/_DeadSpace/Lavaland/Bosses/ash_wolf_fight.ogg
     - /Audio/_DeadSpace/Lavaland/Bosses/ash_wolf_fight_2.ogg
@@ -377,8 +377,8 @@
 - type: entity
   parent: BaseAction
   id: ActionAshWolfLavalandMap
-  name: карта Лаваленда
-  description: Открыть встроенную карту разведки Лаваленда.
+  name: карта Тау Волантис
+  description: Открыть встроенную карту разведки Тау Волантис.
   categories: [ HideSpawnMenu ]
   components:
   - type: Action

@@ -189,10 +189,10 @@ public sealed partial class VirusData : ReagentData
         if (StrainId != o.StrainId)
             return false;
 
-        if (!MathHelper.CloseTo(MutationPoints, o.MutationPoints))
+        if (MutationPoints != o.MutationPoints)
             return false;
 
-        if (!MathHelper.CloseTo(MultiPriceDeleteSymptom, o.MultiPriceDeleteSymptom))
+        if (MultiPriceDeleteSymptom != o.MultiPriceDeleteSymptom)
             return false;
 
         if (!MathHelper.CloseTo(DamageWhenDead, o.DamageWhenDead))
@@ -207,7 +207,7 @@ public sealed partial class VirusData : ReagentData
         if (!MathHelper.CloseTo(MaxThreshold, o.MaxThreshold))
             return false;
 
-        if (!MathHelper.CloseTo(RegenMutationPoints, o.RegenMutationPoints))
+        if (RegenMutationPoints != o.RegenMutationPoints)
             return false;
 
         if (!MathHelper.CloseTo(DefaultMedicineResistance, o.DefaultMedicineResistance))
@@ -339,19 +339,14 @@ public sealed partial class VirusData : ReagentData
         hash.Add(StrainId);
         hash.Add(MutationPoints);
         hash.Add(MultiPriceDeleteSymptom);
-        hash.Add(DamageWhenDead);
-        hash.Add(RegenThreshold);
-        hash.Add(Threshold);
-        hash.Add(MaxThreshold);
         hash.Add(RegenMutationPoints);
-        hash.Add(DefaultMedicineResistance);
-        hash.Add(Infectivity);
 
-        foreach (var kvp in MedicineResistance)
-        {
-            hash.Add(kvp.Key);
-            hash.Add(kvp.Value);
-        }
+        var resistanceHash = 0;
+        foreach (var (reagent, resistance) in MedicineResistance)
+            resistanceHash ^= HashCode.Combine(reagent, resistance);
+
+        hash.Add(MedicineResistance.Count);
+        hash.Add(resistanceHash);
 
         foreach (var s in BodyWhitelist)
             hash.Add(s);

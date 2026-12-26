@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
@@ -72,7 +73,7 @@ public sealed partial class LavalandWhelpFlockSystem : EntitySystem
         _viewers.Clear();
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;

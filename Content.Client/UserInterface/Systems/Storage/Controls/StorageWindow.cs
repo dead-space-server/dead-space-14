@@ -32,8 +32,6 @@ public sealed partial class StorageWindow : BaseWindow
     public EntityUid? StorageEntity;
 
     // DS14-start
-    public bool OpenedAsNested;
-
     private bool _pendingOverlapCheck;
     // DS14-end
 
@@ -745,49 +743,61 @@ public sealed partial class StorageWindow : BaseWindow
         return box.Contains(relativeMousePos);
     }
 
+    /// <summary>
+    /// Moves the window to the nearest spot clear of the other storage windows; none - it stays where it is.
+    /// </summary>
     private void AvoidOverlapWithOtherWindows()
     {
-        if (_storageController.StaticStorageUIEnabled || OpenedAsNested || Parent == null)
+        if (_storageController.StaticStorageUIEnabled || Parent == null)
             return;
 
-        const float step = 24f;
-        const int maxTries = 40;
-        var size = Size;
-        var bounds = Parent.Size;
-        var pos = Position;
-        var moved = false;
+        // A nested storage's parent is hidden by now, so the child keeps its place.
+        var others = Parent.Children
+            .Where(sibling => sibling != this && sibling is StorageWindow { Visible: true })
+            .Select(sibling => UIBox2.FromDimensions(sibling.Position, sibling.Size))
+            .ToList();
 
-        for (var i = 0; i < maxTries; i++)
+        var current = Position;
+        if (IsFree(current))
+            return;
+
+        // Any free spot can be slid against window or screen edges, so only those are worth checking.
+        var limit = Parent.Size - Size;
+        var xs = new List<float> { current.X, 0f, limit.X };
+        var ys = new List<float> { current.Y, 0f, limit.Y };
+        foreach (var other in others)
         {
-            var selfRect = new UIBox2(pos, pos + size);
-            var overlaps = false;
-
-            foreach (var sibling in Parent.Children)
-            {
-                if (sibling == this || sibling is not StorageWindow other || !other.Visible)
-                    continue;
-
-                if (new UIBox2(other.Position, other.Position + other.Size).Intersects(selfRect))
-                {
-                    overlaps = true;
-                    break;
-                }
-            }
-
-            if (!overlaps)
-                break;
-
-            pos += new Vector2(step, step);
-            if (pos.X + size.X > bounds.X || pos.Y + size.Y > bounds.Y)
-                pos = new Vector2(step, step);
-
-            moved = true;
+            xs.Add(other.Right);
+            xs.Add(other.Left - Size.X);
+            ys.Add(other.Bottom);
+            ys.Add(other.Top - Size.Y);
         }
 
-        if (!moved)
-            return;
+        Vector2? best = null;
+        foreach (var x in xs)
+        {
+            foreach (var y in ys)
+            {
+                var spot = new Vector2(x, y);
+                if (x < 0f || y < 0f || x > limit.X || y > limit.Y || !IsFree(spot))
+                    continue;
 
-        LayoutContainer.SetPosition(this, pos);
+                if (best == null || (spot - current).LengthSquared() < (best.Value - current).LengthSquared())
+                    best = spot;
+            }
+        }
+
+        if (best != null)
+            LayoutContainer.SetPosition(this, best.Value);
+
+        return;
+
+        bool IsFree(Vector2 spot)
+        {
+            // Shrunk by a pixel: windows side by side touch, but do not overlap.
+            var box = UIBox2.FromDimensions(spot + Vector2.One, Size - new Vector2(2f, 2f));
+            return !others.Any(other => other.Intersects(box));
+        }
     }
     // DS14-end
 

@@ -6,6 +6,7 @@ using Robust.Shared.Map;
 using Content.Shared.FixedPoint;
 using Content.Shared.Nutrition.Prototypes;
 using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.Prototypes;
 using System.Numerics;
 
@@ -37,7 +38,7 @@ public sealed partial class VampireComponent : Component
 {
     public EntityUid? ReturnSigil;
     [DataField] public VampireClan Clan;
-    [DataField] public int Blood = 35;
+    [DataField] public float Blood = 35;
     public bool MidroundElder;
     public float PowerMultiplier => MidroundElder ? 1.5f : 1f;
     public int BloodCapacity
@@ -48,7 +49,7 @@ public sealed partial class VampireComponent : Component
             return MasqueradeBroken ? (int) MathF.Round(capacity * 0.8f) : capacity;
         }
     }
-    public int ScaleWhole(int value) => (int) MathF.Round(value * PowerMultiplier, MidpointRounding.AwayFromZero);
+    public int ScaleWhole(float value) => (int) MathF.Round(value * PowerMultiplier, MidpointRounding.AwayFromZero);
     public EntityUid? ClanWar;
     public VampireClanPrototype Profile = default!;
     public readonly HashSet<EntityUid> Witnesses = new();
@@ -93,6 +94,7 @@ public sealed partial class VampireComponent : Component
     public float Haste = 1;
     public TimeSpan? EmergeAt;
     public TimeSpan? UncloakAt;
+    public ProtectedFromStepTriggersComponent? ObfuscateProtection;
     public TimeSpan? FrenzyUntil;
     public TimeSpan BloodDue;
     public TimeSpan RestAvailable;

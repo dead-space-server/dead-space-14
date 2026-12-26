@@ -36,3 +36,4 @@ research-technology-mosaic-data-recovery-desc = Отработанные ста�
 # Терминал технологических дисков
 tech-disk-ui-total-label-data = На выбранном сервере имеется { $amount } ед. данных «Информация»
 tech-disk-ui-cost-label-data = Печать каждого диска стоит { $amount } ед.
+tech-disk-ui-print-research-disk-label-data = Очков на исследовательском диске ({ $points } за 1 ед. данных):

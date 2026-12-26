@@ -5,6 +5,7 @@
                   HorizontalExpand="True"
                   SeparationOverride="4">
         <Label Name="UsernameLabel"
+               Margin="4 0 0 0"
                SizeFlagsStretchRatio="3"
                HorizontalExpand="True"
                ClipText="True"/>

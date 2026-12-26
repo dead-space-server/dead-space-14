@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.Body.Part;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -44,6 +45,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
 
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private LavalandTamingSystem _taming = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private FlammableSystem _flammable = default!;
     [Dependency] private HTNSystem _htn = default!;
@@ -275,7 +277,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
         foreach (var reward in ent.Comp.Rewards)
         {
             if (_random.Prob(Math.Clamp(reward.Chance, 0f, 1f)))
-                Spawn(reward.Prototype, coordinates);
+                _mimics.SpawnReward(reward.Prototype, coordinates);
         }
 
         if (TryComp<LavalandBroodmotherComponent>(ent, out var brood))
@@ -309,7 +311,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player || TerminatingOrDeleted(player) ||
-                HasComp<GhostComponent>(player) || !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
             {
                 continue;
             }
@@ -811,7 +813,7 @@ public sealed partial class LavalandEliteSystem : EntitySystem
                     PandoraBlast(ent, now + step * i, origin.Offset(direction * i));
                 return cooldown * 0.5 + ent.Comp.WarningTime;
             case 1:
-                // A box of blasts around the target, sparing only its immediate surroundings - marked as safe.
+                // A box of blasts around the target, sparing only its immediate surroundings.
                 var boxCenter = PandoraBoxCenter(ent, target, targetCoordinates);
                 for (var x = -3; x <= 3; x++)
                 {
@@ -820,8 +822,6 @@ public sealed partial class LavalandEliteSystem : EntitySystem
                         var tile = boxCenter.Offset(new Vector2(x, y));
                         if (Math.Max(Math.Abs(x), Math.Abs(y)) > 1)
                             PandoraBlast(ent, now, tile);
-                        else if (ent.Comp.SafeVisual is { } safe)
-                            QueueHit(now, tile, NoDamage, TimeSpan.Zero, ent, safe);
                     }
                 }
                 return cooldown + ent.Comp.WarningTime;

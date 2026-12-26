@@ -40,6 +40,8 @@ public sealed partial class LavalandBossArenaSystem
     private static readonly EntProtoId RockParticle = "LavalandIntroRockParticle";
     private static readonly EntProtoId BloodParticle = "LavalandIntroBloodParticle";
     private static readonly EntProtoId BloodTrail = "LavalandIntroBloodTrail";
+    private static readonly EntProtoId SnowCloud = "LavalandIntroSnowCloud";
+    private static readonly EntProtoId SnowPuff = "LavalandIntroSnowPuff";
     private static readonly EntProtoId Flash = "LavalandIntroFlash";
     private static readonly EntProtoId BubblegumShadow = "LavalandIntroBubblegumShadow";
     private static readonly EntProtoId GateDoorPiece = "LavalandIntroGateDoorPiece";
@@ -173,6 +175,9 @@ public sealed partial class LavalandBossArenaSystem
                 break;
             case LavalandBossIntroStyle.GateBreak:
                 PlanGateBreak(plan);
+                break;
+            case LavalandBossIntroStyle.Avalanche:
+                PlanAvalanche(plan);
                 break;
             default:
                 PlanFall(plan);
@@ -674,6 +679,133 @@ public sealed partial class LavalandBossArenaSystem
         }
     }
 
+    /// <summary>
+    /// Wendigo: the camera closes in on the players, a wall of snow rolls in from off the screen and sweeps them off
+    /// their feet, turns to the middle, coils into a ring there and bursts - and the wendigo stands in it.
+    /// </summary>
+    private void PlanAvalanche(IntroPlan plan)
+    {
+        const float sweep = 1.5f;
+        const float hit = 2.6f;
+        const float tumble = 0.7f;
+        const float burst = 4.4f;
+
+        var c = plan.Config;
+        var ev = plan.Event;
+        var landing = Landing(plan);
+        ev.Duration = 8.9f;
+        ev.TitleDelay = 5.3f;
+        ev.TitleDuration = 2.4f;
+
+        // The wall of snow meets them all at once: everyone gathers around the first of them.
+        var spots = new List<MapCoordinates>();
+        foreach (var watcher in plan.Watchers)
+        {
+            var angle = new Angle(MathF.Tau * spots.Count / Math.Max(1, plan.Watchers.Count));
+            spots.Add(spots.Count == 0
+                ? _transform.GetMapCoordinates(watcher)
+                : FreeSpotAlong(spots[0], angle.ToVec(), 1.5f));
+        }
+
+        var players = spots.Count > 0 ? spots[0] : landing;
+        var center = StageNear(landing, players.Position);
+        var inward = center.Position - players.Position;
+        inward = inward.LengthSquared() > 0.01f ? Vector2.Normalize(inward) : new Vector2(0f, 1f);
+        // Across their way to the middle, from either side.
+        var rush = new Vector2(inward.Y, -inward.X) * (_random.Prob(0.5f) ? 1f : -1f);
+
+        ev.Shots.Add(new LavalandIntroShot(0f, true, Vector2.Zero, c.CameraZoom));
+        ev.Shots.Add(new LavalandIntroShot(hit + 0.9f, false, center.Position, c.ArenaZoom));
+        ev.Dolls.Add(new LavalandIntroDollCue(0f, LavalandIntroDollAction.LookAround));
+        ev.Dolls.Add(new LavalandIntroDollCue(hit, LavalandIntroDollAction.Knocked, length: tumble));
+        ev.Dolls.Add(new LavalandIntroDollCue(hit + tumble, LavalandIntroDollAction.Lie));
+        ev.Dolls.Add(new LavalandIntroDollCue(5.2f, LavalandIntroDollAction.StandUp, length: 1.2f));
+        ev.Dolls.Add(new LavalandIntroDollCue(6.4f, LavalandIntroDollAction.None));
+        ev.Shakes.Add(new Vector2(sweep, 0.15f));
+        ev.Shakes.Add(new Vector2(sweep + 0.5f, 0.3f));
+        ev.Shakes.Add(new Vector2(hit, 0.8f));
+        ev.Shakes.Add(new Vector2(burst, 1f));
+
+        Later(plan, 0f, () =>
+        {
+            // The first one is already there.
+            for (var i = 1; i < plan.Watchers.Count; i++)
+                MoveTo(plan.Watchers[i], spots[i]);
+        });
+
+        // Where the snow leaves them; the real bodies are put there the moment they land.
+        plan.Arena.Comp.IntroKnockSpots.Clear();
+        for (var i = 0; i < plan.Watchers.Count; i++)
+        {
+            var spot = FreeSpotAlong(spots[i], rush, 3f);
+            ev.Knocks.Add(new LavalandIntroKnock(GetNetEntity(plan.Watchers[i]), spot.Position));
+            plan.Arena.Comp.IntroKnockSpots.Add((plan.Watchers[i], spot));
+        }
+
+        Later(plan, hit + tumble, () =>
+        {
+            foreach (var (watcher, spot) in plan.Arena.Comp.IntroKnockSpots)
+                MoveTo(watcher, spot);
+        });
+
+        const int clouds = 36;
+        for (var i = 0; i < clouds; i++)
+        {
+            var across = MathHelper.Lerp(-7.5f, 7.5f, (i + _random.NextFloat()) / clouds);
+            SnowRush(plan, players.Position + inward * across - center.Position, rush, _random.NextFloat(0f, 2f),
+                MathF.Tau * i / clouds, center, sweep, hit, burst);
+        }
+
+        for (var time = sweep; time < burst - 1f; time += 1.6f)
+            Sound(plan, c.RoarSound, time);
+        Sound(plan, c.ImpactSound, hit);
+
+        // The ring bursts, and there it is.
+        Sound(plan, c.LandSound, burst);
+        Sound(plan, new SoundPathSpecifier("/Audio/Effects/demon_dies.ogg"), burst + 0.4f);
+        for (var i = 0; i < 30; i++)
+        {
+            var direction = _random.NextAngle().ToVec();
+            Fx(plan, new LavalandIntroFx(burst, SnowCloud, center.Position, direction * 0.5f,
+                direction * _random.NextFloat(3f, 8f), _random.NextFloat(0.9f, 1.6f), spin: _random.NextFloat(-2f, 2f), fadeOut: true));
+            Fx(plan, new LavalandIntroFx(burst, SnowPuff, center.Position, Vector2.Zero,
+                _random.NextAngle().ToVec() * _random.NextFloat(2f, 7f), _random.NextFloat(0.6f, 1.2f), _random.NextFloat(1f, 3f), fadeOut: true));
+        }
+
+        BossCopy(plan, burst, center, Vector2.Zero, Vector2.Zero, 0.4f, fadeIn: true);
+    }
+
+    /// <summary>One cloud of the wall of snow: rolls over the players, then bends to the middle and circles there until the burst.</summary>
+    /// <param name="line">Its place in the wall as it meets the players, from the middle.</param>
+    private static void SnowRush(IntroPlan plan, Vector2 line, Vector2 rush, float lag, float phase,
+        MapCoordinates center, float start, float hit, float burst)
+    {
+        const float speed = 11f;
+        const float step = 0.15f;
+        const float bendFor = 0.6f;
+        var bendAt = hit + 0.3f;
+        var path = new List<Vector2>();
+        for (var t = start; t < burst + step / 2f; t += step)
+        {
+            // It slows down past the players.
+            var along = t < bendAt ? speed * (t - hit) : speed * (bendAt - hit) + speed * 0.35f * (t - bendAt);
+            var straight = line + rush * (along - lag);
+
+            var bend = Math.Clamp((t - bendAt) / bendFor, 0f, 1f);
+            bend = bend * bend * (3f - 2f * bend);
+            // Faster and faster around, drawn together just before the burst.
+            var angle = phase + 3f * (t - bendAt) + 1.5f * (t - bendAt) * (t - bendAt);
+            var radius = MathHelper.Lerp(0.8f, 3.2f, Math.Clamp((burst - t) / 0.5f, 0f, 1f)) * (0.65f + 0.35f * lag);
+            path.Add(Vector2.Lerp(straight, new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius, bend));
+        }
+
+        Fx(plan, new LavalandIntroFx(start, SnowCloud, center.Position, duration: burst - start, spin: 1.5f)
+        {
+            Lifetime = burst - start,
+            Path = path,
+        });
+    }
+
     /// <summary>One stretch of a moving prop: it appears at the start and is gone when the next one takes over.</summary>
     private static void Segment(IntroPlan plan, float time, string prototype, Vector2 origin, Vector2 from, Vector2 to,
         float duration, float lifetime, bool accelerate = false, float spin = 0f)
@@ -717,7 +849,11 @@ public sealed partial class LavalandBossArenaSystem
         if (count == 0)
             return landing;
 
-        var players = sum / count;
+        return StageNear(landing, sum / count);
+    }
+
+    private static MapCoordinates StageNear(MapCoordinates landing, Vector2 players)
+    {
         var toMiddle = landing.Position - players;
         var length = toMiddle.Length();
         return length <= StageDistance

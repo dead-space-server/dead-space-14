@@ -217,7 +217,7 @@
   parent: BaseItem
   id: LavalandMiningVoucher
   name: ваучер стартового набора шахтёра
-  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в лаваленде.
+  description: Ваучер что позволяет вам получить первый набор для работы. Используется на продвинутом Утильмаге в Тау Волантис.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/Mining/mining_voucher.rsi
@@ -238,7 +238,7 @@
       - id: MineralScanner
     - name: lavaland-mining-voucher-reward-crusher
       entries:
-      - id: WeaponCrusher
+      - id: LavalandWeaponKineticMachete
       - id: ClothingBeltSalvageWebbing
       - id: FireExtinguisherMini
     - name: lavaland-mining-voucher-reward-extraction
@@ -311,6 +311,10 @@
   description: Магический клинок, выпускающий разящие энергетические лезвия.
   suffix: Lavaland
   components:
+  - type: Tag
+    tags:
+    - ParryStandardWeapon
+    - AshWalkerUsableGun
   # The lavaland melee weapons parry the bosses (and their rushes and saws) and ordinary swords.
   - type: Parry
     parryableWeapons:
@@ -445,6 +449,7 @@
   - type: Tag
     tags:
     - WizardWand
+    - AshWalkerUsableGun
   - type: Gun
     fireRate: 0.2
     soundGunshot:
@@ -525,6 +530,9 @@
     - ActionLavalandHierophantStaffCross
     - ActionLavalandHierophantStaffBurst
     - ActionLavalandHierophantStaffChaser
+  - type: Tag
+    tags:
+    - AshWalkerUsableGun
   - type: EmitSoundOnPickup
     sound:
       path: /Audio/_DeadSpace/Items/Handing/gun/gun_pickup.ogg
@@ -821,16 +829,17 @@
     layers:
     - state: base
     - state: overlay-1
-      color: "#ff8b24"
+      color: "#2b2b2b"
     - state: overlay-2
-      color: "#4d0505"
+      color: "#0d0d0d"
     - state: overlay-3
-      color: "#ff2700"
+      color: "#454545"
   - type: GunUpgrade
     tags: [ GunUpgradeExplosiveLavaland ]
+    cost: 100
     examineText: gun-upgrade-examine-text-explosive-lavaland
   - type: ExplosivePkaUpgrade
-    radius: 2.5
+    radius: 2
     maxRange: 8
     explosionIntensity: 27.23 # Visual explosion radius: 3 tiles
     explosionSlope: 1
@@ -844,12 +853,12 @@
         Blunt: 0.5
     creatureDamage:
       types:
-        Blunt: 80
+        Blunt: 65
         Structural: 50
     # Megafauna, elites, the mad miner and the Legion's hands.
     bossDamage:
       types:
-        Blunt: 55
+        Blunt: 45
   # Four quick shots and the gun overheats: it will not fire for a few seconds.
   - type: GunUpgradeOverheat
     shots: 4

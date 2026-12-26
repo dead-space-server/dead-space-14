@@ -960,6 +960,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         {
             Text = verbText,
             Disabled = component.Prototype == prototype.EntityPrototype,
+            Selected = component.Prototype == prototype.EntityPrototype, // DS14
             Category = VerbCategory.SelectType,
             Act = () => SetMode(uid, prototype, verbText, component, userUid)
         };

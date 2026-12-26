@@ -46,12 +46,12 @@ public sealed class VampireBorrowedDisciplinesTest
             var blood = tremere.Blood;
             Invoke(entities, actions, caster, returnAction);
             Assert.That(tremere.ReturnSigil.HasValue, Is.True);
-            Assert.That(tremere.Blood, Is.EqualTo(blood - 15));
+            Assert.That(tremere.Blood, Is.EqualTo(blood - 7.5f));
             var transform = server.System<SharedTransformSystem>();
             transform.SetCoordinates(caster, map.GridCoords.Offset(new Vector2(1.5f, 1.5f)));
             Invoke(entities, actions, caster, returnAction);
             Assert.That(tremere.ReturnSigil.HasValue, Is.False);
-            Assert.That(tremere.Blood, Is.EqualTo(blood - 15));
+            Assert.That(tremere.Blood, Is.EqualTo(blood - 7.5f));
             Assert.That(transform.GetWorldPosition(caster), Is.EqualTo(new Vector2(0.5f, 0.5f)));
 
             var curse = Grant(entities, actions, caster, "VampireBloodDetonation", "ActionVampireBloodDetonation");

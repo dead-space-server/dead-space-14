@@ -93,7 +93,7 @@ public sealed partial class VampireSystem
 
     internal void AddAdminBlood(Entity<VampireComponent> vampire, int amount)
     {
-        var blood = (int) Math.Clamp((long) vampire.Comp.Blood + amount, 0, vampire.Comp.BloodCapacity);
+        var blood = Math.Clamp(vampire.Comp.Blood + amount, 0, vampire.Comp.BloodCapacity);
         ChangeBlood(vampire, blood - vampire.Comp.Blood);
     }
 

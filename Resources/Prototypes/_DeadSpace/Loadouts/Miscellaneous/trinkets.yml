@@ -994,6 +994,27 @@
   groupBy: "plushie"
 
 - type: loadout
+  id: PlushieLoniVance
+  storage:
+    back:
+    - PlushieLoniVance
+  groupBy: "plushie"
+
+- type: loadout
+  id: PlushieMarkThompson
+  storage:
+    back:
+    - PlushieMarkThompson
+  groupBy: "plushie"
+
+- type: loadout
+  id: PlushieDoraHolmes
+  storage:
+    back:
+    - PlushieDoraHolmes
+  groupBy: "plushie"
+
+- type: loadout
   id: GreatDruidWreath
   storage:
     back:

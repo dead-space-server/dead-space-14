@@ -307,9 +307,9 @@ public sealed class LimbWoundRulesTest
         {
             Assert.That(state.Severed, Is.False);
             Assert.That(LimbWoundRules.Vision(2, 0f), Is.EqualTo(9));
-            Assert.That(LimbWoundRules.Vision(1, 0f), Is.EqualTo(4));
+            Assert.That(LimbWoundRules.Vision(1, 0f), Is.Zero);
             Assert.That(LimbWoundRules.Vision(0, LimbWoundRules.BurnSecond), Is.EqualTo(3));
-            Assert.That(LimbWoundRules.Vision(1, LimbWoundRules.RawSkin), Is.EqualTo(9));
+            Assert.That(LimbWoundRules.Vision(1, LimbWoundRules.RawSkin), Is.EqualTo(6));
             Assert.That(LimbWoundRules.RibBreath(0f, 0f), Is.EqualTo(0f));
             Assert.That(LimbWoundRules.RibBreath(LimbWoundRules.StrainBone, 0f), Is.EqualTo(0.35f));
             Assert.That(LimbWoundRules.RibBreath(LimbWoundRules.BreakBone, 0f), Is.EqualTo(0.9f));

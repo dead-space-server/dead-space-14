@@ -292,6 +292,14 @@ namespace Content.Server.Pointing.EntitySystems
                     tileRef = _map.GetTileRef(gridUid, grid, _map.WorldToTile(gridUid, grid, mapCoordsPointed.Position));
                 }
 
+                //DS-14 start
+                if (tileRef is { } tile && !tile.Tile.IsEmpty)
+                {
+                    var ev = new AfterPointedAtTileEvent(_transform.ToCoordinates(tile.GridUid, mapCoordsPointed));
+                    RaiseLocalEvent(player, ref ev);
+                }
+                //DS-14 end
+
                 var tileDef = _tileDefinitionManager[tileRef?.Tile.TypeId ?? 0];
 
                 var name = Loc.GetString(tileDef.Name);

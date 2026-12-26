@@ -16,7 +16,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: BloodDetonation
-        blood: 19
+        blood: 9.5
         magnitude: 36
         seconds: 8
         range: 5
@@ -35,7 +35,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: SigilReturn
-        blood: 15
+        blood: 7.5
         range: 18
 
 - type: entity
@@ -75,7 +75,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: LivingRam
-        blood: 19
+        blood: 9.5
         magnitude: 30
         range: 2.5
         overt: true
@@ -98,7 +98,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: BloodChallenge
-        blood: 12
+        blood: 6
         magnitude: 30
         seconds: 6
         range: 4
@@ -122,7 +122,7 @@
     event: !type:VampireTargetInvocationEvent
       spell:
         effect: DreadFlight
-        blood: 16
+        blood: 8
         magnitude: 5.5
         seconds: 1.8
         range: 5
@@ -140,7 +140,7 @@
     event: !type:VampireSelfInvocationEvent
       spell:
         effect: VeiledReflex
-        blood: 16
+        blood: 8
         magnitude: 2
         seconds: 5
 

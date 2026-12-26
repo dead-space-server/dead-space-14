@@ -27,7 +27,11 @@
   <GuideReagentEmbed Reagent="Ambuzol"/>
   <GuideReagentEmbed Reagent="Oculine"/>
 
-  # Всё лекарства
+  # Растворы для оборудования
+
+  <GuideReagentEmbed Reagent="SurgeryDialysate"/>
+
+  # Все лекарства
 
   Это список -всех- лекарств, включая выше перечисленные.
 

@@ -61,6 +61,7 @@ public sealed partial class AtmosphereSystem
 
     private void OnGridSplit(EntityUid uid, GridAtmosphereComponent originalGridAtmos, ref GridSplitEvent args)
     {
+        var oldGrid = Comp<MapGridComponent>(uid); //DS-14
         foreach (var newGrid in args.NewGrids)
         {
             // Make extra sure this is a valid grid.
@@ -78,15 +79,17 @@ public sealed partial class AtmosphereSystem
             {
                 var indices = tile.Value.GridIndices;
 
+                //DS-14-start
+                var oldIndices = _mapSystem.LocalToTile(uid, oldGrid, _mapSystem.GridTileToLocal(newGrid, mapGrid, indices));
+                //DS-14-end
+
                 // This split event happens *before* the spaced tiles have been invalidated, therefore we can still
                 // access their gas data. On the next atmos update tick, these tiles will be spaced. Poof!
-                if (!originalGridAtmos.Tiles.TryGetValue(indices, out var tileAtmosphere))
+                if (!originalGridAtmos.Tiles.TryGetValue(oldIndices, out var tileAtmosphere)) //DS-14
                     continue;
 
                 // The new grid atmosphere has been initialized, meaning it has all the needed TileAtmospheres...
-                if (!newGridAtmos.Tiles.TryGetValue(indices, out var newTileAtmosphere))
-                    // Let's be honest, this is really not gonna happen, but just in case...!
-                    continue;
+                var newTileAtmosphere = GetOrNewTile(newGrid, newGridAtmos, indices); // DS-14
 
                 // Copy a bunch of data over... Not great, maybe put this in TileAtmosphere?
                 newTileAtmosphere.Air = tileAtmosphere.Air?.Clone();
@@ -101,7 +104,7 @@ public sealed partial class AtmosphereSystem
                 // That looks bad, of course. We want to avoid that! Anyway that's a bit more complicated so out of scope.
 
                 // Invalidate the tile, it's redundant but redundancy is good! Also HashSet so really, no duplicates.
-                originalGridAtmos.InvalidatedCoords.Add(indices);
+                originalGridAtmos.InvalidatedCoords.Add(oldIndices); //DS-14
                 newGridAtmos.InvalidatedCoords.Add(indices);
             }
         }

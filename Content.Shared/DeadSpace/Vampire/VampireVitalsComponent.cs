@@ -12,6 +12,6 @@ public sealed partial class VampireVitalsComponent : Component
     public static readonly ProtoId<AlertPrototype> ReserveAlert = "VampireReserve";
     public static readonly ProtoId<AlertPrototype> StudyAlert = "VampireStudy";
 
-    [AutoNetworkedField] public int Blood;
+    [AutoNetworkedField] public float Blood;
     [AutoNetworkedField] public int Insight;
 }

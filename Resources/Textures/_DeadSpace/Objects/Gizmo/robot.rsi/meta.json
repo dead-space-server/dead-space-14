@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "chassis"
+    },
+    {
+      "name": "robot",
+      "directions": 4
+    },
+    {
+      "name": "robot-move",
+      "directions": 4,
+      "delays": [
+        [
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "walker-chassis"
+    },
+    {
+      "name": "walker",
+      "directions": 4
+    },
+    {
+      "name": "walker-move",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spider-chassis"
+    },
+    {
+      "name": "spider",
+      "directions": 4
+    },
+    {
+      "name": "spider-move",
+      "directions": 4,
+      "delays": [
+        [
+          0.12,
+          0.12
+        ],
+        [
+          0.12,
+          0.12
+        ],
+        [
+          0.12,
+          0.12
+        ],
+        [
+          0.12,
+          0.12
+        ]
+      ]
+    },
+    {
+      "name": "wheel-chassis"
+    },
+    {
+      "name": "wheel",
+      "directions": 4
+    },
+    {
+      "name": "wheel-move",
+      "directions": 4,
+      "delays": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "drone-shell"
+    },
+    {
+      "name": "drone",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "orb-shell"
+    },
+    {
+      "name": "orb",
+      "directions": 4,
+      "delays": [
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ]
+      ]
+    },
+    {
+      "name": "manta-shell"
+    },
+    {
+      "name": "manta",
+      "directions": 4,
+      "delays": [
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25
+        ]
+      ]
+    },
+    {
+      "name": "chassis-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "chassis-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "walker-chassis-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "walker-chassis-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "spider-chassis-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "spider-chassis-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wheel-chassis-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "wheel-chassis-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "drone-shell-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "drone-shell-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "orb-shell-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "orb-shell-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "manta-shell-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "manta-shell-inhand-right",
+      "directions": 4
+    }
+  ]
+}
