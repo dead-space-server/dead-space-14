@@ -149,10 +149,10 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
             return false;
 
         _pending.Remove(target);
-        if (!TrySpawnBody(target, pending, out var body))
+        var gear = pending.Gear[gearIndex];
+        if (!TrySpawnBody(target, pending, gear.Body, out var body))
             return false;
 
-        var gear = pending.Gear[gearIndex];
         ApplyEntry(body, gear, session);
         if (gear.Perks.Count > 0)
             ApplyEntry(body, gear.Perks[perkIndex], session);
@@ -187,19 +187,27 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
         }
     }
 
-    private bool TrySpawnBody(EntityUid controller, PendingSelection pending, out EntityUid body)
+    private bool TrySpawnBody(EntityUid controller, PendingSelection pending, EntProtoId? bodyPrototype, out EntityUid body)
     {
         body = default;
         if (!_transform.TryGetMapOrGridCoordinates(controller, out var coordinates) ||
             !_mind.TryGetMind(controller, out var mindId, out var mind))
             return false;
 
-        var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
-        profile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
-        profile = profile.WithSpecies("Human");
+        if (bodyPrototype is { } prototype)
+        {
+            body = Spawn(prototype, coordinates.Value);
+        }
+        else
+        {
+            var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
+            profile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
+            profile = profile.WithSpecies("Human");
 
-        body = Spawn("MobHuman", coordinates.Value);
-        _humanoid.LoadProfile(body, profile);
+            body = Spawn("MobHuman", coordinates.Value);
+            _humanoid.LoadProfile(body, profile);
+        }
+
         EntityManager.AddComponents(body, pending.Definition.Components);
         _mind.TransferTo(mindId, body, true, mind: mind);
         return true;

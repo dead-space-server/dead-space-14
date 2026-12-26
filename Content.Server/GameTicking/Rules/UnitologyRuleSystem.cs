@@ -2,6 +2,7 @@
 
 using Content.Server.Antag;
 using Content.Shared.DeadSpace.TheCircle.Geist;
+using Content.Shared.DeadSpace.TheCircle.Mor;
 using Content.Server.DeadSpace.Prison;
 using Content.Server.GameTicking.Rules.Components;
 using Robust.Shared.Timing;
@@ -505,11 +506,11 @@ public sealed partial class UnitologyRuleSystem : GameRuleSystem<UnitologyRuleCo
     }
 
     /// <summary>
-    /// Already turned, or the Circle's geist: it leads the unitologists to the obelisk but neither writhes nor turns.
+    /// Already turned, the Circle's own necromorph, or its geist: it leads the unitologists to the obelisk but neither writhes nor turns.
     /// </summary>
     private bool IsSparedFromTransformation(EntityUid uid)
     {
-        return HasComp<NecromorfComponent>(uid) || HasComp<ZombieComponent>(uid) || HasComp<TheCircleGeistComponent>(uid);
+        return HasComp<NecromorfComponent>(uid) || HasComp<ZombieComponent>(uid) || HasComp<TheCircleGeistComponent>(uid) || HasComp<MorComponent>(uid);
     }
 
     private void VictimTransformations(EntityUid uid, UnitologyRuleComponent? component = null)

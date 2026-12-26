@@ -79,8 +79,6 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
-  - type: UseDelay
-    delay: 1
 
 ### Магазин Застабы
 - type: entity
@@ -256,8 +254,6 @@
           tags:
           - CartridgeRPL20
   - type: Appearance
-  - type: UseDelay
-    delay: 1
 
 ### Магазин
 - type: entity
@@ -343,8 +339,6 @@
           tags:
           - CartridgeASh12
   - type: Appearance
-  - type: UseDelay
-    delay: 1
 
 ### Магазин
 - type: entity
@@ -427,8 +421,6 @@
     zeroVisible: true
   - type: Appearance
   - type: Wieldable
-  - type: UseDelay
-    delay: 1
 
 ### Магазины
 - type: entity
@@ -526,8 +518,6 @@
   - type: EyeCursorOffset
     maxOffset: 4
     pvsIncrease: 0.3
-  - type: UseDelay
-    delay: 1
 
 ## Магазин VSK
 
@@ -623,8 +613,6 @@
     steps: 1
     zeroVisible: true
   - type: Appearance
-  - type: UseDelay
-    delay: 1
 
 
 - type: entity
@@ -664,7 +652,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Action
-    useDelay: 1
     raiseOnAction: true
     itemIconStyle: BigAction
     icon:
@@ -740,9 +727,6 @@
     onUse: false
     onActivate: false
   - type: Wieldable
-    useDelayOnWield: true
-  - type: UseDelay
-    delay: 1
   - type: Execution
     doAfterDuration: 4.0
 
@@ -1072,7 +1056,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Action
-    useDelay: 1
     raiseOnAction: true
     itemIconStyle: BigAction
     icon:

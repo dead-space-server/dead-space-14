@@ -51,6 +51,10 @@
       maxAmount: 4
     - id: MaterialBones1
       amount: 2
+    - id: OrganAnimalHeart
+    - id: OrganAnimalLungs
+    - id: OrganAnimalLiver
+    - id: OrganAnimalKidneys
     - id: PKAUpgradeDamageUp
       prob: 0.01
 
@@ -123,6 +127,10 @@
     - id: DiamondOre1
       amount: 2
       maxAmount: 4
+    - id: OrganAnimalHeart
+    - id: OrganAnimalLungs
+    - id: OrganAnimalLiver
+    - id: OrganAnimalKidneys
   # The explosive modkit drops only from the minibosses now.
 
 - type: entity
@@ -277,6 +285,10 @@
       prob: 0.35
     - id: MaterialBones1
       amount: 2
+    - id: OrganAnimalHeart
+    - id: OrganAnimalLungs
+    - id: OrganAnimalLiver
+    - id: OrganAnimalKidneys
 
 - type: entity
   id: MobLavalandLegionHead

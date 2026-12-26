@@ -5,13 +5,17 @@ using Content.Shared.DeadSpace.Traps;
 using Content.Shared.DoAfter;
 using Content.Shared.Ensnaring.Components;
 using Content.Shared.Ensnaring;
+using Content.Shared.Movement.Components;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 using System.Numerics;
 
@@ -27,12 +31,14 @@ public sealed partial class BearTrapSystem : EntitySystem
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedEnsnareableSystem _ensnare = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private CollisionWakeSystem _collisionWake = default!;
 
     private readonly List<EntityUid> _activeToRemove = new();
+    private readonly HashSet<EntityUid> _touching = new();
 
     public override void Initialize()
     {
@@ -50,7 +56,12 @@ public sealed partial class BearTrapSystem : EntitySystem
         {
             if (!trap.Arming)
             {
-                if (!trap.Armed)
+                if (trap.Armed)
+                {
+                    if (!WatchWalkers((uid, trap)))
+                        _activeToRemove.Add(uid);
+                }
+                else
                 {
                     if (!TryComp<EnsnaringComponent>(uid, out var inactive))
                     {
@@ -87,11 +98,7 @@ public sealed partial class BearTrapSystem : EntitySystem
             trap.Arming = false;
             trap.Opacity = trap.MinimumOpacity;
             trap.ArmsAt = null;
-            var caught = CheckCurrentOverlaps((uid, trap));
-
-            if (!caught)
-                _activeToRemove.Add(uid);
-
+            CheckCurrentOverlaps((uid, trap));
             Dirty(uid, trap);
         }
 
@@ -188,7 +195,41 @@ public sealed partial class BearTrapSystem : EntitySystem
         if (target == ent.Comp.Installer)
             return;
 
+        if (ent.Comp.Armed && IsWalking(target))
+        {
+            EnsureComp<ActiveBearTrapComponent>(ent);
+            return;
+        }
+
         TryCatch(ent, target);
+    }
+
+    /// <summary>Catches whoever breaks into a run while still over the trap. False once there is nobody left to watch.</summary>
+    private bool WatchWalkers(Entity<BearTrapComponent> ent)
+    {
+        _touching.Clear();
+        _physics.GetContactingEntities(ent.Owner, _touching);
+
+        var watched = false;
+        foreach (var target in _touching)
+        {
+            if (target == ent.Comp.Installer || !TryComp<InputMoverComponent>(target, out var mover))
+                continue;
+
+            if (IsWalking(target) || !mover.HasDirectionalMovement)
+                watched = true;
+            else if (TryCatch(ent, target))
+                return true;
+        }
+
+        return watched;
+    }
+
+    /// <summary>Stepping slowly on its own feet, neither thrown nor sliding through the air.</summary>
+    private bool IsWalking(EntityUid uid)
+    {
+        return TryComp<InputMoverComponent>(uid, out var mover) && !mover.Sprinting &&
+               TryComp<PhysicsComponent>(uid, out var body) && body.BodyStatus == BodyStatus.OnGround;
     }
 
     private void OnEndCollide(Entity<BearTrapComponent> ent, ref EndCollideEvent args)
@@ -233,7 +274,7 @@ public sealed partial class BearTrapSystem : EntitySystem
                 continue;
             }
 
-            if (TryCatch(ent, target))
+            if (!IsWalking(target) && TryCatch(ent, target))
                 return true;
         }
 

@@ -42,6 +42,8 @@ public sealed partial class AntagGearSelectorEntry
     [DataField(required: true)] public LocId Name;
     [DataField(required: true)] public LocId Description;
     [DataField(required: true)] public EntProtoId SpritePrototype;
+    /// <summary>Body to play as; the player's own human character when not set.</summary>
+    [DataField] public EntProtoId? Body;
     [DataField] public ProtoId<StartingGearPrototype>? StartingGear;
     [DataField] public ProtoId<RoleLoadoutPrototype>? RoleLoadout;
     [DataField] public ComponentRegistry Components = new();

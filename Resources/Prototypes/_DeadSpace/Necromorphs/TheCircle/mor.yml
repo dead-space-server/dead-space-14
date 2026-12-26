@@ -1,0 +1,249 @@
+# Мор: некроморф-одиночка, третий шок-трупер Круга.
+- type: entity
+  parent:
+  - MobBloodstream
+  - MobAtmosExposed
+  - MobFlammable
+  - MobCombat
+  - MobDamageable
+  - BaseMob
+  - StripableInventoryBase
+  id: MobCircleMor
+  save: false
+  name: Мор
+  description: Рогатая туша в обрывках брони. Одну её руку целиком скрывает чёрный нарост, а под шлемом мигает красный глаз.
+  components:
+  - type: Sprite
+    noRot: true
+    drawdepth: Mobs
+    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/mor.rsi
+    layers:
+    # Поднят на 8 пикселей: ноги стоят на клетке, а кисти оказываются там, где рисуются предметы в руках.
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: mor
+      offset: 0, 0.25
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: mor
+      Dead:
+        Base: dead
+  - type: RotationVisuals
+    defaultRotation: 90
+    horizontalRotation: 90
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 300
+        restitution: 0.0
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: StatusIcon
+    bounds: -0.5,-0.5,0.5,0.5
+  - type: JobStatus
+  # Тело и здоровье
+  - type: Mor
+  - type: Body
+    prototype: Human
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      375: PreCritical
+      450: Critical
+      475: Dead
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Blunt
+        damage: 900
+      behaviors:
+      - !type:GibBehavior { }
+  # Запас частей тела увеличен вместе со здоровьем, иначе разбитый торс убьёт раньше срока.
+  - type: LimbBody
+    extremityPool: 150
+    limbPool: 210
+    headPool: 400
+    torsoPool: 420
+    groinPool: 300
+  - type: LimbTarget
+  - type: LimbAim
+  - type: AutoImplant
+    implants:
+    - UnitologyNecroOrgansImplant
+  - type: ZombieImmune
+  - type: ImmunitetInfectionDead
+  - type: StatusEffects
+    allowed:
+    - Electrocution
+    - TemporaryBlindness
+    - Pacified
+    - Flashed
+    - RadiationProtection
+    - Adrenaline
+  - type: StandingState
+  - type: Crawler
+  # Руки и слоты
+  - type: Hands
+    leftHandDisplacement:
+      sizeMaps:
+        32:
+          sprite: _DeadSpace/Necromorfs/TheCircle/Mor/displacement.rsi
+          state: hand_l
+    rightHandDisplacement:
+      sizeMaps:
+        32:
+          sprite: _DeadSpace/Necromorfs/TheCircle/Mor/displacement.rsi
+          state: hand_r
+  - type: Inventory
+    templateId: circleMor
+  - type: ComplexInteraction
+  - type: GunUsageBlocker
+  - type: Stripping
+  - type: IdExaminable
+  - type: Puller
+  - type: Buckle
+  - type: Climbing
+  - type: FloatingVisuals
+  - type: MeleeWeapon
+    hidden: true
+    altDisarm: false
+    angle: 30
+    animation: WeaponArcClaw
+    attackRate: 1
+    soundHit:
+      path: /Audio/Weapons/slash.ogg
+    damage:
+      types:
+        Slash: 20
+        Structural: 20
+  # Речь
+  - type: Speech
+  - type: TypingIndicator
+  - type: StutteringAccent
+    matchRandomProb: 0.15
+    fourRandomProb: 0
+    threeRandomProb: 0.1
+    cutRandomProb: 0
+  - type: TTS
+    voice: Pudge
+  - type: Vocal
+    sounds:
+      Male: Necro
+      Female: Necro
+      Unsexed: Necro
+  - type: Emoting
+  - type: BodyEmotes
+    soundsId: GeneralBodyEmotes
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages:
+    - NecromorfLanguage
+    - GeneralLanguage
+  - type: Grammar
+    attributes:
+      proper: true
+      gender: male
+  - type: NpcFactionMember
+    factions:
+    - Syndicate
+    - Necromorfs
+  - type: Tag
+    tags:
+    - CanPilot
+    - FootstepSound
+    - DoorBumpOpener
+
+# Голова Мора для окна выбора специализации.
+- type: entity
+  id: CircleMorIcon
+  name: Мор
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/icon.rsi
+    state: icon
+
+- type: inventoryTemplate
+  id: circleMor
+  slots:
+  - name: back
+    slotTexture: back
+    fullTextureName: template_small
+    slotFlags: BACK
+    slotGroup: SecondHotbar
+    stripTime: 6
+    uiWindowPos: 3,0
+    strippingWindowPos: 0,5
+    displayName: Back
+    blacklist:
+      tags:
+      - PetOnly
+  - name: id
+    slotTexture: id
+    fullTextureName: template_small
+    slotFlags: IDCARD
+    slotGroup: MainHotbar
+    stripTime: 6
+    uiWindowPos: 2,1
+    strippingWindowPos: 2,4
+    displayName: ID
+
+- type: startingGear
+  id: TheCircleMorGear
+  equipment:
+    back: ClothingBackpackUnitologyFilled
+    id: UnitologyMorIDCard
+
+- type: entity
+  parent: UnitologyIDCard
+  id: UnitologyMorIDCard
+  name: ID-карта Мора
+  suffix: Мор
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IdCard
+    jobIcon: JobIconUnitologyGeist
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorLeap
+  name: Влёт
+  description: Броситься на врага и рассечь его, расплатившись собственной плотью. Чем сильнее вы ранены, тем меньше и цена, и урон.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 12
+    icon:
+      sprite: _DeadSpace/Actions/mantisblades_actions.rsi
+      state: mantis-dash
+    itemIconStyle: BigAction
+  - type: TargetAction
+    checkCanAccess: false
+    range: 8
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    event: !type:MorLeapActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorCharge
+  name: Разгон
+  description: Рвануть вперёд, унося всех на пути, пока не остановитесь сами или не врежетесь в стену. Впечатанным в стену ломает кости; без жертвы кость сломаете себе вы.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    icon:
+      sprite: Interface/Actions/jump.rsi
+      state: icon
+    itemIconStyle: BigAction
+  - type: InstantAction
+    event: !type:MorChargeActionEvent

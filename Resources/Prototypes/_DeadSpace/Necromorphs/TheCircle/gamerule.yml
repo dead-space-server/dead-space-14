@@ -103,7 +103,6 @@
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
       - type: Legion
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GunUsageBlocker
       - type: WeaponRetention
       - type: RandomMetadata
@@ -122,6 +121,37 @@
         spritePrototype: WeaponUnitologyLegionKnife
         components:
         - type: LegionPredatorPerk
+    - name: antag-gear-selector-mor-name
+      description: antag-gear-selector-mor-description
+      spritePrototype: CircleMorIcon
+      body: MobCircleMor
+      startingGear: TheCircleMorGear
+      briefing:
+        text: antag-gear-selector-mor-briefing
+        color: Crimson
+        sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
+      components:
+      - type: Language
+        selectedLanguage: GeneralLanguage
+        knownLanguages:
+        - NecromorfLanguage
+        - GeneralLanguage
+      - type: RandomMetadata
+        nameSegments:
+        - UnitologyMorFirst
+        - UnitologyFighterSecond
+        nameFormat: name-format-nuclear-operation
+      perks:
+      - name: antag-gear-selector-mor-leap-name
+        description: antag-gear-selector-mor-leap-description
+        spritePrototype: CircleMorIcon
+        components:
+        - type: MorLeap
+      - name: antag-gear-selector-mor-charge-name
+        description: antag-gear-selector-mor-charge-description
+        spritePrototype: CircleMorIcon
+        components:
+        - type: MorCharge
     sets:
     - roles:
       - CircleMedic
@@ -177,6 +207,7 @@
           style: Teleport
   - type: LoadMapRule
     mapPath: /Maps/Nonstations/ds_thecircle_outpost_docked.yml
+  - type: CircleTauOutpost # the outpost moves to the edge of Tau Volantis
   - type: AntagSelection
     selectionTime: PrePlayerSpawn
     definitions:
@@ -359,7 +390,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start
@@ -469,7 +499,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start

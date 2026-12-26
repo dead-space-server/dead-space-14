@@ -1,0 +1,646 @@
+# The obelisk of the Circle's base: a smelter and a forge that is paid with ore and flesh.
+- type: entity
+  parent: BaseStructure
+  id: StructureCircleObelisk
+  name: чёрный обелиск
+  description: От него веет смертью. Он принимает руду и плоть людей и зверей, а взамен отдаёт оружие, скафандры и клинки.
+  suffix: Круг
+  components:
+  - type: RangedDamageSound
+    soundGroups:
+      Brute:
+        collection:
+          MetalBulletImpact
+    soundTypes:
+      Heat:
+        collection:
+          MetalLaserImpact
+  - type: Wall
+  - type: Physics
+    bodyType: Static
+  - type: Sprite
+    noRot: true
+    sprite: _DeadSpace/Necromorfs/blackobelisk.rsi
+    layers:
+    - state: active
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-1,0.45,0.50"
+        density: 85
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 1500
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          ObeliskSplinter:
+            min: 3
+            max: 3
+  - type: Appearance
+  - type: DamageVisuals
+    thresholds: [4, 8, 12]
+    damageDivisor: 100
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _DeadSpace/Structures/obelisk_cracks.rsi
+  - type: CircleObelisk
+    feedSound:
+      path: /Audio/Effects/Fluids/splat.ogg
+    finishSound:
+      path: /Audio/_DeadSpace/Necromorfs/bone.ogg
+    # Organs of animals are taken, their legs are not.
+    rejectedFlesh:
+    - LegsAnimal
+    - OrganSlimes
+    - Nymph
+    - Corgi
+    - Demon
+    - Xeno
+    - Skeleton
+    - Gingerbread
+    - Borg
+    - IPC
+  - type: ActivatableUI
+    key: enum.CircleObeliskUiKey.Key
+    blockSpectators: true
+  - type: UserInterface
+    interfaces:
+      enum.CircleObeliskUiKey.Key:
+        type: CircleObeliskBoundUserInterface
+
+### Ore and flesh
+- type: circleObeliskResource
+  id: Iron
+  name: circle-obelisk-resource-iron
+  icon: SteelOre1
+  order: 0
+  stack: SteelOre
+  smelted: SheetSteel1
+
+- type: circleObeliskResource
+  id: Coal
+  name: circle-obelisk-resource-coal
+  icon: Coal1
+  order: 1
+  stack: Coal
+
+- type: circleObeliskResource
+  id: Quartz
+  name: circle-obelisk-resource-quartz
+  icon: SpaceQuartz1
+  order: 2
+  stack: SpaceQuartz
+  smelted: SheetGlass1
+
+- type: circleObeliskResource
+  id: Silver
+  name: circle-obelisk-resource-silver
+  icon: SilverOre1
+  order: 3
+  stack: SilverOre
+  smelted: IngotSilver1
+
+- type: circleObeliskResource
+  id: Gold
+  name: circle-obelisk-resource-gold
+  icon: GoldOre1
+  order: 4
+  stack: GoldOre
+  smelted: IngotGold1
+
+- type: circleObeliskResource
+  id: Plasma
+  name: circle-obelisk-resource-plasma
+  icon: PlasmaOre1
+  order: 5
+  stack: PlasmaOre
+  smelted: SheetPlasma1
+
+- type: circleObeliskResource
+  id: Uranium
+  name: circle-obelisk-resource-uranium
+  icon: UraniumOre1
+  order: 6
+  stack: UraniumOre
+  smelted: SheetUranium1
+
+- type: circleObeliskResource
+  id: Diamond
+  name: circle-obelisk-resource-diamond
+  icon: DiamondOre1
+  order: 7
+  stack: DiamondOre
+  smelted: MaterialDiamond1
+
+- type: circleObeliskResource
+  id: Arm
+  name: circle-obelisk-resource-arm
+  icon: LeftArmHuman
+  order: 8
+  part: Arm
+
+- type: circleObeliskResource
+  id: Leg
+  name: circle-obelisk-resource-leg
+  icon: LeftLegHuman
+  order: 9
+  part: Leg
+
+- type: circleObeliskResource
+  id: Head
+  name: circle-obelisk-resource-head
+  icon: HeadHuman
+  order: 10
+  part: Head
+
+- type: circleObeliskResource
+  id: Heart
+  name: circle-obelisk-resource-heart
+  icon: OrganHumanHeart
+  order: 11
+  organ: Heart
+
+- type: circleObeliskResource
+  id: Lungs
+  name: circle-obelisk-resource-lungs
+  icon: OrganHumanLungs
+  order: 12
+  organ: Lungs
+
+- type: circleObeliskResource
+  id: Liver
+  name: circle-obelisk-resource-liver
+  icon: OrganHumanLiver
+  order: 13
+  organ: Liver
+
+- type: circleObeliskResource
+  id: Stomach
+  name: circle-obelisk-resource-stomach
+  icon: OrganHumanStomach
+  order: 14
+  organ: Stomach
+
+- type: circleObeliskResource
+  id: Kidneys
+  name: circle-obelisk-resource-kidneys
+  icon: OrganHumanKidneys
+  order: 15
+  organ: Kidneys
+
+- type: circleObeliskResource
+  id: Brain
+  name: circle-obelisk-resource-brain
+  icon: OrganHumanBrain
+  order: 16
+  organ: Brain
+
+- type: circleObeliskResource
+  id: Eyes
+  name: circle-obelisk-resource-eyes
+  icon: OrganHumanEyes
+  order: 17
+  organ: Eyes
+
+### Путь крови. The prices and the time are placeholders
+- type: circleObeliskRecipe
+  id: SplinterBlade
+  path: Blood
+  name: circle-obelisk-recipe-splinter-blade
+  product: UnitologySplinterBladeImplanter
+  position: 90, 215
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: HandHook
+  path: Blood
+  name: circle-obelisk-recipe-hand-hook
+  product: UnitologyWeaponHandHookImplanter
+  position: 90, 335
+  requires: SplinterBlade
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: LethalBlade
+  path: Blood
+  name: circle-obelisk-recipe-lethal-blade
+  product: UnitologyLethalBladeImplanter
+  position: 90, 455
+  requires: HandHook
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: Restorer
+  path: Blood
+  name: circle-obelisk-recipe-restorer
+  product: LimbRestorerSyndicate
+  position: 270, 215
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: NecroOrgans
+  path: Blood
+  name: circle-obelisk-recipe-necro-organs
+  product: UnitologyNecroOrgansImplanter
+  position: 270, 335
+  requires: Restorer
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: WeaponRetention
+  path: Blood
+  name: circle-obelisk-recipe-weapon-retention
+  product: UnitologyWeaponRetentionImplanter
+  position: 270, 455
+  requires: NecroOrgans
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: Emp
+  path: Blood
+  name: circle-obelisk-recipe-emp
+  product: EmpImplanter
+  position: 450, 215
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+- type: circleObeliskRecipe
+  id: Scram
+  path: Blood
+  name: circle-obelisk-recipe-scram
+  product: ScramImplanter
+  position: 450, 335
+  requires: Emp
+  time: 20
+  cost:
+    Iron: 10
+    Heart: 1
+    Brain: 1
+
+### Огнестрел наш друг. The prices and the time are placeholders
+- type: circleObeliskRecipe
+  id: RSh12
+  path: Guns
+  name: circle-obelisk-recipe-rsh12
+  product: WeaponRevolverRSh12
+  position: 270, 180
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: KS23
+  path: Guns
+  name: circle-obelisk-recipe-ks23
+  product: WeaponShotgunKS23
+  position: 90, 285
+  requires: RSh12
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: SCL
+  path: Guns
+  name: circle-obelisk-recipe-scl
+  product: WeaponShotgunSCL
+  position: 90, 390
+  requires: KS23
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: VSK
+  path: Guns
+  name: circle-obelisk-recipe-vsk
+  product: WeaponVSK
+  position: 270, 285
+  requires: RSh12
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: Zastaba
+  path: Guns
+  name: circle-obelisk-recipe-zastaba
+  product: WeaponRifleZastaba
+  position: 270, 390
+  requires: VSK
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: Scarab
+  path: Guns
+  name: circle-obelisk-recipe-scarab
+  product: WeaponRifleSCARAB
+  position: 270, 495
+  requires: Zastaba
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: AsVal
+  path: Guns
+  name: circle-obelisk-recipe-as-val
+  product: WeaponRifleAsVal
+  position: 450, 285
+  requires: RSh12
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: ASh12
+  path: Guns
+  name: circle-obelisk-recipe-ash12
+  product: WeaponRifleASh12
+  position: 450, 390
+  requires: AsVal
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+- type: circleObeliskRecipe
+  id: RPL20
+  path: Guns
+  name: circle-obelisk-recipe-rpl20
+  product: WeaponLightMachineGunRPL20
+  position: 450, 495
+  requires: ASh12
+  time: 20
+  cost:
+    Iron: 20
+    Gold: 5
+    Arm: 1
+
+### Патроны. The prices and the time are placeholders
+- type: circleObeliskRecipe
+  id: KS23Ammo
+  path: Ammo
+  name: circle-obelisk-recipe-ks23-ammo
+  product: BoxShotgun23MM
+  position: 90, 230
+  requires: KS23
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: SCLAmmo
+  path: Ammo
+  name: circle-obelisk-recipe-sclammo
+  product: BoxShotgunSCL
+  position: 90, 350
+  requires: SCL
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: VSKAmmo
+  path: Ammo
+  name: circle-obelisk-recipe-vskammo
+  product: MagazineVSK
+  position: 270, 230
+  requires: VSK
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: ZastabaAmmo
+  path: Ammo
+  name: circle-obelisk-recipe-zastaba-ammo
+  product: MagRifleZastaba
+  position: 270, 350
+  requires: Zastaba
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: ScarabAmmo
+  path: Ammo
+  name: circle-obelisk-recipe-scarab-ammo
+  product: MagazineRifleSCARAB
+  position: 270, 470
+  requires: Scarab
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: AsValAmmo
+  path: Ammo
+  name: circle-obelisk-recipe-as-val-ammo
+  product: MagazineLightRifleAsVal
+  position: 450, 230
+  requires: AsVal
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: ASh12Ammo
+  path: Ammo
+  name: circle-obelisk-recipe-ash12-ammo
+  product: MagazineASh12
+  position: 450, 350
+  requires: ASh12
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+- type: circleObeliskRecipe
+  id: RPL20Ammo
+  path: Ammo
+  name: circle-obelisk-recipe-rpl20-ammo
+  product: MagazineRPL20
+  position: 450, 470
+  requires: RPL20
+  time: 10
+  cost:
+    Iron: 5
+    Coal: 3
+
+### Защита детей луны. The prices and the time are placeholders
+- type: circleObeliskRecipe
+  id: MagBoots
+  path: Shield
+  name: circle-obelisk-recipe-mag-boots
+  product: ClothingShoesMagBootsUnitology
+  position: 270, 215
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: SuitCommander
+  path: Shield
+  name: circle-obelisk-recipe-suit-commander
+  product: ClothingOuterHardsuitUnitologyCommander
+  position: 80, 150
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: SuitHeavy
+  path: Shield
+  name: circle-obelisk-recipe-suit-heavy
+  product: ClothingOuterHardsuitUnitologyHeavy
+  position: 80, 290
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: SuitLight
+  path: Shield
+  name: circle-obelisk-recipe-suit-light
+  product: ClothingOuterHardsuitUnitologyLight
+  position: 80, 430
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: SuitEngineer
+  path: Shield
+  name: circle-obelisk-recipe-suit-engineer
+  product: ClothingOuterHardsuitUnitologyEngineer
+  position: 460, 195
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: SuitMedic
+  path: Shield
+  name: circle-obelisk-recipe-suit-medic
+  product: ClothingOuterHardsuitUnitologyMedic
+  position: 460, 370
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: Hypospray
+  path: Shield
+  name: circle-obelisk-recipe-hypospray
+  product: UnitologyRegularHypospray
+  position: 270, 345
+  requires: MagBoots
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1
+
+- type: circleObeliskRecipe
+  id: BluespaceBeaker
+  path: Shield
+  name: circle-obelisk-recipe-bluespace-beaker
+  product: BluespaceBeaker
+  position: 270, 465
+  requires: Hypospray
+  time: 30
+  cost:
+    Iron: 15
+    Plasma: 10
+    Leg: 1
+    Lungs: 1

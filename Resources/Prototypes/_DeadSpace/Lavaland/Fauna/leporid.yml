@@ -138,6 +138,10 @@
     - id: LavalandLeporidHide1
       amount: 1
       maxAmount: 2
+    - id: OrganAnimalHeart
+    - id: OrganAnimalLungs
+    - id: OrganAnimalLiver
+    - id: OrganAnimalKidneys
 
 - type: entity
   parent: BaseMobLavalandLeporid
@@ -188,6 +192,10 @@
     spawned:
     - id: LavalandLeporidPupMeat
       amount: 1
+    - id: OrganAnimalHeart
+    - id: OrganAnimalLungs
+    - id: OrganAnimalLiver
+    - id: OrganAnimalKidneys
 
 - type: entity
   parent: MarkerBase
