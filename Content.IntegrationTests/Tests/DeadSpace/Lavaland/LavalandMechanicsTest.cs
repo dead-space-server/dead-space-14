@@ -135,7 +135,7 @@ public sealed class LavalandMechanicsTest
             var entities = server.EntMan;
             var tajaran = entities.SpawnEntity("MobTajaran", map.GridCoords);
             var look = entities.GetComponent<HumanoidAppearanceComponent>(tajaran);
-            var tail = server.ProtoMan.Index<SurgeryAppendagePrototype>("Tail");
+            var tail = server.ProtoMan.Index(new ProtoId<SurgeryAppendagePrototype>("Tail"));
 
             // No pattern is chosen, the tail is there anyway.
             Assert.That(look.MarkingSet.Markings.GetValueOrDefault(MarkingCategories.Tail) ?? new(), Is.Empty);
