@@ -2,7 +2,6 @@
 
 research-printer-window-title = Печать исследований
 research-printer-print = Напечатать отчёт
-research-printer-open-mosaic = Теоретический расчёт
 research-printer-server = Выбрать сервер
 research-printer-cost = Цена клетки матрицы: [color=#3cc7c7]{$cost}[/color]
 research-printer-experiment = [color={ $done ->

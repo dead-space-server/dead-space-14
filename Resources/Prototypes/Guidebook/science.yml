@@ -20,6 +20,13 @@
   id: ResearchMatrices
   name: guide-entry-research-matrices
   text: "/ServerInfo/Guidebook/Science/ResearchMatrices.xml"
+  children:
+  - ResearchFields
+
+- type: guideEntry
+  id: ResearchFields
+  name: guide-entry-research-fields
+  text: "/ServerInfo/Guidebook/Science/ResearchFields.xml"
 # DS14-end
 
 - type: guideEntry

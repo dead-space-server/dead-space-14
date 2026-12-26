@@ -49,6 +49,7 @@ public sealed partial class AnomalySystem
     private static readonly Vector2 ScaleLimits = new(0.5f, 2f);
     private const string GeneratorCoreSlot = "core_slot";
     private const float ScaleStep = 1.2f;
+    private const int MaxObserved = 5;
     private const float RadiationStep = 0.5f;
     private const float ShockwaveSpeed = 8f;
     private const float ShockwaveRange = 4f;
@@ -135,6 +136,11 @@ public sealed partial class AnomalySystem
         Func<float, float> vary)
     {
         var (uid, comp) = anomaly;
+
+        if (profile.Observed.Count >= MaxObserved)
+            profile.Observed.RemoveAt(0);
+
+        profile.Observed.Add((particle.ParticleType, effect));
 
         switch (effect)
         {
@@ -293,6 +299,23 @@ public sealed partial class AnomalySystem
                 ("active", _resonance.IsActive((anomaly, resonance)) ? "yes" : "no")));
         }
 
+        if (anomaly.Comp2.Observed.Count > 0)
+        {
+            msg.PushNewline();
+            msg.PushNewline();
+            msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-observed-title"));
+            for (var i = anomaly.Comp2.Observed.Count - 1; i >= 0; i--)
+            {
+                var (particle, observed) = anomaly.Comp2.Observed[i];
+                msg.PushNewline();
+                msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-note",
+                    ("particle", Loc.GetString(AnomalyParticles.GetLocKey(particle))),
+                    ("effect", Loc.GetString($"{AnomalyParticles.GetLocKey(observed)}-observed"))));
+            }
+
+            msg.PushNewline();
+        }
+
         var notes = anomaly.Comp2.Effects;
         if (!ignoreSecret)
         {
@@ -410,6 +433,10 @@ public sealed partial class AnomalySystem
         var points = ent.Comp.Reward * correct / AnomalyParticles.Types.Length * (0.5f + anomaly.Severity) * vessel.PointMultiplier;
         if (anomaly.CurrentBehavior is { } behavior)
             points *= _prototype.Index(behavior).EarnPointModifier;
+
+        points *= profile.RewardMultiplier;
+        if (correct > 0)
+            points += profile.RewardBonus;
 
         if (HasComp<ResearchDataStorageComponent>(server))
         {

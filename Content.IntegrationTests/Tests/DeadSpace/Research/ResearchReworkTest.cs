@@ -41,6 +41,23 @@ public sealed class ResearchReworkTest
     chance: 1
 ";
 
+    /// <summary>Матрицы решают только на консоли теоретических расчётов.</summary>
+    [Test]
+    public async Task OnlyMosaicConsoleSolvesMatrices()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var factory = server.ResolveDependency<IComponentFactory>();
+            var consoles = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
+                .Where(p => !p.Abstract && p.TryGetComponent<ResearchMosaicConsoleComponent>(out _, factory))
+                .Select(p => p.ID);
+            Assert.That(consoles, Is.EquivalentTo(new[] { "ComputerResearchMosaic" }));
+        });
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Генератор бросает исключение, если решения нет, поэтому хватает самой генерации.</summary>
     [Test]
     public async Task EveryTechnologyHasMatrix()
@@ -155,6 +172,7 @@ public sealed class ResearchReworkTest
                 foreach (var effect in AnomalyParticles.Effects)
                 {
                     Assert.That(loc.HasString(AnomalyParticles.GetLocKey(effect)), effect.ToString());
+                    Assert.That(loc.HasString($"{AnomalyParticles.GetLocKey(effect)}-observed"), effect.ToString());
                 }
             });
         });

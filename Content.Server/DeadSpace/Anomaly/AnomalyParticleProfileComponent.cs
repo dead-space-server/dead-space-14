@@ -17,6 +17,18 @@ public sealed partial class AnomalyParticleProfileComponent : Component
     [ViewVariables]
     public Dictionary<AnomalousParticleType, AnomalyParticleEffect> Effects = new();
 
+    /// <summary>Последние реакции на частицы, их показывает сканер. Новые в конце.</summary>
+    [ViewVariables]
+    public List<(AnomalousParticleType Particle, AnomalyParticleEffect Effect)> Observed = new();
+
+    /// <summary>Во сколько раз больше данных даёт извлечение.</summary>
+    [DataField]
+    public float RewardMultiplier = 1f;
+
+    /// <summary>Очки сверх награды, если верна хотя бы одна запись.</summary>
+    [DataField]
+    public float RewardBonus;
+
     /// <summary>Шанс появиться распадающейся, иначе аномалия сразу растёт.</summary>
     [DataField]
     public float DecayChance = 0.35f;

@@ -42,7 +42,6 @@ public sealed partial class ResearchPrinterSystem : EntitySystem
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
             subs.Event<PrintResearchMessage>(OnPrint);
-            subs.Event<OpenResearchMosaicMessage>(OnOpenMosaic);
         });
         SubscribeLocalEvent<ResearchPrinterComponent, TechnologyDatabaseModifiedEvent>(OnDatabaseModified);
         SubscribeLocalEvent<ResearchPrinterComponent, ResearchRegistrationChangedEvent>(OnRegistrationChanged);
@@ -67,12 +66,6 @@ public sealed partial class ResearchPrinterSystem : EntitySystem
     private void OnDataChanged(Entity<ResearchPrinterComponent> ent, ref ResearchDataChangedEvent args)
     {
         UpdateUi(ent);
-    }
-
-    private void OnOpenMosaic(Entity<ResearchPrinterComponent> ent, ref OpenResearchMosaicMessage args)
-    {
-        if (HasComp<ResearchMosaicConsoleComponent>(ent))
-            _ui.OpenUi(ent.Owner, ResearchMosaicUiKey.Key, args.Actor);
     }
 
     private void OnPrint(Entity<ResearchPrinterComponent> ent, ref PrintResearchMessage args)
@@ -143,7 +136,6 @@ public sealed partial class ResearchPrinterSystem : EntitySystem
                 unlocked,
                 revealed,
                 disciplines,
-                experiments,
-                HasComp<ResearchMosaicConsoleComponent>(console)));
+                experiments));
     }
 }

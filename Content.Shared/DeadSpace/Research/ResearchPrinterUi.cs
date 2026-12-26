@@ -19,18 +19,13 @@ public sealed class PrintResearchMessage(ProtoId<TechnologyPrototype> tech) : Bo
     public ProtoId<TechnologyPrototype> Tech = tech;
 }
 
-/// <summary>Открыть на этой же консоли окно матрицы.</summary>
-[Serializable, NetSerializable]
-public sealed class OpenResearchMosaicMessage : BoundUserInterfaceMessage;
-
 [Serializable, NetSerializable]
 public sealed class ResearchPrinterState(
     List<ProtoId<TechnologyPrototype>> available,
     List<ProtoId<TechnologyPrototype>> unlocked,
     List<ProtoId<TechnologyPrototype>> revealed,
     List<ProtoId<TechDisciplinePrototype>> supportedDisciplines,
-    Dictionary<ProtoId<ResearchExperimentPrototype>, int> experiments,
-    bool hasMosaic) : BoundUserInterfaceState
+    Dictionary<ProtoId<ResearchExperimentPrototype>, int> experiments) : BoundUserInterfaceState
 {
     public List<ProtoId<TechnologyPrototype>> Available = available;
 
@@ -43,7 +38,4 @@ public sealed class ResearchPrinterState(
 
     /// <summary>Сколько образцов уже просканировано в начатых экспериментах.</summary>
     public Dictionary<ProtoId<ResearchExperimentPrototype>, int> Experiments = experiments;
-
-    /// <summary>Есть ли на этой консоли слот для отчёта.</summary>
-    public bool HasMosaic = hasMosaic;
 }

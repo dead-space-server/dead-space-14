@@ -4,6 +4,18 @@
   name: консоль теоретических расчётов
   description: Рабочее место теоретика. Принимает исследовательские отчёты и помогает свести матрицу к готовой технологии.
   components:
+  - type: ResearchMosaicConsole
+  - type: ItemSlots
+    slots:
+      printout_slot:
+        name: research-printout-slot
+        whitelist:
+          components:
+          - ResearchPrintout
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      printout_slot: !type:ContainerSlot
   - type: ActivatableUI
     key: enum.ResearchMosaicUiKey.Key
   - type: UserInterface

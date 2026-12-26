@@ -17,7 +17,6 @@ public sealed class ResearchPrinterBoundUserInterface(EntityUid owner, Enum uiKe
         base.Open();
         _window = this.CreateWindow<ResearchPrinterWindow>();
         _window.OnPrint += tech => SendMessage(new PrintResearchMessage(tech));
-        _window.OnOpenMosaic += () => SendMessage(new OpenResearchMosaicMessage());
         _window.OnServer += () => SendMessage(new ConsoleServerSelectionMessage());
     }
 

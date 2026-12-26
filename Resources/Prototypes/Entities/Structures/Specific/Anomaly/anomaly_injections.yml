@@ -6,6 +6,8 @@
   - type: AnomalyParticleProfile
     maxRadiation: 0.5
     hiddenVisibility: 0.5
+    rewardMultiplier: 1.5
+    rewardBonus: 3000
   - type: AnomalyResearchField
     fields:
       FieldEnergy: 1.0

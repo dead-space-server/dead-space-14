@@ -49,5 +49,9 @@ research-field-quantum-desc = Электромагнетизм + Информа�
 research-field-plasma-desc = Термодинамика + Пространство. Ионизированный газ, магнитное удержание, использование плазмы.
 research-field-cosmology-desc = Гравитация + Блюспейс. Крупномасштабная структура вселенной и искривление пространства.
 research-field-chemistry-desc = Биология + Энергия. Химикаты, Токсины, опасные и лечебные вещества.
-research-field-cybernetics-desc = Кибернетика + Биология. Нейросети, интерфейсы мозг-машина, импланты и киборги.
+research-field-cybernetics-desc = Технологии + Биология. Нейросети, интерфейсы мозг-машина, импланты и киборги.
 research-field-crystallography-desc = Гравитация + Термодинамика. Строение твёрдых тел, решётки, фазовые переходы.
+
+# Справочник в руководстве
+research-field-guide-related = [color=gray]Родственные области:[/color] { $fields }
+research-field-guide-experiments = [color=gray]Эксперименты:[/color] { $experiments }

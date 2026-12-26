@@ -20,7 +20,6 @@ namespace Content.Client.DeadSpace.Research;
 public sealed partial class ResearchPrinterWindow : FancyWindow
 {
     public event Action<ProtoId<TechnologyPrototype>>? OnPrint;
-    public event Action? OnOpenMosaic;
     public event Action? OnServer;
 
     private static readonly Color Accent = Color.FromHex("#c68cfa");
@@ -52,7 +51,6 @@ public sealed partial class ResearchPrinterWindow : FancyWindow
     private readonly RichTextLabel _detailDesc;
     private readonly RichTextLabel _detailInfo;
     private readonly Button _printButton;
-    private readonly Button _mosaicButton;
 
     public ResearchPrinterWindow()
     {
@@ -134,10 +132,6 @@ public sealed partial class ResearchPrinterWindow : FancyWindow
         };
         detail.AddChild(_printButton);
 
-        _mosaicButton = new Button { Text = Loc.GetString("research-printer-open-mosaic"), HorizontalExpand = true, Visible = false };
-        _mosaicButton.OnPressed += _ => OnOpenMosaic?.Invoke();
-        detail.AddChild(_mosaicButton);
-
         var serverButton = new Button { Text = Loc.GetString("research-printer-server"), HorizontalExpand = true };
         serverButton.OnPressed += _ => OnServer?.Invoke();
         detail.AddChild(serverButton);
@@ -175,7 +169,6 @@ public sealed partial class ResearchPrinterWindow : FancyWindow
         _unlocked = new HashSet<string>(state.Unlocked.Select(x => x.Id));
         _supported = new HashSet<string>(state.SupportedDisciplines.Select(x => x.Id));
         _experiments = state.Experiments;
-        _mosaicButton.Visible = state.HasMosaic;
         var revealed = new HashSet<string>(state.Revealed.Select(x => x.Id));
         var techs = _proto.EnumeratePrototypes<TechnologyPrototype>()
             .Where(t => _supported.Contains(t.Discipline.Id) &&

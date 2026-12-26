@@ -78,6 +78,7 @@ guide-entry-cryogenics = Cryogenics
 guide-entry-science = Science
 guide-entry-technologies = Technologies
 guide-entry-research-matrices = Matrices and data
+guide-entry-research-fields = Data fields
 guide-entry-anomalous-research = Anomalous Research
 guide-entry-scanners-and-vessels = Scanners and Vessels
 guide-entry-ape = A.P.E.
