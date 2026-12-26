@@ -7,6 +7,7 @@ using Content.Shared.Camera;
 using Content.Shared.CCVar;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
+using Content.Shared.DeadSpace.CCCCVars; // DS14
 using Content.Shared.DeadSpace.Sound.Systems;
 using Content.Shared.Weapons.Hitscan.Components;
 using Content.Shared.Weapons.Hitscan.Events;
@@ -235,8 +236,16 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
 
         var ent = Spawn(HitscanProto, coords);
+        // The entity already stands at the muzzle: in the new mode the bullet starts right on it, not a tile ahead.
+        var fromMuzzle = _cfg.GetCVar(CCCCVars.HitscanNewMode);
+        var parked = distance <= 0f && hold > 0f;
+        var start = fromMuzzle || parked ? Vector2.Zero : new Vector2(1f, 0f);
+        var end = parked ? Vector2.Zero : new Vector2(distance + 1f, 0f);
+        // A bullet covers about a tile per frame, so without a frame at the muzzle it first shows up a tile away.
+        var lead = fromMuzzle ? MathF.Min(1f / 60f, length / 2000f) : 0f;
+
         if (lightVisual != null)
-            SetupHitscanBulletLight(ent, lightVisual, new Vector2(1f, 0f), delay == 0f);
+            SetupHitscanBulletLight(ent, lightVisual, start, delay == 0f);
 
         var spriteComp = Comp<SpriteComponent>(ent);
         var spriteEnt = (ent, spriteComp);
@@ -250,8 +259,7 @@ public sealed partial class GunSystem : SharedGunSystem
         spriteComp[EffectLayers.Unshaded].Visible = true;
         _sprite.LayerSetSprite(spriteEnt, EffectLayers.Unshaded, rsi);
         _sprite.LayerSetRsiState(spriteEnt, EffectLayers.Unshaded, rsi.RsiState);
-        var parked = distance <= 0f && hold > 0f;
-        _sprite.SetOffset(spriteEnt, parked ? Vector2.Zero : new Vector2(1f, 0f));
+        _sprite.SetOffset(spriteEnt, start);
         _sprite.SetScale(spriteEnt, sprite.SpriteScale);
         _sprite.SetRotation(spriteEnt, sprite.SpriteRotation ? 1.5708f : 0f);
         _sprite.SetColor(spriteEnt, sprite.SpriteColor);
@@ -283,8 +291,6 @@ public sealed partial class GunSystem : SharedGunSystem
                 Lights.SetEnabled(ent, false, currentLight);
         });
 
-        var end = distance <= 0f && hold > 0f ? Vector2.Zero : new Vector2(distance + 1f, 0f);
-        var start = distance <= 0f && hold > 0f ? Vector2.Zero : new Vector2(1f, 0f);
         var anim = new Animation
         {
             Length = TimeSpan.FromMilliseconds(visibleFor),
@@ -295,7 +301,7 @@ public sealed partial class GunSystem : SharedGunSystem
                     ComponentType = typeof(SpriteComponent),
                     Property = nameof(SpriteComponent.Offset),
                     InterpolationMode = AnimationInterpolationMode.Linear,
-                    KeyFrames = HoldKeys(start, end, delay / 1000f, time / 1000f, visibleFor / 1000f),
+                    KeyFrames = HoldKeys(start, end, delay / 1000f, lead, length / 1000f, hold / 1000f),
                 }
             }
         };
@@ -308,7 +314,7 @@ public sealed partial class GunSystem : SharedGunSystem
                 ComponentType = typeof(PointLightComponent),
                 Property = nameof(PointLightComponent.Offset),
                 InterpolationMode = AnimationInterpolationMode.Linear,
-                    KeyFrames = HoldKeys(lightVisual.Offset + start, lightVisual.Offset + end, delay / 1000f, time / 1000f, visibleFor / 1000f),
+                    KeyFrames = HoldKeys(lightVisual.Offset + start, lightVisual.Offset + end, delay / 1000f, lead, length / 1000f, hold / 1000f),
             });
         }
         // DS14-end
@@ -316,16 +322,17 @@ public sealed partial class GunSystem : SharedGunSystem
         _animPlayer.Play(ent, anim, "hitscan-effect");
     }
 
-    private static List<AnimationTrackProperty.KeyFrame> HoldKeys(Vector2 from, Vector2 to, float delay, float flight, float total)
+    /// <summary>Key times are relative to the previous key. All arguments are in seconds.</summary>
+    private static List<AnimationTrackProperty.KeyFrame> HoldKeys(Vector2 from, Vector2 to, float delay, float lead, float flight, float hold)
     {
         var keys = new List<AnimationTrackProperty.KeyFrame>
         {
-            new(from, delay),
-            new(to, flight),
+            new(from, delay + lead),
+            new(to, flight - lead),
         };
 
-        if (total > flight)
-            keys.Add(new AnimationTrackProperty.KeyFrame(to, total - flight));
+        if (hold > 0f)
+            keys.Add(new AnimationTrackProperty.KeyFrame(to, hold));
 
         return keys;
     }
