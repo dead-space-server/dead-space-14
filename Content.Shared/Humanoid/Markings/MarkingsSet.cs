@@ -274,8 +274,7 @@ public sealed partial class MarkingSet
     ///     Ensures that all markings in this set are valid.
     /// </summary>
     /// <param name="markingManager">Marking manager.</param>
-    /// <param name="skinColor">DS14: colour of the layers a saved marking had no colour for.</param>
-    public void EnsureValid(MarkingManager? markingManager = null, Color? skinColor = null) // DS14
+    public void EnsureValid(MarkingManager? markingManager = null)
     {
         IoCManager.Resolve(ref markingManager);
 
@@ -289,16 +288,6 @@ public sealed partial class MarkingSet
                     toRemove.Add(i);
                     continue;
                 }
-
-                // DS14-start: a layer added under an old marking (the tajaran tail) takes the skin color, the rest keep theirs.
-                var colors = list[i].MarkingColors;
-                var missing = marking.Sprites.Count - colors.Count;
-                if (skinColor is { } skin && missing > 0 && colors.Count > 0)
-                {
-                    list[i] = new Marking(marking.ID, Enumerable.Repeat(skin, missing).Concat(colors).ToList());
-                    continue;
-                }
-                // DS14-end
 
                 if (marking.Sprites.Count != list[i].MarkingColors.Count)
                 {

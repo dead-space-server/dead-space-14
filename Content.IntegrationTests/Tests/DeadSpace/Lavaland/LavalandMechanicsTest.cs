@@ -9,6 +9,8 @@ using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
+using Content.Shared.DeadSpace.Surgery;
+using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Maps;
 using Content.Shared.Projectiles;
@@ -122,18 +124,27 @@ public sealed class LavalandMechanicsTest
     }
 
     [Test]
-    public async Task OldTajaranTailMarkingKeepsItsColor()
+    public async Task TajaranTailIsOnTheBodyUntilCutOff()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
+        var map = await pair.CreateTestMap();
 
         await server.WaitAssertion(() =>
         {
-            // Saved before the tail itself was put under the pattern: one colour only.
-            var set = new MarkingSet(new List<Marking> { new("TailTip", new List<Color> { Color.Red }) });
-            set.EnsureValid(skinColor: Color.Blue);
-            Assert.That(set.Markings[MarkingCategories.Tail].Single().MarkingColors,
-                Is.EqualTo(new[] { Color.Blue, Color.Red }));
+            var entities = server.EntMan;
+            var tajaran = entities.SpawnEntity("MobTajaran", map.GridCoords);
+            var look = entities.GetComponent<HumanoidAppearanceComponent>(tajaran);
+            var tail = server.ProtoMan.Index<SurgeryAppendagePrototype>("Tail");
+
+            // No pattern is chosen, the tail is there anyway.
+            Assert.That(look.MarkingSet.Markings.GetValueOrDefault(MarkingCategories.Tail) ?? new(), Is.Empty);
+            Assert.That(SurgeryAppendageRules.Present(look, tail, server.ProtoMan));
+
+            entities.System<SharedHumanoidAppearanceSystem>()
+                .SetBaseLayerId(tajaran, HumanoidVisualLayers.Tail, SurgeryAppendageRules.MarkingAnchor, false, look);
+            Assert.That(SurgeryAppendageRules.Present(look, tail, server.ProtoMan), Is.False);
+            entities.DeleteEntity(tajaran);
         });
         await pair.CleanReturnAsync();
     }

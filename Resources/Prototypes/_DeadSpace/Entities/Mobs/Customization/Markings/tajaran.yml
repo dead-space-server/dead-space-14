@@ -139,8 +139,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: wingler_3
 
@@ -150,8 +148,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: wingler_2
 
@@ -161,8 +157,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: wingler_1
 
@@ -172,8 +166,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: tail_tip
 
@@ -183,8 +175,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: tail_ring
 
@@ -194,8 +184,6 @@
   markingCategory: Tail
   speciesRestriction: [Tajaran]
   sprites:
-    - sprite: _ADT/Mobs/Species/Tajaran/parts.rsi
-      state: tail_m
     - sprite: _DeadSpace/Mobs/Customization/Tajaran/tajaran_tail.rsi
       state: tail_skeleton
 
