@@ -10,6 +10,12 @@
       collection: RadiationPulse
       params:
         volume: 5
+    healthChangePerSecond: -0.003 # DS14
+  # DS14
+  - type: AnomalyParticleProfile
+  - type: AnomalyResearchField
+    fields:
+      FieldEnergy: 1.0
   - type: AmbientSound
     range: 5
     volume: -5
@@ -64,6 +70,18 @@
   parent: BaseAnomaly
   suffix: Pyroclastic
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-pyroclastic
+    interval: 20
+    severityPerTick: 0.02
+    spawns:
+    - PyroclasticShard
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldEnergy: 1.0
+      FieldThermodynamics: 0.3
   - type: AmbientSound
     volume: 5
     range: 5
@@ -123,6 +141,15 @@
   parent: BaseAnomaly
   suffix: Gravity
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-gravity
+    speedModifier: 0.5
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldSpace: 1.0
+      FieldGravity: 0.3
   - type: Anomaly
     corePrototype: AnomalyCoreGravity
     coreInertPrototype: AnomalyCoreGravityInert
@@ -158,6 +185,11 @@
   parent: BaseAnomaly
   suffix: Electricity
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-electricity
+    charge: 150
+  # DS14-end
   - type: Anomaly
     corePrototype: AnomalyCoreElectricity
     coreInertPrototype: AnomalyCoreElectricityInert
@@ -183,6 +215,19 @@
   parent: BaseAnomaly
   suffix: Flesh
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-flesh
+    damage:
+      types:
+        Blunt: -1
+        Slash: -1
+        Piercing: -1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldBiology: 0.3
   - type: Anomaly
     corePrototype: AnomalyCoreFlesh
     coreInertPrototype: AnomalyCoreFleshInert
@@ -278,6 +323,19 @@
   parent: BaseAnomaly
   suffix: Bluespace
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-bluespace
+    interval: 45
+    severityPerTick: 0.05
+    spawns:
+    - BluespaceCrystalOre1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldSpace: 1.0
+      FieldBluespace: 0.3
+      FieldTime: 0.3
   - type: Sprite
     layers:
     - state: anom4
@@ -327,6 +385,13 @@
   parent: BaseAnomaly
   suffix: Ice
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-ice
+    damage:
+      types:
+        Heat: -2
+  # DS14-end
   - type: Sprite
     sprite: Structures/Specific/Anomalies/ice_anom.rsi
     layers:
@@ -384,6 +449,9 @@
   abstract: true
   suffix: Rock
   components:
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldMatter: 1.0
   - type: Anomaly
     corePrototype: AnomalyCoreRock
     coreInertPrototype: AnomalyCoreRockInert
@@ -423,6 +491,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Uranium
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - UraniumOre1
+  # DS14-end
   - type: Sprite
     color: "#52ff39"
   - type: PointLight
@@ -473,6 +549,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Bananium
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - BananiumOre1
+  # DS14-end
   - type: Sprite
     color: "#ddde40"
   - type: PointLight
@@ -523,6 +607,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Quartz
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - SpaceQuartz1
+  # DS14-end
   - type: Sprite
     color: "#fb4747"
   - type: PointLight
@@ -573,6 +665,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Silver
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - SilverOre1
+  # DS14-end
   - type: Sprite
     color: "#47f8ff"
   - type: PointLight
@@ -623,6 +723,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Gold
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - GoldOre1
+  # DS14-end
   - type: Sprite
     color: "#e3ba70"
   - type: PointLight
@@ -673,6 +781,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Iron
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - SteelOre1
+  # DS14-end
   - type: Sprite
     color: "#ff8227"
   - type: PointLight
@@ -723,6 +839,14 @@
   parent: AnomalyRockBase
   suffix: Rock, Coal
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - Coal1
+  # DS14-end
   - type: Sprite
     color: "#484848"
   - type: PointLight
@@ -773,6 +897,15 @@
   parent: BaseAnomaly
   suffix: Flora
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-flora
+    plantGrowth: 1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldBiology: 0.3
   - type: Sprite
     drawdepth: Mobs
     sprite: Structures/Specific/Anomalies/flora_anom.rsi
@@ -878,6 +1011,16 @@
   parent: BaseAnomaly
   suffix: Liquid
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-liquid
+    damage:
+      types:
+        Poison: -2
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldMatter: 1.0
   - type: Sprite
     sprite: Structures/Specific/Anomalies/liquid_anom.rsi
     layers:
@@ -998,6 +1141,15 @@
   parent: BaseAnomaly
   suffix: Shadow
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-shadow
+    preserveCores: true
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldTime: 1.0
+      FieldInformation: 0.5
   - type: Sprite
     sprite: Structures/Specific/Anomalies/shadow_anom.rsi
     layers:
@@ -1062,6 +1214,20 @@
   parent: BaseAnomaly
   suffix: Tech
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-tech
+    interval: 30
+    severityPerTick: 0.03
+    spawns:
+    - MicroManipulatorStockPart
+    - Igniter
+    - RemoteSignaller
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldCybernetics: 0.3
   - type: Sprite
     sprite: Structures/Specific/Anomalies/tech_anom.rsi
     layers:
@@ -1124,6 +1290,14 @@
   parent: BaseAnomaly
   suffix: Santa
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-santa
+    interval: 45
+    severityPerTick: 0.05
+    spawns:
+    - PresentRandom
+  # DS14-end
   - type: Sprite
     drawdepth: Mobs
     sprite: Structures/Specific/Anomalies/santa_anom.rsi

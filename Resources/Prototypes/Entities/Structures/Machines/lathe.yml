@@ -202,6 +202,7 @@
     staticPacks:
     - ChemistryStatic
     - SurgeryStatic
+    - ResearchToolsStatic # DS14
     dynamicPacks:
     - AdvancedTools
     - ScienceEquipment
@@ -221,6 +222,7 @@
     - LanguageImplanters # DS14
     - MedicalDynamic # DS14
     - Vehicle # DS14
+    - ReverseEngineeredEquipment # DS14
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - SecurityAmmo
@@ -270,6 +272,7 @@
     - MedicalBoardsStatic
     - EngineeringBoardsStatic
     - CraftStationCircuits # DS14
+    - ResearchBoardsStatic # DS14
     - GizmoMachineBoardsStatic # DS14
     dynamicPacks:
     - EngineeringBoards
@@ -285,6 +288,7 @@
     - BlueprintRIGInfinite # DS14
     - BlueprintRIGThreeUse # DS14
     - BlueprintRIGOneUse # DS14
+    - ReverseEngineeredBoards # DS14
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - SecurityBoards

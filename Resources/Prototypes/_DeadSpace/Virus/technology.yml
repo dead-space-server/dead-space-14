@@ -2,6 +2,8 @@
 
 - type: technology
   id: Virology
+  technologyPrerequisites:
+  - Hydroponics
   name: research-technology-virology
   icon:
     sprite: Structures/Machines/diagnoser.rsi
@@ -18,3 +20,7 @@
   - ComputerTaipanDiagnoserConsoleCircuitboardRecipe
   - ComputerTaipanDiagnoserDataServerCircuitboardRecipe
   - ComputerTaipanVirusEvolutionConsoleCircuitboardRecipe
+  matrix: # DS14
+    fields:
+    - FieldBiology
+    - FieldChemistry

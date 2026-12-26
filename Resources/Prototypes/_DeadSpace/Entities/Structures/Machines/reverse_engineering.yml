@@ -1,0 +1,68 @@
+- type: entity
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  id: MachineReverseEngineering
+  name: стенд обратной разработки
+  description: Камера с лазерной разборкой. Послойно изучает чужую технику, от самой техники при этом ничего не остаётся.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Structures/Machines/reverse_engineering.rsi
+    snapCardinals: true
+    layers:
+    - state: icon
+      map: ["enum.ReverseEngineeringVisuals.State"]
+    - state: open
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ReverseEngineeringVisuals.State:
+        enum.ReverseEngineeringVisuals.State:
+          Empty: { state: icon }
+          Loaded: { state: loaded }
+          Processing: { state: process }
+  - type: WiresPanel
+  - type: WiresVisuals
+  - type: ReverseEngineering
+  - type: ResearchClient
+  - type: ItemSlots
+    slots:
+      item_slot:
+        name: reverse-engineering-slot
+        whitelist:
+          components:
+          - Item
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      item_slot: !type:ContainerSlot
+  - type: ActivatableUI
+    key: enum.ReverseEngineeringUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.ReverseEngineeringUiKey.Key:
+        type: ReverseEngineeringBoundUserInterface
+      enum.ResearchClientUiKey.Key:
+        type: ResearchClientBoundUserInterface
+  - type: Machine
+    board: ReverseEngineeringMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 500
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+  - type: GuideHelp
+    guides:
+    - Science
