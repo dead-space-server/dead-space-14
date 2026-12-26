@@ -39,13 +39,13 @@ public sealed partial class NeurologySystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<MobStateComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<LimbBodyComponent, BrainImpactEvent>(OnImpact);
-        SubscribeLocalEvent<BrainComponent, ComponentInit>(OnInit);
+        SubscribeLocalEvent<BrainComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<BrainTissueComponent, OrganAddedToBodyEvent>(OnAdded);
         SubscribeLocalEvent<BrainTissueComponent, OrganRemovedFromBodyEvent>(OnRemoved);
     }
 
     // BrainComponent also transfers the mind for organs without neural tissue, e.g. a slime core.
-    private void OnInit(Entity<BrainComponent> ent, ref ComponentInit args)
+    private void OnMapInit(Entity<BrainComponent> ent, ref MapInitEvent args)
     {
         if (MetaData(ent.Owner).EntityPrototype?.ID != SlimeCore.Id)
             EnsureComp<BrainTissueComponent>(ent.Owner);
