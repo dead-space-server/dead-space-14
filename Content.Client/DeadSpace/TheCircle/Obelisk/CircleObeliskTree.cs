@@ -13,7 +13,7 @@ namespace Content.Client.DeadSpace.TheCircle.Obelisk;
 public sealed class CircleObeliskTree : LayoutContainer
 {
     private static readonly Vector2 TreeSize = new(540, 570);
-    private static readonly Vector2 Root = new(270, 108);
+    private static readonly Vector2 TreeRoot = new(270, 108);
     private static readonly SpriteSpecifier Obelisk =
         new SpriteSpecifier.Rsi(new ResPath("/Textures/_DeadSpace/Necromorfs/blackobelisk.rsi"), "active");
 
@@ -39,7 +39,7 @@ public sealed class CircleObeliskTree : LayoutContainer
         var obelisk = new AnimatedTextureRect { MouseFilter = MouseFilterMode.Ignore };
         obelisk.SetFromSpriteSpecifier(Obelisk);
         AddChild(obelisk);
-        SetPosition(obelisk, new Vector2(Root.X - 28, -6));
+        SetPosition(obelisk, new Vector2(TreeRoot.X - 28, -6));
     }
 
     /// <param name="centre">Where the node stands.</param>
@@ -67,7 +67,7 @@ public sealed class CircleObeliskTree : LayoutContainer
         AddChild(label);
         SetPosition(label, new Vector2(centre.X - LabelWidth / 2, centre.Y + half.Y));
 
-        _veins.Add(node, new Vein(from ?? Root, centre));
+        _veins.Add(node, new Vein(from ?? TreeRoot, centre));
     }
 
     public void SetLive(CircleObeliskWindow.RecipeNode node, bool live)
