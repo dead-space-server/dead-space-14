@@ -130,7 +130,7 @@ public sealed class EncephalographWindow : GizmoLabWindow
             previous?.Contacts.Length != state.Contacts.Length)
         {
             _source.Text = state.Direct ? Loc.GetString("neuro-port") :
-                state.Mesh ? Loc.GetString("neuro-mesh") :
+                state.Mesh ? Loc.GetString("neuro-mode-mesh") :
                 Loc.GetString(state.Positronic ? "neuro-clips" : "neuro-leads", ("count", state.Contacts.Length));
         }
 

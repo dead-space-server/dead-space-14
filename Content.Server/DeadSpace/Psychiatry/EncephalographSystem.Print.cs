@@ -78,7 +78,7 @@ public sealed partial class EncephalographSystem
     {
         var cpu = state.Positronic;
         var title = Loc.GetString(cpu ? "neuro-print-scope" : "neuro-print-eeg");
-        var mode = state.Direct ? Loc.GetString("neuro-port") : state.Mesh ? Loc.GetString("neuro-mesh") :
+        var mode = state.Direct ? Loc.GetString("neuro-port") : state.Mesh ? Loc.GetString("neuro-mode-mesh") :
             Loc.GetString(cpu ? "neuro-clips" : "neuro-leads", ("count", state.Contacts.Length));
         var meter = cpu ? state.Direct ? "neuro-digital" : "neuro-heat-clips" : "neuro-pressure-short";
         var seconds = device.Readings.TryPeek(out var first)
