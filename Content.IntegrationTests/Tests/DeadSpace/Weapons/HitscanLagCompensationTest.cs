@@ -7,6 +7,7 @@ using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.Weapons.Hitscan.Events;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.Weapons;
 
@@ -57,6 +58,57 @@ public sealed class HitscanLagCompensationTest
 
             var hit = traces.Any(trace => trace.ImpactedEnt == ent.GetNetEntity(target));
             Assert.That(hit, Is.EqualTo(enabled));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The rays of one tick share the work on the mobs, a ray must not pay for every mob around.</summary>
+    [Test]
+    public async Task ManyMovingMobsDoNotMakeEveryRayAllocate()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var ent = server.EntMan;
+        var transform = server.System<SharedTransformSystem>();
+        var mobs = new List<EntityUid>();
+        EntityUid shooter = default;
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(CCCCVars.HitscanNewMode, true);
+            shooter = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.5f, 0.5f), map.MapId));
+            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.First(), shooter);
+            for (var i = 0; i < 50; i++)
+            {
+                mobs.Add(ent.SpawnEntity("MobMouse", new MapCoordinates(new Vector2(20f + i * 2f, 20f), map.MapId)));
+            }
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var mob in mobs)
+            {
+                transform.SetWorldPosition(mob, transform.GetWorldPosition(mob) + new Vector2(0f, 0.5f));
+            }
+
+            server.PlayerMan.SetPing(server.PlayerMan.Sessions.First(), 100);
+            var ray = new CollisionRay(new Vector2(0.5f, 0.5f), Vector2.UnitY, 0);
+            var results = new List<RayCastResults>();
+            var ev = new HitscanLagCompensationEvent(shooter, map.MapId, ray, 20f, results);
+            ent.EventBus.RaiseEvent(EventSource.Local, ref ev);
+
+            const int rays = 100;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < rays; i++)
+            {
+                ent.EventBus.RaiseEvent(EventSource.Local, ref ev);
+            }
+
+            // It used to be about 4400 bytes a ray with this many mobs.
+            Assert.That((GC.GetAllocatedBytesForCurrentThread() - before) / rays, Is.LessThan(500));
         });
 
         await pair.CleanReturnAsync();

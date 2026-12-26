@@ -1,10 +1,12 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Content.Server.Movement.Components;
 using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.Weapons.Hitscan.Events;
 using Robust.Shared.Configuration;
+using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
@@ -24,6 +26,14 @@ public sealed partial class HitscanLagCompensationSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+
+    /// <summary>
+    /// Where the moving mobs were, by how far back the shooter looks. Worked out once a tick and shared by all its
+    /// shots: with many mobs and shots, going over every mob's history for each ray is far too slow.
+    /// </summary>
+    private readonly Dictionary<float, SeenMobs> _seen = new();
+    private readonly Stack<SeenMobs> _pool = new();
+    private GameTick _seenTick;
 
     private bool _enabled;
     private float _maxRewind;
@@ -46,39 +56,111 @@ public sealed partial class HitscanLagCompensationSystem : EntitySystem
         if (rewind <= 0f)
             return;
 
-        var seenAt = _timing.CurTime - TimeSpan.FromMilliseconds(rewind);
-        Ray ray = args.Ray;
-        var changed = false;
+        var seen = GetSeenMobs(rewind);
+        if (seen.Mobs.Count == 0)
+            return;
 
+        // These are checked below where the shooter saw them.
+        for (var i = args.Results.Count - 1; i >= 0; i--)
+        {
+            if (seen.Uids.Contains(args.Results[i].HitEntity))
+                args.Results.RemoveAt(i);
+        }
+
+        Ray ray = args.Ray;
+        var added = false;
+        foreach (ref readonly var mob in CollectionsMarshal.AsSpan(seen.Mobs))
+        {
+            if (mob.MapId != args.MapId || !ray.Intersects(mob.Bounds, out _, out _))
+                continue;
+
+            // An earlier shot of this tick could have changed the mob.
+            if (mob.Uid == args.Shooter ||
+                TerminatingOrDeleted(mob.Uid) ||
+                mob.Xform.MapID != args.MapId ||
+                !mob.Body.CanCollide)
+            {
+                continue;
+            }
+
+            if (!TryHit(ray, args, mob.Fixtures, mob.Transform, out var distance, out var point))
+                continue;
+
+            args.Results.Add(new RayCastResults(distance, point, mob.Uid));
+            added = true;
+        }
+
+        if (added)
+            args.Results.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
+    }
+
+    private SeenMobs GetSeenMobs(float rewind)
+    {
+        if (_seenTick != _timing.CurTick)
+        {
+            _seenTick = _timing.CurTick;
+            foreach (var old in _seen.Values)
+            {
+                old.Mobs.Clear();
+                old.Uids.Clear();
+                _pool.Push(old);
+            }
+
+            _seen.Clear();
+        }
+
+        if (_seen.TryGetValue(rewind, out var seen))
+            return seen;
+
+        if (!_pool.TryPop(out seen))
+            seen = new SeenMobs();
+
+        _seen.Add(rewind, seen);
+
+        var seenAt = _timing.CurTime - TimeSpan.FromMilliseconds(rewind);
         var query = EntityQueryEnumerator<LagCompensationComponent, TransformComponent, PhysicsComponent, FixturesComponent>();
         while (query.MoveNext(out var uid, out var lag, out var xform, out var body, out var fixtures))
         {
-            // No recent positions: it stands still and the ordinary raycast is right.
-            if (lag.Positions.Count == 0 || uid == args.Shooter || xform.MapID != args.MapId || !body.CanCollide)
+            if (!body.CanCollide || !TryGetSeenPosition(lag, seenAt, xform.MapID, out var position, out var rotation))
                 continue;
 
-            if (!TryGetSeenPosition(lag, seenAt, args, out var position, out var rotation))
+            if ((position - _transform.GetWorldPosition(xform)).LengthSquared() > MaxShift * MaxShift)
                 continue;
 
-            var shift = (position - _transform.GetWorldPosition(xform)).Length();
-            if (shift > MaxShift)
-                continue;
-
-            args.Results.RemoveAll(hit => hit.HitEntity == uid);
-            changed = true;
-
-            if (TryHit(ray, args, fixtures, new Transform(position, rotation), out var distance, out var point))
-                args.Results.Add(new RayCastResults(distance, point, uid));
+            var transform = new Transform(position, rotation);
+            seen.Uids.Add(uid);
+            if (TryGetBounds(fixtures, transform, out var bounds))
+                seen.Mobs.Add(new SeenMob(uid, xform.MapID, transform, bounds, xform, body, fixtures));
         }
 
-        if (changed)
-            args.Results.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+        return seen;
     }
 
+    private static bool TryGetBounds(FixturesComponent fixtures, Transform transform, out Box2 bounds)
+    {
+        bounds = default;
+        var any = false;
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (!fixture.Hard)
+                continue;
+
+            for (var i = 0; i < fixture.Shape.ChildCount; i++)
+            {
+                var box = fixture.Shape.ComputeAABB(transform, i);
+                bounds = any ? bounds.Union(box) : box;
+                any = true;
+            }
+        }
+
+        return any;
+    }
+
+    /// <returns>False if the mob has not moved since then, so the ordinary raycast is right.</returns>
     private bool TryGetSeenPosition(
         LagCompensationComponent lag,
         TimeSpan seenAt,
-        in HitscanLagCompensationEvent args,
+        MapId mapId,
         out Vector2 position,
         out Angle rotation)
     {
@@ -86,21 +168,30 @@ public sealed partial class HitscanLagCompensationSystem : EntitySystem
         rotation = default;
 
         // The last position before the moment the shooter saw, or the oldest one known.
-        var seen = lag.Positions.Peek();
+        if (!lag.Positions.TryPeek(out var seen))
+            return false;
+
+        var moved = false;
         foreach (var entry in lag.Positions)
         {
             if (entry.Item1 > seenAt)
+            {
+                moved = true;
                 break;
+            }
 
             seen = entry;
         }
+
+        if (!moved)
+            return false;
 
         var parent = seen.Item2.EntityId;
         if (TerminatingOrDeleted(parent))
             return false;
 
         var map = _transform.ToMapCoordinates(seen.Item2, logError: false);
-        if (map.MapId != args.MapId)
+        if (map.MapId != mapId)
             return false;
 
         position = map.Position;
@@ -139,4 +230,19 @@ public sealed partial class HitscanLagCompensationSystem : EntitySystem
 
         return distance < float.MaxValue;
     }
+
+    private sealed class SeenMobs
+    {
+        public readonly List<SeenMob> Mobs = new();
+        public readonly HashSet<EntityUid> Uids = new();
+    }
+
+    private readonly record struct SeenMob(
+        EntityUid Uid,
+        MapId MapId,
+        Transform Transform,
+        Box2 Bounds,
+        TransformComponent Xform,
+        PhysicsComponent Body,
+        FixturesComponent Fixtures);
 }

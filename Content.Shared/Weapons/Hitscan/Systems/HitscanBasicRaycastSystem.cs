@@ -49,7 +49,8 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         // DS14-start
         if (args.LagCompensate)
         {
-            var hits = rayCastResults.ToList();
+            // The engine already returns a new list, no need for another copy.
+            var hits = rayCastResults as List<RayCastResults> ?? rayCastResults.ToList();
             var lagEvent = new HitscanLagCompensationEvent(shooter, mapCords.MapId, ray, ent.Comp.MaxDistance, hits);
             RaiseLocalEvent(ref lagEvent);
             rayCastResults = hits;
