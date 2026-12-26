@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 560,
+    "y": 640
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "kobolt"
+    },
+    {
+      "name": "zone-0"
+    },
+    {
+      "name": "zone-1"
+    },
+    {
+      "name": "zone-2"
+    },
+    {
+      "name": "zone-3"
+    },
+    {
+      "name": "zone-4"
+    },
+    {
+      "name": "zone-5"
+    },
+    {
+      "name": "zone-6"
+    },
+    {
+      "name": "zone-7"
+    },
+    {
+      "name": "zone-8"
+    },
+    {
+      "name": "zone-9"
+    },
+    {
+      "name": "zone-10"
+    },
+    {
+      "name": "zone-11"
+    },
+    {
+      "name": "zone-12"
+    },
+    {
+      "name": "zone-13"
+    }
+  ],
+  "metaAtlas": false
+}

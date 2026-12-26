@@ -14,6 +14,9 @@
   - GizmoDataDisk
   - GizmoGameCartridge
   - GizmoSolderingIron
+  - HandheldOscilloscope
+  - NeuroClip
+  - NeuroDebugger
   - GizmoSolder10
   - GizmoPartBattery
   - GizmoPartProcessor
@@ -173,6 +176,23 @@
   completetime: 2
   materials:
     Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: NeuroClip
+  result: NeuroClip
+  completetime: 1
+  materials:
+    Steel: 30
+    Plastic: 20
+
+- type: latheRecipe
+  id: NeuroDebugger
+  result: NeuroDebugger
+  completetime: 3
+  materials:
+    Steel: 150
+    Plastic: 50
     Glass: 50
 
 - type: latheRecipe
@@ -579,3 +599,12 @@
   materials:
     Steel: 50
     Glass: 50
+
+- type: latheRecipe
+  id: HandheldOscilloscope
+  result: HandheldOscilloscope
+  completetime: 4
+  materials:
+    Steel: 250
+    Glass: 150
+    Plastic: 100

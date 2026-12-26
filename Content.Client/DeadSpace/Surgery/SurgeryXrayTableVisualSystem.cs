@@ -35,6 +35,8 @@ public sealed partial class SurgeryXrayTableVisualSystem : EntitySystem
         if (!_sprites.LayerMapTryGet((ent.Owner, sprite), AutopsyTableLayers.WithDevice, out var layer, false))
             return;
 
-        _sprites.LayerSetVisible((ent.Owner, sprite), layer, ent.Comp.Lit);
+        if (_sprites.LayerMapTryGet((ent.Owner, sprite), AutopsyTableLayers.Base, out var bed, false))
+            _sprites.LayerSetRsiState((ent.Owner, sprite), bed, ent.Comp.Raised ? "chair" : "table");
+        _sprites.LayerSetVisible((ent.Owner, sprite), layer, ent.Comp.Lit && !ent.Comp.Raised);
     }
 }

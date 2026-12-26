@@ -9,4 +9,7 @@ public sealed partial class SurgeryXrayTableComponent : Component
 {
     [AutoNetworkedField]
     public bool Lit;
+
+    [AutoNetworkedField]
+    public bool Raised;
 }

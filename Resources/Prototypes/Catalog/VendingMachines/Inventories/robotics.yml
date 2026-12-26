@@ -20,12 +20,14 @@
     Screwdriver: 2
     Crowbar: 2
     HardResetProbe: 1 # DS14
+    BookPositronicDiagnostics: 1 # DS14
+    HandheldOscilloscope: 1 # DS14
     GizmoPrinterFlatpack: 1
     GizmoTerminalFlatpack: 1
     GizmoEtchBathFlatpack: 1
     GizmoWorkbenchFlatpack: 1
-    GizmoSolder: 5
-    GizmoSolderingIron: 1
+    GizmoSolder: 7
+    GizmoSolderingIron: 3
     BoxGizmoBooks: 1
   contrabandInventory:
     FoodBurgerRobot: 1

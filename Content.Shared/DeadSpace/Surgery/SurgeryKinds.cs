@@ -26,7 +26,6 @@ public enum SurgeryVerbKind : byte
     Stanch = 16,
     Inject = 17,
     Append = 18,
-    Shock = 19,
     Chop = 20,
     SealSap = 21,
 }

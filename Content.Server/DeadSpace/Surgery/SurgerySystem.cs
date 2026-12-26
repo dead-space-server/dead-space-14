@@ -76,7 +76,6 @@ public sealed partial class SurgerySystem : EntitySystem
     [Dependency] private SurgeryInfectionSystem _infection = default!;
     [Dependency] private SurgeryAnesthesiaSystem _anesthesia = default!;
     [Dependency] private SurgeryGraftSystem _graft = default!;
-    [Dependency] private Content.Shared.PowerCell.PowerCellSystem _powerCell = default!;
 
     [Dependency] private SurgeryNearbySystem _nearby = default!;
     [Dependency] private LimbImplantSystem _implants = default!;
@@ -97,6 +96,7 @@ public sealed partial class SurgerySystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeNeurology();
         SubscribeLocalEvent<LimbBodyComponent, InteractUsingEvent>(OnUse);
         SubscribeLocalEvent<LimbBodyComponent, TargetBeforeInjectEvent>(OnBeforeInject);
         SubscribeLocalEvent<LimbBodyComponent, InjectorUseAttemptEvent>(OnInjectorUse);
@@ -217,6 +217,7 @@ public sealed partial class SurgerySystem : EntitySystem
     {
         if (!CanOperate(patient) || !Near(user, patient)
             || !TryComp<SurgerySiteComponent>(patient, out var site) || site.Done || site.Layers.Count == 0
+            || !OperatingPosition.Allowed(EntityManager, patient, site.Zone)
             || gloves == null && !WoundOpen(site))
             return false;
 
@@ -250,9 +251,33 @@ public sealed partial class SurgerySystem : EntitySystem
         if (args.Handled || HasComp<SurgerySupportLineComponent>(args.Used) || _combat.IsInCombatMode(args.User) || !CanOperate(ent.Owner))
             return;
 
+        if (UseNeuralTool(ent.Owner, args.User, args.Used))
+        {
+            args.Handled = true;
+            return;
+        }
+
         if (HasComp<SurgeryOmnitoolComponent>(args.Used))
             return;
 
+        if (Wired(ent.Owner) && !HasComp<Content.Shared.DeadSpace.Psychiatry.EncephalographComponent>(args.Used)
+            && !(TryComp<SurgerySiteComponent>(ent.Owner, out var activeSite)
+                && StepNow(ent.Owner, activeSite) is { Verb: SurgeryVerbKind.Stanch }
+                && TryComp<SurgeryToolComponent>(args.Used, out var cautery) && cautery.Verbs.Contains(SurgeryVerbKind.Stanch)))
+        {
+            args.Handled = true;
+            _popup.PopupEntity(Loc.GetString(RemoveContactsHint(ent.Owner)), ent.Owner, args.User);
+            return;
+        }
+        if (HasComp<Content.Shared.DeadSpace.Psychiatry.EncephalographComponent>(args.Used))
+            return;
+
+        if (OperatingPosition.Seated(EntityManager, ent.Owner) &&
+            (TryComp<SurgerySiteComponent>(ent.Owner, out var current) && !current.Done && current.Layers.Count > 0 && current.Zone != LimbZone.Head
+             || TryPartZone(args.Used, out var attaching) && attaching != LimbZone.Head
+             || (HasComp<OrganComponent>(args.Used) || HasComp<BodyPartComponent>(args.Used))
+             && TryComp<LimbTargetComponent>(args.User, out var aim) && aim.Selected is { } selected && selected != LimbZone.Head))
+            return;
         var tool = CompOrNull<SurgeryToolComponent>(args.Used);
         if (tool != null && (tool.Passive || Machine(ent.Owner)) && !Wanted(ent.Owner, tool))
         {
@@ -349,6 +374,9 @@ public sealed partial class SurgerySystem : EntitySystem
             site.Zone = picked;
         }
 
+        if (!OperatingPosition.Allowed(EntityManager, ent.Owner, site.Zone))
+            return;
+
         if (zoneChanged || site.Layers.Count == 0)
         {
             site.Gel = false;
@@ -404,7 +432,8 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private bool CurrentRequest(EntityUid user, EntityUid patient, SurgerySiteComponent site, SurgeryStage stage)
     {
-        if (!SurgeryStage.ValidIds(stage.Part, stage.Operation))
+        if (!OperatingPosition.Allowed(EntityManager, patient, site.Zone)
+            || !SurgeryStage.ValidIds(stage.Part, stage.Operation))
             return false;
 
         if (!SelfOk(user, patient, site.Zone, Operation(patient, site, out var operation) ? operation.ID : null))
@@ -497,6 +526,8 @@ public sealed partial class SurgerySystem : EntitySystem
             return;
 
         var zone = (LimbZone) message.Zone;
+        if (Wired(patient.Value) || !OperatingPosition.Allowed(EntityManager, patient.Value, zone))
+            return;
         if (!LimbWoundRules.IsBody(zone) && zone != LimbZone.Eyes)
             return;
 
@@ -756,6 +787,12 @@ public sealed partial class SurgerySystem : EntitySystem
 
         var verb = (SurgeryVerbKind) message.Verb;
         var held = Held(user);
+        if (Wired(patient.Value) && verb != SurgeryVerbKind.Inspect
+            && !(verb == SurgeryVerbKind.Stanch && StepNow(patient.Value, site) is { Verb: SurgeryVerbKind.Stanch }))
+        {
+            Send(patient.Value, user, site, held, RemoveContactsHint(patient.Value), false);
+            return;
+        }
         if (TryComp<SurgeryOmnitoolComponent>(held, out var omni)
             && (_omni.Active(user) != held || verb is not (SurgeryVerbKind.Inspect or SurgeryVerbKind.SetBone) && !omni.CanUse(verb)))
         {
@@ -1113,22 +1150,6 @@ public sealed partial class SurgerySystem : EntitySystem
             result.Finished = false;
             result.Rejected = true;
             result.Key = "surgery-inject-empty";
-            advance = false;
-        }
-
-        if (verb == SurgeryVerbKind.Shock && result.Finished && held != null && !_toggle.IsActivated(held.Value))
-        {
-            result.Finished = false;
-            result.Rejected = true;
-            result.Key = "surgery-shock-off";
-            advance = false;
-        }
-
-        if (verb == SurgeryVerbKind.Shock && result.Finished && held != null && !_powerCell.TryUseActivatableCharge(held.Value, user: user))
-        {
-            result.Finished = false;
-            result.Rejected = true;
-            result.Key = "surgery-shock-no-charge";
             advance = false;
         }
 
@@ -1621,7 +1642,8 @@ public sealed partial class SurgerySystem : EntitySystem
             verbs.Add((byte) SurgeryVerbKind.Seat);
         if (held != null && HasComp<OrganComponent>(held.Value))
             verbs.Add((byte) SurgeryVerbKind.Insert);
-        else if (held != null && !HasComp<SurgeryOmnitoolComponent>(held) && OpenCavity(site) && _cavity.Fits(site.Zone, held.Value))
+        else if (held != null && !HasComp<NeuroToolComponent>(held) && !HasComp<SurgeryOmnitoolComponent>(held)
+                 && OpenCavity(site) && !IsCircuitTool(patient, site, held.Value) && _cavity.Fits(site.Zone, held.Value))
             verbs.Add((byte) SurgeryVerbKind.Insert);
         else if (held != null && Tooth(site) && TeethInsert(patient, site) && _teeth.CanLodge(patient, held.Value))
             verbs.Add((byte) SurgeryVerbKind.Insert);
@@ -1694,13 +1716,15 @@ public sealed partial class SurgerySystem : EntitySystem
         if (OpenCavity(site) && (organs.Count > 0 || LodgedProto(patient, site.Zone).Length > 0 || Embedded(patient, site.Zone)))
             alternate = SurgeryVerbKind.Extract;
 
+        var brain = ViewBrain(patient, site);
         if (site.Done)
             _omni.Prepare(user);
         else
-            _omni.Prepare(user, next, alternate, Machine(patient), Plant(patient), Soft(patient));
+            _omni.Prepare(user, next, alternate, Machine(patient), Plant(patient), Soft(patient), brain != null);
 
         RaiseNetworkEvent(new SurgeryBoardMessage
         {
+            Brain = brain,
             Stage = SurgeryStage.From(site),
             Patient = GetNetEntity(patient),
             Zone = (byte) site.Zone,
@@ -2629,7 +2653,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private bool FitsAsked(EntityUid patient, EntityUid user, LimbZone zone, SurgeryOperationPrototype operation)
     {
-        if (Blocked(patient, operation) || operation.Field && OnTable(patient) || !operation.Faces(HasComp<SurgeryProneComponent>(patient)))
+        if (!OperatingPosition.Allowed(EntityManager, patient, zone) || Blocked(patient, operation) || operation.Field && OnTable(patient) || !operation.Faces(HasComp<SurgeryProneComponent>(patient)))
             return false;
 
         if (!_nearby.Has(patient, operation, user) || SurgeryPartPrototype.Blocks(_prototype, EntityManager, patient, operation.ID))
@@ -2699,6 +2723,7 @@ public sealed partial class SurgerySystem : EntitySystem
     {
         if (!CanOperate(patient) || !_prototype.TryIndex<SurgeryOperationPrototype>(operationId, out var operation)
             || !Enum.TryParse<LimbZone>(operation.Zone, out var zone)
+            || !OperatingPosition.Allowed(EntityManager, patient, zone) || Wired(patient)
             || !SelfOk(user, patient, zone, operation.ID))
             return;
 
@@ -2841,7 +2866,7 @@ public sealed partial class SurgerySystem : EntitySystem
         if (TryComp<HumanoidAppearanceComponent>(uid, out var look) && !SurgerySpeciesPrototype.CanOperate(_prototype, look.Species.Id))
             return false;
 
-        return _standing.IsDown(uid);
+        return _standing.IsDown(uid) || OperatingPosition.Seated(EntityManager, uid);
     }
 
     private bool SelfOk(EntityUid user, EntityUid patient, LimbZone zone, string? operation)

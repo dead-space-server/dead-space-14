@@ -1,11 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Server.Popups;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.DeadSpace.Psychiatry;
 using Content.Shared.EntityEffects;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Psychiatry;
@@ -40,15 +38,11 @@ public sealed partial class PsychiatryPsychogenDoseSystem : EntityEffectSystem<M
 
 public sealed partial class PsychiatryInhaleSystem : EntityEffectSystem<MobStateComponent, PsychiatryInhale>
 {
-    [Dependency] private PopupSystem _popup = default!;
     [Dependency] private PsychiatrySystem _psychiatry = default!;
 
     protected override void Effect(Entity<MobStateComponent> entity, ref EntityEffectEvent<PsychiatryInhale> args)
     {
-        if (!_psychiatry.TryInhalePsychogen(entity))
-            return;
-
-        _popup.PopupEntity(Loc.GetString("psychiatry-onset-felt"), entity, entity, PopupType.MediumCaution);
+        _psychiatry.TryInhalePsychogen(entity);
     }
 }
 

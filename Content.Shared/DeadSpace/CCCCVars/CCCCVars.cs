@@ -322,11 +322,8 @@ public sealed class CCCCVars
     public static readonly CVarDef<float> PsychiatryOnsetCooldownSec =
         CVarDef.Create("deadspace.psychiatry_onset_cooldown_sec", 120f, CVar.SERVER | CVar.REPLICATED);
 
-    public static readonly CVarDef<float> PsychiatryAutoEscalateMinSec =
-        CVarDef.Create("deadspace.psychiatry_auto_escalate_min_sec", 600f, CVar.SERVER | CVar.REPLICATED);
-
-    public static readonly CVarDef<float> PsychiatryAutoEscalateMaxSec =
-        CVarDef.Create("deadspace.psychiatry_auto_escalate_max_sec", 600f, CVar.SERVER | CVar.REPLICATED);
+    public static readonly CVarDef<float> PsychiatryStageDurationSec =
+        CVarDef.Create("deadspace.psychiatry_stage_duration_sec", 600f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryScareMinSec =
         CVarDef.Create("deadspace.psychiatry_scare_min_sec", 30f, CVar.CLIENTONLY | CVar.ARCHIVE);
@@ -364,17 +361,17 @@ public sealed class CCCCVars
 
     // Шанс от падения. Луж и бананов много, поэтому он маленький.
     public static readonly CVarDef<float> PsychiatrySlipChance =
-        CVarDef.Create("deadspace.psychiatry_slip_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_slip_chance", 0.02f, CVar.SERVER | CVar.REPLICATED);
 
     // Если асфиксия выше этого числа, дефиб сажает болезнь сильнее.
     public static readonly CVarDef<float> PsychiatryDefibAsphyxiation =
         CVarDef.Create("deadspace.psychiatry_defib_asphyxiation", 60f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryDefibHighChance =
-        CVarDef.Create("deadspace.psychiatry_defib_high_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_defib_high_chance", 0.20f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryDefibLowChance =
-        CVarDef.Create("deadspace.psychiatry_defib_low_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_defib_low_chance", 0.02f, CVar.SERVER | CVar.REPLICATED);
 
     // 0.5 значит две стадии поровну.
     public static readonly CVarDef<float> PsychiatryDefibStageSplit =
@@ -435,13 +432,8 @@ public sealed class CCCCVars
     public static readonly CVarDef<float> PsychiatryCoursePillUnits =
         CVarDef.Create("deadspace.psychiatry_course_pill_units", 15f, CVar.SERVER | CVar.REPLICATED);
 
-    // Шанс слепоты, глухоты или немоты у шока и зонда.
     public static readonly CVarDef<float> PsychiatryShockFaultChance =
         CVarDef.Create("deadspace.psychiatry_shock_fault_chance", 0.25f, CVar.SERVER | CVar.REPLICATED);
-
-    // Сколько луж максимум зацепит один удар, чтобы не залить всю палубу.
-    public static readonly CVarDef<int> PsychiatryPuddleChainCap =
-        CVarDef.Create("deadspace.psychiatry_puddle_chain_cap", 48, CVar.SERVER | CVar.REPLICATED);
 
     // Как часто энцефалограф принимает пугалку. Не чаще самого короткого интервала между ними.
     public static readonly CVarDef<float> PsychiatryUnrealSoundCooldownSec =
@@ -486,7 +478,7 @@ public sealed class CCCCVars
         CVarDef.Create("deadspace.psychiatry_remap_mob_acute", 0.6f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryRemapMobHumanoid =
-        CVarDef.Create("deadspace.psychiatry_remap_mob_humanoid", 0.3f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_remap_mob_humanoid", 0.001f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryRemapItemLatent =
         CVarDef.Create("deadspace.psychiatry_remap_item_latent", 0.35f, CVar.SERVER | CVar.REPLICATED);

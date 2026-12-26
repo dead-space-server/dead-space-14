@@ -75,3 +75,57 @@
   - SulfuricAcid
   - Vomit
   - Plasma
+
+- type: psychiatryScare
+  id: PsychiatryScareNuclearOperative
+  sprite: { sprite: Clothing/Uniforms/Jumpsuit/ninja.rsi, state: equipped-INNERCLOTHING }
+  layers:
+  - { sprite: Clothing/Shoes/Boots/magboots-syndicate.rsi, state: equipped-FEET }
+  - { sprite: Clothing/Hands/Gloves/combat.rsi, state: equipped-HAND }
+  - { sprite: Clothing/OuterClothing/Hardsuits/syndicate.rsi, state: equipped-OUTERCLOTHING }
+  - { sprite: Clothing/Head/Hardsuits/syndicate.rsi, state: off-equipped-HELMET }
+  - { sprite: Objects/Weapons/Guns/SMGs/c20r.rsi, state: wielded-inhand-right }
+  sound:
+    path: /Audio/Weapons/Guns/Gunshots/c-20r.ogg
+  speed: 3.1
+  duration: 12
+  attackRange: 5.2
+  attackInterval: 0.72
+  apparentDamage: 0.21
+  ranged: true
+
+- type: psychiatryScare
+  id: PsychiatryScareSpaceNinja
+  sprite: { sprite: Clothing/Uniforms/Jumpsuit/ninja.rsi, state: equipped-INNERCLOTHING }
+  layers:
+  - { sprite: Clothing/Shoes/Specific/spaceninja.rsi, state: equipped-FEET }
+  - { sprite: Clothing/Hands/Gloves/spaceninja.rsi, state: green-equipped-HAND }
+  - { sprite: Clothing/OuterClothing/Suits/spaceninja.rsi, state: equipped-OUTERCLOTHING }
+  - { sprite: Clothing/Mask/ninja.rsi, state: equipped-MASK }
+  - { sprite: Clothing/Head/Helmets/spaceninja.rsi, state: equipped-HELMET }
+  - { sprite: Clothing/Head/Helmets/spaceninja.rsi, state: equipped-head-unshaded }
+  - { sprite: Objects/Weapons/Melee/energykatana.rsi, state: inhand-right }
+  sound:
+    path: /Audio/Weapons/bladeslice.ogg
+  speed: 4.7
+  duration: 12
+  attackRange: 1.12
+  attackInterval: 1.15
+  apparentDamage: 0.34
+
+- type: psychiatryScare
+  id: PsychiatryScareChangeling
+  sprite: { sprite: Clothing/Uniforms/Jumpsuit/ninja.rsi, state: equipped-INNERCLOTHING }
+  layers:
+  - { sprite: Clothing/Shoes/Boots/combatboots.rsi, state: equipped-FEET }
+  - { sprite: Clothing/Hands/Gloves/combat.rsi, state: equipped-HAND }
+  - { sprite: Clothing/OuterClothing/Armor/lingarmor.rsi, state: equipped-OUTERCLOTHING }
+  - { sprite: Clothing/Head/Helmets/linghelmet.rsi, state: equipped-HELMET }
+  - { sprite: Objects/Weapons/Melee/armblade.rsi, state: inhand-right }
+  sound:
+    path: /Audio/Weapons/bladeslice.ogg
+  speed: 3.55
+  duration: 13
+  attackRange: 1.18
+  attackInterval: 1.5
+  apparentDamage: 0.45

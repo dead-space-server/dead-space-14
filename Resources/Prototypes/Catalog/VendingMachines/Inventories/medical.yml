@@ -13,7 +13,6 @@
     IvDripFolded: 1 # DS14
     HandheldEncephalograph: 1 # DS14
     ClothingHeadNeuroMesh: 1 # DS14
-    ClothingMaskMedicalGag: 1 # DS14
   contrabandInventory:
     PillCanisterRandom: 1
 
@@ -65,10 +64,18 @@
     ChemistryBottleInfectizine: 1 # DS14
     ToolAlcoTester: 3 # DS14
     ChemistryBottleSaline: 4
-    ShockTherapyPaddles: 1 # DS14
+    BookNeurosurgery: 1 # DS14
+    InkblotCardSet: 1 # DS14
+    MemoryCardSet: 1 # DS14
+    NeuroElectrode: 14 # DS14
+    NeuroForceps: 2 # DS14
+    NeuroProbe: 2 # DS14
+    NeuroPulse: 2 # DS14
+    NeuroSeal: 2 # DS14
+    NeuroDrain: 2 # DS14
+    NeuroRepair: 12 # DS14
     HandheldEncephalograph: 1 # DS14
     ClothingHeadNeuroMesh: 1 # DS14
-    ClothingMaskMedicalGag: 1 # DS14
     VoxAnesthesiaTankFilled: 1 # DS14
     ChemistryBottleMorphine: 2 # DS14
   contrabandInventory:

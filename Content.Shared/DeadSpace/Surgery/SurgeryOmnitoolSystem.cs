@@ -30,10 +30,48 @@ public sealed partial class SurgeryOmnitoolComponent : Component
     [AutoNetworkedField]
     public bool Switched;
 
+    [AutoNetworkedField]
+    public bool BrainField;
+
+    [AutoNetworkedField]
+    public NeuroTool? Neural;
+
+    private static readonly NeuroTool[] NeuralTools =
+    [
+        NeuroTool.Electrode, NeuroTool.Probe, NeuroTool.Pulse, NeuroTool.Seal,
+        NeuroTool.Drain, NeuroTool.Repair, NeuroTool.Forceps,
+    ];
+
     public SurgeryVerbKind Displayed = SurgeryVerbKind.Inspect;
 
-    public SurgeryVerbKind Selected => Switched ? Alternative : Primary;
-    public bool CanSwitch => Primary != SurgeryVerbKind.Inspect && Alternative != SurgeryVerbKind.Inspect;
+    public SurgeryVerbKind Selected => Neural != null ? SurgeryVerbKind.Inspect : Switched ? Alternative : Primary;
+    public bool CanSwitch => BrainField || Primary != SurgeryVerbKind.Inspect && Alternative != SurgeryVerbKind.Inspect;
+
+    public SurgeryVerbKind Visual => Neural switch
+    {
+        NeuroTool.Forceps or NeuroTool.Electrode => SurgeryVerbKind.Clamp,
+        NeuroTool.Seal or NeuroTool.Pulse => SurgeryVerbKind.Cauterize,
+        NeuroTool.Probe or NeuroTool.Drain or NeuroTool.Repair => SurgeryVerbKind.Retract,
+        _ => Selected,
+    };
+
+    public void NextTool()
+    {
+        if (Neural is { } current)
+        {
+            var next = Array.IndexOf(NeuralTools, current) + 1;
+            Neural = next < NeuralTools.Length ? NeuralTools[next]
+                : Primary == SurgeryVerbKind.Inspect ? NeuralTools[0] : null;
+            Switched = false;
+        }
+        else if (BrainField && (Switched || Alternative == SurgeryVerbKind.Inspect))
+        {
+            Neural = NeuralTools[0];
+            Switched = false;
+        }
+        else
+            Switched = !Switched;
+    }
 
     public bool CanUse(SurgeryVerbKind verb) => Enabled && Selected != SurgeryVerbKind.Inspect
         && (Selected == verb || Selected == SurgeryVerbKind.Extract && verb == SurgeryVerbKind.PullEmbedded);
@@ -125,6 +163,7 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
         }
 
         ent.Comp.Enabled = true;
+        ent.Comp.Neural = ent.Comp.BrainField ? NeuroTool.Electrode : null;
         ent.Comp.Switched = false;
         Dirty(ent);
         _popup.PopupPredicted(Loc.GetString("surgery-omni-on"), args.User, args.User);
@@ -136,6 +175,7 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
             return;
 
         ent.Comp.Enabled = false;
+        ent.Comp.Neural = null;
         ent.Comp.Switched = false;
         Dirty(ent);
         _virtual.DeleteInHandsMatching(user, ent.Owner);
@@ -156,6 +196,7 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
     {
         Disable(ent, args.Equipee);
         ent.Comp.Primary = ent.Comp.Alternative = SurgeryVerbKind.Inspect;
+        ent.Comp.BrainField = false;
         Dirty(ent);
     }
 
@@ -177,12 +218,12 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
         if (Active(user) is not { } gloves || !TryComp<SurgeryOmnitoolComponent>(gloves, out var omni) || !omni.CanSwitch)
             return;
 
-        omni.Switched = !omni.Switched;
+        omni.NextTool();
         Dirty(gloves, omni);
     }
 
     public void Prepare(EntityUid user, SurgeryVerbKind step = SurgeryVerbKind.Inspect,
-        SurgeryVerbKind other = SurgeryVerbKind.Inspect, bool machine = false, bool plant = false, bool soft = false)
+        SurgeryVerbKind other = SurgeryVerbKind.Inspect, bool machine = false, bool plant = false, bool soft = false, bool brainField = false)
     {
         if (Worn(user) is not { } gloves || !TryComp<SurgeryToolComponent>(gloves, out var tool))
             return;
@@ -193,9 +234,15 @@ public sealed partial class SurgeryOmnitoolSystem : EntitySystem
         var alternate = other != primary && allowed.Contains(other) ? other : SurgeryVerbKind.Inspect;
         if (primary == SurgeryVerbKind.Inspect)
             (primary, alternate) = (alternate, primary);
-        if (omni.Primary == primary && omni.Alternative == alternate)
+        var neural = brainField && !machine && !soft;
+        if (omni.Primary == primary && omni.Alternative == alternate && omni.BrainField == neural)
             return;
 
+        if (omni.BrainField != neural)
+        {
+            omni.BrainField = neural;
+            omni.Neural = neural && omni.Enabled ? NeuroTool.Electrode : null;
+        }
         omni.Primary = primary;
         omni.Alternative = alternate;
         omni.Switched = false;

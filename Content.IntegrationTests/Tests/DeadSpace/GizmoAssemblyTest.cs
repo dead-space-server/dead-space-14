@@ -773,8 +773,8 @@ public sealed class GizmoAssemblyTest
             Assert.That(keys.DefaultChannel, Is.EqualTo("Science"));
 
             var stock = prototypes.Index(Robotics).StartingInventory;
-            Assert.That(stock["GizmoSolder"], Is.EqualTo(5));
-            Assert.That(stock["GizmoSolderingIron"], Is.EqualTo(1));
+            Assert.That(stock["GizmoSolder"], Is.EqualTo(7));
+            Assert.That(stock["GizmoSolderingIron"], Is.EqualTo(3));
             var user = entities.SpawnEntity("MobHuman", map.GridCoords);
             var tool = entities.SpawnEntity("Multitool", map.GridCoords);
             var occupied = new EntityCoordinates(grid.Owner, 0.5f, 0.5f);

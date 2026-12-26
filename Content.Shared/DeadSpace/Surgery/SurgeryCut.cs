@@ -81,10 +81,6 @@ public static class SurgeryCut
                 result.Finished = progress > 0.85f;
                 result.Key = result.Finished ? "surgery-appended" : "surgery-seat-short";
                 break;
-            case SurgeryVerbKind.Shock:
-                result.Finished = progress > 0.5f;
-                result.Key = result.Finished ? "surgery-shocked" : string.Empty;
-                break;
             case SurgeryVerbKind.Extract:
                 Extract(request, progress, slips, messy, ref result);
                 break;

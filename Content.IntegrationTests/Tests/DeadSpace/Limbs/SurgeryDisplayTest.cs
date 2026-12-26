@@ -1,6 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.DeadSpace.Body.Neurology;
 using System.Numerics;
+using Content.Client.DeadSpace.Body.Neurology;
 using Content.Client.DeadSpace.Surgery;
 using Content.Client.Power;
 using Content.IntegrationTests.Tests.Movement;
@@ -26,6 +29,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.DeadSpace.Limbs;
 
@@ -40,6 +44,225 @@ public sealed class SurgeryDisplayTest : MovementTest
         Assert.That(sprite[layer].Visible, Is.EqualTo(expected != null), key.ToString());
         if (expected != null)
             Assert.That(sprites.LayerGetRsiState(uid, layer).ToString(), Is.EqualTo(expected));
+    }
+
+    [TestCase("MobHuman", "OpenHead")]
+    [TestCase("MobDiona", "OpenHeadPlant")]
+    public async Task HeadOperationFromChairMenu(string prototype, string operation)
+    {
+        await PlaceInHands("SurgeryMarker");
+        await SpawnTarget(prototype, PlayerCoords);
+        await Server.WaitAssertion(() =>
+        {
+            var table = SEntMan.SpawnAtPosition("OperatingTable", SEntMan.GetCoordinates(PlayerCoords));
+            var buckle = Server.System<SharedBuckleSystem>();
+            Assert.That(buckle.TryBuckle(STarget.Value, null, table, popup: false), Is.True);
+            var seat = SEntMan.GetComponent<SurgeryXrayTableComponent>(table);
+            seat.Raised = true;
+            SEntMan.Dirty(table, seat);
+            buckle.SetSurgeryPosition(table, true);
+        });
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            var surgery = Client.System<SurgeryClientSystem>();
+            var head = Client.ProtoMan.Index<SurgeryOperationPrototype>(operation);
+            var torso = Client.ProtoMan.Index<SurgeryOperationPrototype>(prototype == "MobDiona" ? "OpenTorsoPlant" : "OpenTorso");
+            Assert.That(OperatingPosition.Seated(CEntMan, CTarget.Value), Is.True);
+            Assert.That(surgery.MenuFits(CTarget.Value, LimbZone.Head, head), Is.True);
+            Assert.That(surgery.MenuFits(CTarget.Value, LimbZone.Torso, torso), Is.False);
+            surgery.ChooseOperation(CTarget.Value, LimbZone.Head, head.ID);
+        });
+        await RunTicks(10);
+        await Server.WaitAssertion(() =>
+        {
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(STarget.Value);
+            Assert.That(site.Zone, Is.EqualTo(LimbZone.Head));
+            Assert.That(site.Queued, Is.EqualTo(operation));
+            Assert.That(site.Step, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task NeurosurgeryFramesFollowPatientSpecies()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ProtoMan;
+            string Frame(ProtoId<SurgerySpeciesPrototype> species, BrainShape? donor = null)
+            {
+                var patient = prototypes.Index(species);
+                return donor is { } shape ? patient.BrainFrameFor(prototypes, shape) : patient.BrainFrame;
+            }
+
+            foreach (var layout in prototypes.EnumeratePrototypes<BrainLayoutPrototype>())
+            {
+                var patient = prototypes.Index<SurgerySpeciesPrototype>(layout.ID);
+                Assert.That(patient.BrainFrameFor(prototypes, layout.Shape), Is.EqualTo(patient.BrainFrame));
+                var plate = BrainTextures.Plate(layout.Shape, layout.Palette);
+                Assert.That(plate.Size, Is.EqualTo(new Vector2i(560, 640)), layout.ID);
+                for (var i = 0; i < BrainMap.Count; i++)
+                    Assert.That(BrainTextures.Zone(layout.Shape, i).Size, Is.EqualTo(plate.Size), $"{layout.ID} / {i}");
+                foreach (var shape in System.Enum.GetValues<BrainShape>())
+                {
+                    var frame = patient.BrainFrameFor(prototypes, shape);
+                    Assert.That(BrainTextures.Frame(frame).Size, Is.EqualTo(new Vector2i(70, 78)), $"{layout.ID} - {shape} - {frame}");
+                }
+            }
+
+            foreach (var mark in new[] { "bruise", "clamp", "clot", "edema", "heat", "joint", "lead",
+                         "necrosis", "scorch", "socket-empty", "vessel" })
+                Assert.That(BrainTextures.Mark(mark).Size, Is.EqualTo(new Vector2i(32, 32)), mark);
+
+            Assert.That(Frame("Reptilian", BrainShape.Cortex), Is.EqualTo("crest-wide"));
+            Assert.That(Frame("Reptilian", BrainShape.Reptile), Is.EqualTo("crest"));
+            Assert.That(Frame("Dwarf"), Is.Not.EqualTo(Frame("Human")));
+            Assert.That(Frame("Tajaran"), Is.Not.EqualTo(Frame("Felinid")));
+            Assert.That(Frame("Kobolt"), Is.Not.EqualTo(Frame("Reptilian")));
+            Assert.That(Frame("IPC"), Is.EqualTo("socket"));
+            Assert.That(Frame("Diona"), Is.EqualTo("skull-diona"));
+        });
+    }
+
+    [Test]
+    public async Task NeurosurgeryPickerTargetsTheDisplayedMap()
+    {
+        SurgeryOrganPicker picker = null;
+        var contacts = new System.Collections.Generic.List<BrainPoint>();
+        var field = new SurgeryField();
+        var view = new Vector2(1024, 600);
+        await Client.WaitAssertion(() =>
+        {
+            var root = new LayoutContainer();
+            picker = new SurgeryOrganPicker(field);
+            root.AddChild(picker);
+            picker.SetBrain(new BrainView(), "probe");
+            picker.Touched += contacts.Add;
+            root.Measure(view);
+            root.Arrange(UIBox2.FromDimensions(Vector2.Zero, view));
+            picker.Place(new Vector2(510, 100), view);
+            Assert.That(field.Visible, Is.False);
+            Assert.That(picker.MinSize, Is.EqualTo(new Vector2(370, 458)));
+            Assert.That(SurgeryOrganPicker.ContactAt(new Vector2(20, 365), BrainShape.Cortex), Is.Null);
+            Assert.That(SurgeryOrganPicker.ContactAt(new Vector2(100, 25), BrainShape.Cortex), Is.Null);
+            Assert.That(SurgeryOrganPicker.ContactAt(new Vector2(5, 120), BrainShape.Cortex), Is.Null);
+            foreach (var shape in System.Enum.GetValues<BrainShape>())
+            {
+                Assert.That(SurgeryOrganPicker.ContactAt(new Vector2(46, 70), shape), Is.Null);
+                Assert.That(SurgeryOrganPicker.ContactAt(new Vector2(180, 400), shape), Is.Null);
+                for (var i = 0; i < BrainMap.Count; i++)
+                {
+                    var center = BrainMap.Center(i, shape);
+                    var xy = new Vector2(45, 69) + new Vector2(center.X, center.Y) * new Vector2(280, 320) / 255f;
+                    Assert.That(SurgeryOrganPicker.ContactAt(xy, shape), Is.EqualTo(center));
+                }
+            }
+        });
+
+        var steps = new System.Collections.Generic.List<SolderStep>();
+        var joint = BrainMap.Center(5, BrainShape.Processor);
+        var pin = new Vector2(45, 69) + new Vector2(joint.X, joint.Y) * new Vector2(280, 320) / 255f;
+        await Client.WaitAssertion(() =>
+        {
+            var board = new BrainView { Shape = BrainShape.Processor, Damage = new byte[BrainMap.Count] };
+            board.Damage[5] = 2;
+            picker.SetBrain(board, "iron", true);
+            picker.Solder += (p, step) =>
+            {
+                Assert.That(p, Is.EqualTo(joint));
+                steps.Add(step);
+            };
+        });
+        await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+            BoundKeyState.Down, default, false, pin, pin));
+        await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIRightClick,
+            BoundKeyState.Down, default, false, pin, pin));
+        await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+            BoundKeyState.Up, default, false, pin, pin));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(steps, Is.EqualTo(new[] { SolderStep.Heat, SolderStep.Feed, SolderStep.Lift }));
+            Assert.That(contacts, Is.Empty);
+            picker.SetBrain(new BrainView(), "probe");
+        });
+
+        var point = BrainMap.Center(9, BrainShape.Cortex);
+        var pos = new Vector2(45, 69) + new Vector2(point.X, point.Y) * new Vector2(280, 320) / 255f;
+        await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+            BoundKeyState.Down, default, false, pos, pos));
+        await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+            BoundKeyState.Up, default, false, pos, pos));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(contacts, Is.EqualTo(new[] { point }));
+            Assert.That(picker.Dragging, Is.False);
+            picker.SetBrain(null, "");
+            Assert.That(picker.MinSize, Is.EqualTo(new Vector2(260, 268)));
+            picker.Orphan();
+        });
+    }
+
+    [Test]
+    public async Task CauteryAndPulseUseTheSameBrainPicker()
+    {
+        var field = new SurgeryField();
+        var stopped = 0;
+        var motions = new System.Collections.Generic.List<NeuroMotion>();
+        var at = new Vector2(180, 226);
+        SurgeryOrganPicker picker = null;
+        await Client.WaitAssertion(() =>
+        {
+            picker = new SurgeryOrganPicker(field);
+            picker.SetBrain(new BrainView(), "cautery");
+            field.Stanched += () => stopped++;
+            field.Bleed(1);
+            Assert.That(field.Visible, Is.False);
+            var position = field.BleedCenter(0) + new Vector2(65, 129);
+            var root = new LayoutContainer();
+            root.AddChild(picker);
+            var bounds = new Vector2(960, 600);
+            root.Measure(bounds);
+            root.Arrange(UIBox2.FromDimensions(Vector2.Zero, bounds));
+            field.StanchInPicker(picker.VesselPoint(picker.GlobalPixelPosition + position * picker.UIScale), 0.7f);
+            Assert.That(stopped, Is.EqualTo(1));
+            field.StopBleed();
+            picker.SetInstrument(null, NeuroTool.Pulse, default);
+            picker.Motion += (_, step, _) => motions.Add(step);
+            var point = BrainMap.Center(2, BrainShape.Cortex);
+            at = new Vector2(45, 69) + new Vector2(point.X, point.Y) * new Vector2(280, 320) / 255f;
+        });
+        foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+            await Client.DoGuiEvent(picker, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+                state, default, false, at, at));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(motions, Is.EqualTo(new[] { NeuroMotion.Start, NeuroMotion.Release }));
+            picker.Orphan();
+        });
+    }
+
+    [TestCase(NeuroTool.Repair)]
+    [TestCase(NeuroTool.Drain)]
+    [TestCase(NeuroTool.Chip)]
+    [TestCase(NeuroTool.Debugger)]
+    public void BrainStrokeRequiresOrderedCheckpoints(NeuroTool mode)
+    {
+        foreach (var xy in new byte[] { 10, 245 })
+        {
+            var stroke = new NeuroStroke(mode, new BrainPoint(xy, xy));
+            Assert.That(stroke.Finish(Vector2.Zero, 1), Is.False);
+            Assert.That(stroke.Pass(stroke.Target(2)), Is.False);
+            Assert.That(stroke.OnPath(new Vector2(120, 120)), Is.False);
+            for (var n = 1; n <= stroke.Steps; n++)
+            {
+                Assert.That(stroke.OnPath(stroke.Target(n)), Is.True);
+                Assert.That(stroke.Pass(stroke.Target(n)), Is.True);
+            }
+            var end = stroke.Target(stroke.Steps);
+            Assert.That(stroke.Finish(end, 0), Is.False);
+            Assert.That(stroke.Finish(end, 1), Is.True);
+            Assert.That(stroke.Finish(end, 6), Is.False);
+        }
     }
 
     [Test]

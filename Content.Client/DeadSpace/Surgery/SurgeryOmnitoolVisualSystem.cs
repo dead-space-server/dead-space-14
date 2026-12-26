@@ -31,8 +31,8 @@ public sealed partial class SurgeryOmnitoolVisualSystem : EntitySystem
         var query = EntityQueryEnumerator<SurgeryOmnitoolComponent>();
         while (query.MoveNext(out var uid, out var omni))
         {
-            var selected = omni.Enabled && omni.Selected != SurgeryVerbKind.Inspect && _tools.Active(Transform(uid).ParentUid) == uid
-                ? omni.Selected : SurgeryVerbKind.Inspect;
+            var selected = omni.Enabled && omni.Visual != SurgeryVerbKind.Inspect && _tools.Active(Transform(uid).ParentUid) == uid
+                ? omni.Visual : SurgeryVerbKind.Inspect;
             if (omni.Displayed == selected)
                 continue;
 

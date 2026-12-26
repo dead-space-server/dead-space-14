@@ -2,7 +2,7 @@
 
 - type: entity
   id: ClothingHandsSurgeryOmnitool
-  parent: ClothingHandsBase
+  parent: [ClothingHandsBase, BaseStorageItem]
   name: surgical omnitool gloves
   description: Sterile gloves with retractable surgical tools. Mark the incision, empty your hands and activate the worn gloves. Use the alternative interaction to switch tools. Retract the tools to pick up items.
   components:
@@ -13,6 +13,20 @@
     sprite: _DeadSpace/Objects/Specific/Medical/SurgeryOmnitool/omnitool.rsi
     equippedState: Omnihand-med_empty
     quickEquip: true
+  - type: Storage
+    openOnActivate: false
+    maxItemSize: Small
+    grid:
+    - 0,0,4,1
+    whitelist:
+      tags:
+      - NeuroOmnitoolSupply
+  - type: StorageFill
+    contents:
+    - id: NeuroElectrode
+      amount: 2
+    - id: NeuroRepair
+      amount: 3
   - type: SurgeryOmnitool
   - type: SurgeryTool
     precision: 0.95

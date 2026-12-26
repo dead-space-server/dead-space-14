@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Robust.Shared.Maths;
+using Content.Shared.DeadSpace.Body.Neurology;
 using System.Numerics;
 using Content.Client.DeadSpace.Body.Limbs;
 using Content.Client.Humanoid;
@@ -403,7 +406,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        if (!_standing.IsDown(patient.Value))
+        if (!(_standing.IsDown(patient.Value) || OperatingPosition.Seated(EntityManager, patient.Value)))
         {
             EndView();
             return;
@@ -484,7 +487,13 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        PrepareField(patient.Value);
+        if (UseBrainField(patient.Value, gloves ?? held, down, frameTime))
+            return;
+        _picker?.SetBrain(null, "");
+        if (SingleBrain())
+            HideField();
+        else
+            PrepareField(patient.Value);
         var mouse = _input.MouseScreenPosition.Window != WindowId.Invalid
             ? _eye.PixelToMap(_input.MouseScreenPosition)
             : default;
@@ -519,7 +528,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        if (!_standing.IsDown(ent.Owner))
+        if (!(_standing.IsDown(ent.Owner) || OperatingPosition.Seated(EntityManager, ent.Owner)))
             return;
 
         if (_omni.Active(user) != null || _hands.TryGetActiveItem(user, out var held)
@@ -1041,7 +1050,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         _picker?.Orphan();
     }
 
-    private void PositionPicker(EntityUid patient, bool show)
+    private void PositionPicker(EntityUid patient, bool show, BrainView? brain = null, string tool = "", bool solder = false)
     {
         if (!show)
         {
@@ -1049,7 +1058,17 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             return;
         }
 
-        _picker ??= new SurgeryOrganPicker(_guide.Field);
+        if (_picker == null)
+        {
+            _picker = new SurgeryOrganPicker(_guide.Field);
+            _picker.Touched += point => OnBrainTouched(point, null);
+            _picker.SwitchTool += () => RaiseNetworkEvent(new SurgerySwitchToolMessage());
+            _picker.Solder += (point, step) => OnBrainTouched(point, step);
+            _picker.Motion += (point, motion, offset) => OnBrainTouched(point, null, motion, offset);
+        }
+        var frame = brain == null ? null : SpeciesOf(patient)?.BrainFrameFor(_proto, brain.Shape);
+        _picker.SetBrain(brain, tool, solder, frame);
+        _picker.Switchable = brain != null && TryComp<SurgeryOmnitoolComponent>(_tool, out var omni) && omni.CanSwitch;
         _picker.ForeignName = _foreignName;
         if (_picker.Parent == null)
         {
@@ -1061,10 +1080,84 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         var view = _ui.RootControl.PixelSize / scale;
         var center = _eye.WorldToScreen(ToWorld(patient, Vector2.Zero)) / scale;
         var width = (_eye.WorldToScreen(ToWorld(patient, new Vector2(0f, 0.5f))) / scale - center).Length();
+        if (brain != null)
+            width = Math.Max(width, Math.Min(width * 2.8f, view.X / 2f - _picker.MinSize.X - 30f));
         var x = center.X + width + 12f;
         if (x + _picker.MinSize.X > view.X)
             x = center.X - width - _picker.MinSize.X - 12f;
         _picker.Place(new Vector2(x, center.Y - _picker.MinSize.Y / 2f), view);
+    }
+
+    private bool UseBrainField(EntityUid patient, EntityUid? tool, bool down, float frameTime)
+    {
+        if (_board?.Brain is not { } brain)
+            return false;
+        var vessels = _board.Bleeds > 0 && brain.Shape != BrainShape.Processor;
+        var stanch = vessels && _game == SurgeryGameKind.Stanch && ToolHas(SurgeryVerbKind.Stanch);
+        var mode = tool is { } item ? NeuroTools.Identify(EntityManager, _tags, item) : null;
+        if (mode is { } kind && !NeuroTools.Fits(kind, brain.Shape))
+            mode = null;
+        if (tool != null && mode == null && !vessels && !PickingBrain())
+            return false;
+
+        if (_guide.Field.Visible)
+            HideField();
+        _hint?.Orphan();
+        _guide.Active = false;
+        _guide.SawBar = false;
+        _guide.Bubble = false;
+        _guide.Mark = SurgeryMark.None;
+        _fieldInput = false;
+        _guide.Field.Alive = !TryComp<Content.Shared.Mobs.Components.MobStateComponent>(patient, out var mob)
+            || mob.CurrentState != Content.Shared.Mobs.MobState.Dead;
+        var label = TryComp<SurgeryOmnitoolComponent>(tool, out var gloves) && gloves.Neural is { } selected
+            ? Loc.GetString("neuro-omni-mode", ("tool", Loc.GetString($"ent-Neuro{selected}")))
+            : tool is { } held ? Name(held) : Loc.GetString("neuro-field-tool");
+        if (vessels)
+        {
+            _guide.Field.Bleed(_board.Bleeds);
+            if (stanch || mode == null)
+                label = Loc.GetString("neuro-cautery") + " · " + _guide.Field.Readout("");
+        }
+        else
+            _guide.Field.StopBleed();
+        PositionPicker(patient, true, brain, label, mode == NeuroTool.Iron);
+        var picker = _picker!;
+        picker.SetInstrument(tool, mode, _board.Stage);
+        if (stanch && down && !picker.Dragging)
+            _guide.Field.StanchInPicker(picker.VesselPoint(_input.MouseScreenPosition.Position), frameTime);
+        _down = down;
+        return true;
+    }
+
+    private bool SingleBrain() => _board?.Brain is { Shape: not BrainShape.Processor }
+        && _board.Organs.Length == 1 && BrainThere() && !Lodged() && !CavityShard() && !Inserting();
+
+    private bool PickingBrain() => _verb is SurgeryVerbKind.Clamp or SurgeryVerbKind.Extract && SingleBrain();
+
+    private void OnBrainTouched(BrainPoint point, SolderStep? step, NeuroMotion motion = NeuroMotion.Touch, Vector2 offset = default)
+    {
+        if (motion == NeuroMotion.Touch && step == null && _board is { Bleeds: 0 } && PickingBrain())
+        {
+            OnOrganPicked((byte) LimbOrgan.Brain);
+            return;
+        }
+        if (_board?.Brain is not { } brain || _players.LocalEntity is not { } user
+            || (_omni.Active(user) ?? _hands.GetActiveItem(user)) is not { } item
+            || NeuroTools.Identify(EntityManager, _tags, item) is not { } mode || !NeuroTools.Fits(mode, brain.Shape))
+            return;
+
+        RaiseNetworkEvent(new NeuroContactMessage
+        {
+            Patient = _board.Patient,
+            Tool = GetNetEntity(item),
+            Mode = mode,
+            Stage = _board.Stage,
+            Point = point,
+            Solder = step,
+            Motion = motion,
+            Offset = offset,
+        });
     }
 
     private void PrepareField(EntityUid patient)
@@ -1085,7 +1178,8 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         var facial = zone is LimbZone.Eyes or LimbZone.Mouth;
         var openLimb = !facial && zone is not (LimbZone.Torso or LimbZone.Groin or LimbZone.Head)
             && board.Retracted.Length > 0 && board.Retracted[0] != 0;
-        var organs = !facial && (cavity || bleeding) && (board.Organs.Length > 0 || board.Empty.Length > 0);
+        var organs = !facial && (cavity || bleeding && zone != LimbZone.Head)
+            && (board.Organs.Length > 0 || board.Empty.Length > 0);
         if (!organs || board.Organs.Length <= 1)
         {
             if (Inserting())
@@ -1725,7 +1819,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private void Pick(EntityUid user, float frameTime)
     {
         var down = _input.IsKeyDown(Keyboard.Key.MouseLeft);
-        if (_picking == null || !Exists(_picking.Value) || !_standing.IsDown(_picking.Value)
+        if (_picking == null || !Exists(_picking.Value) || !(_standing.IsDown(_picking.Value) || OperatingPosition.Seated(EntityManager, _picking.Value))
             || !MarkHand(user, out var thick, out var ink)
             || _input.IsKeyDown(Keyboard.Key.MouseRight))
         {
@@ -1802,7 +1896,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private void Stay(EntityUid patient)
     {
-        if (!_standing.IsDown(patient) || !TryComp<SurgerySiteComponent>(patient, out var site) || !CutOpen(site) || site.Back != Prone(patient)
+        if (!(_standing.IsDown(patient) || OperatingPosition.Seated(EntityManager, patient)) || !TryComp<SurgerySiteComponent>(patient, out var site) || !CutOpen(site) || site.Back != Prone(patient)
             || !Line(site.Zone, site.Part, AcrossOf(site), site.Back, out var localStart, out var localEnd, patient))
         {
             _stay = null;
@@ -1930,7 +2024,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
             if ((here - there).LengthSquared() > NearDistance * NearDistance)
                 continue;
 
-            if (!_standing.IsDown(uid))
+            if (!(_standing.IsDown(uid) || OperatingPosition.Seated(EntityManager, uid)))
                 continue;
 
             if (TryComp<HumanoidAppearanceComponent>(uid, out var kind) && !SurgerySpeciesPrototype.CanOperate(_proto, kind.Species.Id))
@@ -1949,7 +2043,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
                 if (candidate.Hw <= 0 || candidate.Hh <= 0 || !Enum.TryParse<LimbZone>(candidate.ID, out var part))
                     continue;
 
-                if (part is LimbZone.Eyes or LimbZone.Mouth)
+                if (!OperatingPosition.Allowed(EntityManager, uid, part) || part is LimbZone.Eyes or LimbZone.Mouth)
                     continue;
 
                 if (px < candidate.Hx || py < candidate.Hy || px > candidate.Hx + candidate.Hw || py > candidate.Hy + candidate.Hh)
@@ -2167,9 +2261,10 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return false;
     }
 
-    private bool MenuFits(EntityUid patient, LimbZone zone, SurgeryOperationPrototype operation)
+    internal bool MenuFits(EntityUid patient, LimbZone zone, SurgeryOperationPrototype operation)
     {
-        if (operation.Icon == null || !operation.Faces(Prone(patient)) || operation.Field && OnTable(patient))
+        if (operation.Icon == null || !OperatingPosition.Allowed(EntityManager, patient, zone)
+            || !operation.Faces(Prone(patient)) || operation.Field && OnTable(patient))
             return false;
 
         if (!operation.Fits(zone) || !Suits(patient, operation))
@@ -2369,7 +2464,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
         return path.StartsWith('/') ? path : "/Textures/" + path;
     }
 
-    private void ChooseOperation(EntityUid patient, LimbZone zone, string operation)
+    internal void ChooseOperation(EntityUid patient, LimbZone zone, string operation)
     {
         _headMenu?.Orphan();
         _headMenu = null;

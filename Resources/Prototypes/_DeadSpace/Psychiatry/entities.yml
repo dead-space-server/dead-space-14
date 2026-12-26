@@ -23,7 +23,7 @@
   parent: BasePsychiatryPill
   id: PillNeuroClarity
   name: neuroclarity pill
-  description: One 15-unit tablet takes about five minutes. The course is one tablet per stage already present. A second tablet before that is an overdose.
+  description: One 15-unit tablet takes about five minutes. One tablet treats the first two stages. It temporarily suppresses symptoms at stage III and has no effect at stage IV. Taking another too soon causes an overdose.
   components:
   - type: Pill
     pillType: 1
@@ -144,10 +144,11 @@
   description: A brain monitor. Through a neuro-mesh it lights the region that just fired, like speech, hearing, sight, movement, fear, arousal. Works without a traumatic brain injury.
   components:
   - type: Sprite
-    sprite: _DeadSpace/Psychiatry/encephalograph.rsi
+    sprite: _DeadSpace/Neurology/monitor.rsi
     state: icon
   - type: Item
     size: Small
+    sprite: _DeadSpace/Neurology/monitor.rsi
   - type: Encephalograph
   - type: EmitSoundOnPickup
     sound:
@@ -164,79 +165,10 @@
         type: EncephalographBoundUserInterface
 
 - type: entity
-  parent: [BaseItem, PowerCellSlotMediumItem]
-  id: ShockTherapyPaddles
-  name: shock therapy unit
-  description: A two-handed shock unit with round electrodes. Shocks any creature. Without a medical gag the jaw breaks. Metal conducts to whoever is touching it. Wood does not conduct. Moisture evaporates. It clears a traumatic brain injury and can blind, deafen, or mute. On a positronic it scrambles the processor instead.
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Psychiatry/shock_paddles.rsi
-    layers:
-    - state: off-3
-  - type: Appearance
-  - type: Item
-    size: Large
-  - type: MultiHandedItem
-  - type: ItemToggle
-    soundActivate:
-      path: /Audio/Items/Defib/defib_safety_on.ogg
-    soundDeactivate:
-      path: /Audio/Items/Defib/defib_safety_off.ogg
-  - type: ToggleCellDraw
-  - type: PowerCellDraw
-    enabled: false
-    drawRate: 0
-    useCharge: 240
-  - type: ShockTherapy
-    shockDamage: 16
-    sideEffectChance: 0.25
-    doAfterMinSeconds: 40
-    doAfterMaxSeconds: 61
-  - type: SurgeryTool
-    passive: true
-    precision: 0.9
-    slip: 0.05
-    verbs:
-    - Shock
-  - type: EmitSoundOnPickup
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_pickup.ogg
-  - type: EmitSoundOnDrop
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_drop.ogg
-  - type: EmitSoundOnLand
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/medkit/medkit_drop.ogg
-
-- type: entity
-  parent: ClothingMaskMuzzle
-  id: ClothingMaskMedicalGag
-  name: medical gag
-  description: A jaw guard. Without it, shock therapy breaks the patient's jaw.
-  components:
-  - type: MedicalGag
-  - type: Sprite
-    sprite: _DeadSpace/Psychiatry/medical_gag.rsi
-    state: icon
-  - type: Clothing
-    sprite: _DeadSpace/Psychiatry/medical_gag.rsi
-    equipSound: /Audio/Effects/rustle1.ogg
-    unequipSound: /Audio/Effects/rustle2.ogg
-  - type: EmitSoundOnPickup
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_pickup.ogg
-  - type: EmitSoundOnDrop
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
-  - type: EmitSoundOnLand
-    sound:
-      path: /Audio/_DeadSpace/Items/Handing/cloth/cloth_drop.ogg
-
-- type: entity
   parent: BaseItem
   id: FirmwarePatch
   name: firmware patch
-  description: A one-use cartridge. Clears latent cyberpsychosis only.
+  description: A one-use cartridge. Reduces stage II cyberpsychosis to stage I. Progression continues.
   components:
   - type: FirmwarePatch
   - type: Construction
@@ -321,3 +253,11 @@
       moles:
         Psychogen: 2769.36
       temperature: 293.15
+
+- type: entity
+  parent: Paper
+  id: PaperPsychiatryIntake
+  name: psychiatric assessment form
+  components:
+  - type: Paper
+    content: neuro-intake-text

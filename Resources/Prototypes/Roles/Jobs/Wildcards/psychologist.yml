@@ -31,6 +31,15 @@
   storage:
     back:
     - RubberStampPsychologist
+    # DS14-start
+    - HandheldEncephalograph
+    - HandheldOscilloscope
+    - BookNeurosurgery
+    - ClothingHeadNeuroMesh
+    - PaperPsychiatryIntake
+    - InkblotCardSet
+    - MemoryCardSet
+    # DS14-end
 
 - type: chameleonOutfit
   id: PsychologistChameleonOutfit

@@ -150,6 +150,30 @@
     undo: Chop
 
 - type: surgeryOperation
+  id: OpenHeadPlant
+  side: Front
+  plant: true
+  order: 0
+  icon:
+    sprite: _DeadSpace/Objects/Medical/surgical_hatchet.rsi
+    state: icon
+  zone: Head
+  name: surgery-op-open-head
+  steps:
+  - verb: Chop
+    layer: Skin
+    game: Chop
+    undo: SealSap
+  - verb: Retract
+    layer: Skin
+    game: Spread
+  close:
+  - verb: SealSap
+    layer: Skin
+    game: Hold
+    undo: Chop
+
+- type: surgeryOperation
   id: TakeBrainPlant
   side: Front
   plant: true

@@ -2235,6 +2235,15 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (!_net.IsServer || !hit.Hit)
             return;
 
+        var neuralOrgan = (limbs.Present & LimbOrganMask.Core) != 0 ? LimbOrgan.Core : LimbOrgan.Brain;
+        if ((limbs.Present & LimbOrganMask.Brain) != 0 && hit.Organ == neuralOrgan
+            && strike.Amount > 0f && strike.WoundMultiplier > 0f)
+        {
+            var impact = new Neurology.BrainImpactEvent(strike.Amount * strike.WoundMultiplier * strike.RoundOrgan,
+                strike.Projectile || mark is LimbMark.Point or LimbMark.Edge);
+            RaiseLocalEvent(uid, ref impact);
+        }
+
         RunHooks(uid, strike, mark, hit);
     }
 
@@ -2260,7 +2269,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
             switch (row.Hook)
             {
-                case LimbHooks.Concussion when hit.Concussion && !_net.IsClient && strike.WoundMultiplier > 0.99f && !strike.ThroughArmor && !Adrenaline(uid) && TryComp<LimbBodyComponent>(uid, out var drop) && drop.AllowDrop:
+                case LimbHooks.Concussion when hit.Concussion && !_net.IsClient && strike.WoundMultiplier > 0.99f && !strike.ThroughArmor && !Adrenaline(uid) && TryComp<LimbBodyComponent>(uid, out var drop) && drop.AllowDrop && (drop.Present & LimbOrganMask.Brain) != 0:
                     var heavy = scaled >= LimbOrganRules.ConcussionHit;
                     if (drop.DropHeavyOnly && mark == LimbMark.Blunt && !heavy)
                         break;

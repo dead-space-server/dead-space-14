@@ -124,6 +124,34 @@ public sealed partial class GunSystem : SharedGunSystem
         // DS14-end
     }
 
+    //DS-14 start
+    internal void RenderLocalHitscan(HitscanBasicVisualsComponent style, EntityCoordinates origin, Vector2 target)
+    {
+        var offset = target - origin.Position;
+        var distance = offset.Length();
+        if (distance < 0.001f)
+            return;
+
+        var direction = offset / distance;
+        var trace = new HitscanTrace
+        {
+            Angle = direction.ToAngle(),
+            Distance = distance,
+            MuzzleCoordinates = distance > 1f ? GetNetCoordinates(origin.Offset(direction * 0.5f)) : null,
+            TravelCoordinates = distance > 1f ? GetNetCoordinates(origin.Offset(direction * ((distance + 0.5f) * 0.5f))) : null,
+            ImpactCoordinates = GetNetCoordinates(origin.Offset(offset)),
+        };
+        FireHitscanEffect(new HitscanEvent
+        {
+            MuzzleFlash = style.MuzzleFlash,
+            TravelFlash = style.TravelFlash,
+            ImpactFlash = style.ImpactFlash,
+            Bullet = style.Bullet,
+            Speed = style.Speed,
+        }, 0f, trace);
+    }
+    //DS-14 end
+
     // DS14-start: animated hitscan traces.
     private float FireHitscanEffect(HitscanEvent visuals, float delay, HitscanTrace trace)
     {

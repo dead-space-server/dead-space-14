@@ -1,0 +1,200 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: Tag
+  id: NeuroOmnitoolSupply
+
+- type: entity
+  id: NeuroElectrode
+  parent: BaseItem
+  name: cortical electrode
+  description: Place on an exposed region. Remove with microforceps before closing.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: electrode
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Electrode
+  - type: Tag
+    tags:
+    - NeuroOmnitoolSupply
+
+- type: entity
+  id: NeuroForceps
+  parent: BaseItem
+  name: microforceps
+  description: Remove a single cortical electrode at the tip.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: forceps
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Forceps
+
+- type: entity
+  id: NeuroProbe
+  parent: BaseItem
+  name: neural probe
+  description: Touch exposed tissue to stimulate the selected region for two seconds. Ask the patient what they felt.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: probe
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Probe
+
+- type: entity
+  id: NeuroPulse
+  parent: BaseItem
+  name: focal pulse corrector
+  description: Treats one focus. A miss can injure healthy tissue.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: pulse
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Pulse
+
+- type: entity
+  id: NeuroSeal
+  parent: BaseItem
+  name: microcoagulator
+  description: Seals a leaking vessel at the tip.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: seal
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Seal
+
+- type: entity
+  id: NeuroDrain
+  parent: BaseItem
+  name: neural aspirator
+  description: Relieves local compression. Active bleeding can refill the cavity.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: drain
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Drain
+
+- type: entity
+  id: NeuroRepair
+  parent: BaseItem
+  name: neural gel
+  description: A reusable tube. Each successful application repairs one grade of tissue damage.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/bone_gel.rsi
+    layers:
+    - state: icon
+    - sprite: _DeadSpace/Neurology/tools.rsi
+      state: repair
+  - type: Item
+    sprite: Objects/Fun/glue.rsi
+    size: Small
+  - type: NeuroTool
+    tool: Repair
+  - type: SurgeryNeuroGel
+    uses: 10
+  - type: Tag
+    tags:
+    - NeuroOmnitoolSupply
+
+- type: entity
+  id: NeuroClip
+  parent: BaseItem
+  name: positronic test clip
+  description: Attach to one exposed processor contact for live monitoring. Detach with wire cutters.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: clip
+  - type: Item
+    size: Tiny
+  - type: NeuroTool
+    tool: Clip
+
+- type: entity
+  id: NeuroDebugger
+  parent: BaseItem
+  name: positronic diagnostic probe
+  description: Rewrites a single faulty signal path. Verify the location before probing.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/tools.rsi
+    state: debugger
+  - type: Item
+    size: Small
+  - type: NeuroTool
+    tool: Debugger
+
+- type: entity
+  parent: HandheldEncephalograph
+  id: HandheldOscilloscope
+  name: handheld oscilloscope
+  description: Reads a positronic module through the service port or individual test clips.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Neurology/scope.rsi
+    state: icon
+  - type: Item
+    sprite: _DeadSpace/Neurology/scope.rsi
+  - type: Encephalograph
+    oscilloscope: true
+  - type: UserInterface
+    interfaces:
+      enum.EncephalographUiKey.Receiver:
+        type: PositronicReceiverBoundUserInterface
+        # The receiver follows the service link range checked by EncephalographSystem.
+        interactionRange: 0
+        requireInputValidation: false
+
+- type: entity
+  parent: SurgeryFieldKit
+  id: NeurosurgeryKit
+  name: neurosurgery kit
+  description: A case for cortical electrodes, an encephalograph and instruments for brain surgery.
+  components:
+  - type: Sprite
+    color: "#8BDAD6"
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,5,3
+    whitelist:
+      components:
+      - NeuroTool
+      - Encephalograph
+      - NeuroMesh
+
+- type: entity
+  parent: NeurosurgeryKit
+  id: NeurosurgeryKitFilled
+  suffix: Filled
+  components:
+  - type: StorageFill
+    contents:
+    - id: NeuroElectrode
+      amount: 2
+    - id: NeuroForceps
+    - id: NeuroProbe
+    - id: NeuroPulse
+    - id: NeuroSeal
+    - id: NeuroDrain
+    - id: NeuroRepair
+      amount: 3
+    - id: HandheldEncephalograph
+    - id: ClothingHeadNeuroMesh

@@ -1,5 +1,13 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.Tag;
+using Content.Shared.Stacks;
+using Content.Shared.Rotation;
+using Content.Server.DeadSpace.Psychiatry;
+using Content.Shared.DeadSpace.Psychiatry;
+using Content.Server.DeadSpace.Body.Neurology;
+using Content.Shared.DeadSpace.Body.Neurology;
 using System.Linq;
 using System.Numerics;
 using Content.Client.DeadSpace.Surgery;
@@ -10,7 +18,10 @@ using Content.Server.Temperature.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
+using Content.Shared.Species.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Content.Shared.Buckle;
@@ -27,6 +38,9 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
+using Content.Shared.Item.ItemToggle;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.Storage;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.GameObjects;
@@ -715,6 +729,829 @@ public sealed class SurgeryRegressionTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public void NeurosurgeryMapsEverySite()
+    {
+        foreach (var shape in System.Enum.GetValues<BrainShape>())
+        {
+            for (var i = 0; i < BrainMap.Count; i++)
+                Assert.That(BrainMap.Locate(BrainMap.Center(i, shape), shape), Is.EqualTo(i), $"{shape} at {i}");
+            Assert.That(BrainMap.Locate(new BrainPoint(0, 0), shape), Is.EqualTo(-1));
+            if (shape == BrainShape.Processor)
+            {
+                Assert.That(BrainMap.Locate(new BrainPoint(128, 128), shape), Is.EqualTo(-1));
+                Assert.That(BrainMap.Locate(new BrainPoint(16, 16), shape), Is.EqualTo(-1));
+                Assert.That(BrainMap.Locate(new BrainPoint(239, 239), shape), Is.EqualTo(-1));
+                for (var y = 0; y < 256; y += 4)
+                for (var x = 0; x < 128; x += 2)
+                {
+                    var a = BrainMap.Locate(new BrainPoint((byte) x, (byte) y), shape);
+                    var b = BrainMap.Locate(new BrainPoint((byte) (255 - x), (byte) y), shape);
+                    Assert.That(b, Is.EqualTo(a == -1 ? -1 : a + BrainMap.Half));
+                }
+                continue;
+            }
+
+            for (var y = 16; y < 240; y++)
+            {
+                var left = BrainMap.Locate(new BrainPoint(127, (byte) y), shape);
+                var right = BrainMap.Locate(new BrainPoint(128, (byte) y), shape);
+                Assert.That(left, Is.InRange(0, BrainMap.Half - 1));
+                Assert.That(right, Is.EqualTo(left + BrainMap.Half));
+            }
+        }
+    }
+
+    [Test]
+    public async Task NeurosurgeryRelatedSpeciesShareBaseSectors()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var prototypes = pair.Server.ProtoMan;
+        await pair.Server.WaitAssertion(() =>
+        {
+            foreach (var (species, parent) in new[] { ("Dwarf", "Human"), ("Tajaran", "Felinid"), ("Kobolt", "Reptilian") })
+            {
+                var layout = prototypes.Index<BrainLayoutPrototype>(species);
+                var basis = prototypes.Index<BrainLayoutPrototype>(parent);
+                Assert.That(layout.Order, Is.EqualTo(basis.Order), species);
+                Assert.That(layout.Shape, Is.EqualTo(basis.Shape), species);
+                Assert.That(layout.Crossed, Is.EqualTo(basis.Crossed), species);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task DionaHasBrainNymphAndSlimeOnlyHasTorsoCore()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var body = entities.System<SharedBodySystem>();
+            var neuro = entities.System<NeurologySystem>();
+            var diona = entities.SpawnAtPosition("MobDiona", map.GridCoords);
+            var slime = entities.SpawnAtPosition("MobSlimePerson", map.GridCoords);
+            EntityUid Part(EntityUid patient, BodyPartType type) => body.GetBodyChildrenOfType(patient, type).Single().Id;
+
+            var brain = body.GetPartOrgans(Part(diona, BodyPartType.Head)).Single().Id;
+            Assert.That(entities.GetComponent<MetaDataComponent>(brain).EntityPrototype?.ID, Is.EqualTo("OrganDionaBrainNymph"));
+            Assert.That(entities.GetComponent<NymphComponent>(brain).TransferMind, Is.True);
+            Assert.That(neuro.Organ(diona), Is.EqualTo(brain));
+            Assert.That(neuro.Tissue(diona)?.Shape, Is.EqualTo(BrainShape.Diona));
+
+            Assert.That(body.GetPartOrgans(Part(slime, BodyPartType.Head)), Is.Empty);
+            var core = body.GetPartOrgans(Part(slime, BodyPartType.Torso)).Single(o => entities.HasComponent<BrainComponent>(o.Id)).Id;
+            Assert.That(entities.GetComponent<MetaDataComponent>(core).EntityPrototype?.ID, Is.EqualTo("SentientSlimeCore"));
+            Assert.That(neuro.Organ(slime), Is.Null);
+            Assert.That(neuro.Tissue(slime), Is.Null);
+            Assert.That(entities.HasComponent<BrainTissueComponent>(core), Is.False);
+            var eeg = entities.System<EncephalographSystem>();
+            var scanner = entities.GetComponent<EncephalographComponent>(entities.SpawnAtPosition("HandheldEncephalograph", map.GridCoords));
+            Assert.That(eeg.ConnectionError(slime, scanner), Is.EqualTo("neuro-no-signal"));
+            Assert.That(eeg.ConnectionError(diona, scanner), Is.EqualTo("psychiatry-enceph-no-mesh"));
+
+            var impact = new BrainImpactEvent(100f, true);
+            entities.EventBus.RaiseLocalEvent(slime, ref impact);
+            Assert.That(entities.HasComponent<CranialComponent>(slime), Is.False);
+            var psych = entities.System<PsychiatrySystem>();
+            entities.EnsureComponent<PsychiatryHeadTraumaComponent>(slime);
+            Assert.That(psych.TryOnsetOrEscalate(slime, SchizophreniaStage.Latent, "slip"), Is.False);
+            Assert.That(psych.TryInhalePsychogen(slime), Is.False);
+            psych.ApplyNew(slime, SchizophreniaStage.Acute, true, "brain-rupture");
+            Assert.That(entities.HasComponent<SchizophreniaComponent>(slime), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MobHuman", BrainShape.Cortex, "", true)]
+    [TestCase("MobVulpkanin", BrainShape.Vulpkanin, "", true)]
+    [TestCase("MobFelinid", BrainShape.Felinid, "", true)]
+    [TestCase("MobDiona", BrainShape.Diona, "", true)]
+    [TestCase("MobMoth", BrainShape.Moth, "", true)]
+    [TestCase("MobVox", BrainShape.Vox, "", true)]
+    [TestCase("MobPlaf", BrainShape.Shark, "", true)]
+    [TestCase("MobArachnid", BrainShape.Arachnid, "", true)]
+    [TestCase("MobXenomorph", BrainShape.Xenomorph, "", true)]
+    [TestCase("MobDemon", BrainShape.Cortex, "Demon", true)]
+    [TestCase("MobDwarf", BrainShape.Cortex, "Dwarf", true)]
+    [TestCase("MobTajaran", BrainShape.Felinid, "Tajaran", true)]
+    [TestCase("MobKobolt", BrainShape.Reptile, "Kobolt", true)]
+    [TestCase("MobReptilian", BrainShape.Reptile, "", true)]
+    [TestCase("MobIPC", BrainShape.Processor, "", false)]
+    public async Task NeurosurgerySpecies(string prototype, BrainShape shape, string palette, bool crossed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition(prototype, map.GridCoords);
+            var neuro = entities.System<NeurologySystem>();
+            var brain = neuro.Tissue(patient);
+            Assert.That(brain, Is.Not.Null);
+            Assert.That(brain.Shape, Is.EqualTo(shape));
+            Assert.That(brain.Palette, Is.EqualTo(palette));
+            Assert.That(brain.Crossed, Is.EqualTo(crossed));
+            Assert.That(brain.Functions, Is.EquivalentTo(System.Enum.GetValues<BrainFunction>()));
+            var index = System.Array.IndexOf(brain.Functions, BrainFunction.Vision);
+            var head = entities.EnsureComponent<CranialComponent>(patient);
+            neuro.Injure(brain, index, 3);
+            neuro.Refresh(patient, head, brain);
+            var effects = entities.GetComponent<NeurologicalComponent>(patient);
+            Assert.That(effects.Severity(BrainFunction.Vision, !crossed), Is.EqualTo(3));
+            Assert.That(effects.Severity(BrainFunction.Vision, crossed), Is.Zero);
+            Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            var state = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(), false);
+            entities.System<EncephalographSystem>().Sample(patient, state);
+            Assert.That(state.Shape, Is.EqualTo(shape));
+            Assert.That(state.Palette, Is.EqualTo(palette));
+            Assert.That(state.Mesh, Is.False);
+            Assert.That(state.Direct, Is.EqualTo(shape == BrainShape.Processor));
+            var expected = shape == BrainShape.Processor ? (1 << BrainMap.Count) - 1 : 0;
+            Assert.That(state.Coverage, Is.EqualTo(expected));
+            Assert.That(neuro.Tissue(patient), Is.SameAs(brain));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task NeurosurgerySeatOrientation(bool raiseFirst)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
+            var seat = entities.GetComponent<SurgeryXrayTableComponent>(table);
+            var visuals = entities.GetComponent<RotationVisualsComponent>(patient);
+            var buckle = entities.System<SharedBuckleSystem>();
+            if (raiseFirst)
+                buckle.SetSurgeryPosition(table, seat.Raised = true);
+            Assert.That(buckle.TryBuckle(patient, null, table, popup: false), Is.True);
+            if (!raiseFirst)
+                buckle.SetSurgeryPosition(table, seat.Raised = true);
+            var pose = entities.GetComponent<TransformComponent>(patient);
+            Assert.That(pose.LocalRotation.GetCardinalDir(), Is.EqualTo(Direction.West));
+            Assert.That(visuals.HorizontalRotation, Is.EqualTo(Angle.Zero));
+            buckle.SetSurgeryPosition(table, seat.Raised = false);
+            Assert.That(pose.LocalRotation, Is.EqualTo(Angle.Zero));
+            Assert.That(visuals.HorizontalRotation, Is.EqualTo(Angle.FromDegrees(-90)));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PositronicModuleRequiresOpeningTheTorsoOnAFlatTable()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobIPC", map.GridCoords);
+            var user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
+            var buckle = entities.System<SharedBuckleSystem>();
+            Assert.That(buckle.TryBuckle(patient, null, table, popup: false), Is.True);
+            var seat = entities.GetComponent<SurgeryXrayTableComponent>(table);
+            buckle.SetSurgeryPosition(table, seat.Raised = true);
+            entities.EnsureComponent<SurgeryMannequinComponent>(patient);
+            var surgery = entities.System<SurgerySystem>();
+            var eeg = entities.System<EncephalographSystem>();
+            var scope = entities.GetComponent<EncephalographComponent>(entities.SpawnAtPosition("HandheldOscilloscope", map.GridCoords));
+            var scanner = entities.GetComponent<EncephalographComponent>(entities.SpawnAtPosition("HandheldEncephalograph", map.GridCoords));
+            Assert.That(eeg.ConnectionError(patient, scope), Is.Null);
+            Assert.That(eeg.ConnectionError(patient, scanner), Is.EqualTo("neuro-needs-scope"));
+            Assert.That(eeg.ConnectionError(user, scope), Is.EqualTo("neuro-no-port"));
+            Assert.That(eeg.ConnectionError(user, scanner), Is.EqualTo("psychiatry-enceph-no-mesh"));
+            var state = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(), false);
+            eeg.Sample(patient, state);
+            Assert.That(state.Direct, Is.True);
+            Assert.That(state.Mesh, Is.False);
+            Assert.That(state.Positronic, Is.True);
+            Assert.That(state.Coverage, Is.EqualTo((1 << BrainMap.Count) - 1));
+            surgery.Queue(patient, user, "OpenTorso");
+            Assert.That(entities.HasComponent<SurgerySiteComponent>(patient), Is.False);
+            buckle.SetSurgeryPosition(table, seat.Raised = false);
+            surgery.Queue(patient, user, "OpenTorso");
+            var site = entities.GetComponent<SurgerySiteComponent>(patient);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Screwdriver");
+            Assert.That(surgery.ViewBrain(patient, site), Is.Null);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Crowbar");
+            var neuro = entities.System<NeurologySystem>();
+            var brain = neuro.Tissue(patient);
+            Assert.That(brain, Is.Not.Null);
+            var head = entities.EnsureComponent<CranialComponent>(patient);
+            neuro.Injure(brain, 5, 2);
+            var view = surgery.ViewBrain(patient, site);
+            Assert.That(view, Is.Not.Null);
+            Assert.That(view.Shape, Is.EqualTo(BrainShape.Processor));
+            Assert.That(view.Damage[5], Is.EqualTo(2));
+            Assert.That(view.Swelling, Is.All.EqualTo(0));
+            Assert.That(view.Blood, Is.All.EqualTo(0));
+            Assert.That(view.Bleeding, Is.Zero);
+            Assert.That(view.Shorts, Is.EqualTo(BrainMap.Bit(5)));
+            var hands = entities.System<SharedHandsSystem>();
+            var tag = entities.System<TagSystem>();
+            var gel = entities.SpawnAtPosition("NeuroRepair", map.GridCoords);
+            var point = BrainMap.Center(5, brain.Shape);
+            foreach (var id in new[] { "NeuroRepair", "NeuroPulse", "NeuroProbe", "NeuroElectrode", "NeuroForceps", "NeuroSeal", "NeuroDrain" })
+            {
+                var wrong = entities.SpawnAtPosition(id, map.GridCoords);
+                Assert.That(hands.TryPickup(user, wrong), Is.True);
+                Assert.That(surgery.MayTouch(patient, user, wrong, SurgeryStage.From(site)), Is.False, id);
+                Assert.That(hands.TryDrop(user, wrong), Is.True);
+            }
+
+            Assert.That(surgery.TreatPoint(patient, user, gel, NeuroTool.Repair, brain, 5, point), Is.EqualTo("neuro-incompatible"));
+            Assert.That(brain.Damage[5], Is.EqualTo(2));
+            Assert.That(entities.EntityExists(gel), Is.True);
+            var meter = entities.SpawnAtPosition("Multitool", map.GridCoords);
+            var iron = entities.SpawnAtPosition("GizmoSolderingIron", map.GridCoords);
+            var chip = entities.SpawnAtPosition("GizmoPartProcessor", map.GridCoords);
+            var spool = entities.SpawnAtPosition("GizmoSolder10", map.GridCoords);
+            var stack = entities.GetComponent<StackComponent>(spool);
+            var count = stack.Count;
+            var clip = entities.SpawnAtPosition("NeuroClip", map.GridCoords);
+            var cutters = entities.SpawnAtPosition("Wirecutter", map.GridCoords);
+            var debugger = entities.SpawnAtPosition("NeuroDebugger", map.GridCoords);
+            var machineStage = SurgeryStage.From(site);
+            void Touch(EntityUid item, int index, string expected)
+            {
+                var kind = NeuroTools.Identify(entities, tag, item);
+                Assert.That(kind, Is.Not.Null);
+                Assert.That(NeuroTools.Fits(kind.Value, BrainShape.Cortex), Is.False);
+                Assert.That(surgery.TreatPoint(patient, user, item, kind.Value, brain, index,
+                    BrainMap.Center(index, brain.Shape)), Is.EqualTo(expected));
+                Assert.That(surgery.Exposed(patient, site), Is.True);
+            }
+
+            Assert.That(hands.TryPickup(user, meter), Is.True);
+            Assert.That(surgery.MayTouch(patient, user, meter, machineStage), Is.True);
+            Assert.That(hands.TryDrop(user, meter), Is.True);
+            var mesh = entities.SpawnAtPosition("ClothingHeadNeuroMesh", map.GridCoords);
+            Assert.That(entities.System<InventorySystem>().TryEquip(patient, mesh, "head", force: true), Is.True);
+            Assert.That(eeg.ConnectionError(patient, scanner), Is.EqualTo("neuro-needs-scope"));
+            Assert.That(eeg.ConnectionError(patient, scope), Is.EqualTo("neuro-needs-clip"));
+            eeg.Sample(patient, state);
+            Assert.That(state.Direct, Is.False);
+            Assert.That(state.Mesh, Is.False);
+            Assert.That(state.Coverage, Is.Zero);
+            Assert.That(state.Heat, Is.Zero);
+            Touch(clip, 5, "neuro-clip-attached");
+            Assert.That(eeg.ConnectionError(patient, scope), Is.Null);
+            eeg.Sample(patient, state);
+            Assert.That(state.Coverage, Is.EqualTo(BrainMap.Bit(5)));
+            Assert.That(state.Heat, Is.GreaterThan(0));
+            Assert.That(state.Pressure, Is.Zero);
+            Touch(cutters, 5, "neuro-clip-removed");
+            Assert.That(eeg.ConnectionError(patient, scope), Is.EqualTo("neuro-needs-clip"));
+            Assert.That(hands.TryDrop(user, clip), Is.True);
+            Touch(iron, 5, "neuro-live");
+            Touch(debugger, 5, "neuro-repair-first");
+            Touch(meter, 5, "neuro-isolated");
+            Assert.That(brain.Shorts, Is.Zero);
+            Touch(meter, 5, "neuro-tested");
+            Assert.That(head.Probe, Is.EqualTo(5));
+            Assert.That(hands.TryPickup(user, iron), Is.True);
+            var organ = neuro.Organ(patient).Value;
+            string Step(int index, SolderStep step, double elapsed) => surgery.SolderPoint(user, iron, organ,
+                machineStage, brain, BrainMap.Center(index, brain.Shape), step, TimeSpan.FromSeconds(elapsed));
+            void Solder(int index)
+            {
+                Assert.That(Step(index, SolderStep.Heat, 0), Is.Null);
+                Assert.That(Step(index, SolderStep.Feed, 0.6), Is.Null);
+                Assert.That(Step(index, SolderStep.Lift, 1), Is.EqualTo("neuro-soldered"));
+            }
+
+            Assert.That(Step(5, SolderStep.Heat, 0), Is.EqualTo("neuro-need-solder"));
+            Assert.That(hands.TryPickupAnyHand(user, spool), Is.True);
+            Assert.That(Step(5, SolderStep.Lift, 1), Is.Null);
+            Assert.That(Step(5, SolderStep.Heat, 0), Is.Null);
+            Assert.That(Step(5, SolderStep.Feed, 0.1), Is.Null);
+            Assert.That(Step(5, SolderStep.Lift, 0.5), Is.EqualTo("gizmo-solder-cold"));
+            Assert.That(brain.Damage[5], Is.EqualTo(2));
+            Assert.That(stack.Count, Is.EqualTo(count - 1));
+            Assert.That(surgery.MayTouch(patient, user, iron, machineStage), Is.True);
+            Solder(5);
+            Assert.That(brain.Damage[5], Is.EqualTo(1));
+            for (var k = 0; k < 301; k++)
+                neuro.TickProcessor(brain);
+            Assert.That(brain.Damage[5], Is.EqualTo(1));
+            Solder(5);
+            Touch(iron, 5, "neuro-missed");
+            Assert.That(stack.Count, Is.EqualTo(count - 3));
+            Assert.That(brain.Damage[5], Is.Zero);
+
+            neuro.Injure(brain, 6, 1);
+            for (var k = 0; k < 50; k++)
+                neuro.TickProcessor(brain);
+            Assert.That(brain.Hot, Is.EqualTo(BrainMap.Bit(6)));
+            Touch(meter, 6, "neuro-isolated");
+            Touch(iron, 6, "neuro-hot");
+            for (var k = 0; k < 3; k++)
+                neuro.TickProcessor(brain);
+            Solder(6);
+            neuro.Injure(brain, 4, 1);
+            for (var k = 0; k < 90; k++)
+                neuro.TickProcessor(brain);
+            Assert.That(brain.Damage[4], Is.EqualTo(BrainMap.Destroyed));
+            Assert.That(brain.Shorts, Is.Zero);
+            Touch(meter, 4, "neuro-silent");
+            Touch(iron, 4, "neuro-hot");
+            for (var k = 0; k < 10; k++)
+                neuro.TickProcessor(brain);
+            Touch(chip, 4, "neuro-missed");
+            Touch(iron, 4, "neuro-unsoldered");
+            Assert.That(brain.EmptySockets, Is.EqualTo(BrainMap.Bit(4)));
+            Touch(iron, 4, "neuro-need-chip");
+            Touch(chip, 4, "neuro-chip-installed");
+            Assert.That(brain.EmptySockets, Is.Zero);
+            Solder(4);
+            Assert.That(brain.Damage[4], Is.Zero);
+            Assert.That(stack.Count, Is.EqualTo(count - 5));
+            var psych = entities.System<PsychiatrySystem>();
+            foreach (var stage in new[] { SchizophreniaStage.Incipient, SchizophreniaStage.Latent,
+                         SchizophreniaStage.Simple, SchizophreniaStage.Acute })
+            {
+                psych.ApplyNew(patient, stage, false, "test", PsychiatryIllnessKind.Cyberpsychosis);
+                var illness = entities.GetComponent<SchizophreniaComponent>(patient);
+                Assert.That(illness.Stage, Is.EqualTo(stage));
+                illness.Foci = BrainMap.Bit(5) | BrainMap.Bit(6);
+                psych.ApplyClarityDose(patient, 45f);
+                Assert.That(illness.CourseMetabolized, Is.Zero);
+                Touch(debugger, 5, "neuro-debugged");
+                Assert.That(illness.Foci, Is.EqualTo(BrainMap.Bit(6)));
+                Touch(debugger, 6, "neuro-debugged");
+                Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            }
+            Assert.That(SurgeryStage.From(site), Is.EqualTo(machineStage));
+            Assert.That(brain.Damage, Is.All.Zero);
+            Assert.That(brain.Hot | brain.Shorts | brain.EmptySockets, Is.Zero);
+            Assert.That(hands.TryDrop(user, iron), Is.True);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Crowbar");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Cauterize, "Welder");
+            Assert.That(site.Done, Is.True);
+            Assert.That(surgery.ViewBrain(patient, site), Is.Null);
+            Assert.That(eeg.ConnectionError(patient, scope), Is.Null);
+            head.ProbeUntil = TimeSpan.Zero;
+            neuro.Update(1f);
+            foreach (var region in System.Enum.GetValues<PsychiatryBrainRegion>())
+                state.Activity[region] = 1f;
+            eeg.Sample(patient, state);
+            Assert.That(state.Signals, Is.All.EqualTo(1f));
+            Assert.That(state.Direct, Is.True);
+            Assert.That(state.Coverage, Is.EqualTo((1 << BrainMap.Count) - 1));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NeuralGlovesUseRealSuppliesAndNeverOfferCircuitTools()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
+            Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
+            if (!entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient))
+                Assert.That(entities.System<StatusEffectsSystem>().TrySetStatusEffectDuration(patient, "StatusEffectPainNumbness", null), Is.True);
+            Assert.That(entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient), Is.True);
+            var surgery = entities.System<SurgerySystem>();
+            surgery.Queue(patient, user, "OpenHead");
+            var site = entities.GetComponent<SurgerySiteComponent>(patient);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            Perform(entities, patient, user, site, SurgeryVerbKind.SawBone, "Saw");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            var gloves = entities.SpawnAtPosition("ClothingHandsSurgeryOmnitool", map.GridCoords);
+            var tools = entities.System<SurgeryOmnitoolSystem>();
+            var mode = entities.GetComponent<SurgeryOmnitoolComponent>(gloves);
+            var storage = entities.GetComponent<StorageComponent>(gloves);
+            Assert.That(entities.System<InventorySystem>().TryEquip(user, gloves, "gloves", silent: true), Is.True);
+            Assert.That(entities.System<SharedInteractionSystem>().InteractionActivate(user, gloves, checkUseDelay: false), Is.True);
+            Assert.That(tools.Active(user), Is.EqualTo(gloves));
+            Assert.That(storage.StoredItems, Has.Count.EqualTo(5));
+            tools.Prepare(user, SurgeryVerbKind.Retract, SurgeryVerbKind.Extract, brainField: true);
+            var neuro = entities.System<NeurologySystem>();
+            var brain = neuro.Tissue(patient);
+            var head = entities.EnsureComponent<CranialComponent>(patient);
+            head.Bleeding = BrainMap.Bit(1);
+            head.Blood[1] = 45;
+            neuro.Injure(brain, 1, BrainMap.Destroyed);
+            neuro.Refresh(patient, head, brain);
+            var psych = entities.System<PsychiatrySystem>();
+            psych.ApplyNew(patient, SchizophreniaStage.Latent, false, "test");
+            entities.GetComponent<SchizophreniaComponent>(patient).Foci = BrainMap.Bit(2);
+
+            void Touch(NeuroTool tool, int index, string expected)
+            {
+                Assert.That(mode.Neural, Is.EqualTo(tool));
+                Assert.That(NeuroTools.Fits(tool, BrainShape.Processor), Is.False);
+                Assert.That(surgery.MayTouch(patient, user, gloves, SurgeryStage.From(site)), Is.True);
+                var point = BrainMap.Center(index, brain.Shape);
+                Assert.That(surgery.TreatPoint(patient, user, gloves, tool, brain, index, point), Is.EqualTo(expected));
+            }
+            Touch(NeuroTool.Electrode, 1, "neuro-attached");
+            Touch(NeuroTool.Electrode, 8, "neuro-attached");
+            Touch(NeuroTool.Electrode, 2, "neuro-omni-no-electrode");
+            Assert.That(storage.StoredItems, Has.Count.EqualTo(3));
+            tools.Switch(user);
+            Touch(NeuroTool.Probe, 1, "neuro-silent");
+            Touch(NeuroTool.Probe, 3, "neuro-probe");
+            Assert.That(head.Probe, Is.EqualTo(3));
+            Touch(NeuroTool.Probe, 2, "neuro-probe");
+            Assert.That(head.Probe, Is.EqualTo(2));
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Has.Length.EqualTo(2));
+            tools.Switch(user);
+            Touch(NeuroTool.Pulse, 2, "neuro-pulse");
+            Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            tools.Switch(user);
+            Touch(NeuroTool.Seal, 1, "neuro-treated");
+            tools.Switch(user);
+            Touch(NeuroTool.Drain, 1, "neuro-treated");
+            Assert.That(head.Pressure, Is.Zero);
+            tools.Switch(user);
+            var tubes = storage.StoredItems.Keys.Select(item => entities.GetComponent<SurgeryNeuroGelComponent>(item)).ToArray();
+            Assert.That(tubes.Sum(t => t.Uses), Is.EqualTo(30));
+            for (var n = 0; n < 3; n++)
+                Touch(NeuroTool.Repair, 1, "neuro-treated");
+            Assert.That(brain.Damage[1], Is.Zero);
+            Touch(NeuroTool.Repair, 1, "neuro-missed");
+            Assert.That(tubes.Select(t => t.Uses), Is.EquivalentTo(new[] { 7, 10, 10 }));
+            for (var n = 0; n < 27; n++)
+            {
+                neuro.Injure(brain, 1, 1);
+                Touch(NeuroTool.Repair, 1, "neuro-treated");
+            }
+            Assert.That(tubes.Sum(t => t.Uses), Is.Zero);
+            Touch(NeuroTool.Repair, 1, "neuro-omni-no-gel");
+            tools.Switch(user);
+            Touch(NeuroTool.Forceps, 1, "neuro-removed");
+            Touch(NeuroTool.Forceps, 8, "neuro-removed");
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.Empty);
+            Assert.That(storage.StoredItems.Keys.Count(i => !entities.IsQueuedForDeletion(i)), Is.EqualTo(2));
+            tools.Switch(user);
+            Assert.That(mode.CanUse(SurgeryVerbKind.Retract), Is.True);
+            tools.Switch(user);
+            Assert.That(mode.CanUse(SurgeryVerbKind.Extract), Is.True);
+            tools.Switch(user);
+            Assert.That(mode.Neural, Is.EqualTo(NeuroTool.Electrode));
+            tools.Prepare(user, machine: true, brainField: true);
+            Assert.That(mode.Neural, Is.Null);
+            Assert.That(mode.BrainField, Is.False);
+            Assert.That(surgery.MayTouch(patient, user, gloves, SurgeryStage.From(site)), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MobHuman")]
+    [TestCase("MobVulpkanin")]
+    [TestCase("MobFelinid")]
+    [TestCase("MobDiona")]
+    [TestCase("MobMoth")]
+    [TestCase("MobVox")]
+    [TestCase("MobPlaf")]
+    [TestCase("MobArachnid")]
+    [TestCase("MobXenomorph")]
+    [TestCase("MobDemon")]
+    [TestCase("MobDwarf")]
+    [TestCase("MobTajaran")]
+    [TestCase("MobKobolt")]
+    [TestCase("MobReptilian")]
+    public async Task NeurosurgerySingleOpening(string prototype)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition(prototype, map.GridCoords);
+            var user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
+            var buckle = entities.System<SharedBuckleSystem>();
+            Assert.That(buckle.TryBuckle(patient, null, table, popup: false), Is.True);
+            entities.GetComponent<SurgeryXrayTableComponent>(table).Raised = true;
+            buckle.SetSurgeryPosition(table, true);
+            var surgery = entities.System<SurgerySystem>();
+            surgery.Queue(patient, user, "OpenTorso");
+            Assert.That(entities.HasComponent<SurgerySiteComponent>(patient), Is.False);
+            var plant = entities.GetComponent<LimbBodyComponent>(patient).Plant;
+            var anesthesia = entities.System<SurgeryAnesthesiaSystem>();
+            if (!anesthesia.IsAnesthetized(patient))
+                Assert.That(entities.System<StatusEffectsSystem>().TrySetStatusEffectDuration(patient, "StatusEffectPainNumbness", null), Is.True);
+            Assert.That(anesthesia.IsAnesthetized(patient), Is.True);
+            var eeg = entities.System<EncephalographSystem>();
+            var scanner = entities.GetComponent<EncephalographComponent>(entities.SpawnAtPosition("HandheldEncephalograph", map.GridCoords));
+            var inventory = entities.System<InventorySystem>();
+            var mesh = entities.SpawnAtPosition("ClothingHeadNeuroMesh", map.GridCoords);
+            var psych = entities.System<PsychiatrySystem>();
+            var neuro = entities.System<NeurologySystem>();
+            var brain = neuro.Tissue(patient);
+            Assert.That(brain, Is.Not.Null);
+            void FullScan()
+            {
+                Assert.That(inventory.TryEquip(patient, mesh, "head", silent: true), Is.True);
+                Assert.That(eeg.ConnectionError(patient, scanner), Is.Null);
+                var scan = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(), false);
+                foreach (var function in System.Enum.GetValues<PsychiatryBrainRegion>())
+                    scan.Activity[function] = 1f;
+                eeg.Sample(patient, scan);
+                Assert.That(scan.Shape, Is.EqualTo(brain.Shape));
+                Assert.That(scan.Coverage, Is.EqualTo((1 << BrainMap.Count) - 1));
+                Assert.That(scan.Signals, Is.All.EqualTo(1f));
+                Assert.That(inventory.TryUnequip(patient, "head", silent: true), Is.True);
+                Assert.That(eeg.ConnectionError(patient, scanner), Is.EqualTo("psychiatry-enceph-no-mesh"));
+            }
+
+            foreach (var stage in new[] { SchizophreniaStage.Incipient, SchizophreniaStage.Latent,
+                         SchizophreniaStage.Simple, SchizophreniaStage.Acute })
+            {
+                psych.ApplyNew(patient, stage, false, "test");
+                Assert.That(entities.GetComponent<SchizophreniaComponent>(patient).Stage, Is.EqualTo(stage));
+                var foci = entities.GetComponent<SchizophreniaComponent>(patient).Foci;
+                psych.ApplyClarityDose(patient, 15f);
+                if (stage >= SchizophreniaStage.Simple)
+                {
+                    psych.ApplyClarityDose(patient, 30f);
+                    var persistent = entities.GetComponent<SchizophreniaComponent>(patient);
+                    Assert.That(persistent.Stage, Is.EqualTo(stage));
+                    Assert.That(persistent.Foci, Is.EqualTo(foci));
+                    Assert.That(persistent.Relieved, Is.EqualTo(stage == SchizophreniaStage.Simple));
+                    for (var i = 0; i < BrainMap.Count; i++)
+                    {
+                        if ((foci & BrainMap.Bit(i)) == 0)
+                            continue;
+                        var treat = new BrainTreatmentEvent(i, brain.Functions[i % BrainMap.Half]);
+                        entities.EventBus.RaiseLocalEvent(patient, ref treat);
+                        Assert.That(treat.Treated, Is.True);
+                    }
+                }
+                Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            }
+
+            psych.ApplyNew(patient, SchizophreniaStage.Latent, false, "test");
+            var illness = entities.GetComponent<SchizophreniaComponent>(patient);
+            illness.Foci = BrainMap.Bit(1) | BrainMap.Bit(8);
+            FullScan();
+            var opening = plant ? "OpenHeadPlant" : "OpenHead";
+            surgery.Queue(patient, user, opening);
+            var site = entities.GetComponent<SurgerySiteComponent>(patient);
+            Assert.That(site.Queued, Is.EqualTo(opening));
+            if (plant)
+                Perform(entities, patient, user, site, SurgeryVerbKind.Chop, "SurgeryHatchet");
+            else
+                Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
+            Assert.That(surgery.ViewBrain(patient, site), Is.Null);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            if (!plant)
+            {
+                Perform(entities, patient, user, site, SurgeryVerbKind.SawBone, "Saw");
+                Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            }
+            Assert.That(surgery.Exposed(patient, site), Is.True);
+            Assert.That(surgery.ViewBrain(patient, site)?.Shape, Is.EqualTo(brain.Shape));
+
+            var head = entities.EnsureComponent<CranialComponent>(patient);
+            head.Bleeding = BrainMap.Bit(1);
+            head.Blood[1] = 45;
+            head.Swelling[4] = 35;
+            neuro.Injure(brain, 8, 1);
+            neuro.Refresh(patient, head, brain);
+            void Apply(NeuroTool tool, int index, string expected)
+            {
+                var item = entities.SpawnAtPosition($"Neuro{tool}", map.GridCoords);
+                var point = BrainMap.Center(index, brain.Shape);
+                Assert.That(BrainMap.Locate(point, brain.Shape), Is.EqualTo(index));
+                Assert.That(surgery.TreatPoint(patient, user, item, tool, brain, index, point), Is.EqualTo(expected));
+                Assert.That(surgery.Exposed(patient, site), Is.True);
+            }
+
+            var probe = entities.SpawnAtPosition("NeuroProbe", map.GridCoords);
+            var grip = entities.System<SharedHandsSystem>();
+            Assert.That(grip.TryPickup(user, probe), Is.True);
+            Assert.That(surgery.MayTouch(patient, user, probe, SurgeryStage.From(site)), Is.True);
+            void Stimulate(int index)
+            {
+                var stage = SurgeryStage.From(site);
+                surgery.Contact(user, new NeuroContactMessage
+                {
+                    Patient = entities.GetNetEntity(patient), Tool = entities.GetNetEntity(probe),
+                    Stage = stage, Point = BrainMap.Center(index, brain.Shape), Mode = NeuroTool.Probe,
+                }, TimeSpan.Zero);
+                Assert.That(site.Revision, Is.EqualTo(stage.Revision + 1));
+                Assert.That(grip.GetActiveItem(user), Is.EqualTo(probe));
+                Assert.That(surgery.MayTouch(patient, user, probe, SurgeryStage.From(site)), Is.True);
+                Assert.That(head.Probe, Is.EqualTo(index));
+                Assert.That(brain.Damage[index], Is.Zero);
+            }
+            Stimulate(2);
+            Stimulate(3);
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.Empty);
+            Assert.That(brain.Damage[8], Is.EqualTo(1));
+            Assert.That(grip.TryDrop(user, probe), Is.True);
+            Assert.That(surgery.MayTouch(patient, user, probe, SurgeryStage.From(site)), Is.False);
+            // Re-equipping a mesh must not bypass the individual cortical electrodes.
+            Assert.That(inventory.TryEquip(patient, mesh, "head", silent: true), Is.True);
+            Assert.That(eeg.ConnectionError(patient, scanner), Is.EqualTo("neuro-needs-electrode"));
+            var state = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(), false);
+            eeg.Sample(patient, state);
+            Assert.That(state.Mesh, Is.False);
+            Assert.That(state.Coverage, Is.Zero);
+            Apply(NeuroTool.Electrode, 1, "neuro-attached");
+            Assert.That(eeg.ConnectionError(patient, scanner), Is.Null);
+            eeg.Sample(patient, state);
+            Assert.That(state.Coverage, Is.EqualTo(BrainMap.Bit(1)));
+            Apply(NeuroTool.Electrode, 8, "neuro-attached");
+            eeg.Sample(patient, state);
+            Assert.That(state.Coverage, Is.EqualTo(illness.Foci));
+            Assert.That(inventory.TryUnequip(patient, "head", silent: true), Is.True);
+            Assert.That(state.Pressure, Is.EqualTo(80));
+            var gel = entities.SpawnAtPosition(plant ? "Retractor" : "SurgeryBoneGel", map.GridCoords);
+            Assert.That(grip.TryPickup(user, gel), Is.True);
+            var before = SurgeryStage.From(site);
+            surgery.CurrentStep(patient, site, out var close, out var layer);
+            Assert.That(close, Is.EqualTo(plant ? SurgeryVerbKind.Retract : SurgeryVerbKind.MendBone));
+            surgery.Cut(user, new SurgeryCutMessage
+            {
+                Stage = before,
+                Patient = entities.GetNetEntity(patient),
+                Layer = (byte) layer,
+                Verb = (byte) close,
+                Progress = 1f,
+            });
+            Assert.That(SurgeryStage.From(site), Is.EqualTo(before));
+            Assert.That(grip.TryDrop(user, gel), Is.True);
+            var tube = entities.SpawnAtPosition("NeuroRepair", map.GridCoords);
+            var doses = entities.GetComponent<SurgeryNeuroGelComponent>(tube);
+            void Operate(NeuroTool mode, bool fail)
+            {
+                var item = mode == NeuroTool.Repair ? tube : entities.SpawnAtPosition($"Neuro{mode}", map.GridCoords);
+                Assert.That(grip.TryPickup(user, item), Is.True);
+                var siteStage = SurgeryStage.From(site);
+                var point = BrainMap.Center(1, brain.Shape);
+                var stroke = new NeuroStroke(mode, point);
+                void Contact(NeuroMotion motion, double time, Vector2 offset = default)
+                {
+                    surgery.Contact(user, new NeuroContactMessage
+                    {
+                        Patient = entities.GetNetEntity(patient), Tool = entities.GetNetEntity(item),
+                        Stage = siteStage, Point = point, Mode = mode, Motion = motion, Offset = offset,
+                    }, TimeSpan.FromSeconds(time));
+                }
+                Contact(NeuroMotion.Touch, 0);
+                Contact(NeuroMotion.Release, 0.8);
+                Assert.That(SurgeryStage.From(site), Is.EqualTo(siteStage));
+                Contact(NeuroMotion.Start, 1);
+                var end = Vector2.Zero;
+                if (!fail)
+                {
+                    for (var n = 1; n <= stroke.Steps; n++)
+                    {
+                        end = stroke.Target(n);
+                        Contact(NeuroMotion.Pass, 1 + n * 0.15, end);
+                    }
+                }
+                Contact(NeuroMotion.Release, fail ? 1.05 : 1.9, end);
+                Assert.That(site.Revision, Is.EqualTo(siteStage.Revision + 1));
+                Contact(NeuroMotion.Release, 2, end);
+                Assert.That(site.Revision, Is.EqualTo(siteStage.Revision + 1));
+                Assert.That(grip.TryDrop(user, item), Is.True);
+            }
+            Operate(NeuroTool.Seal, true);
+            Assert.That(brain.Damage[1], Is.EqualTo(1));
+            Assert.That(head.Bleeding, Is.EqualTo(BrainMap.Bit(1)));
+            Operate(NeuroTool.Seal, false);
+            Assert.That(head.Bleeding, Is.Zero);
+            Operate(NeuroTool.Drain, false);
+            Assert.That(head.Blood[1], Is.Zero);
+            Assert.That(doses.Uses, Is.EqualTo(10));
+            Operate(NeuroTool.Repair, true);
+            Assert.That(brain.Damage[1], Is.EqualTo(1));
+            Assert.That(head.Bleeding, Is.Zero);
+            Assert.That(doses.Uses, Is.EqualTo(10));
+            Operate(NeuroTool.Repair, false);
+            Assert.That(brain.Damage[1], Is.Zero);
+            Assert.That(doses.Uses, Is.EqualTo(9));
+            Operate(NeuroTool.Repair, true);
+            Assert.That(brain.Damage[1], Is.Zero);
+            Assert.That(doses.Uses, Is.EqualTo(9));
+            Apply(NeuroTool.Drain, 4, "neuro-treated");
+            head.ProbeUntil = TimeSpan.Zero;
+            neuro.Update(1f);
+            Assert.That(head.Probe, Is.EqualTo(-1));
+            Assert.That(brain.Damage[8], Is.EqualTo(1));
+            Apply(NeuroTool.Repair, 8, "neuro-treated");
+            Apply(NeuroTool.Pulse, 1, "neuro-pulse");
+            Assert.That(illness.Foci, Is.EqualTo(BrainMap.Bit(8)));
+            Apply(NeuroTool.Pulse, 8, "neuro-pulse");
+            Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            Assert.That(head.Pressure, Is.Zero);
+            Assert.That(brain.Damage[8], Is.Zero);
+            foreach (var stage in new[] { SchizophreniaStage.Incipient, SchizophreniaStage.Latent,
+                         SchizophreniaStage.Simple, SchizophreniaStage.Acute })
+            {
+                psych.ApplyNew(patient, stage, false, "test");
+                var foci = entities.GetComponent<SchizophreniaComponent>(patient).Foci;
+                Assert.That(foci, Is.Not.Zero);
+                for (var i = 0; i < BrainMap.Count; i++)
+                {
+                    if ((foci & BrainMap.Bit(i)) != 0)
+                        Apply(NeuroTool.Pulse, i, "neuro-pulse");
+                }
+                Assert.That(entities.HasComponent<SchizophreniaComponent>(patient), Is.False);
+            }
+            neuro.Injure(brain, 8, BrainMap.Destroyed);
+            neuro.Refresh(patient, head, brain);
+            Apply(NeuroTool.Probe, 8, "neuro-silent");
+            var necrotic = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(), false);
+            necrotic.Activity[(PsychiatryBrainRegion) brain.Functions[1]] = 1f;
+            eeg.Sample(patient, necrotic);
+            Assert.That(necrotic.Signals[8], Is.Zero);
+            for (var n = 0; n < BrainMap.Destroyed; n++)
+            {
+                var damaged = BrainMap.Center(8, brain.Shape);
+                Assert.That(surgery.TreatPoint(patient, user, tube, NeuroTool.Repair, brain, 8, damaged), Is.EqualTo("neuro-treated"));
+            }
+            Assert.That(brain.Damage[8], Is.Zero);
+            Assert.That(doses.Uses, Is.EqualTo(6));
+            Assert.That(entities.IsQueuedForDeletion(tube), Is.False);
+
+            var functionLoss = entities.GetComponent<NeurologicalComponent>(patient);
+            for (var index = 0; index < BrainMap.Count; index++)
+            {
+                neuro.Injure(brain, index, 1);
+                neuro.Refresh(patient, head, brain);
+                var function = brain.Functions[index % BrainMap.Half];
+                var left = (index < BrainMap.Half) != brain.Crossed;
+                Assert.That(functionLoss.Severity(function, left), Is.EqualTo(1));
+                Assert.That(functionLoss.Severity(function, !left), Is.Zero);
+                Apply(NeuroTool.Repair, index, "neuro-treated");
+                Assert.That(functionLoss.Loss, Is.All.Zero);
+            }
+
+            Assert.That(grip.TryPickup(user, probe), Is.True);
+            var monitor = entities.EnsureComponent<EncephalographSubjectComponent>(patient);
+            var clock = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>();
+            foreach (var target in new[] { 1, 8 })
+            {
+                monitor.Activity.Clear();
+                Stimulate(target);
+                Assert.That(head.ProbeUntil - clock.CurTime, Is.EqualTo(TimeSpan.FromSeconds(2)));
+                var sample = new EncephalographBoundUserInterfaceState(entities.GetNetEntity(patient), new(monitor.Activity), false);
+                eeg.Sample(patient, sample);
+                Assert.That(sample.Coverage, Is.EqualTo(BrainMap.Bit(1) | BrainMap.Bit(8)));
+                Assert.That(sample.Signals[target], Is.EqualTo(1f));
+                Assert.That(sample.Signals[target == 1 ? 8 : 1], Is.EqualTo(0.15f).Within(0.001f));
+            }
+            Assert.That(grip.TryDrop(user, probe), Is.True);
+            Apply(NeuroTool.Forceps, 1, "neuro-removed");
+            Assert.That(surgery.ViewBrain(patient, site).Contacts.Length, Is.EqualTo(1));
+            Apply(NeuroTool.Forceps, 8, "neuro-removed");
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.Empty);
+            var hands = entities.System<SharedHandsSystem>();
+            if (hands.TryGetActiveItem(user, out var held))
+                hands.TryDrop(user, held.Value);
+            if (plant)
+            {
+                Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+                Perform(entities, patient, user, site, SurgeryVerbKind.SealSap, "SurgeryDionaSap");
+            }
+            else
+            {
+                Perform(entities, patient, user, site, SurgeryVerbKind.MendBone, "SurgeryBoneGel");
+                Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+                Perform(entities, patient, user, site, SurgeryVerbKind.Cauterize, "Cautery");
+            }
+            Assert.That(site.Done, Is.True);
+            Assert.That(surgery.ViewBrain(patient, site), Is.Null);
+            Assert.That(head.Bleeding, Is.Zero);
+            Assert.That(head.Total, Is.Zero);
+            Assert.That(brain.Damage, Is.All.Zero);
+            head.ProbeUntil = TimeSpan.Zero;
+            neuro.Update(1f);
+            Assert.That(head.Probe, Is.EqualTo(-1));
+            Assert.That(entities.HasComponent<NeurologicalComponent>(patient), Is.False);
+            FullScan();
+        });
+        await pair.CleanReturnAsync();
+    }
+
     private static void Perform(IEntityManager entities, EntityUid patient, EntityUid user,
         SurgerySiteComponent site, SurgeryVerbKind expected, string id)
     {
@@ -724,6 +1561,8 @@ public sealed class SurgeryRegressionTest
         Assert.That(verb, Is.EqualTo(expected), $"{site.Queued} at {site.Step}, closing {site.CloseStep}");
         var item = entities.SpawnAtPosition(id, entities.GetComponent<TransformComponent>(user).Coordinates);
         Assert.That(hands.TryPickup(user, item), Is.True);
+        if (id == "Welder")
+            Assert.That(entities.System<ItemToggleSystem>().TryActivate(item, user), Is.True);
         var stage = SurgeryStage.From(site);
         system.Cut(user, new SurgeryCutMessage
         {
@@ -799,6 +1638,8 @@ public sealed class SurgeryRegressionTest
             Assert.That(SurgeryConditions.MindTorn(body.Organs, site.Zone, body.Present), Is.True);
             Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
             Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            Assert.That(system.BrainUncovered(patient, site), Is.False);
+            Assert.That(system.ViewBrain(patient, site), Is.Null);
             Perform(entities, patient, user, site, SurgeryVerbKind.Clamp, "Hemostat");
             Perform(entities, patient, user, site, SurgeryVerbKind.MendBone, "SurgerySlimeGel");
             Assert.That(body.Organs[(int) LimbOrgan.Core].Ruptured, Is.False);
@@ -849,6 +1690,48 @@ public sealed class SurgeryRegressionTest
             entities.System<StandingStateSystem>().Stand(patient);
             Assert.That(movement.CurrentWalkSpeed, Is.EqualTo(walk).Within(0.001f));
             Assert.That(movement.CurrentSprintSpeed, Is.EqualTo(sprint).Within(0.001f));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task StanchExposedBrainWithElectrodeInPlace()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
+            Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
+            Assert.That(entities.System<StatusEffectsSystem>().TrySetStatusEffectDuration(patient, "StatusEffectPainNumbness", null), Is.True);
+            var body = entities.GetComponent<LimbBodyComponent>(patient);
+            var organ = body.Organs[(int) LimbOrgan.Brain];
+            organ.Damage = 20;
+            organ.Ruptured = true;
+            body.Organs[(int) LimbOrgan.Brain] = organ;
+            var surgery = entities.System<SurgerySystem>();
+            surgery.Queue(patient, user, "MendBrain");
+            var site = entities.GetComponent<SurgerySiteComponent>(patient);
+            Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            Perform(entities, patient, user, site, SurgeryVerbKind.SawBone, "Saw");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            Perform(entities, patient, user, site, SurgeryVerbKind.Clamp, "Hemostat");
+            var brain = entities.System<NeurologySystem>().Tissue(patient);
+            var point = BrainMap.Center(2, brain.Shape);
+            var lead = entities.SpawnAtPosition("NeuroElectrode", map.GridCoords);
+            Assert.That(surgery.TreatPoint(patient, user, lead, NeuroTool.Electrode, brain, 2, point), Is.EqualTo("neuro-attached"));
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.EqualTo(new[] { point }));
+            Perform(entities, patient, user, site, SurgeryVerbKind.Stanch, "Cautery");
+            Assert.That(body.Organs[(int) LimbOrgan.Brain].Ruptured, Is.False);
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.EqualTo(new[] { point }));
+            var forceps = entities.SpawnAtPosition("NeuroForceps", map.GridCoords);
+            Assert.That(surgery.TreatPoint(patient, user, forceps, NeuroTool.Forceps, brain, 2, point), Is.EqualTo("neuro-removed"));
+            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.Empty);
         });
         await pair.CleanReturnAsync();
     }
