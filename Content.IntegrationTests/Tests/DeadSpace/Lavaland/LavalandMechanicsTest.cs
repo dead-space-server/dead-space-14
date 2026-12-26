@@ -1,4 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland;
 using Content.Server.DeadSpace.Lavaland.Components;
@@ -7,6 +9,9 @@ using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
+using Content.Shared.DeadSpace.Surgery;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
 using Content.Shared.Maps;
 using Content.Shared.Projectiles;
 using Robust.Shared.GameObjects;
@@ -76,6 +81,70 @@ public sealed class LavalandMechanicsTest
                 Assert.That(server.System<LavalandMadMinerSystem>().TryRescueFromChasm(mob, ev), Is.False);
                 Assert.That(ev.Cancelled, Is.False);
             });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task MadMinerLeavesDistantOutsidersAlone()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        LavalandMadMinerComponent miner = default!;
+        EntityUid player = default;
+
+        await server.WaitPost(() =>
+        {
+            miner = entities.GetComponent<LavalandMadMinerComponent>(
+                entities.SpawnEntity("MobLavalandMadMiner", map.MapCoords));
+            player = entities.SpawnEntity("MobHuman", map.MapCoords.Offset(new Vector2(60f, 0f)));
+            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.Single(), player);
+            miner.Active = true;
+        });
+        await server.WaitRunTicks(10);
+
+        // Someone far off who never fought it: the fight is over instead of moving to them.
+        await server.WaitAssertion(() => Assert.That(miner.Active, Is.False));
+
+        await server.WaitPost(() =>
+        {
+            miner.Active = true;
+            miner.Hunted.Add(player);
+        });
+        await server.WaitRunTicks(10);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(miner.Active, Is.True);
+            Assert.That(miner.Target, Is.EqualTo(player));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TajaranTailIsOnTheBodyUntilCutOff()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var tajaran = entities.SpawnEntity("MobTajaran", map.GridCoords);
+            var look = entities.GetComponent<HumanoidAppearanceComponent>(tajaran);
+            var tail = server.ProtoMan.Index(new ProtoId<SurgeryAppendagePrototype>("Tail"));
+
+            // No pattern is chosen, the tail is there anyway.
+            Assert.That(look.MarkingSet.Markings.GetValueOrDefault(MarkingCategories.Tail) ?? new(), Is.Empty);
+            Assert.That(SurgeryAppendageRules.Present(look, tail, server.ProtoMan));
+
+            entities.System<SharedHumanoidAppearanceSystem>()
+                .SetBaseLayerId(tajaran, HumanoidVisualLayers.Tail, SurgeryAppendageRules.MarkingAnchor, false, look);
+            Assert.That(SurgeryAppendageRules.Present(look, tail, server.ProtoMan), Is.False);
+            entities.DeleteEntity(tajaran);
         });
         await pair.CleanReturnAsync();
     }

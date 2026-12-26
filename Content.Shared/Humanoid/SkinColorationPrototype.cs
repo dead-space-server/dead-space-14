@@ -69,7 +69,19 @@ public interface ISkinColorationStrategy
             return color;
         }
 
-        return ClosestSkinColor(color);
+        // DS14-start: saved colors are cut down to bytes, which can push a valid color just past the bounds.
+        // Without the tolerance it drifts further on every save.
+        const float tolerance = 2f / byte.MaxValue;
+        var closest = ClosestSkinColor(color);
+        if (MathF.Abs(color.R - closest.R) <= tolerance &&
+            MathF.Abs(color.G - closest.G) <= tolerance &&
+            MathF.Abs(color.B - closest.B) <= tolerance)
+        {
+            return color;
+        }
+
+        return closest;
+        // DS14-end
     }
 
     /// <summary>
@@ -110,7 +122,7 @@ public sealed partial class HumanTonedSkinColoration : ISkinColorationStrategy
         var val = Math.Round(colorValues.Z * 100f);
         // rangeOffset makes it so that this value
         // is 25 <= hue <= 45
-        if (hue < 25f || hue > 45f)
+        if (hue < 24f || hue > 45f) // DS14: 25 becomes 24 when a saved tone is cut down to bytes
         {
             return false;
         }

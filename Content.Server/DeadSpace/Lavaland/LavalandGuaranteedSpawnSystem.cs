@@ -53,13 +53,16 @@ public sealed partial class LavalandGuaranteedSpawnSystem : EntitySystem
                         entry.MinDistance,
                         entry.MaxDistance,
                         entry.MinSeparation,
-                        out var indices) ||
-                    !_map.TryGetTileRef(mapUid, grid, indices, out var tile))
+                        out var indices))
                 {
                     continue;
                 }
 
+                // Reserved first: until then the biome has not laid the tile there.
                 _placement.ReserveArea(mapUid, grid, biome, indices, entry.ClearRadius);
+                if (!_map.TryGetTileRef(mapUid, grid, indices, out var tile))
+                    continue;
+
                 Spawn(entry.Prototype, _map.ToCenterCoordinates(tile, grid));
                 _placed.Add(indices);
                 spawned++;
