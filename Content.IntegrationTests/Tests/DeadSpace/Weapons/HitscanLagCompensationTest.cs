@@ -18,8 +18,10 @@ public sealed class HitscanLagCompensationTest
     [TestCase(true)]
     public async Task ShotHitsWhereTheShooterSawTheTarget(bool enabled)
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
+        // The ping of a real test client is always zero.
+        var player = await server.AddDummySession();
         var map = await pair.CreateTestMap();
         var ent = server.EntMan;
         var transform = server.System<SharedTransformSystem>();
@@ -31,7 +33,7 @@ public sealed class HitscanLagCompensationTest
             server.CfgMan.SetCVar(CCCCVars.HitscanNewMode, enabled);
             shooter = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.5f, 0.5f), map.MapId));
             target = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.4f, 4.5f), map.MapId));
-            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.First(), shooter);
+            server.PlayerMan.SetAttachedEntity(player, shooter);
         });
         await pair.RunTicksSync(5);
         await server.WaitPost(() => transform.SetWorldPosition(target, new Vector2(0.5f, 4.5f)));
@@ -41,7 +43,7 @@ public sealed class HitscanLagCompensationTest
         {
             // The target steps aside, but a shooter with ping still sees it straight ahead.
             transform.SetWorldPosition(target, new Vector2(2.5f, 4.5f));
-            server.PlayerMan.SetPing(server.PlayerMan.Sessions.First(), 100);
+            server.PlayerMan.SetPing(player, 100);
 
             var bullet = ent.SpawnEntity("BulletPistolTrace", new MapCoordinates(new Vector2(0.5f, 0.5f), map.MapId));
             var traces = new List<HitscanTrace>();
@@ -67,8 +69,10 @@ public sealed class HitscanLagCompensationTest
     [Test]
     public async Task ManyMovingMobsDoNotMakeEveryRayAllocate()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
+        // The ping of a real test client is always zero.
+        var player = await server.AddDummySession();
         var map = await pair.CreateTestMap();
         var ent = server.EntMan;
         var transform = server.System<SharedTransformSystem>();
@@ -79,7 +83,8 @@ public sealed class HitscanLagCompensationTest
         {
             server.CfgMan.SetCVar(CCCCVars.HitscanNewMode, true);
             shooter = ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.5f, 0.5f), map.MapId));
-            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.First(), shooter);
+            server.PlayerMan.SetAttachedEntity(player, shooter);
+            mobs.Add(ent.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(0.5f, 10f), map.MapId)));
             for (var i = 0; i < 50; i++)
             {
                 mobs.Add(ent.SpawnEntity("MobMouse", new MapCoordinates(new Vector2(20f + i * 2f, 20f), map.MapId)));
@@ -94,11 +99,12 @@ public sealed class HitscanLagCompensationTest
                 transform.SetWorldPosition(mob, transform.GetWorldPosition(mob) + new Vector2(0f, 0.5f));
             }
 
-            server.PlayerMan.SetPing(server.PlayerMan.Sessions.First(), 100);
-            var ray = new CollisionRay(new Vector2(0.5f, 0.5f), Vector2.UnitY, 0);
+            server.PlayerMan.SetPing(player, 100);
+            var ray = new CollisionRay(new Vector2(0.5f, 0.5f), Vector2.UnitY, -1);
             var results = new List<RayCastResults>();
             var ev = new HitscanLagCompensationEvent(shooter, map.MapId, ray, 20f, results);
             ent.EventBus.RaiseEvent(EventSource.Local, ref ev);
+            Assert.That(results.Select(hit => hit.HitEntity), Is.EqualTo(new[] { mobs[0] }), "The rewind did not run.");
 
             const int rays = 100;
             var before = GC.GetAllocatedBytesForCurrentThread();
