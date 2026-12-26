@@ -13,6 +13,10 @@
   - ProximitySensor
   - Nanopaste # DS14
   - BorgRemoteModule # DS14
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldCausality
 
 - type: technology
   id: BasicAnomalousResearch
@@ -30,6 +34,10 @@
   - APECircuitboard
   - AnomalyVesselCircuitboard
   - HoloprojectorRND # DS14
+  matrix: # DS14
+    fields:
+    - FieldCosmology
+    - FieldInformation
 
 - type: technology
   id: BasicXenoArcheology
@@ -44,9 +52,16 @@
   - NodeScanner
   - AnalysisComputerCircuitboard
   - ArtifactAnalyzerMachineCircuitboard
+  matrix: # DS14
+    fields:
+    - FieldCosmology
+    - FieldInformation
 
 - type: technology
   id: AlternativeResearch
+  technologyPrerequisites:
+  - BasicAnomalousResearch
+  - BasicXenoArcheology
   name: research-technology-alternative-research
   icon:
     sprite: Structures/Machines/tech_disk_printer.rsi
@@ -56,9 +71,16 @@
   cost: 5000
   recipeUnlocks:
   - TechDiskComputerCircuitboard
+  matrix: # DS14
+    fields:
+    - FieldInformation
+    - FieldTime
 
 - type: technology
   id: MagnetsTech
+  technologyPrerequisites:
+  - BasicAnomalousResearch
+  - BasicXenoArcheology
   name: research-technology-magnets-tech
   icon:
     sprite: Clothing/Shoes/Boots/magboots-science.rsi
@@ -69,9 +91,15 @@
   recipeUnlocks:
   - ClothingShoesBootsMagSci
   - ClothingShoesBootsMoon
+  matrix: # DS14
+    fields:
+    - FieldGravity
+    - FieldBluespace
 
 - type: technology
   id: AnomalyCoreHarnessing
+  technologyPrerequisites:
+  - BasicAnomalousResearch
   name: research-technology-anomaly-harnessing
   icon:
     sprite: Objects/Weapons/Melee/gorilla.rsi
@@ -81,11 +109,17 @@
   cost: 10000
   recipeUnlocks:
   - WeaponGauntletGorilla
+  matrix: # DS14
+    fields:
+    - FieldCosmology
+    - FieldInformation
 
 # Tier 2
 
 - type: technology
   id: AbnormalArtifactManipulation
+  technologyPrerequisites:
+  - BasicXenoArcheology
   name: research-technology-abnormal-artifact-manipulation
   icon:
     sprite: Structures/Machines/artifact_crusher.rsi
@@ -96,9 +130,17 @@
   recipeUnlocks:
   - ArtifactCrusherMachineCircuitboard
   - ObeliskStoper
+  matrix: # DS14
+    fields:
+    - FieldCosmology
+    - FieldCybernetics
+  experiments: # DS14
+  - ExperimentArtifactSurvey
 
 - type: technology
   id: AdvancedAnomalyResearch
+  technologyPrerequisites:
+  - AnomalyCoreHarnessing
   name: research-technology-advanced-anomaly-research
   icon:
     sprite: Structures/Machines/anomaly_sync.rsi
@@ -111,11 +153,18 @@
   - AnomalySynchronizerCircuitboard
   - AnomalyVesselExperimentalCircuitboard
   - ObeliskStoper
-  technologyPrerequisites:
-  - BasicAnomalousResearch
+  - ClothingOuterReactiveArmor # DS14
+  matrix: # DS14
+    fields:
+    - FieldCosmology
+    - FieldNuclear
+  experiments: # DS14
+  - ExperimentAnomalySurvey
 
 - type: technology
   id: DeterrenceTechnologies
+  technologyPrerequisites:
+  - BasicRobotics
   name: research-technology-deterrence
   icon:
     sprite: Objects/Weapons/Guns/Battery/particle_decelerator.rsi
@@ -126,9 +175,15 @@
   recipeUnlocks:
   - WeaponParticleDecelerator
   - HoloprojectorField
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldRelativity
 
 - type: technology
   id: GravityManipulation
+  technologyPrerequisites:
+  - MagnetsTech
   name: research-technology-gravity-manipulation
   icon:
     sprite: Objects/Weapons/Guns/Launchers/tether_gun.rsi
@@ -139,11 +194,17 @@
   recipeUnlocks:
     - WeaponForceGun
     - WeaponTetherGun
+  matrix: # DS14
+    fields:
+    - FieldGravity
+    - FieldTech
 
 # Tier 3
 
 - type: technology
   id: QuantumLeaping
+  technologyPrerequisites:
+  - GravityManipulation
   name: research-technology-quantum-leaping
   icon:
     sprite: Objects/Devices/swapper.rsi
@@ -153,9 +214,15 @@
   cost: 10000
   recipeUnlocks:
   - DeviceQuantumSpinInverter
+  matrix: # DS14
+    fields:
+    - FieldQuantumMechanics
+    - FieldRelativity
 
 - type: technology
   id: BluespaceTimeManipulation
+  technologyPrerequisites:
+  - QuantumLeaping
   name: research-technology-bluespace-time-manipulation
   icon:
     sprite: Objects/Devices/desynchronizer.rsi
@@ -165,3 +232,7 @@
   cost: 10000
   recipeUnlocks:
   - DeviceDesynchronizer
+  matrix: # DS14
+    fields:
+    - FieldBluespace
+    - FieldBiology

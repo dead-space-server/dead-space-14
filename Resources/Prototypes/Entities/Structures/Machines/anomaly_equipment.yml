@@ -21,14 +21,19 @@
   - type: Transform
     noRot: false
   - type: AnomalyVessel
+  - type: AnomalyVesselControl # DS14
   - type: ResearchClient
   - type: ActivatableUI
-    key: enum.ResearchClientUiKey.Key
+    key: enum.AnomalyVesselUiKey.Key # DS14
   - type: ActivatableUIRequiresPower
   - type: UserInterface
     interfaces:
       enum.ResearchClientUiKey.Key:
         type: ResearchClientBoundUserInterface
+      # DS14-start
+      enum.AnomalyVesselUiKey.Key:
+        type: AnomalyVesselBoundUserInterface
+      # DS14-end
   - type: Machine
     board: AnomalyVesselCircuitboard
   - type: PointLight
@@ -169,11 +174,47 @@
     - AnomalousParticleEpsilon
     - AnomalousParticleZeta
     - AnomalousParticleSigma
+    # DS14-start
+    - AnomalousParticleAlpha
+    - AnomalousParticleBeta
+    - AnomalousParticleGamma
+    - AnomalousParticleEta
+    - AnomalousParticleTheta
+    - AnomalousParticleIota
+    - AnomalousParticleKappa
+    - AnomalousParticleLambda
+    - AnomalousParticleMu
+    - AnomalousParticleNu
+    - AnomalousParticleXi
+    - AnomalousParticleOmicron
+    - AnomalousParticlePi
+    - AnomalousParticleRho
+    - AnomalousParticleTau
+    - AnomalousParticleUpsilon
+    # DS14-end
     setTypePorts:
       SetParticleDelta: AnomalousParticleDelta
       SetParticleEpsilon: AnomalousParticleEpsilon
       SetParticleZeta: AnomalousParticleZeta
       SetParticleSigma: AnomalousParticleSigma
+      # DS14-start
+      SetParticleAlpha: AnomalousParticleAlpha
+      SetParticleBeta: AnomalousParticleBeta
+      SetParticleGamma: AnomalousParticleGamma
+      SetParticleEta: AnomalousParticleEta
+      SetParticleTheta: AnomalousParticleTheta
+      SetParticleIota: AnomalousParticleIota
+      SetParticleKappa: AnomalousParticleKappa
+      SetParticleLambda: AnomalousParticleLambda
+      SetParticleMu: AnomalousParticleMu
+      SetParticleNu: AnomalousParticleNu
+      SetParticleXi: AnomalousParticleXi
+      SetParticleOmicron: AnomalousParticleOmicron
+      SetParticlePi: AnomalousParticlePi
+      SetParticleRho: AnomalousParticleRho
+      SetParticleTau: AnomalousParticleTau
+      SetParticleUpsilon: AnomalousParticleUpsilon
+      # DS14-end
     fireBurstSize: 1
     fireBurstDelayMin: 2
     fireBurstDelayMax: 6
@@ -223,6 +264,24 @@
       - SetParticleEpsilon
       - SetParticleZeta
       - SetParticleSigma
+      # DS14-start
+      - SetParticleAlpha
+      - SetParticleBeta
+      - SetParticleGamma
+      - SetParticleEta
+      - SetParticleTheta
+      - SetParticleIota
+      - SetParticleKappa
+      - SetParticleLambda
+      - SetParticleMu
+      - SetParticleNu
+      - SetParticleXi
+      - SetParticleOmicron
+      - SetParticlePi
+      - SetParticleRho
+      - SetParticleTau
+      - SetParticleUpsilon
+      # DS14-end
 
 - type: entity
   id: MachineAnomalyGenerator
@@ -270,6 +329,18 @@
       path: /Audio/Machines/anomaly_generate.ogg
     generatingFinishedSound:
       path: /Audio/Machines/beep.ogg
+  # DS14-start
+  - type: ItemSlots
+    slots:
+      core_slot:
+        name: anomaly-gorilla-core-slot-name
+        whitelist:
+          components:
+          - AnomalyCore
+  - type: ContainerContainer
+    containers:
+      core_slot: !type:ContainerSlot
+  # DS14-end
   - type: MaterialStorage
     whitelist:
       tags:

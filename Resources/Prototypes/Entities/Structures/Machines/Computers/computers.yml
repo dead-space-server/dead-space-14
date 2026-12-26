@@ -536,10 +536,17 @@
     channels:
     - Science
   - type: TechnologyDatabase
+  # DS14-start
+  - type: ResearchPrinter
+  # DS14-end
   - type: ActivatableUI
-    key: enum.ResearchConsoleUiKey.Key
+    key: enum.ResearchPrinterUiKey.Key # DS14
   - type: UserInterface
     interfaces:
+      # DS14-start
+      enum.ResearchPrinterUiKey.Key:
+        type: ResearchPrinterBoundUserInterface
+      # DS14-end
       enum.ResearchConsoleUiKey.Key:
         type: ResearchConsoleBoundUserInterface
       enum.ResearchClientUiKey.Key:

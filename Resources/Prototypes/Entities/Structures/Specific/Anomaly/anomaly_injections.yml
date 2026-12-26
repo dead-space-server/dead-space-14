@@ -2,6 +2,16 @@
   id: AnomalyInjectionBase
   abstract: true
   components:
+  # DS14-start: заражённых изучают как обычные аномалии, но без смертельного излучения и полной невидимости
+  - type: AnomalyParticleProfile
+    maxRadiation: 0.5
+    hiddenVisibility: 0.5
+    rewardMultiplier: 1.5
+    rewardBonus: 3000
+  - type: AnomalyResearchField
+    fields:
+      FieldEnergy: 1.0
+  # DS14-end
   - type: PointLight
     radius: 1.3
     energy: 2.5
@@ -15,6 +25,18 @@
   id: AnomalyInjectionPyroclastic
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-pyroclastic
+    interval: 20
+    severityPerTick: 0.02
+    spawns:
+    - PyroclasticShard
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldEnergy: 1.0
+      FieldThermodynamics: 0.3
   - type: PointLight
     color: "#E25822"
   - type: PyroclasticAnomaly
@@ -39,6 +61,11 @@
   id: AnomalyInjectionElectric
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-electricity
+    charge: 150
+  # DS14-end
   - type: PointLight
     color: "#ffffaa"
   - type: ElectricityAnomaly
@@ -53,6 +80,15 @@
   id: AnomalyInjectionShadow
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-shadow
+    preserveCores: true
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldTime: 1.0
+      FieldInformation: 0.5
   - type: PointLight
     color: "#793a80"
   - type: EntitySpawnAnomaly
@@ -78,6 +114,13 @@
   id: AnomalyInjectionIce
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-ice
+    damage:
+      types:
+        Heat: -2
+  # DS14-end
   - type: PointLight
     color: "#befaff"
   - type: ExplosionAnomaly
@@ -111,6 +154,15 @@
   id: AnomalyInjectionFlora
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-flora
+    plantGrowth: 1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldBiology: 0.3
   - type: PointLight
     color: "#6270bb"
   - type: TileSpawnAnomaly
@@ -149,6 +201,19 @@
   id: AnomalyInjectionBluespace
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-bluespace
+    interval: 45
+    severityPerTick: 0.05
+    spawns:
+    - BluespaceCrystalOre1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldSpace: 1.0
+      FieldBluespace: 0.3
+      FieldTime: 0.3
   - type: PointLight
     color: "#00ccff"
   - type: BluespaceAnomaly
@@ -158,6 +223,19 @@
   id: AnomalyInjectionFlesh
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-flesh
+    damage:
+      types:
+        Blunt: -1
+        Slash: -1
+        Piercing: -1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldBiology: 0.3
   - type: PointLight
     color: "#cb5b7e"
   - type: TileSpawnAnomaly
@@ -236,6 +314,15 @@
   id: AnomalyInjectionGravity
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-gravity
+    speedModifier: 0.5
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldSpace: 1.0
+      FieldGravity: 0.3
   - type: PointLight
     color: "#1e070e"
   - type: GravityAnomaly
@@ -254,6 +341,20 @@
   id: AnomalyInjectionTech
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-tech
+    interval: 30
+    severityPerTick: 0.03
+    spawns:
+    - MicroManipulatorStockPart
+    - Igniter
+    - RemoteSignaller
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldInformation: 1.0
+      FieldCybernetics: 0.3
   - type: PointLight
     color: "#56c1e8"
   - type: TechAnomaly
@@ -279,6 +380,19 @@
   id: AnomalyInjectionRock
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-rock
+    interval: 15
+    severityPerTick: 0.015
+    spawns:
+    - SilverOre1
+    - SteelOre1
+    - SpaceQuartz1
+  # DS14-end
+  - type: AnomalyResearchField # DS14
+    fields:
+      FieldMatter: 1.0
   - type: PointLight
     color: "#5ca8cb"
   - type: TileSpawnAnomaly
@@ -357,6 +471,14 @@
   id: AnomalyInjectionSanta
   categories: [ HideSpawnMenu ]
   components:
+  # DS14-start
+  - type: AnomalyResonance
+    description: anomaly-resonance-santa
+    interval: 45
+    severityPerTick: 0.05
+    spawns:
+    - PresentRandom
+  # DS14-end
   - type: PointLight
     color: "#db8127"
   - type: EntitySpawnAnomaly

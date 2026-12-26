@@ -1,14 +1,18 @@
 using Content.Server.Administration.Logs; //DS14
+using Content.Server.DeadSpace.Research; // DS14
 using Content.Server.Research.Disk; //DS14
 using Content.Server.Research.Systems;
 using Content.Server.Research.TechnologyDisk.Components;
 using Content.Server.UserInterface;
 using Content.Shared.Database; //DS14
+using Content.Shared.DeadSpace.Research; // DS14
+using Content.Shared.DeadSpace.Research.Prototypes; // DS14
 using Content.Shared.Research;
 using Content.Shared.Research.Components;
 using Content.Shared.UserInterface;
 using Robust.Server.Audio;
 using Robust.Server.GameObjects;
+using Robust.Shared.Prototypes; // DS14
 using Robust.Shared.Timing;
 
 namespace Content.Server.Research.TechnologyDisk.Systems;
@@ -20,6 +24,12 @@ public sealed partial class DiskConsoleSystem : EntitySystem
     [Dependency] private ResearchSystem _research = default!;
     [Dependency] private IAdminLogManager _adminLogger = default!;//DS14
     [Dependency] private UserInterfaceSystem _ui = default!;
+    // DS14-start
+    [Dependency] private ResearchDataSystem _data = default!;
+
+    /// <summary>Чем платят за диск на серверах, которые копят данные вместо очков.</summary>
+    private static readonly ProtoId<ResearchFieldPrototype> DiskField = "FieldInformation";
+    // DS14-end
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -28,6 +38,7 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         SubscribeLocalEvent<DiskConsoleComponent, DiskConsolePrintResearchDiskMessage>(OnPrintResearchDisk); //DS14
         SubscribeLocalEvent<DiskConsoleComponent, ResearchServerPointsChangedEvent>(OnPointsChanged);
         SubscribeLocalEvent<DiskConsoleComponent, ResearchRegistrationChangedEvent>(OnRegistrationChanged);
+        SubscribeLocalEvent<DiskConsoleComponent, ResearchDataChangedEvent>(OnDataChanged); // DS14
         SubscribeLocalEvent<DiskConsoleComponent, BeforeActivatableUIOpenEvent>(OnBeforeUiOpen);
 
         SubscribeLocalEvent<DiskConsolePrintingComponent, ComponentShutdown>(OnShutdown);
@@ -68,10 +79,20 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
             return;
 
-        if (serverComp.Points < component.PricePerDisk)
-            return;
+        // DS14-start
+        if (_data.TryGetDataServer(uid, out var dataServer))
+        {
+            if (!_data.TrySpend(dataServer, DiskField, GetDataPrice(component)))
+                return;
+        }
+        else
+        {
+            if (serverComp.Points < component.PricePerDisk)
+                return;
 
-        _research.ModifyServerPoints(server.Value, -component.PricePerDisk, serverComp);
+            _research.ModifyServerPoints(server.Value, -component.PricePerDisk, serverComp);
+        }
+        // DS14-end
         _audio.PlayPvs(component.PrintSound, uid);
 
         var printing = EnsureComp<DiskConsolePrintingComponent>(uid);
@@ -88,10 +109,23 @@ public sealed partial class DiskConsoleSystem : EntitySystem
         if (!_research.TryGetClientServer(uid, out var server, out var serverComp))
             return;
 
-        if (args.Amount <= 0 || serverComp.Points < args.Amount)
+        if (args.Amount <= 0)
             return;
 
-        _research.ModifyServerPoints(server.Value, -args.Amount, serverComp);
+        if (_data.TryGetDataServer(uid, out var dataServer))
+        {
+            // Неполная единица данных оплачивается целиком.
+            if (!_data.TrySpend(dataServer, DiskField, (args.Amount - 1) / SharedResearchMosaicSystem.PointsPerData + 1))
+                return;
+        }
+        else
+        {
+            if (serverComp.Points < args.Amount)
+                return;
+
+            _research.ModifyServerPoints(server.Value, -args.Amount, serverComp);
+        }
+
         _audio.PlayPvs(component.PrintSound, uid);
 
         var printing = EnsureComp<DiskConsolePrintingComponent>(uid);
@@ -109,6 +143,18 @@ public sealed partial class DiskConsoleSystem : EntitySystem
     {
         UpdateUserInterface(uid, component);
     }
+
+    // DS14-start
+    private void OnDataChanged(EntityUid uid, DiskConsoleComponent component, ref ResearchDataChangedEvent args)
+    {
+        UpdateUserInterface(uid, component);
+    }
+
+    private static int GetDataPrice(DiskConsoleComponent component)
+    {
+        return Math.Max(1, component.PricePerDisk / SharedResearchMosaicSystem.PointsPerData);
+    }
+    // DS14-end
 
     private void OnRegistrationChanged(EntityUid uid, DiskConsoleComponent component, ref ResearchRegistrationChangedEvent args)
     {
@@ -131,10 +177,20 @@ public sealed partial class DiskConsoleSystem : EntitySystem
             totalPoints = server.Points;
         }
 
-        var canPrint = !(TryComp<DiskConsolePrintingComponent>(uid, out var printing) && printing.FinishTime >= _timing.CurTime) &&
-                       totalPoints >= component.PricePerDisk;
+        // DS14-start
+        var price = component.PricePerDisk;
+        var usesData = _data.TryGetDataServer(uid, out var dataServer);
+        if (usesData)
+        {
+            totalPoints = _data.GetAvailable(dataServer).GetValueOrDefault(DiskField);
+            price = GetDataPrice(component);
+        }
+        // DS14-end
 
-        var state = new DiskConsoleBoundUserInterfaceState(totalPoints, component.PricePerDisk, canPrint);
+        var canPrint = !(TryComp<DiskConsolePrintingComponent>(uid, out var printing) && printing.FinishTime >= _timing.CurTime) &&
+                       totalPoints >= price; // DS14
+
+        var state = new DiskConsoleBoundUserInterfaceState(totalPoints, price, canPrint) { UsesData = usesData }; // DS14
         _ui.SetUiState(uid, DiskConsoleUiKey.Key, state);
     }
 

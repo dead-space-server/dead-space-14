@@ -48,6 +48,14 @@ public sealed partial class ChaoticJumpSystem : VirtualController
         }
     }
 
+    // DS14-start
+    /// <summary>Одиночный прыжок существа, которому компонент не нужен.</summary>
+    public void Jump(EntityUid uid, float rangeMin, float rangeMax)
+    {
+        Jump(uid, new ChaoticJumpComponent { RangeMin = rangeMin, RangeMax = rangeMax });
+    }
+    // DS14-end
+
     private void Jump(EntityUid uid, ChaoticJumpComponent component)
     {
         var transform = Transform(uid);

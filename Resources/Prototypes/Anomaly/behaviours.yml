@@ -132,7 +132,7 @@
   components:
   - type: ShuffleParticlesAnomaly
     shuffleOnParticleHit: true
-    prob: 0.8
+    prob: 0.15 # DS14
 
 - type: anomalyBehavior
   id: Jumping
@@ -200,7 +200,7 @@
   components:
   - type: ShuffleParticlesAnomaly
     shuffleOnParticleHit: true
-    prob: 0.5
+    prob: 0.15 # DS14
   - type: SecretDataAnomaly
     randomStartSecretMin: 3
     randomStartSecretMax: 5

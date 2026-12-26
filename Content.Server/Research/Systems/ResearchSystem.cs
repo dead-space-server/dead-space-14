@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server.Administration.Logs;
+using Content.Server.DeadSpace.Research; // DS14
+using Content.Server.DeadSpace.Research.Components; // DS14
 using Content.Server.Radio.EntitySystems;
 using Content.Shared.Access.Systems;
 using Content.Shared.Popups;
@@ -24,6 +26,7 @@ namespace Content.Server.Research.Systems
         [Dependency] private SharedPopupSystem _popup = default!;
         [Dependency] private RadioSystem _radio = default!;
         [Dependency] private PowerReceiverSystem _power = default!; //DS14
+        [Dependency] private ResearchDataSystem _data = default!; // DS14
 
         public override void Initialize()
         {
@@ -133,6 +136,10 @@ namespace Content.Server.Research.Systems
                 if (server.NextUpdateTime > _timing.CurTime)
                     continue;
                 server.NextUpdateTime = _timing.CurTime + server.ResearchConsoleUpdateTime;
+
+                // DS14: такие серверы копят данные по областям, а не очки.
+                if (HasComp<ResearchDataStorageComponent>(uid))
+                    continue;
 
                 UpdateServer(uid, (int) server.ResearchConsoleUpdateTime.TotalSeconds, server);
             }

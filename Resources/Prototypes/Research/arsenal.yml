@@ -15,13 +15,17 @@
   - WeaponProtoKineticAcceleratorShotgun # DS14
   - ShuttleGunKineticCircuitboard
   - BorgModuleMiningWeapon # DS14
-  - PKAUpgradeDamage # DS14
-  - PKAUpgradeRange # DS14
-  - PKAUpgradeFireRate # DS14
   # These are roundstart but not replenishable for salvage
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldEnergy
 
 - type: technology
   id: DraconicMunitions
+  technologyPrerequisites:
+  - SalvageWeapons
+  - PistolsMKWeapons
   name: research-technology-draconic-munitions
   icon:
     sprite: _DeadSpace/Objects/Weapons/Guns/Ammunition/Boxes/pistol.rsi # DS14-texture-localization
@@ -43,19 +47,10 @@
   - MagazineBoxLightRifleIncendiary
   - MagazineBoxRifleIncendiary
   - MagazineBox357Incendiary # ADT
-
-# DS14: WeaponLaserCarbine is a round-start Security TechFab recipe.
-#- type: technology
-#  id: WeaponizedLaserManipulation
-#  name: research-technology-weaponized-laser-manipulation
-#  icon:
-#    sprite: Objects/Weapons/Guns/Battery/laser_gun.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 1
-#  cost: 7500
-#  recipeUnlocks:
-#  - WeaponLaserCarbine
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldTech
 
 - type: technology
   id: NonlethalAmmunition
@@ -71,11 +66,16 @@
   - BoxShellTranquilizer
   - BoxBeanbag
   - WeaponDisabler
-  - Bola # DS14
-  - EnergyBola # DS14
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldEnergy
 
 - type: technology
   id: UraniumMunitions
+  technologyPrerequisites:
+  - SalvageWeapons
+  - DraconicMunitions
   name: research-technology-uranium-munitions
   icon:
     sprite: Objects/Materials/Sheets/other.rsi
@@ -95,9 +95,15 @@
   - MagazineBoxLightRifleUranium
   - MagazineBoxRifleUranium
   - BoxShotgunUranium
+  matrix: # DS14
+    fields:
+    - FieldNuclear
+    - FieldMatter
 
 - type: technology
   id: AdvancedRiotControl
+  technologyPrerequisites:
+  - NonlethalAmmunition
   name: research-technology-advanced-riot-control
   icon:
     sprite: Objects/Weapons/Melee/truncheon.rsi
@@ -111,9 +117,16 @@
   - HoloprojectorSecurity
   - WeaponDisablerSMG
   - Truncheonsec # DS-14
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldEnergy
 
 - type: technology
   id: ExplosiveTechnology
+  technologyPrerequisites:
+  - SalvageWeapons
+  - DraconicMunitions
   name: research-technology-explosive-technology
   icon:
     sprite: Objects/Devices/payload.rsi
@@ -131,11 +144,19 @@
   - ChemicalPayload
   - CableDetStack1
   - EmptyDetonator
+  matrix: # DS14
+    fields:
+    - FieldNuclear
+    - FieldMatter
+  experiments: # DS14
+  - ExperimentExplosiveStudy
 
 # Tier 2
 
 - type: technology
   id: ConcentratedLaserWeaponry
+  technologyPrerequisites:
+  - PowerGeneration
   name: research-technology-concentrated-laser-weaponry
   icon:
     sprite: Objects/Weapons/Guns/Battery/laser_cannon.rsi
@@ -146,12 +167,58 @@
   recipeUnlocks:
   - WeaponLaserCannon
   - WeaponLaserRifle # DS14
-  - WeaponXrayCannon # DS14
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldTime
+
+- type: technology
+  id: WaveParticleHarnessing
+  technologyPrerequisites:
+  - PowerGeneration
+  name: research-technology-wave-particle-harnessing
+  icon:
+    sprite: Objects/Weapons/Guns/Battery/xray.rsi
+    state: icon
+  discipline: Arsenal
+  tier: 2
+  cost: 10000
+  recipeUnlocks:
+  - WeaponXrayCannon
   - WeaponIonRifle # DS14
-  - WeaponTemperatureGun # DS14
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldTime
+  experiments: # DS14
+  - ExperimentEnergyWeaponStudy
+
+- type: technology
+  id: KineticModifications
+  technologyPrerequisites:
+  - SalvageWeapons
+  name: research-technology-kinetic-modifications
+  icon:
+    sprite: Objects/Tools/upgrade.rsi
+    state: display
+  discipline: Arsenal
+  tier: 2
+  cost: 7500
+  recipeUnlocks:
+  - PKAUpgradeDamage
+  - PKAUpgradeRange
+  - PKAUpgradeFireRate
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldCrystallography
 
 - type: technology
   id: BasicShuttleArmament
+  technologyPrerequisites:
+  - Shuttlecraft
+  - ConcentratedLaserWeaponry
+  - SalvageWeapons
   name: research-technology-basic-shuttle-armament
   icon:
     sprite: Structures/Power/cage_recharger.rsi
@@ -169,12 +236,19 @@
   - ShuttleGunSvalinnMachineGunCircuitboard
   - ShuttleGunPerforatorCircuitboard
   - ShuttleGunFriendshipCircuitboard
-  technologyPrerequisites:
-  - SalvageWeapons
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldTime
 
 # DS14-start
+
 - type: technology
   id: SpecialMeans
+  technologyPrerequisites:
+  - AdvancedRiotControl
+  - ConcentratedLaserWeaponry
+  - WaveParticleHarnessing
   name: research-technology-special-means
   icon:
     sprite: Objects/Power/portable_recharger.rsi
@@ -185,9 +259,35 @@
   recipeUnlocks:
   - PortableRecharger
   - ClothingBackpackElectropack
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldTime
+
+- type: technology
+  id: NightVisionTechnology
+  technologyPrerequisites:
+  - BasicRobotics
+  - WaveParticleHarnessing
+  name: research-technology-night-vision-technology
+  icon:
+    sprite: _DeadSpace/Clothing/Eyes/Hud/pnv.rsi
+    state: icon
+  discipline: Arsenal
+  tier: 2
+  cost: 7500
+  recipeUnlocks:
+  - ClothingEyesPNV
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldTime
 
 - type: technology
   id: SecurityTurretsTechnology
+  technologyPrerequisites:
+  - BasicRobotics
+  - SpecialMeans
   name: research-technology-security-turrets-technology
   icon:
     sprite: Objects/Weapons/Guns/Turrets/sentry_turret.rsi
@@ -198,9 +298,16 @@
   recipeUnlocks:
   - WeaponEnergyTurretCommandMachineCircuitboard
   - WeaponEnergyTurretCommandControlPanelElectronics
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldGravity
 
 - type: technology
   id: SecurityBorgModulesTierTwo
+  technologyPrerequisites:
+  - BasicRobotics
+  - SpecialMeans
   name: research-technology-security-borg-modules-two
   icon:
     sprite: _DeadSpace/SecurityBorg/borg_module_sec.rsi
@@ -210,77 +317,22 @@
   cost: 7500
   recipeUnlocks:
   - BorgModuleSecurityJump
-# DS14-end
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldGravity
+  experiments: # DS14
+  - ExperimentCyborgStudy
 
+# DS14-end
 # Tier 3
-
-# DS14-start: removed research branches kept commented for history; recipes moved above.
-#- type: technology
-#  id: WaveParticleHarnessing
-#  name: research-technology-wave-particle-harnessing
-#  icon:
-#    sprite: Objects/Weapons/Guns/Battery/xray.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 10000
-#  recipeUnlocks:
-#  - WeaponXrayCannon
-#  - WeaponIonRifle
-
-#- type: technology
-#  id: KineticModifications
-#  name: research-technology-kinetic-modifications
-#  icon:
-#    sprite: Objects/Tools/upgrade.rsi
-#    state: display
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 7500
-#  recipeUnlocks:
-#  - PKAUpgradeDamage
-#  - PKAUpgradeRange
-#  - PKAUpgradeFireRate
-
-#- type: technology
-#  id: NightVisionTechnology
-#  name: research-technology-night-vision-technology
-#  icon:
-#    sprite: _DeadSpace/Clothing/Eyes/Hud/pnv.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 7500
-#  recipeUnlocks:
-#  - ClothingEyesPNV
-
-#- type: technology
-#  id: DualWieldingTechnology
-#  name: research-technology-dual-wielding-technology
-#  icon:
-#    sprite: Clothing/Back/Specific/harmpack.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 10000
-#  recipeUnlocks:
-#  - ClothingBackpackHarmpack
-
-#- type: technology
-#  id: ThermalWeaponry
-#  name: research-technology-thermal-weaponry
-#  icon:
-#    sprite: Objects/Weapons/Guns/Battery/temp_gun.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 3
-#  cost: 15000
-#  recipeUnlocks:
-#  - WeaponTemperatureGun
-# DS14-end
 
 - type: technology
   id: PortableMicrofusionWeaponry
+  technologyPrerequisites:
+  - ConcentratedLaserWeaponry
+  - WaveParticleHarnessing
+  - SpecialMeans
   name: research-technology-portable-microfusion-weaponry
   icon:
     sprite: Objects/Weapons/Guns/Battery/advancedlasergun.rsi
@@ -290,10 +342,39 @@
   cost: 15000
   recipeUnlocks:
   - WeaponAdvancedLaser
+  matrix: # DS14
+    fields:
+    - FieldPlasma
+    - FieldCausality
+
 #  - PortableRecharger DS14: Move to SpecialMeans
 
 - type: technology
+  id: ThermalWeaponry
+  technologyPrerequisites:
+  - ExplosiveTechnology
+  - SpecialMeans
+  - ConcentratedLaserWeaponry
+  name: research-technology-thermal-weaponry
+  icon:
+    sprite: Objects/Weapons/Guns/Battery/temp_gun.rsi
+    state: icon
+  discipline: Arsenal
+  tier: 3
+  cost: 15000
+  recipeUnlocks:
+  - WeaponTemperatureGun
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldCausality
+
+- type: technology
   id: AdvancedShuttleWeapon
+  technologyPrerequisites:
+  - BasicShuttleArmament
+  - SpecialMeans
+  - ExplosiveTechnology
   name: research-technology-advanced-shuttle-weapon
   icon:
     sprite: Objects/Weapons/Guns/Ammunition/Magazine/Grenade/grenade_cartridge.rsi
@@ -305,12 +386,19 @@
   - GrenadeEMP
   - PowerCageHigh
   - ShuttleGunDusterCircuitboard
-  technologyPrerequisites:
-  - BasicShuttleArmament
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldCosmology
 
 # DS14-start
+
 - type: technology
   id: SecurityBorgModulesTierThree
+  technologyPrerequisites:
+  - SecurityBorgModulesTierTwo
+  - ConcentratedLaserWeaponry
+  - RiflesWeapons
   name: research-technology-security-borg-modules-three
   icon:
     sprite: _DeadSpace/SecurityBorg/borg_module_sec.rsi
@@ -321,4 +409,9 @@
   recipeUnlocks:
   - BorgModuleSecurityFirearms
   - BorgModuleSecurityEmergency
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldGravity
+
 # DS14-end
