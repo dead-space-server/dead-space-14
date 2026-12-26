@@ -42,8 +42,10 @@ public sealed partial class BeforeLightTargetOverlay : Overlay
         // This just exists to copy the lightrendertarget and write back to it.
         if (res.EnlargedLightTarget?.Size != size)
         {
+            // DS14: linear like the engine's light map. The blur sets sRGB emulation up once for all its passes, so in
+            // compatibility mode an sRGB target gets darker with each of them and any planet turns pitch black.
             res.EnlargedLightTarget = _clyde
-                .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "enlarged-light-copy");
+                .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.R11FG11FB10F), name: "enlarged-light-copy");
         }
 
         args.WorldHandle.RenderInRenderTarget(res.EnlargedLightTarget,
