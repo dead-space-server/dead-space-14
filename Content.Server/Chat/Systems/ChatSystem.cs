@@ -41,7 +41,8 @@ using Content.Shared.DeadSpace.Languages.Components;
 using Content.Shared.DeadSpace.Heartbeat;
 using Content.Server.DeadSpace.Languages;
 using Content.Server.Audio;
-using Content.Server.DeadSpace.Psychiatry; //DS-14
+using Content.Server.DeadSpace.Psychiatry;
+using Content.Shared.DeadSpace.Languages.Prototypes; //DS-14
 
 namespace Content.Server.Chat.Systems;
 
@@ -661,6 +662,16 @@ public sealed partial class ChatSystem : SharedChatSystem
         string langName = _language.GetLangName(source, language);
         var showLanguage = language != null && _language.ShowInChat(language.SelectedLanguage);
 
+        var escapedMessage = FormattedMessage.EscapeText(message);
+        var escapedLexiconMessage = FormattedMessage.EscapeText(lexiconMessage);
+
+        if (language != null && _prototypeManager.TryIndex<LanguagePrototype>(language.SelectedLanguage, out var langProto) && langProto.Color != null)
+        {
+            var hex = langProto.Color.Value.ToHex();
+            escapedMessage = $"[color={hex}]{escapedMessage}[/color]";
+            escapedLexiconMessage = $"[color={hex}]{escapedLexiconMessage}[/color]";
+        }
+
         var wrappedMessage = Loc.GetString(speech.Bold
                 ? showLanguage ? "chat-manager-entity-say-bold-wrap-message-lang" : "chat-manager-entity-say-bold-wrap-message"
                 : showLanguage ? "chat-manager-entity-say-wrap-message-lang" : "chat-manager-entity-say-wrap-message",
@@ -669,30 +680,23 @@ public sealed partial class ChatSystem : SharedChatSystem
             ("language", langName),
             ("fontType", speech.FontId),
             ("fontSize", speech.FontSize),
-            ("message", FormattedMessage.EscapeText(message)));
+            ("message", escapedMessage));
 
         var wrappedMessageUnk = Loc.GetString(speech.Bold ? "chat-manager-entity-say-bold-wrap-message" : "chat-manager-entity-say-wrap-message",
             ("entityName", name),
             ("verb", verb),
             ("fontType", speech.FontId),
             ("fontSize", speech.FontSize),
-            ("message", FormattedMessage.EscapeText(message)));
+            ("message", escapedMessage));
 
         string lexiconWrappedMessage = wrappedMessage;
 
         if (language != null)
         {
-            lexiconMessage = _language.TransformWord(message, language.SelectedLanguage);
-
-            lexiconWrappedMessage = wrappedMessageUnk.Replace(FormattedMessage.EscapeText(message), FormattedMessage.EscapeText(lexiconMessage));
+            lexiconWrappedMessage = wrappedMessageUnk.Replace(escapedMessage, escapedLexiconMessage);
         }
 
         var selectedLanguage = language != null ? language.SelectedLanguage : string.Empty;
-
-        SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, source, range, null, lexiconMessage, lexiconWrappedMessage, selectedLanguage);
-
-        var ev = new EntitySpokeEvent(source, message, originalMessage, lexiconMessage, selectedLanguage, null, null);
-        RaiseLocalEvent(source, ev, true);
         // DS14-Languages-end
 
         // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
@@ -765,27 +769,40 @@ public sealed partial class ChatSystem : SharedChatSystem
             ? "chat-manager-entity-whisper-wrap-message-lang"
             : "chat-manager-entity-whisper-wrap-message";
 
-        var wrappedMessage = Loc.GetString(whisperWrap,
-            ("entityName", name), ("language", langName), ("message", FormattedMessage.EscapeText(message)));
-
-        var wrappedobfuscatedMessage = Loc.GetString(whisperWrap,
-            ("entityName", nameIdentity), ("language", langName), ("message", FormattedMessage.EscapeText(obfuscatedMessage)));
-
-        var wrappedMessageUnk = Loc.GetString("chat-manager-entity-whisper-wrap-message",
-            ("entityName", name), ("message", FormattedMessage.EscapeText(message)));
-
-        var wrappedobfuscatedMessageUnk = Loc.GetString("chat-manager-entity-whisper-wrap-message",
-            ("entityName", nameIdentity), ("message", FormattedMessage.EscapeText(obfuscatedMessage)));
-
-        var wrappedUnknownMessage = Loc.GetString("chat-manager-entity-whisper-unknown-wrap-message",
-            ("message", FormattedMessage.EscapeText(obfuscatedMessage)));
-
-
         var newObfuscatedMessage = ObfuscateMessageReadability(lexiconMessage, 0.2f);
 
-        var newWrappedMessage = wrappedMessageUnk.Replace(FormattedMessage.EscapeText(message), FormattedMessage.EscapeText(lexiconMessage));
-        var newWrappedobfuscatedMessage = wrappedobfuscatedMessageUnk.Replace(FormattedMessage.EscapeText(obfuscatedMessage), FormattedMessage.EscapeText(newObfuscatedMessage));
-        var newWrappedUnknownMessage = wrappedUnknownMessage.Replace(FormattedMessage.EscapeText(obfuscatedMessage), FormattedMessage.EscapeText(newObfuscatedMessage));
+        var escapedMessage = FormattedMessage.EscapeText(message);
+        var escapedObfuscated = FormattedMessage.EscapeText(obfuscatedMessage);
+        var escapedLexicon = FormattedMessage.EscapeText(lexiconMessage);
+        var escapedNewObfuscated = FormattedMessage.EscapeText(newObfuscatedMessage);
+
+        if (language != null && _prototypeManager.TryIndex<LanguagePrototype>(language.SelectedLanguage, out var langProto) && langProto.Color != null)
+        {
+            var hex = langProto.Color.Value.ToHex();
+            escapedMessage = $"[color={hex}]{escapedMessage}[/color]";
+            escapedObfuscated = $"[color={hex}]{escapedObfuscated}[/color]";
+            escapedLexicon = $"[color={hex}]{escapedLexicon}[/color]";
+            escapedNewObfuscated = $"[color={hex}]{escapedNewObfuscated}[/color]";
+        }
+
+        var wrappedMessage = Loc.GetString(whisperWrap,
+            ("entityName", name), ("language", langName), ("message", escapedMessage));
+
+        var wrappedobfuscatedMessage = Loc.GetString(whisperWrap,
+            ("entityName", nameIdentity), ("language", langName), ("message", escapedObfuscated));
+
+        var wrappedMessageUnk = Loc.GetString("chat-manager-entity-whisper-wrap-message",
+            ("entityName", name), ("message", escapedMessage));
+
+        var wrappedobfuscatedMessageUnk = Loc.GetString("chat-manager-entity-whisper-wrap-message",
+            ("entityName", nameIdentity), ("message", escapedObfuscated));
+
+        var wrappedUnknownMessage = Loc.GetString("chat-manager-entity-whisper-unknown-wrap-message",
+            ("message", escapedObfuscated));
+
+        var newWrappedMessage = wrappedMessageUnk.Replace(escapedMessage, escapedLexicon);
+        var newWrappedobfuscatedMessage = wrappedobfuscatedMessageUnk.Replace(escapedObfuscated, escapedNewObfuscated);
+        var newWrappedUnknownMessage = wrappedUnknownMessage.Replace(escapedObfuscated, escapedNewObfuscated);
 
         // DS14-Languages-end
 

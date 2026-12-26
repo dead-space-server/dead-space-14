@@ -12,6 +12,9 @@ public sealed partial class LanguagePrototype : IPrototype
     [IdDataField]
     public string ID { get; private set; } = default!;
 
+    [DataField] // DS14
+    public Color? Color = null;
+
     [DataField]
     public SpriteSpecifier? Icon = null;
 

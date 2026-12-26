@@ -44,6 +44,7 @@
 - type: language
   id: DwarfLanguage
   name: Дварфийский
+  color: "#fcff5c" # DS14
   speechMode: Pattern
   minSyllables: 2
   maxSyllables: 6
@@ -149,6 +150,7 @@
 - type: language
   id: DogLanguage
   name: Собачий
+  color: "#9c5424" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/vulp.png
   generateTTSForLexicon: false
   lexiconSound:
@@ -181,6 +183,7 @@
 - type: language
   id: BlobLanguage
   name: Блобий
+  color: "#800080" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/zombie.png
   speechMode: Syllable
   minSyllables: 1
@@ -213,6 +216,7 @@
 - type: language
   id: SlimeLanguage
   name: Пузырчатый
+  color : "#008080" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/slime.png
   speechMode: Syllable
   minSyllables: 2
@@ -243,6 +247,7 @@
 - type: language
   id: ArachnidLanguage
   name: Це'хисс
+  color: "#9b7ede" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/spider.png
   speechMode: Syllable
   minSyllables: 2
@@ -269,6 +274,7 @@
 - type: language
   id: DionaLanguage
   name: Шелестящий
+  color: "#77b255" # DS14
   speechMode: Syllable
   minSyllables: 2
   maxSyllables: 6
@@ -297,6 +303,7 @@
 - type: language
   id: MothLanguage
   name: Ткачий
+  color: "#d4a359" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/moth.png
   speechMode: Syllable
   minSyllables: 2
@@ -336,6 +343,7 @@
 - type: language
   id: ReptilianLanguage
   name: Синта’Унати
+  color: "#50c878" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/lawyer.png
   speechMode: Syllable
   minSyllables: 2
@@ -377,6 +385,7 @@
 - type: language
   id: DemonLanguage
   name: Демонический
+  color: "#dc143c" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/syndibot.png
   speechMode: Syllable
   minSyllables: 2
@@ -435,6 +444,7 @@
 - type: language
   id: CatLanguage
   name: Кошачий
+  color: "#e8a838" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/cat.png
   speechMode: Lexicon
   generateTTSForLexicon: false
@@ -473,6 +483,7 @@
 - type: language
   id: MachineLanguage
   name: Двоичный
+  color: "#00e5ff" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/machine.png
   speechMode: Alphabet
   generateLength: 4
@@ -490,6 +501,7 @@
 - type: language
   id: PlafLanguage
   name: Эве-Пишту
+  color: "#38b6ff" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/plaf.png
   speechMode: Syllable
   minSyllables: 1
@@ -546,6 +558,7 @@
 - type: language
   id: VulpkaninLanguage
   name: Канилунц
+  color: "#E07A38" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/vulp.png
   speechMode: Syllable
   minSyllables: 2
@@ -601,6 +614,7 @@
 - type: language
   id: XenomorphLanguage
   name: Эхоглосса
+  color: "#9b59b6" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/alien.png
   speechMode: Syllable
   minSyllables: 2
@@ -629,6 +643,7 @@
 - type: language
   id: CarpDragonLanguage
   name: Ваал'хурис
+  color: "#d65c8e" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/guardian.png
   speechMode: Syllable
   minSyllables: 2
@@ -658,6 +673,7 @@
 - type: language
   id: ZombieLanguage
   name: Зомбячий
+  color: "#7D9B69" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/zombie.png
   speechMode: Syllable
   minSyllables: 1
@@ -685,6 +701,7 @@
 - type: language
   id: NecromorfLanguage
   name: Некроморфский
+  color: "#8a6d3b" # DS14
   speechMode: Syllable
   minSyllables: 1
   maxSyllables: 5
@@ -711,6 +728,7 @@
 - type: language
   id: MonkeyLanguage
   name: Обезьяний
+  color: "#a8643b" # DS14
   speechMode: Lexicon
   generateTTSForLexicon: false
   lexiconSound:
@@ -736,6 +754,7 @@
 - type: language
   id: VoxLanguage
   name: Вокс-птичий
+  color: "#4e9a76" # DS14
   icon: /Textures/_DeadSpace/LanguageIcons/vox.png
   speechMode: Lexicon
   generateTTSForLexicon: false
