@@ -240,6 +240,36 @@ public sealed class SkinTonesTest
         Assert.That(result, Is.Not.EqualTo(invalidColor));
     }
 
+    // DS14-start
+    private static readonly ISkinColorationStrategy[] SavedStrategies =
+    {
+        new ClampedHsvColoration { Value = (0.175f, 1f) },
+        new ClampedHslColoration { Saturation = (0f, 0.1f), Lightness = (0.85f, 1f) },
+        new ClampedHsvColoration { Hue = (0.081f, 0.48f), Saturation = (0.2f, 0.8f), Value = (0.36f, 0.55f) },
+        new ClampedHslColoration { Saturation = (0f, 0.6f), Lightness = (0.2f, 0.9f) },
+        new HumanTonedSkinColoration(),
+    };
+
+    /// <summary>
+    /// Checks that a valid skin color stays the same after it was saved, i.e. cut down to bytes.
+    /// </summary>
+    [TestCaseSource(nameof(SavedStrategies))]
+    public void TestSavedSkinColorIsKept(ISkinColorationStrategy strategy)
+    {
+        var random = new System.Random(14);
+
+        for (var i = 0; i <= 10000; i++)
+        {
+            var color = strategy.InputType == SkinColorationStrategyInput.Unary
+                ? strategy.FromUnary(i / 100f)
+                : strategy.ClosestSkinColor(new Color(random.NextSingle(), random.NextSingle(), random.NextSingle()));
+
+            var saved = HumanoidCharacterAppearance.ClampColor(color);
+            Assert.That(strategy.EnsureVerified(saved), Is.EqualTo(saved));
+        }
+    }
+    // DS14-end
+
     /// <summary>
     /// Helper method to calculate and log the maximum floating-point drift observed during clamping.
     /// This is for monitoring the behavior of the clamping, not for causing test failures directly.
