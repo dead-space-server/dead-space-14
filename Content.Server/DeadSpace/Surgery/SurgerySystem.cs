@@ -90,6 +90,7 @@ public sealed partial class SurgerySystem : EntitySystem
 
     private const string HealthRules = "Default";
     private const string FloorPlace = "Floor";
+    private const float OperatingRange = 2.5f;
     private const string PenTag = "Pen";
     private static readonly SurgeryStep SkinBack = new() { Verb = SurgeryVerbKind.Retract, Layer = SurgeryLayerKind.Skin, Hint = "RetractClose" };
 
@@ -1617,6 +1618,12 @@ public sealed partial class SurgerySystem : EntitySystem
         if (play)
             site.Surgeon = user;
         Dirty(patient, site);
+        SendBoard(patient, user, site, held, line, play);
+        RefreshBrainViews(patient, site, user);
+    }
+
+    private void SendBoard(EntityUid patient, EntityUid user, SurgerySiteComponent site, EntityUid? held, string line, bool play)
+    {
         if (!_players.TryGetSessionByEntity(user, out var session))
             return;
 
@@ -1717,6 +1724,11 @@ public sealed partial class SurgerySystem : EntitySystem
             alternate = SurgeryVerbKind.Extract;
 
         var brain = ViewBrain(patient, site);
+        if (play && !site.Done)
+            EnsureComp<SurgeryFocusComponent>(user).Patient = patient;
+        if (TryComp<SurgeryFocusComponent>(user, out var focus) && focus.Patient == patient)
+            focus.BrainRevision = brain == null ? null : site.Revision;
+
         if (site.Done)
             _omni.Prepare(user);
         else
@@ -2877,7 +2889,7 @@ public sealed partial class SurgerySystem : EntitySystem
     private bool Near(EntityUid user, EntityUid patient)
     {
         var delta = _transform.GetWorldPosition(user) - _transform.GetWorldPosition(patient);
-        return delta.LengthSquared() <= 6.25f;
+        return delta.LengthSquared() <= OperatingRange * OperatingRange;
     }
 
     private EntityUid? Held(EntityUid user)
@@ -3123,6 +3135,8 @@ public sealed partial class SurgerySystem : EntitySystem
 [RegisterComponent]
 public sealed partial class SurgeryFocusComponent : Component
 {
+    public EntityUid? Patient;
+    public int? BrainRevision;
     public TimeSpan NextStroke;
     public Vector2 Prior = Vector2.One;
     public bool Held;

@@ -1126,18 +1126,8 @@ public sealed class SurgeryRegressionTest
             var entities = server.EntMan;
             var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
             var user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
-            var table = entities.SpawnAtPosition("OperatingTable", map.GridCoords);
-            Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
-            if (!entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient))
-                Assert.That(entities.System<StatusEffectsSystem>().TrySetStatusEffectDuration(patient, "StatusEffectPainNumbness", null), Is.True);
-            Assert.That(entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient), Is.True);
             var surgery = entities.System<SurgerySystem>();
-            surgery.Queue(patient, user, "OpenHead");
-            var site = entities.GetComponent<SurgerySiteComponent>(patient);
-            Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
-            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
-            Perform(entities, patient, user, site, SurgeryVerbKind.SawBone, "Saw");
-            Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+            var site = OpenHead(entities, patient, user, map.GridCoords);
             var gloves = entities.SpawnAtPosition("ClothingHandsSurgeryOmnitool", map.GridCoords);
             var tools = entities.System<SurgeryOmnitoolSystem>();
             var mode = entities.GetComponent<SurgeryOmnitoolComponent>(gloves);
@@ -1520,13 +1510,23 @@ public sealed class SurgeryRegressionTest
                 Assert.That(sample.Signals[target == 1 ? 8 : 1], Is.EqualTo(0.15f).Within(0.001f));
             }
             Assert.That(grip.TryDrop(user, probe), Is.True);
-            Apply(NeuroTool.Forceps, 1, "neuro-removed");
-            Assert.That(surgery.ViewBrain(patient, site).Contacts.Length, Is.EqualTo(1));
-            Apply(NeuroTool.Forceps, 8, "neuro-removed");
-            Assert.That(surgery.ViewBrain(patient, site).Contacts, Is.Empty);
-            var hands = entities.System<SharedHandsSystem>();
-            if (hands.TryGetActiveItem(user, out var held))
-                hands.TryDrop(user, held.Value);
+            var electrodes = entities.GetComponent<CorticalContactsComponent>(patient).Items.Keys.ToArray();
+            Assert.That(electrodes, Has.Length.EqualTo(2));
+            var forceps = entities.SpawnAtPosition("NeuroForceps", map.GridCoords);
+            Assert.That(grip.TryPickup(user, forceps), Is.True);
+            foreach (var index in new[] { 1, 8 })
+            {
+                surgery.Contact(user, new NeuroContactMessage
+                {
+                    Patient = entities.GetNetEntity(patient), Tool = entities.GetNetEntity(forceps),
+                    Stage = SurgeryStage.From(site), Point = BrainMap.Center(index, brain.Shape), Mode = NeuroTool.Forceps,
+                }, TimeSpan.Zero);
+                Assert.That(surgery.ViewBrain(patient, site).Contacts, Has.Length.EqualTo(index == 1 ? 1 : 0));
+            }
+            var drops = electrodes.Select(item => entities.GetComponent<TransformComponent>(item).Coordinates).ToArray();
+            Assert.That(drops.Select(drop => drop.EntityId), Is.All.EqualTo(map.GridCoords.EntityId));
+            Assert.That(drops[0], Is.Not.EqualTo(drops[1]));
+            Assert.That(grip.TryDrop(user, forceps), Is.True);
             if (plant)
             {
                 Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
@@ -1550,6 +1550,23 @@ public sealed class SurgeryRegressionTest
             FullScan();
         });
         await pair.CleanReturnAsync();
+    }
+
+    internal static SurgerySiteComponent OpenHead(IEntityManager entities, EntityUid patient, EntityUid user, EntityCoordinates where)
+    {
+        var table = entities.SpawnAtPosition("OperatingTable", where);
+        Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(patient, null, table, popup: false), Is.True);
+        if (!entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient))
+            Assert.That(entities.System<StatusEffectsSystem>().TrySetStatusEffectDuration(patient, "StatusEffectPainNumbness", null), Is.True);
+        Assert.That(entities.System<SurgeryAnesthesiaSystem>().IsAnesthetized(patient), Is.True);
+        var surgery = entities.System<SurgerySystem>();
+        surgery.Queue(patient, user, "OpenHead");
+        var site = entities.GetComponent<SurgerySiteComponent>(patient);
+        Perform(entities, patient, user, site, SurgeryVerbKind.Incise, "Scalpel");
+        Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+        Perform(entities, patient, user, site, SurgeryVerbKind.SawBone, "Saw");
+        Perform(entities, patient, user, site, SurgeryVerbKind.Retract, "Retractor");
+        return site;
     }
 
     private static void Perform(IEntityManager entities, EntityUid patient, EntityUid user,
