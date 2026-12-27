@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Linq;
+using System.Numerics;
 using Content.Server.DeadSpace.Body.Neurology;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Body.Limbs;
@@ -12,6 +13,7 @@ using Content.Shared.Gibbing;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Containers;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 
 namespace Content.Server.DeadSpace.Surgery;
@@ -63,8 +65,25 @@ public sealed partial class SurgerySystem
 
     private void OnProcessorChanged(Entity<SurgerySiteComponent> ent, ref ProcessorFaultChangedEvent args)
     {
-        if (ent.Comp.Surgeon is { } user && !TerminatingOrDeleted(user) && Exposed(ent, ent.Comp) && Near(user, ent))
-            Send(ent, user, ent.Comp, Held(user), string.Empty, false);
+        if (Exposed(ent, ent.Comp))
+            RefreshBrainViews(ent, ent.Comp);
+    }
+
+    private void RefreshBrainViews(EntityUid patient, SurgerySiteComponent site, EntityUid? actor = null)
+    {
+        var query = EntityQueryEnumerator<SurgeryFocusComponent>();
+        while (query.MoveNext(out var user, out var focus))
+        {
+            if (user == actor || focus.Patient != patient || TerminatingOrDeleted(user))
+                continue;
+            if (actor != null && focus.BrainRevision == site.Revision
+                || focus.BrainRevision == null && !Exposed(patient, site))
+                continue;
+            if (!Near(user, patient) || !_interaction.InRangeUnobstructed(user, patient, OperatingRange))
+                continue;
+
+            SendBoard(patient, user, site, Held(user), string.Empty, false);
+        }
     }
 
     private bool IsCircuitTool(EntityUid patient, SurgerySiteComponent site, EntityUid tool)
@@ -384,9 +403,19 @@ public sealed partial class SurgerySystem
             }
 
             var match = contacts.Items.FirstOrDefault(pair => CloseTo(pair.Value, point, 12));
-            if (!match.Key.IsValid() || !_contacts.Remove(match.Key, slot))
+            if (!match.Key.IsValid())
                 return "neuro-missed";
-            if (!gloves || !_neuralStorage.Insert(tool, match.Key, out _, user))
+
+            EntityCoordinates? drop = null;
+            if (kind == NeuroTool.Forceps && !gloves)
+            {
+                var offset = new Vector2(match.Value.X, byte.MaxValue - match.Value.Y) / byte.MaxValue - new Vector2(0.5f);
+                drop = _transform.GetMoverCoordinates(uid).Offset(offset);
+            }
+
+            if (!_contacts.Remove(match.Key, slot, destination: drop))
+                return "neuro-missed";
+            if (circuit || gloves && !_neuralStorage.Insert(tool, match.Key, out _, user))
                 _hands.TryPickupAnyHand(user, match.Key);
             return circuit ? "neuro-clip-removed" : "neuro-removed";
         }

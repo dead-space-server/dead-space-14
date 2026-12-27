@@ -149,6 +149,7 @@
   - type: Item
     size: Small
     sprite: _DeadSpace/Neurology/monitor.rsi
+    storedRotation: 90
   - type: Encephalograph
   - type: EmitSoundOnPickup
     sound:

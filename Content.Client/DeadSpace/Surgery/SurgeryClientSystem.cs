@@ -105,6 +105,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
     private EntityUid? _patient;
     public EntityUid? Operating => _board != null ? _patient : _picking ?? _menuFor?.Patient;
     internal bool IsZoomed => _zoomed;
+    internal BrainView? Brain => _board?.Brain;
     private EntityUid? _picking;
     private EntityUid? _stay;
     private Control? _headMenu;
@@ -1135,7 +1136,7 @@ public sealed partial class SurgeryClientSystem : EntitySystem
 
     private bool PickingBrain() => _verb is SurgeryVerbKind.Clamp or SurgeryVerbKind.Extract && SingleBrain();
 
-    private void OnBrainTouched(BrainPoint point, SolderStep? step, NeuroMotion motion = NeuroMotion.Touch, Vector2 offset = default)
+    internal void OnBrainTouched(BrainPoint point, SolderStep? step, NeuroMotion motion = NeuroMotion.Touch, Vector2 offset = default)
     {
         if (motion == NeuroMotion.Touch && step == null && _board is { Bleeds: 0 } && PickingBrain())
         {

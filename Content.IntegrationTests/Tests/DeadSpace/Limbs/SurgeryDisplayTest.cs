@@ -125,6 +125,57 @@ public sealed class SurgeryDisplayTest : MovementTest
     }
 
     [Test]
+    public async Task SecondSurgeonCanRemoveNewElectrodeWithoutReopening()
+    {
+        await SpawnTarget("MobHuman", PlayerCoords);
+        var patient = STarget.Value;
+        var where = SEntMan.GetCoordinates(PlayerCoords);
+        var point = BrainMap.Center(1, BrainShape.Cortex);
+        EntityUid surgeon = default;
+        await Server.WaitAssertion(() =>
+        {
+            surgeon = SEntMan.SpawnAtPosition("MobHuman", where);
+            SurgeryRegressionTest.OpenHead(SEntMan, patient, surgeon, where);
+        });
+        await RunTicks(5);
+        await InteractUsing("NeuroForceps");
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var view = Client.System<SurgeryClientSystem>();
+            Assert.That(view.Operating, Is.EqualTo(CTarget.Value));
+            Assert.That(view.Brain.Contacts, Is.Empty);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(patient);
+            var tool = SEntMan.SpawnAtPosition("NeuroElectrode", where);
+            Assert.That(Server.System<SharedHandsSystem>().TryPickup(surgeon, tool), Is.True);
+            Server.System<SurgerySystem>().Contact(surgeon, new NeuroContactMessage
+            {
+                Patient = SEntMan.GetNetEntity(patient), Tool = SEntMan.GetNetEntity(tool),
+                Stage = SurgeryStage.From(site), Point = point, Mode = NeuroTool.Electrode,
+            }, TimeSpan.Zero);
+            Assert.That(Server.System<SurgerySystem>().ViewBrain(patient, site).Contacts, Is.EqualTo(new[] { point }));
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            var view = Client.System<SurgeryClientSystem>();
+            Assert.That(view.Operating, Is.EqualTo(CTarget.Value));
+            Assert.That(view.Brain.Contacts, Is.EqualTo(new[] { point }));
+            view.OnBrainTouched(point, null);
+        });
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
+            var site = SEntMan.GetComponent<SurgerySiteComponent>(patient);
+            Assert.That(Server.System<SurgerySystem>().ViewBrain(patient, site).Contacts, Is.Empty);
+        });
+    }
+
+    [Test]
     public async Task NeurosurgeryPickerTargetsTheDisplayedMap()
     {
         SurgeryOrganPicker picker = null;
