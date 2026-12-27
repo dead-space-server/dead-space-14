@@ -1,7 +1,7 @@
 - type: entity
   parent: BaseSign
   id: SignNTlogo1
-  name: синее лого nanotrasen 1
+  name: синее лого NanoTrasen 1
   description: Часть 1.
   components:
   - type: Sprite
@@ -12,7 +12,7 @@
 - type: entity
   parent: BaseSign
   id: SignNTlogo2
-  name: синее лого nanotrasen 2
+  name: синее лого NanoTrasen 2
   description: Часть 2.
   components:
   - type: Sprite
@@ -23,7 +23,7 @@
 - type: entity
   parent: BaseSign
   id: SignNTlogo3
-  name: синее лого nanotrasen 3
+  name: синее лого NanoTrasen 3
   description: Часть 3.
   components:
   - type: Sprite
@@ -34,7 +34,7 @@
 - type: entity
   parent: BaseSign
   id: SignNTlogo4
-  name: синее лого nanotrasen 4
+  name: синее лого NanoTrasen 4
   description: Часть 4.
   components:
   - type: Sprite
@@ -45,7 +45,7 @@
 - type: entity
   parent: BaseSign
   id: SignNTlogo5
-  name: синее лого nanotrasen 5
+  name: синее лого NanoTrasen 5
   description: Часть 5.
   components:
   - type: Sprite
@@ -56,7 +56,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo1
-  name: логотип nanotrasen 1
+  name: логотип NanoTrasen 1
   description: Часть 1.
   components:
   - type: Sprite
@@ -67,7 +67,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo2
-  name: логотип nanotrasen 2
+  name: логотип NanoTrasen 2
   description: Часть 2.
   components:
   - type: Sprite
@@ -78,7 +78,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo3
-  name: логотип nanotrasen 3
+  name: логотип NanoTrasen 3
   description: Часть 3.
   components:
   - type: Sprite
@@ -89,7 +89,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo4
-  name: логотип nanotrasen 4
+  name: логотип NanoTrasen 4
   description: Часть 4.
   components:
   - type: Sprite
@@ -100,7 +100,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo5
-  name: логотип nanotrasen 5
+  name: логотип NanoTrasen 5
   description: Часть 5.
   components:
   - type: Sprite
@@ -111,7 +111,7 @@
 - type: entity
   parent: BaseSign
   id: SignNlogo6
-  name: логотип nanotrasen 6
+  name: логотип NanoTrasen 6
   description: Часть 6.
   components:
   - type: Sprite
@@ -155,8 +155,8 @@
 - type: entity
   parent: SignSecurity
   id: SignSecurityCentComm
-  name: знак "службы безопасности"
-  description: Знак, изображающий эмблему службы безопасности. Кажется, данное подразделение является аристократами в мире Службы Безопасности...
+  name: знак "служба безопасности ЦК"
+  description: Знак, изображающий эмблему службы безопасности. Кажется, данное подразделение является аристократами в мире Службы Безопасности...(нет)
   components:
   - type: Sprite
     state: security_centcomm

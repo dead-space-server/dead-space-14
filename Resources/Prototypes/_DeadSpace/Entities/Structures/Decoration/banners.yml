@@ -1,7 +1,7 @@
 - type: entity
   id: BannerSpider
   parent: BannerBase
-  name: знамя клана паука
+  name: знамя Клана Паука
   description: Простота и яркость флага подчёркивают устрашающую репутацию клана.
   components:
   - type: Sprite
@@ -12,7 +12,7 @@
   id: BannerDeathsquad
   parent: BannerBase
   name: знамя элитного отряда эвакуации
-  suffix: Эскадрон смерти
+  suffix: Эскадрон Смерти
   description: Вселяющее ужас знамя какого то из отрядов. Почему оно так похоже на череп?
   components:
   - type: Sprite

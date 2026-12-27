@@ -1,4 +1,4 @@
-station-map-window-title = Карта станции
+station-map-window-title = Цифровая карта станции
 station-map-user-interface-flavor-left = Не паникуй
 station-map-user-interface-flavor-right = v1.42
 station-map-filter-placeholder = Поиск по названию

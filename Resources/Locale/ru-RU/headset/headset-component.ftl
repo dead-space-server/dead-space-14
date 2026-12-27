@@ -4,7 +4,7 @@ chat-radio-message-wrap-bold = [bold][color={ $channel-color }]{ $channel } [/co
 examine-headset-default-channel = Отображается, что каналом по умолчанию этой гарнитуры является [color={ $color }]{ $channel }[/color].
 chat-radio-common = Общий
 chat-radio-centcom = ЦК
-chat-radio-command = Командный
+chat-radio-command = Командование
 chat-radio-engineering = Инженерный
 chat-radio-medical = Медицинский
 chat-radio-science = Научный
@@ -18,7 +18,7 @@ chat-radio-handheld = Портативный
 chat-radio-binary = Двоичный
 chat-radio-xenoborg = Ксеноборг
 chat-radio-mothership = Материнский корабль
-chat-radio-deathsquad = Эскадрон смерти
+chat-radio-deathsquad = Эскадрон Смерти
 chat-radio-law = Юридический
 chat-radio-merc = Наёмники
 chat-radio-taipan = Тайпан

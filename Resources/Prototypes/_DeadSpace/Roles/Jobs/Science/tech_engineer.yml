@@ -43,7 +43,7 @@
 - type: entity
   parent: ClothingHeadsetScience
   id: ClothingHeadsetTechEngineer
-  name: гарнитура техника-инженера
+  name: гарнитура учёного-технолога
   description: Научная гарнитура с дополнительным ключом инженерного отдела.
   components:
   - type: ContainerFill
@@ -67,7 +67,7 @@
 - type: entity
   parent: SciencePDA
   id: TechEngineerPDA
-  name: КПК техника-инженера
+  name: КПК учёного-технолога
   description: Пахнет канифолью.
   components:
   - type: Pda
@@ -76,7 +76,7 @@
 - type: entity
   parent: ResearchIDCard
   id: TechEngineerIDCard
-  name: ID-карта техника-инженера
+  name: ID-карта учёного-технолога
   components:
   - type: PresetIdCard
     job: TechEngineer
@@ -96,9 +96,9 @@
   id: JobTechEngineer
   groups:
   - GroupTankHarness
-  - ScientistHead
+  - RoboticistBeret
   - ScientistNeck
-  - ScientistJumpsuit
+  - RoboticistJumpsuitWhite
   - ScientistBackpack
   - ScientistOuterClothing
   - ScientistGloves
@@ -112,7 +112,7 @@
 - type: entity
   id: SpawnPointTechEngineer
   parent: SpawnPointJobBase
-  name: техник-инженер
+  name: учёный-технолог
   components:
   - type: SpawnPoint
     job_id: TechEngineer

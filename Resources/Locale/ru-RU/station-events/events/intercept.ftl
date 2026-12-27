@@ -1,1 +1,1 @@
-station-event-communication-interception = Внимание! Перехвачена вражеская передача. Уровень угрозы повышен.
+station-event-communication-interception = Внимание экипажу станции! Перехвачена вражеская передача. Уровень угрозы повышен.

@@ -1,6 +1,6 @@
-job-name-tech-engineer = Техник-инженер
+job-name-tech-engineer = Учёный-технолог
 job-description-tech-engineer = Собирайте гизмосы: печатайте платы, разводите дорожки, травите, паяйте и программируйте. Чините сломанную технику и лечите её от вирусов.
-JobTechEngineer = Техник-инженер
+JobTechEngineer = Учёный-технолог
 
 stack-gizmo-solder = припой
 

@@ -1,7 +1,7 @@
 - type: entity
   id: BillboardNT
   parent: BaseStructure
-  name: билборд нанотрейзен
+  name: билборд NanoTrasen
   description: Рекламный билборд НаноТрейзен с логотипом и слоганом.
   components:
   - type: Sprite
@@ -14,7 +14,7 @@
 - type: entity
   id: BillboardFuckNT
   parent: BaseStructure
-  name: разукрашеный билборд нанотрейзен
+  name: разукрашеный билборд NanoTrasen
   description: Рекламный билборд НаноТрейзен с логотипом и слоганом. Поверх нанесено антикорпоративное граффити.
   components:
   - type: Sprite
