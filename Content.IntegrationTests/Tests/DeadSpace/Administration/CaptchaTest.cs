@@ -3,6 +3,7 @@
 using System.Linq;
 using Content.Client.DeadSpace.Captcha;
 using Content.IntegrationTests.Pair;
+using Content.Server.Corvax.JoinQueue;
 using Content.Server.DeadSpace.Captcha;
 using Content.Shared.DeadSpace.CCCCVars;
 using Robust.Client.State;
@@ -41,6 +42,8 @@ public sealed class CaptchaTest
         });
         var server = pair.Server;
         var commands = server.ResolveDependency<IConGroupController>();
+        var queue = server.ResolveDependency<JoinQueueManager>();
+        var captcha = server.ResolveDependency<ServerCaptcha>();
 
         // No answer: the player waits outside of the game, cannot use commands and is kicked.
         await pair.Disconnect();
@@ -52,7 +55,8 @@ public sealed class CaptchaTest
         await Connect(pair);
         Assert.That(Session(pair)!.Status, Is.EqualTo(SessionStatus.Connected));
         Assert.That(commands.CanCommand(Session(pair)!, "ooc"), Is.False);
-        await pair.RunSeconds(5);
+        Assert.That(queue.ActualPlayersCount, Is.Zero, "An unsolved captcha takes a slot");
+        await WaitForKick(pair);
         Assert.That(Session(pair), Is.Null);
         Assert.That(pair.Client.NetMan.IsConnected, Is.False);
 
@@ -68,11 +72,12 @@ public sealed class CaptchaTest
         Assert.That(Session(pair), Is.Null);
 
         // Never ready for the captcha: kicked as well, instead of holding the slot forever.
+        await server.WaitPost(() => captcha.ReadyTimeout = TimeSpan.FromSeconds(2));
         await Connect(pair);
         await server.WaitPost(() => server.PlayerMan.SetStatus(Session(pair)!, SessionStatus.Connecting));
-        await server.WaitRunTicks(pair.SecondsToTicks(125));
-        await pair.RunTicksSync(5);
+        await WaitForKick(pair);
         Assert.That(Session(pair), Is.Null);
+        await server.WaitPost(() => captcha.ReadyTimeout = TimeSpan.FromMinutes(2));
 
         // Right answer.
         await Connect(pair);
@@ -81,9 +86,11 @@ public sealed class CaptchaTest
         await Answer(pair, answer);
         Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.InGame));
         Assert.That(commands.CanCommand(Session(pair)!, "ooc"), Is.True);
+        Assert.That(queue.ActualPlayersCount, Is.EqualTo(1));
 
         // The same account is not asked again.
         await pair.Disconnect();
+        Assert.That(queue.ActualPlayersCount, Is.Zero, "The slot was not freed");
         await Connect(pair);
         Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.InGame));
 
@@ -93,6 +100,20 @@ public sealed class CaptchaTest
     private static ICommonSession? Session(TestPair pair)
     {
         return pair.Server.PlayerMan.Sessions.SingleOrDefault();
+    }
+
+    /// <summary>
+    /// The deadlines are in real time, ticks do not bring them closer.
+    /// </summary>
+    private static async Task WaitForKick(TestPair pair)
+    {
+        for (var i = 0; i < 100 && Session(pair) != null; i++)
+        {
+            await Task.Delay(100);
+            await pair.RunTicksSync(1);
+        }
+
+        await pair.RunTicksSync(5);
     }
 
     private static async Task Connect(TestPair pair)

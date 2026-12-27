@@ -4,6 +4,7 @@ captcha-info = Введите буквы с картинки
 captcha-wrong = Неверно. Осталось попыток: { $left }
 captcha-placeholder = Пять букв
 captcha-submit = Войти
+captcha-checking = Проверяем ответ…
 captcha-time = Осталось: { $seconds } с
 
 captcha-kick-time = Проверка не пройдена: время вышло. Подключитесь снова.

@@ -2,7 +2,6 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Content.Server.Corvax.DiscordAuth;
 using Content.Shared.DeadSpace.Captcha;
 using Content.Shared.DeadSpace.CCCCVars;
 using Robust.Server.Player;
@@ -15,7 +14,7 @@ using Robust.Shared.Timing;
 namespace Content.Server.DeadSpace.Captcha;
 
 /// <summary>
-/// Asks new connections to solve a picture before they are let into the join queue and the game.
+/// Asks new connections to solve a picture before the Discord check, the join queue and the game.
 /// </summary>
 public sealed partial class CaptchaManager
 {
@@ -30,14 +29,13 @@ public sealed partial class CaptchaManager
     /// The captcha is shown when the client reports that it is ready. A bot that never does would hold its slot forever.
     /// Long, because a slow client first has to download the resources uploaded by admins.
     /// </summary>
-    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
+    internal TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
 
     [Dependency] private IServerNetManager _net = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ILogManager _log = default!;
-    [Dependency] private DiscordAuthManager _discordAuth = default!;
 
     private readonly Dictionary<ICommonSession, Challenge> _pending = new();
 
@@ -50,9 +48,7 @@ public sealed partial class CaptchaManager
     /// <summary>
     /// Connections that have not solved the captcha or have not got to it yet.
     /// </summary>
-    public int PendingCount => _enabled
-        ? _pending.Count + _player.Sessions.Count(session => session.Status == SessionStatus.Connecting)
-        : 0;
+    public int PendingCount => _player.Sessions.Count(IsBlocked);
 
     /// <summary>
     /// Raised when the player solved the captcha or did not have to.
@@ -65,7 +61,6 @@ public sealed partial class CaptchaManager
         _net.RegisterNetMessage<MsgCaptcha>();
         _net.RegisterNetMessage<MsgCaptchaAnswer>(OnAnswer);
         _net.Connected += OnConnected;
-        _discordAuth.PlayerVerified += OnPlayerVerified;
         _player.PlayerStatusChanged += OnPlayerStatusChanged;
         _cfg.OnValueChanged(CCCCVars.CaptchaEnabled, OnEnabledChanged, true);
     }
@@ -99,28 +94,30 @@ public sealed partial class CaptchaManager
         }
     }
 
-    private void OnConnected(object? sender, NetChannelArgs args)
+    // Task.Delay and not a game timer: those stand still on an empty server and fall behind on a lagging one.
+    private async void OnConnected(object? sender, NetChannelArgs args)
     {
         var channel = args.Channel;
-        Timer.Spawn(ReadyTimeout, () =>
+        await Task.Delay(ReadyTimeout);
+
+        if (_enabled
+            && _player.TryGetSessionByChannel(channel, out var session)
+            && session.Channel == channel // Not a later connection of the same account.
+            && session.Status == SessionStatus.Connecting)
         {
-            if (_enabled
-                && _player.TryGetSessionByChannel(channel, out var session)
-                && session.Channel == channel // Not a later connection of the same account.
-                && session.Status == SessionStatus.Connecting)
-            {
-                Kick(session, "captcha-kick-time");
-            }
-        });
+            Kick(session, "captcha-kick-time");
+        }
     }
 
     private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs args)
     {
         if (args.NewStatus == SessionStatus.Disconnected)
             _pending.Remove(args.Session);
+        else if (args.NewStatus == SessionStatus.Connected)
+            Ask(args.Session);
     }
 
-    private async void OnPlayerVerified(object? sender, ICommonSession session)
+    private async void Ask(ICommonSession session)
     {
         if (!_enabled || _solved.Contains(session.UserId))
         {
@@ -130,18 +127,18 @@ public sealed partial class CaptchaManager
 
         var time = TimeSpan.FromSeconds(_cfg.GetCVar(CCCCVars.CaptchaTime));
         var challenge = new Challenge(_timing.RealTime + time);
+        _pending[session] = challenge;
 
-        // The client can ask for the Discord check again, that must not restart the countdown.
-        if (!_pending.TryAdd(session, challenge))
-            return;
-
-        Timer.Spawn(time + NetworkGrace, () =>
-        {
-            if (IsCurrent(session, challenge))
-                Kick(session, "captcha-kick-time");
-        });
-
+        KickAfter(session, challenge, time + NetworkGrace);
         await SendPicture(session, challenge);
+    }
+
+    private async void KickAfter(ICommonSession session, Challenge challenge, TimeSpan delay)
+    {
+        await Task.Delay(delay);
+
+        if (IsCurrent(session, challenge))
+            Kick(session, "captcha-kick-time");
     }
 
     private async void OnAnswer(MsgCaptchaAnswer message)

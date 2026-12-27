@@ -13,13 +13,19 @@ namespace Content.Client.DeadSpace.Captcha;
 [GenerateTypedNameReferences]
 public sealed partial class CaptchaGui : Control
 {
-    private float _secondsLeft;
+    [Dependency] private IGameTiming _timing = default!;
+
+    /// <summary>
+    /// Null while the server is checking the answer.
+    /// </summary>
+    private TimeSpan? _deadline;
 
     public event Action<string>? AnswerEntered;
     public event Action? QuitPressed;
 
     public CaptchaGui()
     {
+        IoCManager.InjectDependencies(this);
         RobustXamlLoader.Load(this);
         LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.Wide);
 
@@ -30,7 +36,7 @@ public sealed partial class CaptchaGui : Control
 
     public void Show(MsgCaptcha message, Texture picture)
     {
-        _secondsLeft = message.SecondsLeft;
+        _deadline = _timing.RealTime + TimeSpan.FromSeconds(message.SecondsLeft);
         Picture.Texture = picture;
         InfoLabel.Text = message.Retry
             ? Loc.GetString("captcha-wrong", ("left", (int) message.AttemptsLeft))
@@ -48,6 +54,8 @@ public sealed partial class CaptchaGui : Control
             return;
 
         SubmitButton.Disabled = true;
+        _deadline = null;
+        TimeLabel.Text = Loc.GetString("captcha-checking");
         AnswerEntered?.Invoke(AnswerInput.Text);
     }
 
@@ -55,7 +63,10 @@ public sealed partial class CaptchaGui : Control
     {
         base.FrameUpdate(args);
 
-        _secondsLeft = MathF.Max(0, _secondsLeft - args.DeltaSeconds);
-        TimeLabel.Text = Loc.GetString("captcha-time", ("seconds", (int) MathF.Ceiling(_secondsLeft)));
+        if (_deadline is not { } deadline)
+            return;
+
+        var left = Math.Max(0, (deadline - _timing.RealTime).TotalSeconds);
+        TimeLabel.Text = Loc.GetString("captcha-time", ("seconds", (int) Math.Ceiling(left)));
     }
 }

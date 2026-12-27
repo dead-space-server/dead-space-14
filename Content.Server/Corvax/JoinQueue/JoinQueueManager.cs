@@ -1,6 +1,6 @@
 using System.Linq;
 using Content.Server.Connection;
-using Content.Server.DeadSpace.Captcha; // DS14
+using Content.Server.Corvax.DiscordAuth;
 using Content.Shared.CCVar;
 using Content.Shared.Corvax.CCCVars;
 using Content.Shared.Corvax.JoinQueue;
@@ -40,17 +40,20 @@ public sealed partial class JoinQueueManager
     [Dependency] private IConnectionManager _connectionManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerNetManager _netManager = default!;
-    [Dependency] private CaptchaManager _captchaManager = default!; // DS14: runs after the Discord check
+    [Dependency] private DiscordAuthManager _discordAuthManager = default!;
 
     /// <summary>
     ///     Queue of active player sessions
     /// </summary>
     private readonly List<ICommonSession> _queue = new(); // Real Queue class can't delete disconnected users
 
+    // DS14: only they take slots. Whoever is stuck on the captcha, on Discord or on loading does not.
+    private readonly HashSet<ICommonSession> _admitted = new();
+
     private bool _isEnabled = false;
 
     public int PlayerInQueueCount => _queue.Count;
-    public int ActualPlayersCount => _playerManager.PlayerCount - PlayerInQueueCount - _captchaManager.PendingCount; // Now it's only real value with actual players count that in game // DS14: bots on the captcha must not hold the queue
+    public int ActualPlayersCount => _admitted.Count; // DS14
 
     public void Initialize()
     {
@@ -58,7 +61,7 @@ public sealed partial class JoinQueueManager
 
         _cfg.OnValueChanged(CCCVars.QueueEnabled, OnQueueCVarChanged, true);
         _playerManager.PlayerStatusChanged += OnPlayerStatusChanged;
-        _captchaManager.PlayerPassed += OnPlayerVerified; // DS14
+        _discordAuthManager.PlayerVerified += OnPlayerVerified;
     }
 
     private void OnQueueCVarChanged(bool value)
@@ -76,15 +79,21 @@ public sealed partial class JoinQueueManager
 
     private async void OnPlayerVerified(object? sender, ICommonSession session)
     {
+        // DS14-start
+        var isPrivileged = _isEnabled && await _connectionManager.HavePrivilegedJoin(session.UserId);
+
+        // The player could leave during the checks, and the client can ask for the Discord check many times.
+        if (session.Status != SessionStatus.Connected || _admitted.Contains(session) || _queue.Contains(session))
+            return;
+
         if (!_isEnabled)
         {
             SendToGame(session);
             return;
         }
 
-        var isPrivileged = await _connectionManager.HavePrivilegedJoin(session.UserId);
-        var currentOnline = _playerManager.PlayerCount - _captchaManager.PendingCount - 1; // DS14 // Do not count current session in general online, because we are still deciding her fate
-        var haveFreeSlot = currentOnline < _cfg.GetCVar(CCVars.SoftMaxPlayers);
+        var haveFreeSlot = ActualPlayersCount < _cfg.GetCVar(CCVars.SoftMaxPlayers);
+        // DS14-end
         if (isPrivileged || haveFreeSlot)
         {
             SendToGame(session);
@@ -96,7 +105,7 @@ public sealed partial class JoinQueueManager
         }
 
         _queue.Add(session);
-        ProcessQueue(false, session.ConnectedTime);
+        ProcessQueue(session.ConnectedTime); // DS14
     }
 
     private async void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
@@ -105,10 +114,14 @@ public sealed partial class JoinQueueManager
         {
             var wasInQueue = _queue.Remove(e.Session);
 
-            if (!wasInQueue && e.OldStatus != SessionStatus.InGame) // Process queue only if player disconnected from InGame or from queue
+            // DS14-start
+            var wasAdmitted = _admitted.Remove(e.Session);
+
+            if (!wasInQueue && !wasAdmitted) // Process queue only if player disconnected from the game or from queue
                 return;
 
-            ProcessQueue(true, e.Session.ConnectedTime);
+            ProcessQueue(e.Session.ConnectedTime);
+            // DS14-end
 
             if (wasInQueue)
                 QueueTimings.WithLabels("Unwaited").Observe((DateTime.UtcNow - e.Session.ConnectedTime).TotalSeconds);
@@ -118,15 +131,10 @@ public sealed partial class JoinQueueManager
     /// <summary>
     ///     If possible, takes the first player in the queue and sends him into the game
     /// </summary>
-    /// <param name="isDisconnect">Is method called on disconnect event</param>
     /// <param name="connectedTime">Session connected time for histogram metrics</param>
-    private void ProcessQueue(bool isDisconnect, DateTime connectedTime)
+    private void ProcessQueue(DateTime connectedTime) // DS14
     {
-        var players = ActualPlayersCount;
-        if (isDisconnect)
-            players--; // Decrease currently disconnected session but that has not yet been deleted
-
-        var haveFreeSlot = players < _cfg.GetCVar(CCVars.SoftMaxPlayers);
+        var haveFreeSlot = ActualPlayersCount < _cfg.GetCVar(CCVars.SoftMaxPlayers); // DS14
         var queueContains = _queue.Count > 0;
         if (haveFreeSlot && queueContains)
         {
@@ -163,6 +171,7 @@ public sealed partial class JoinQueueManager
     /// <param name="s">Player session that will be sent to game</param>
     private void SendToGame(ICommonSession s)
     {
+        _admitted.Add(s); // DS14
         Timer.Spawn(0, () => _playerManager.JoinGame(s));
     }
 }
