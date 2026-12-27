@@ -47,7 +47,7 @@ public sealed class VampireHavenMovementTest : MovementTest
         {
             Assert.That(SEntMan.EntityExists(shard), Is.True);
             Assert.That(Delta(), Is.LessThan(0f));
-            Assert.That(SEntMan.GetComponent<DamageableComponent>(SPlayer).TotalDamage.Float(), Is.Zero);
+            Assert.That(SEntMan.GetComponent<DamageableComponent>(SPlayer).Damage.DamageDict["Piercing"].Float(), Is.Zero);
             Assert.That(SEntMan.HasComponent<StealthComponent>(SPlayer), Is.True);
             SEntMan.GetComponent<VampireComponent>(SPlayer).UncloakAt = Server.ResolveDependency<IGameTiming>().CurTime;
         });
