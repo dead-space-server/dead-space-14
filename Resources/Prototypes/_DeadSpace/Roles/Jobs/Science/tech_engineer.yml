@@ -96,9 +96,9 @@
   id: JobTechEngineer
   groups:
   - GroupTankHarness
-  - RoboticistBeret
+  - ScientistHead
   - ScientistNeck
-  - RoboticistJumpsuitWhite
+  - ScientistJumpsuit
   - ScientistBackpack
   - ScientistOuterClothing
   - ScientistGloves
