@@ -668,7 +668,7 @@
   - !type:RuneSlowEffect
     target: Caster
     time: 6
-    multiplier: 1.6
+    multiplier: 1.3
     status: RuneHasteStatusEffect
   - !type:RuneChargeEffect
   - !type:RuneComponentsEffect
@@ -692,8 +692,8 @@
     target: Caster
     duration: 20
     alert: RuneAlertRegeneration
-    healPerSecond: 5
-    organMendPerSecond: 0.15
+    healPerSecond: 3.5
+    organMendPerSecond: 0.105
   - !type:RuneStatusEffect
     target: Caster
     status: StatusEffectPressureImmunity
