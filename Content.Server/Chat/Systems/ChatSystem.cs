@@ -659,7 +659,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (TryComp<LanguageComponent>(source, out var language))
             lexiconMessage = _language.TransformWord(message, language.SelectedLanguage);
 
-        string langName = _language.GetLangName(source, language);
+        string langName = FormatLanguageName(_language.GetLangName(source, language), language?.SelectedLanguage); // DS14
         var showLanguage = language != null && _language.ShowInChat(language.SelectedLanguage);
 
         var escapedMessage = FormattedMessage.EscapeText(message);
@@ -697,6 +697,11 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
 
         var selectedLanguage = language != null ? language.SelectedLanguage : string.Empty;
+
+        SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, source, range, null, lexiconMessage, lexiconWrappedMessage, selectedLanguage);
+
+        var ev = new EntitySpokeEvent(source, message, originalMessage, lexiconMessage, selectedLanguage, null, null);
+        RaiseLocalEvent(source, ev, true);
         // DS14-Languages-end
 
         // To avoid logging any messages sent by entities that are not players, like vendors, cloning, etc.
@@ -763,7 +768,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (TryComp<LanguageComponent>(source, out var language))
             lexiconMessage = _language.TransformWord(message, language.SelectedLanguage);
 
-        string langName = _language.GetLangName(source, language);
+        string langName = FormatLanguageName(_language.GetLangName(source, language), language?.SelectedLanguage); // DS14
         var showLanguage = language != null && _language.ShowInChat(language.SelectedLanguage);
         var whisperWrap = showLanguage
             ? "chat-manager-entity-whisper-wrap-message-lang"
@@ -1307,6 +1312,21 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
         return sb.ToString();
     }
+
+    // DS14-start
+    private string FormatLanguageName(string langName, string? languageId)
+    {
+        if (string.IsNullOrEmpty(languageId))
+            return langName;
+
+        if (_prototypeManager.TryIndex<LanguagePrototype>(languageId, out var langProto) && langProto.Color != null)
+        {
+            return $"[color={langProto.Color.Value.ToHex()}]{langName}[/color]";
+        }
+
+        return langName;
+    }
+    // DS14-end
 
     #endregion
 }
