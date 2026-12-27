@@ -140,11 +140,11 @@ public sealed class RuneSpell
 
     public static float FusedCooldown(RunePrototype form, RuneFusionPrototype fusion)
     {
-        if (form.Ultimate)
-            return fusion.Cooldown ?? form.SpellCooldown;
-
         if (fusion.FormCooldowns.TryGetValue(form.ID, out var own))
             return own;
+
+        if (form.Ultimate)
+            return fusion.Cooldown ?? form.SpellCooldown;
 
         var rule = FusionCooldown;
         if (fusion.First == LifeElement || fusion.Second == LifeElement)

@@ -114,6 +114,8 @@
   first: RuneElementDeath
   second: RuneElementLife
   strain: 8
+  formCooldowns:
+    RuneFormUltimate: 600
   forbids:
   - RuneModifierPower
   - RuneModifierEcho
@@ -185,7 +187,7 @@
     RuneFormUltimate:
     - !type:RuneTimeStopEffect
       radius: 5
-      duration: 30
+      duration: 24
 
 - type: wizardRuneFusion
   id: RuneFusionReaper
