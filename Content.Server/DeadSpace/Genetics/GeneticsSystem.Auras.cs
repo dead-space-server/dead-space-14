@@ -18,6 +18,7 @@ public sealed partial class GeneticAuraEmitterComponent : Component
     [DataField] public DamageSpecifier Damage = new();
     [DataField] public DamageSpecifier? SelfDamage;
     [DataField] public float Radius = 2f;
+    [DataField] public float TemperatureDelta;
     public TimeSpan NextPulse;
 }
 
@@ -74,7 +75,7 @@ public sealed partial class GeneticsSystem
                 continue;
 
             if (aura.SelfDamage is { } selfDamage)
-                _damage.TryChangeDamage(bearer, selfDamage, origin: bearer, interruptsDoAfters: false);
+                _damage.TryChangeDamage(bearer, new DamageSpecifier(selfDamage), origin: bearer, interruptsDoAfters: false);
 
             var position = _transform.GetMapCoordinates(uid, xform);
             foreach (var target in _geneAuraLookup.GetEntitiesInRange<MobStateComponent>(position, aura.Radius))
@@ -84,7 +85,19 @@ public sealed partial class GeneticsSystem
                     !_geneAuraInteraction.InRangeUnobstructed(bearer, target.Owner, aura.Radius))
                     continue;
 
-                _damage.TryChangeDamage(target.Owner, aura.Damage, origin: bearer, interruptsDoAfters: false);
+                if (aura.TemperatureDelta != 0 &&
+                    TryComp<Content.Shared.Temperature.Components.TemperatureComponent>(target.Owner, out var temperature))
+                {
+                    var current = temperature.CurrentTemperature;
+                    var delta = aura.TemperatureDelta > 0
+                        ? Math.Clamp(340f - current, 0f, aura.TemperatureDelta)
+                        : Math.Clamp(270f - current, aura.TemperatureDelta, 0f);
+                    if (delta != 0)
+                        EntityManager.System<Content.Server.Temperature.Systems.TemperatureSystem>()
+                            .ForceChangeTemperature(target.Owner, current + delta, temperature);
+                }
+                if (!aura.Damage.Empty)
+                    _damage.TryChangeDamage(target.Owner, new DamageSpecifier(aura.Damage), origin: bearer, interruptsDoAfters: false);
             }
         }
     }

@@ -156,12 +156,14 @@ public sealed partial class GeneticsSystem
             TryAdaptTissue(ent, ref args) || TrySequenceTrophy(ent, ref args))
             return;
 
+        TryLoadResonance(ent, ref args);
+        if (args.Handled)
+            return;
+
         if (HasComp<GenomeCassetteComponent>(args.Used))
             OnCassetteInsert(ent, ref args);
         else
             OnSampleDeposit(ent, ref args);
-
-        TryLoadResonance(ent, ref args);
     }
 
     private void OnSampleDeposit(Entity<GeneticsWorkbenchComponent> ent, ref InteractUsingEvent args)
@@ -207,11 +209,19 @@ public sealed partial class GeneticsSystem
         }
     }
 
+    internal bool IsNativeCell(string reagent, GeneticBloodData donor)
+    {
+        return donor.Specimen?.Species is { } species &&
+               _prototypes.TryIndex(GraftRules, out var rules) &&
+               SurgerySpeciesPrototype.LineageOf(_prototypes, species) is { } lineage &&
+               reagent == rules.Cells + lineage;
+    }
+
     private LocId FileBloodSample(Entity<GeneticsWorkbenchComponent> lab, EntityUid user,
         Entity<SolutionComponent> solution, Solution contents)
     {
         GeneticBloodData? donor = null;
-        var contaminated = false;
+        var impurities = new List<string>();
         foreach (var portion in contents.Contents)
         {
             var identified = false;
@@ -227,13 +237,14 @@ public sealed partial class GeneticsSystem
                 donor ??= sample;
                 identified = true;
             }
-            contaminated |= !identified;
+            if (!identified)
+                impurities.Add(portion.Reagent.Prototype);
         }
 
         if (donor == null)
             return "genetics-blood-missing";
 
-        if (contaminated)
+        if (impurities.Any(id => !IsNativeCell(id, donor)))
             return "genetics-blood-contaminated";
 
         var analysis = AnalyzeBlood(donor, contents, false);

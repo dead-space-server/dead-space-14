@@ -54,11 +54,20 @@ genetics-layer-right-foot = Right foot
 job-title-scientist-geneticist = Geneticist
 
 genetics-field-reference = [head=2]Morphogenetics field reference[/head]
-    Insert a patient into the chamber. In the DNA editor, select a segment, digit, step and direction. Focused pulses take longer to aim and are less likely to miss.
-    Each language has a separate gene for speaking and understanding it.
-    Select a storage slot and save the genome. Choose a layer to transfer to the patient or fill a syringe. A disk always stores the entire slot. Insert empty syringes and research disks to restock.
-    A living changeling has one special gene, even in larval form. Pulse its active segment to save the gene separately. Transfer carries a 25-50% risk of necromorph conversion.
-    Add medicine to the chamber. Check the mixture, choose a dose and inject it from the status tab.
+    Place the patient in the chamber. In the DNA editor, select a segment, digit and step. A focused beam takes longer to aim. Clothing does not block the pulse.
+    [head=3]Activation[/head]
+    Edit B and C on an enabled gene. The following hexadecimal examples use the native tissue route and neutral regulator.
+    B selects the trigger. 00 is continuous, 01 injury, 02 hypoxia, 03 electric shock and 10 a manual action.
+    Unlock other modes by hitting their source gene with a precise pulse. Use 11 for darkness (dark sight), 12 for vacuum (oxygen reserve), 13 for alcohol (living brewery), 20 for coffee (hunger), 21 for water (aquaphobia) and 22 for critical condition (pale repair).
+    C sets event duration. Use 00 for 8 seconds, 04 for 20 or 08 for 45. Add 10 to conceal the gene until it triggers. B 01 and C 14 conceal a gene that activates for 20 seconds after injury. Scan for concealed genes in Patient status.
+    [head=3]Transfers and treatment[/head]
+    Save the genome to a slot. Changing species adds 8 temporary strain. Appearance costs 12 biomass and requires humanoids of the same species. A full transfer also costs biomass. Use a blank disk from the lab kit to store a slot. Apply it to the console to read it.
+    A repeat dose within 20 minutes or a course of at least 20 minutes can become permanent. Mixing genes increases the risk of a harmful mutation.
+    The morphogenic scaffold enables patient-specific limbs. Grow arms and legs for 10 biomass each, hands and feet separately for 7. Standard printing works without the scaffold.
+    Apply fresh donor tissue to the console with the recipient in the chamber. Adaptation costs 2 biomass and prevents rejection for this recipient, including compatible cross-species grafts. Normal tissue restrictions apply.
+    Fill the chamber with medicine. Enter 1 to 100 units in Patient status and press Inject.
+    [head=3]Changelings[/head]
+    When captive minds are present, pulse the red segment. Load infector extract from infected necromorph meat and select a mind. Extraction also works on dead changelings. Transferring a special gene carries a 25 to 50% chance of necromorph conversion.
 
 genetics-manifest-regrowth = The edges of your wounds tighten under your skin.
 genetics-manifest-letter = Your legs tense and your stride shortens without warning.
@@ -91,7 +100,7 @@ genetics-express-batch = Apply design
 genetics-print-batch = Print design
 genetics-batch-summary = Compound formulation: { $traits }
 genetics-invalid-design = Choose two to six different unlocked traits from the library. A dose cannot duplicate a trait the subject already carries.
-genetics-grow = Grow in incubator · 7 / 15 biomass
+genetics-grow = Grow in incubator · 7 / 10 biomass
 genetics-culture-invalid = Choose an arm, hand, leg or foot on an organic humanoid with a compatible body plan.
 genetics-culture-ready = Order accepted by the nearby incubator. Allow up to 60 seconds.
 genetics-signal-missing = The activator has no linked recipient.
@@ -140,7 +149,7 @@ genetics-scan-genome = Capture specimen
 genetics-export-genome = Write to disk
 genetics-clear-genome = Clear slot
 genetics-rewrite-genome = Rewrite specimen
-genetics-transfer-appearance = Morphotype
+genetics-transfer-appearance = Appearance
 genetics-transfer-identity = Identity
 genetics-transfer-structural = Structural loci
 genetics-transfer-full = Whole genome
@@ -149,10 +158,10 @@ genetics-record-detail = Donor: { $name } · Species: { $species }
 genetics-buffer-label = Slot { $index } · { $label }
 genetics-buffer-empty = empty
 genetics-buffer-filled = recorded
-genetics-transfer-import-help = The disk stores the entire slot. Insert a research disk to restock.
+genetics-transfer-import-help = Each floppy stores a complete slot. The laboratory crate includes blank floppies. Research disks also work.
 genetics-lineage-present = Acquired hereditary signature present. Full transfer in the service interface can express it.
 genetics-record-unavailable = Genome transfer is unavailable for this specimen.
-genetics-record-species = Choose whole genome to remodel a specimen of another species.
+genetics-record-species = Change the recipient’s species first. Appearance can only be transferred between humanoids of the same species.
 genetics-record-empty = No genome in the selected slot.
 genetics-record-full = All genome slots are occupied.
 genetics-record-captured = Donor genome captured.
@@ -189,7 +198,7 @@ genetics-syringe-contents = Syringe contents · { $layer }
     Insert an empty syringe to restock.
 genetics-restocked = Syringes { $syringes }     Disks { $disks }
 genetics-no-syringe = Insert an empty syringe into the console.
-genetics-no-disk = Insert a research disk into the console.
+genetics-no-disk = Insert a blank genome floppy or research disk.
 genetics-trait-found = Trait found · { $trait }
 genetics-isolated = Gene found · { $trait }. You can save it separately.
 genetics-save-isolated = Save gene only · { $trait }
@@ -206,3 +215,14 @@ genetics-language-found = Language found · { $language }
 genetics-incubator-print-button = Grow
 genetics-incubator-printed = Transplant ready - {$name}.
 genetics-incubator-started = Growth started.
+genetics-transfer-species = Species
+genetics-mode-species = Changes species without copying the donor’s appearance. Adds 8 temporary strain on a species change.
+genetics-mode-appearance = Copies appearance within the same species. Costs 12 biomass in a linked incubator.
+genetics-mode-structural = Transfers genes and anatomy. Extra organs cost biomass.
+genetics-mode-full = Transfers species, appearance and genome. Appearance and extra anatomy costs add up.
+genetics-lock = Lock
+genetics-unlock = Unlock
+genetics-locked = Chamber locked. Power loss releases the lock.
+genetics-unlocked = Chamber unlocked.
+ent-BoxGeneticsDisks = box of blank genome floppies
+    .desc = Six blank floppies for the morphogenetics console.

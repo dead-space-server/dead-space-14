@@ -59,6 +59,7 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
     private static readonly EntProtoId GenomeAction = "ActionChangelingGenome";
     private static readonly EntProtoId WormGenomeAction = "ActionChangelingWormGenome";
     private static readonly EntProtoId EscapeActionProto = "ActionChangelingEscape";
+    private static readonly EntProtoId DrainGenomeAction = "ActionChangelingDrainGenome";
     private static readonly EntProtoId QuickFormAction = "ActionChangelingQuickForm";
     private static readonly SoundSpecifier ShiftSound = new SoundCollectionSpecifier("ChangelingTransformAttempt");
     private TimeSpan _nextCarrierCheck;
@@ -107,6 +108,13 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
         if (ent.Comp.Worm && !_mobs.IsAlive(ent) && !_mobs.IsCritical(ent))
             return;
 
+        if (_ui.IsUiOpen(ent.Owner, ChangelingEvolutionUi.Key, ent.Owner))
+        {
+            _ui.CloseUi(ent.Owner, ChangelingEvolutionUi.Key, ent.Owner);
+            args.Handled = true;
+            return;
+        }
+
         args.Handled = _ui.TryOpenUi(ent.Owner, ChangelingEvolutionUi.Key, ent.Owner);
     }
 
@@ -122,6 +130,13 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
             genome.Primary == null || ent.Comp.Worm || HasComp<ChangelingMorphComponent>(ent) ||
             !_mobs.IsAlive(ent) && !genome.Forms.Contains(ChangelingForm.Greed))
             return;
+
+        if (_ui.IsUiOpen(ent.Owner, ChangelingEvolutionUi.Quick, ent.Owner))
+        {
+            _ui.CloseUi(ent.Owner, ChangelingEvolutionUi.Quick, ent.Owner);
+            args.Handled = true;
+            return;
+        }
 
         args.Handled = _ui.TryOpenUi(ent.Owner, ChangelingEvolutionUi.Quick, ent.Owner);
     }
@@ -279,6 +294,14 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
                 GrantGene(ent, genome, form);
         }
 
+        if (CanDrainGenome(genome))
+        {
+            if (ent.Comp.DrainAction == null)
+                _actions.AddAction(ent, ref ent.Comp.DrainAction, DrainGenomeAction);
+        }
+        else
+            RemoveGenomeDrain(ent);
+
         ApplyMagic(ent, genome);
         Refresh(ent, genome);
     }
@@ -321,6 +344,7 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
     private void ClearForm(Entity<ChangelingEvolutionComponent> ent, ChangelingGenomeComponent? genome = null)
     {
         ent.Comp.Expressed.Clear();
+        RemoveGenomeDrain(ent);
         if (ent.Comp.QuickAction is { } wheel)
         {
             _actions.RemoveAction(ent.Owner, wheel);

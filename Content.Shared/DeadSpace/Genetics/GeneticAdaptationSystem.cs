@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Atmos;
+using Content.Shared.Inventory;
+using Content.Shared.Slippery;
 using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Movement.Components;
@@ -16,12 +18,19 @@ namespace Content.Shared.DeadSpace.Genetics;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class GeneticHulkComponent : Component;
 
+[RegisterComponent, NetworkedComponent]
+public sealed partial class GeneticMyofibrilComponent : Component;
+
 [RegisterComponent]
 public sealed partial class GeneticVacuumAdaptationComponent : Component;
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class GeneticAdhesionComponent : Component;
 
 public sealed partial class GeneticAdaptationSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IComponentFactory _factory = default!;
 
     private static readonly EntProtoId SharpEyeReference = "WeaponSniperHristov";
@@ -34,6 +43,8 @@ public sealed partial class GeneticAdaptationSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<GeneticHulkComponent, GetMeleeDamageEvent>(OnHulkPunch);
+        SubscribeLocalEvent<GeneticMyofibrilComponent, GetMeleeDamageEvent>(OnMyofibrilPunch);
+        SubscribeLocalEvent<GeneticAdhesionComponent, SlipAttemptEvent>(OnBarefootSlip);
         SubscribeLocalEvent<GeneticVacuumAdaptationComponent, DamageModifyEvent>(OnVacuumCold);
         SubscribeLocalEvent<GeneticVacuumAdaptationComponent, RefreshPressureImmunityEvent>(OnVacuumPressure);
     }
@@ -49,6 +60,18 @@ public sealed partial class GeneticAdaptationSystem : EntitySystem
 
         return HasComp<BallisticAmmoProviderComponent>(item) || HasComp<ChamberMagazineAmmoProviderComponent>(item) ||
                HasComp<MagazineAmmoProviderComponent>(item) || HasComp<RevolverAmmoProviderComponent>(item);
+    }
+
+    private void OnBarefootSlip(EntityUid uid, GeneticAdhesionComponent component, SlipAttemptEvent args)
+    {
+        if (!_inventory.TryGetSlotEntity(uid, "shoes", out _))
+            args.NoSlip = true;
+    }
+
+    private void OnMyofibrilPunch(Entity<GeneticMyofibrilComponent> ent, ref GetMeleeDamageEvent args)
+    {
+        if (args.User == ent.Owner && args.Weapon == ent.Owner)
+            args.Damage.DamageDict["Blunt"] = args.Damage.DamageDict.GetValueOrDefault("Blunt") + 9;
     }
 
     private void OnHulkPunch(Entity<GeneticHulkComponent> ent, ref GetMeleeDamageEvent args)

@@ -41,16 +41,16 @@ public sealed partial class GeneticsSystem
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SurgeryGraftSystem _grafts = default!;
 
-    internal string? PayForGrowth(EntityUid lab, EntityUid? patient, GenomeAnatomy? target)
+    internal string? PayForGrowth(EntityUid lab, EntityUid? patient, GenomeAnatomy? target, int baseCost = 0)
     {
         if (target is not { } goal)
-            return null;
+            return baseCost == 0 ? null : _incubator.Reserve(lab, baseCost, null);
 
         var current = patient is { } body && CanRewriteAnatomy(body)
             ? MeasureAnatomy(body) : new GenomeAnatomy(2, 2);
         var count = Math.Max(0, goal.Arms - Math.Max(2, current.Arms)) +
                     Math.Max(0, goal.Legs - Math.Max(2, current.Legs));
-        var cost = 13 * count + 18 * Math.Max(0, goal.Heads - Math.Max(1, current.Heads));
+        var cost = baseCost + 13 * count + 18 * Math.Max(0, goal.Heads - Math.Max(1, current.Heads));
         return cost == 0 ? null : _incubator.Reserve(lab, cost, null);
     }
 
@@ -85,26 +85,9 @@ public sealed partial class GeneticsSystem
                 part.PartType != type || part.Symmetry != symmetry)
                 continue;
 
-            EntProtoId? child = null;
-            var slotName = string.Empty;
-            var distal = BodyPartType.Other;
-            foreach (var childId in slot.Connections)
-            {
-                if (!bodyPlan.Slots.TryGetValue(childId, out var childSlot) || childSlot.Part is not { } childProto ||
-                    !_prototypes.TryIndex(childProto, out var childType) ||
-                    !childType.TryComp<BodyPartComponent>(out var childPart, _components) ||
-                    childPart.PartType is not (BodyPartType.Hand or BodyPartType.Foot))
-                    continue;
-
-                child = childProto;
-                slotName = childId;
-                distal = childPart.PartType;
-                break;
-            }
-
-            var order = new TissueOrder(partId, child, slotName, distal, GetGenome(patient).Recipient,
+            var order = new TissueOrder(partId, null, "", BodyPartType.Other, GetGenome(patient).Recipient,
                 appearance.Species.Id, Name(patient), CompOrNull<DnaComponent>(patient)?.DNA ?? string.Empty, appearance.SkinColor);
-            var cost = (type is BodyPartType.Arm or BodyPartType.Leg ? 8 : 5) + (child == null ? 0 : 5) + 2;
+            var cost = (type is BodyPartType.Arm or BodyPartType.Leg ? 8 : 5) + 2;
             if (_incubator.Reserve(ent, cost, order) is { } reason)
                 return reason;
 

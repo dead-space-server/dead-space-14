@@ -6,6 +6,7 @@ using Content.Server.Speech.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.DeadSpace.SlimeForm;
 using Content.Shared.GameTicking;
@@ -116,7 +117,7 @@ public sealed partial class GeneticsSystem
                 continue;
             }
 
-            var seconds = trait.Trigger == GeneticTrigger.Delayed ? _random.Next(50, 81) : 15;
+            var seconds = trait.Trigger == GeneticTrigger.Delayed ? _random.Next(50, 81) : 0;
             genome.Latent.Add(trait.ID, _timing.CurTime + TimeSpan.FromSeconds(seconds));
             if (trait.Trigger == GeneticTrigger.Signal && transmitter is { } receiver)
                 genome.Receivers.Add(trait.ID, receiver);
@@ -160,6 +161,8 @@ public sealed partial class GeneticsSystem
         var pigments = Vector4.Zero;
         genome.Load = 0;
         genome.Regrowth = 0;
+        genome.OrganRegrowth = 0;
+        genome.BurnRegrowth = 0;
         genome.Phenotypes.Clear();
         var loads = new int[4];
         var coupling = new int[4];
@@ -206,7 +209,7 @@ public sealed partial class GeneticsSystem
             {
                 var group = id.Id switch
                 {
-                    "GeneticsHunger" or "GeneticsGlucoseLeak" => "hunger",
+                    "GeneticsHunger" => "hunger",
                     "GeneticsVessels" or "GeneticsLooseClot" or "GeneticsCapillaryFlood" => "bleed",
                     "GeneticsSlowFibers" or "GeneticsNeuralStutter" => "speed",
                     _ => id.Id,
@@ -229,6 +232,8 @@ public sealed partial class GeneticsSystem
                     coupling[(int) tissue]++;
 
                 genome.Regrowth += trait.Regrowth * gain;
+                genome.OrganRegrowth += trait.OrganRegrowth * gain;
+                genome.BurnRegrowth += trait.BurnRegrowth * gain;
                 phenotype.Walk *= Express(trait.Walk, environmentalGain);
                 phenotype.Sprint *= Express(trait.Sprint, environmentalGain);
                 phenotype.Brute *= Express(trait.Brute, gain);
@@ -420,6 +425,7 @@ public sealed partial class GeneticsSystem
 
             if (genome.NextPulse > now ||
                 genome.Latent.Count == 0 && genome.ExpressionUntil.Count == 0 && genome.Regrowth == 0 &&
+                genome.BurnRegrowth == 0 && genome.OrganRegrowth == 0 &&
                 genome.Strain == 0 && genome.Light == null)
                 continue;
 
@@ -454,6 +460,25 @@ public sealed partial class GeneticsSystem
                 damage.DamageDict["Blunt"] = -genome.Regrowth;
                 damage.DamageDict["Slash"] = -genome.Regrowth;
                 damage.DamageDict["Piercing"] = -genome.Regrowth;
+            }
+
+            if (genome.BurnRegrowth > 0)
+            {
+                damage.DamageDict["Heat"] = -genome.BurnRegrowth;
+                damage.DamageDict["Cold"] = -genome.BurnRegrowth;
+                damage.DamageDict["Shock"] = -genome.BurnRegrowth;
+                damage.DamageDict["Caustic"] = -genome.BurnRegrowth;
+            }
+
+            if (genome.OrganRegrowth > 0 && TryComp<LimbBodyComponent>(patient, out var limbs))
+            {
+                for (var index = 0; index < limbs.Organs.Count; index++)
+                {
+                    var organ = limbs.Organs[index];
+                    if (!organ.Missing && !organ.Ruptured && organ.Damage > 0)
+                        _wounds.ApplyOrganEdit(patient, (LimbOrgan) index,
+                            new LimbOrganEdit { Damage = -Math.Min(genome.OrganRegrowth, organ.Damage) });
+                }
             }
 
             if (!damage.Empty)

@@ -330,6 +330,7 @@ public sealed partial class GeneticsSystem
 
     private void SyncManifestedComponents(EntityUid patient, GenomeComponent genome)
     {
+        var vacuum = HasComp<GeneticVacuumAdaptationComponent>(patient);
         var desired = new Dictionary<string, IComponent>();
         foreach (var id in genome.Phenotypes.OrderBy(id => id.Id))
         {
@@ -367,5 +368,9 @@ public sealed partial class GeneticsSystem
             AddComp(patient, component);
             genome.ManifestComponents[name] = component;
         }
+
+        if (vacuum != HasComp<GeneticVacuumAdaptationComponent>(patient) &&
+            TryComp<Content.Server.Atmos.Components.BarotraumaComponent>(patient, out var pressure))
+            EntityManager.System<Content.Server.Atmos.EntitySystems.BarotraumaSystem>().RefreshPressureImmunity(patient, pressure);
     }
 }

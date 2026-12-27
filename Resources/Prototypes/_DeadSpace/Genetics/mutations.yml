@@ -85,7 +85,7 @@
   description: genetics-mutation-oxygen-sink-desc
   sequenceExpansion: true
   lineage: Visceral
-  load: 19
+  load: 10
   asphyxiation: 0.46
   sprint: 0.87
   thirst: 1.27
@@ -97,7 +97,7 @@
   description: genetics-mutation-cellular-lattice-desc
   sequenceExpansion: true
   lineage: Visceral
-  load: 27
+  load: 14
   cellular: 0.5
   radiation: 1.37
   hunger: 1.47
@@ -142,26 +142,33 @@
   expressionTint: "#C379617B"
 
 - type: geneticTrait
-  id: GeneticsGlucoseLeak
-  name: genetics-mutation-glucose-leak
-  description: genetics-mutation-glucose-leak-desc
+  id: GeneticsMonochromacy
+  sequenceKey: GeneticsGlucoseLeak
+  name: trait-monochromacy-name
+  description: trait-monochromacy-desc
   sequenceExpansion: true
   lineage: Visceral
   load: -8
   overloadDebuff: true
-  hunger: 1.75
-  stamina: 1.17
+  manifestComponents:
+  - type: BlackAndWhiteOverlay
 
 - type: geneticTrait
-  id: GeneticsSaltLeak
-  name: genetics-mutation-salt-leak
-  description: genetics-mutation-salt-leak-desc
+  id: GeneticsParacusia
+  sequenceKey: GeneticsSaltLeak
+  name: trait-paracusia-name
+  description: trait-paracusia-desc
   sequenceExpansion: true
   lineage: Visceral
   load: -7
   overloadDebuff: true
-  thirst: 1.77
-  poison: 1.21
+  manifestComponents:
+  - type: Paracusia
+    minTimeBetweenIncidents: 0.1
+    maxTimeBetweenIncidents: 300
+    maxSoundDistance: 7
+    sounds:
+      collection: Paracusia
 
 - type: geneticTrait
   id: GeneticsPorousScaffold
@@ -187,7 +194,7 @@
   needsBlood: true
   bleed: 1.61
   clotting: 0.73
-  expressionTint: "#C849577F"
+  expressionTint: "#D62D36BC"
 
 - type: geneticTrait
   id: GeneticsHeatEdema

@@ -19,6 +19,9 @@
         chamber:
           True: { state: occupied }
           False: { state: open }
+  - type: Icon
+    sprite: _DeadSpace/Genetics/chamber.rsi
+    state: open
   - type: GeneticsChamber
   - type: SolutionContainerManager
     solutions:
@@ -208,6 +211,7 @@
     contents:
     - id: GeneticsWorkbenchFlatpack
     - id: GeneticsConsoleFlatpack
+    - id: BoxGeneticsDisks
     - id: MonkeyCubeBox
     - id: GeneticsFieldReference
     - id: Syringe
@@ -336,11 +340,30 @@
   categories: [HideSpawnMenu]
   components:
   - type: Sprite
-    sprite: Objects/Specific/Research/researchdisk.rsi
-    state: icon
+    sprite: Objects/Tools/Hydroponics/disk.rsi
+    state: disk
   - type: Item
     size: Tiny
   - type: GenomeCassette
+
+- type: entity
+  id: BoxGeneticsDisks
+  parent: BoxCardboard
+  name: box of blank genome floppies
+  description: Six blank floppy disks for the morphogenetics console.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: GeneticsGenomeCassette
+        amount: 6
+  - type: Sprite
+    layers:
+    - state: box
+    - sprite: Objects/Tools/Hydroponics/disk.rsi
+      state: disk
+      scale: 0.5, 0.5
+      offset: 0, -0.07
 
 - type: entity
   parent: BaseAction
@@ -379,6 +402,9 @@
     board: GeneticsReconstructorMachineCircuitboard
   - type: Transform
     anchored: true
+  - type: Icon
+    sprite: Structures/Machines/holopad.rsi
+    state: base
   - type: GeneticReconstructor
   - type: DeviceLinkSink
     ports: [ GeneticsForensicsReceiver ]

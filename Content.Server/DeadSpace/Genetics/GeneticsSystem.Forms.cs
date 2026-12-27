@@ -137,19 +137,31 @@ public sealed partial class GeneticsSystem
             RemodelBody(lab, patient, body) is not { } transformed)
             return null;
 
-        var dormant = Comp<GenomeComponent>(patient).DormantHumanoid;
+        var previous = Comp<GenomeComponent>(patient);
+        var dormant = previous.DormantHumanoid;
+        var identity = previous.AnimalIdentity;
+        if (species != null && dormant == null && AnimalForm(patient) != null && MetaData(patient).EntityPrototype is { } animal)
+            identity = (animal.ID, record.Label);
+        GetGenome(transformed).AnimalIdentity = identity;
         var appearanceSpecies = dormant?.Species ?? record.Species;
         if (species != null && record.HasAppearance)
         {
             if (appearanceSpecies?.Id == species.ID)
+            {
                 ApplyLook(transformed, record);
+                _scale.SetSpriteScale(transformed, record.Proportions);
+            }
             else
                 ApplyCrossSpeciesAppearance(transformed, species, record);
-            _scale.SetSpriteScale(transformed, record.Proportions);
         }
-        ApplyIdentity(transformed, record);
+        ApplyIdentity(transformed, species == null ? record : dormant ?? record, rename: species != null);
         ApplyStructural(transformed, record, onlyPublic: false, issueTransmitter: true,
             keepNative: species != null && species.ID != record.Species?.Id);
+        if (species == null && identity is { } native && native.Prototype == body.Id)
+        {
+            RemComp<Content.Shared.NameIdentifier.NameIdentifierComponent>(transformed);
+            _meta.SetEntityName(transformed, native.Name);
+        }
         if (species == null && record.HasAppearance)
             GetGenome(transformed).DormantHumanoid = dormant ?? record;
         ExpressInheritedLineage(transformed, record.Lineage);

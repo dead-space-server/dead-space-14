@@ -414,7 +414,16 @@ public sealed partial class RespiratorSystem : EntitySystem
         if (ent.Comp.SuffocationCycles == 2)
             _adminLogger.Add(LogType.Asphyxiation, $"{ToPrettyString(ent):entity} started suffocating");
 
-        _damageableSys.ChangeDamage(ent.Owner, ent.Comp.Damage, interruptsDoAfters: false, ignoreResistances: true);
+        //DS-14 start
+        var damage = ent.Comp.Damage;
+        if (TryComp<Content.Shared.DeadSpace.Genetics.GeneticPhenotypeComponent>(ent, out var genes) &&
+            genes.Asphyxiation != 1f && damage.DamageDict.TryGetValue("Asphyxiation", out var amount) && amount > 0)
+        {
+            damage = new Content.Shared.Damage.DamageSpecifier(damage);
+            damage.DamageDict["Asphyxiation"] = amount * genes.Asphyxiation;
+        }
+        _damageableSys.ChangeDamage(ent.Owner, damage, interruptsDoAfters: false, ignoreResistances: true);
+        //DS-14 end
 
         if (ent.Comp.SuffocationCycles < ent.Comp.SuffocationCycleThreshold)
             return;

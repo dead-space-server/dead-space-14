@@ -55,14 +55,9 @@ public sealed partial class GeneticsSystem
 
     internal SequenceLocus[] GetSequenceLayout(EntityUid patient)
     {
-        return GetSequenceLayout(GetGenome(patient));
-    }
-
-    private SequenceLocus[] GetSequenceLayout(GenomeComponent genome)
-    {
-        var seed = genome.SequenceLayoutSeed.GetValueOrDefault();
+        var seed = GetGenome(patient).SequenceLayoutSeed.GetValueOrDefault();
         var key = seed == Guid.Empty ? GuideBarcode : seed.ToString("N");
-        return BodyLoci.Concat(SequencePigments.Select(layer => new SequenceLocus(SequenceKind.Pigment, layer)))
+        var layout = BodyLoci.Concat(SequencePigments.Select(layer => new SequenceLocus(SequenceKind.Pigment, layer)))
             .Concat(ContourLayers.Select(layer => new SequenceLocus(SequenceKind.Contour, layer)))
             .Concat(_prototypes.EnumeratePrototypes<GeneticTraitPrototype>().Where(trait =>
                     !trait.ExposureOnly && trait.TrophyAnalog == null && trait.Trigger == GeneticTrigger.Immediate && (seed != Guid.Empty || !trait.Morphogenic))
@@ -74,6 +69,10 @@ public sealed partial class GeneticsSystem
             .OrderBy(locus => seed == Guid.Empty ? GuideSequenceGroup(locus) : 0)
             .ThenBy(locus => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
                 $"{key}:{locus.Kind}:{locus.Layer}:{locus.Language ?? locus.Trait?.SequenceKey ?? locus.Trait?.ID}"))), StringComparer.Ordinal).ToArray();
+        if (seed == Guid.Empty && ReadMorphogenicLocus(patient) is { } special)
+            return [.. layout, new SequenceLocus(SequenceKind.Circuit, Trait: _prototypes.Index<GeneticTraitPrototype>(special))];
+
+        return layout;
     }
 
     private static int GuideSequenceGroup(SequenceLocus locus)
@@ -101,7 +100,7 @@ public sealed partial class GeneticsSystem
     private string[] ReadSequence(EntityUid patient, GeneticLabSession? session = null)
     {
         var genome = GetGenome(patient);
-        var layout = GetSequenceLayout(genome);
+        var layout = GetSequenceLayout(patient);
         return ReadSequenceCodes(patient, genome, layout)
             .Select((value, address) => session != null && layout[address].Trait is { } gene &&
                 Concealed(genome, session, patient, gene.ID)
@@ -216,8 +215,8 @@ public sealed partial class GeneticsSystem
     {
         var active = native == trait.ID || genome.Active.Contains(trait.ID);
         var circuit = genome.Circuits.GetValueOrDefault(trait.ID, GeneCircuit.Default);
-        return Pack((active ? 128 : 0) | (circuit.Dose - 1), (int) circuit.Route << 2 | ((int) circuit.Driver & 3),
-            (int) circuit.Regulator | Math.Max(0, circuit.Decay - 1) << 2, signature);
+        return Pack((active ? 128 : 0) | (circuit.Dose - 1), (int) circuit.Route << 2 | ((int) circuit.Driver & 3) | ((int) circuit.Driver & 12) << 2,
+            (int) circuit.Regulator | Math.Max(0, circuit.Decay - 1) << 2 | (circuit.Hidden ? 16 : 0), signature);
     }
 
     private bool CanPulseSubject(EntityUid patient, bool covert) =>
@@ -457,7 +456,7 @@ public sealed partial class GeneticsSystem
         {
             var irradiation = new DamageSpecifier(_prototypes.Index(PulseRadiation),
                 GeneticsPulseRules.Radiation(pulse.Strength, pulse.Focus));
-            _damage.TryChangeDamage(updated, irradiation);
+            _damage.TryChangeDamage(updated, irradiation, ignoreResistances: true);
         }
 
         session.Pulse = new GeneticsPulseFeedback(pulse.PulseRequest, Aiming: false, hit, accepted ? contacts : 0);
@@ -542,7 +541,25 @@ public sealed partial class GeneticsSystem
             if (editing.Temporary.ContainsKey(trait.ID) ||
                 (first & 128) != 0 && editing.Active.Any(id => _prototypes.Index(id).TrophyAnalog?.Id == trait.ID))
                 return false;
-            ExpressCircuitSequence(patient, trait, first, second, third);
+            var driver = (GeneDriver) ((second & 3) | ((second >> 2) & 12));
+            if ((first & 128) != 0 && (!Enum.IsDefined(driver) ||
+                driver != editing.Circuits.GetValueOrDefault(trait.ID).Driver &&
+                GeneticRegulation.Source(driver) is { } source && !Archive(lab).RegulatorSources.Contains(source)))
+            {
+                refusal = "genetics-reg-invalid";
+                return false;
+            }
+            var previouslyActive = editing.Active.Contains(trait.ID);
+            ExpressCircuitSequence(patient, trait, first, second, third, driver);
+            if (!previouslyActive && editing.Phenotypes.Contains(trait.ID) &&
+                InjectionMorph(patient, editing, [trait]) is { } result && ChangeForm(patient, result, null, lab) == null)
+            {
+                ForgetLocus(editing, trait.ID);
+                Recompute(patient, editing);
+                return false;
+            }
+            if ((third & 16) != 0)
+                lab.Comp.Public.Inspected = null;
             editing.Modified = true;
             return true;
         }
@@ -602,7 +619,7 @@ public sealed partial class GeneticsSystem
             case SequenceKind.Age:
                 if (!_prototypes.TryIndex(appearance.Species, out var ageSpecies))
                     return false;
-                appearance.Age = Math.Clamp((int) word, ageSpecies.MinAge, ageSpecies.MaxAge);
+                appearance.Age = Math.Clamp((int) (word & 65535), ageSpecies.ID == "Human" ? 18 : ageSpecies.MinAge, ageSpecies.MaxAge);
                 Dirty(patient, appearance);
                 return true;
             case SequenceKind.Eyes:
@@ -686,7 +703,7 @@ public sealed partial class GeneticsSystem
     }
 
     private void ExpressCircuitSequence(EntityUid patient, GeneticTraitPrototype trait,
-        byte gate, byte trigger, byte regulator)
+        byte gate, byte trigger, byte regulator, GeneDriver driver)
     {
         var genome = GetGenome(patient);
         if ((gate & 128) == 0)
@@ -701,15 +718,15 @@ public sealed partial class GeneticsSystem
         }
 
         var previous = genome.Circuits.GetValueOrDefault(trait.ID, GeneCircuit.Default);
-        var driver = (GeneDriver) (trigger & 3);
-        if ((int) previous.Driver > 3 && ((int) previous.Driver & 3) == (int) driver)
-            driver = previous.Driver;
         var route = (GeneticLineage) ((trigger >> 2) & 3);
         var circuit = new GeneCircuit(driver, route, (GeneRegulator) (regulator & 3), (byte) (1 + (gate & 7) % 5),
             driver is GeneDriver.Continuous or GeneDriver.Manual ? (byte) 0 : (byte) (1 + ((regulator >> 2) & 3) % 3),
-            driver == previous.Driver && previous.Hidden);
-        if (genome.Circuits.GetValueOrDefault(trait.ID, GeneCircuit.Default).Driver != driver)
+            driver is not (GeneDriver.Continuous or GeneDriver.Manual) && (regulator & 16) != 0);
+        if (previous.Driver != driver || previous.Hidden != circuit.Hidden)
+        {
             genome.ExpressionUntil.Remove(trait.ID);
+            genome.ObservedCircuits.Remove(trait.ID);
+        }
         genome.Circuits[trait.ID] = circuit;
         if (genome.Active.Add(trait.ID))
             BeginBoost(genome, trait);
@@ -730,6 +747,8 @@ public sealed partial class GeneticsSystem
         ApplyStructural(transformed, record, onlyPublic: false, issueTransmitter: true, keepNative: true);
         ExpressInheritedLineage(transformed, record.Lineage);
         TransferCondition(patient, transformed);
+        var genome = GetGenome(transformed);
+        genome.Strain = Math.Min(30, genome.Strain + 8);
         TransferHeadOccupants(patient, transformed);
         SeedTransformedTissues(transformed);
         RemComp<Content.Server.Polymorph.Components.PolymorphedEntityComponent>(transformed);
@@ -744,8 +763,8 @@ public sealed partial class GeneticsSystem
         var sex = species.Sexes.Contains(record.Sex) ? record.Sex : appearance.Sex;
         _humanoid.SetSex(transformed, sex, false, appearance);
         _humanoid.SetGender((transformed, appearance), record.Gender);
-        appearance.Age = Math.Clamp(record.Age, species.MinAge, species.MaxAge);
+        appearance.Age = Math.Clamp(record.Age, species.ID == "Human" ? 18 : species.MinAge, species.MaxAge);
         appearance.EyeColor = record.Eyes;
-        _scale.SetSpriteScale(transformed, record.Proportions);
+        Dirty(transformed, appearance);
     }
 }

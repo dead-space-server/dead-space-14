@@ -27,6 +27,7 @@
                             </BoxContainer>
                             <Label Name="PatientConditionLabel" StyleClasses="LabelKeyText" VerticalAlignment="Center" />
                             <Label Name="LoadLabel" StyleClasses="ConsoleText" VerticalAlignment="Center" Margin="4 0 6 0" />
+                            <gen:GenomeDeckButton Name="LockButton" MinHeight="32" VerticalAlignment="Center" />
                             <gen:GenomeDeckButton Name="EjectButton" Text="{Loc genetics-eject}" Accent="#E2CD70" MinHeight="32" VerticalAlignment="Center" />
                         </BoxContainer>
                     </BoxContainer>
@@ -218,6 +219,7 @@
                                         <OptionButton Name="TrialList" HorizontalExpand="True" />
                                         <gen:GenomeDeckButton Name="TrialShort" Text="{Loc genetics-trial-short}" MinHeight="32" />
                                         <gen:GenomeDeckButton Name="TrialLong" Text="{Loc genetics-trial-long}" MinHeight="32" />
+                                        <gen:GenomeDeckButton Name="TrialExtended" Text="{Loc genetics-trial-extended}" MinHeight="32" />
                                     </BoxContainer>
                                 </BoxContainer>
                             </gen:GenomeConsolePlate>
@@ -269,17 +271,6 @@
                                             <Label Text="{Loc genetics-reg-heading}" StyleClasses="ConsoleSubHeading" VerticalAlignment="Center" HorizontalExpand="True"/>
                                             <gen:GenomeDeckButton Name="RegScan" Text="{Loc genetics-reg-scan}" MinHeight="30"/>
                                         </BoxContainer>
-                                        <BoxContainer Name="RegEditor" Orientation="Vertical" SeparationOverride="6">
-                                            <OptionButton Name="RegGene" HorizontalExpand="True" />
-                                            <BoxContainer SeparationOverride="6">
-                                                <OptionButton Name="RegDriver" HorizontalExpand="True" />
-                                                <OptionButton Name="RegDuration" MinWidth="94" />
-                                            </BoxContainer>
-                                            <BoxContainer SeparationOverride="6">
-                                                <CheckBox Name="RegHide" Text="{Loc genetics-reg-hide}" HorizontalExpand="True" />
-                                                <gen:GenomeDeckButton Name="RegApply" Text="{Loc genetics-reg-apply}" MinHeight="30"/>
-                                            </BoxContainer>
-                                        </BoxContainer>
                                         <RichTextLabel Name="RegHint" HorizontalExpand="True"/>
                                     </BoxContainer>
                                 </gen:GenomeConsolePlate>
@@ -301,7 +292,7 @@
                                         <RichTextLabel Name="ReservoirContents" HorizontalExpand="True" />
                                         <BoxContainer SeparationOverride="8">
                                             <Label Text="{Loc genetics-injection-dose}" VerticalAlignment="Center" />
-                                            <OptionButton Name="InjectionDose" MinWidth="100" />
+                                            <LineEdit Name="InjectionDose" MinWidth="100" Text="5" />
                                             <gen:GenomeDeckButton Name="InjectButton" Text="{Loc genetics-inject}" MinHeight="32" HorizontalExpand="True" />
                                         </BoxContainer>
                                     </BoxContainer>

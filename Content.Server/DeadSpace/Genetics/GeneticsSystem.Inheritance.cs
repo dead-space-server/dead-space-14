@@ -258,7 +258,7 @@ public sealed partial class GeneticsSystem
         if (buffers[args.Buffer] is not { } record)
             return "genetics-record-empty";
         if (ExcludedSpecies(record.Species?.Id) || args.Transfer is not
-            (GenomeTransfer.Appearance or GenomeTransfer.Structural or GenomeTransfer.Full) ||
+            (GenomeTransfer.Species or GenomeTransfer.Appearance or GenomeTransfer.Structural or GenomeTransfer.Full) ||
             record.Isolated != null && args.Action != GeneticsAction.ExportGenome && args.Transfer != GenomeTransfer.Structural)
             return "genetics-record-unavailable";
 
@@ -292,10 +292,12 @@ public sealed partial class GeneticsSystem
                 if (_timing.CurTime < lab.Comp.NextPrint)
                     return "genetics-print-cooling";
 
-                if (args.Transfer != GenomeTransfer.Appearance && PayForGrowth(lab.Owner, null, record.Anatomy) is { } missing)
+                if (args.Transfer == GenomeTransfer.Appearance && (!record.HasAppearance || record.AnimalForm != null))
+                    return "genetics-record-species";
+                if (PayForTransfer(lab.Owner, null, record, args.Transfer) is { } missing)
                     return missing;
 
-                PrintGenomeGraft(lab, operatorUid, record, args.Transfer);
+                PrintGenomeGraft(lab, operatorUid, record, args.Transfer, covert);
                 lab.Comp.Syringes--;
                 return "genetics-genome-graft-ready";
             default:
@@ -332,6 +334,14 @@ public sealed partial class GeneticsSystem
         Refresh(lab);
     }
 
+    private string? PayForTransfer(EntityUid lab, EntityUid? patient, GenomeRecord record, GenomeTransfer transfer)
+    {
+        var appearance = record.HasAppearance && record.AnimalForm == null &&
+            transfer is GenomeTransfer.Appearance or GenomeTransfer.Full;
+        var anatomy = transfer is GenomeTransfer.Structural or GenomeTransfer.Full ? record.Anatomy : null;
+        return PayForGrowth(lab, patient, anatomy, appearance ? 12 : 0);
+    }
+
     private string RewriteRecipient(Entity<GeneticsWorkbenchComponent>? lab, EntityUid operatorUid, EntityUid patient,
         GenomeRecord record, GenomeTransfer transfer, bool covert)
     {
@@ -355,31 +365,36 @@ public sealed partial class GeneticsSystem
         var animal = AnimalForm(patient);
         var sameForm = record.AnimalForm is { } lower ? animal?.ID == lower.Id : appearance?.Species == record.Species;
         GenomeRecord? original = null;
-        if (lab is { } terminal && transfer != GenomeTransfer.Appearance &&
-            PayForGrowth(terminal.Owner, sameForm ? patient : null, record.Anatomy) is { } missing)
+        if (transfer == GenomeTransfer.Appearance && (!sameForm || appearance == null || !record.HasAppearance))
+            return "genetics-record-species";
+        if (lab is { } terminal && PayForTransfer(terminal.Owner, sameForm ? patient : null, record, transfer) is { } missing)
             return missing;
-        if ((transfer is GenomeTransfer.Appearance or GenomeTransfer.Full) && !sameForm)
+        if ((transfer is GenomeTransfer.Species or GenomeTransfer.Full) && !sameForm)
         {
             if (RecordBody(record) is not { } targetBody)
                 return "genetics-record-species";
 
-            if (transfer == GenomeTransfer.Appearance)
+            if (transfer == GenomeTransfer.Species)
+            {
                 original = ReadGenome(patient, includeLineage: true);
-            var originalScale = CompOrNull<GenomeComponent>(patient)?.DormantHumanoid?.Proportions
-                ?? _scale.GetSpriteScale(patient);
+                if (original == null)
+                    return "genetics-record-unavailable";
+            }
             if (RemodelBody(lab, patient, targetBody) is not { } next)
                 return "genetics-record-unavailable";
 
             patient = next;
-            if (HasComp<HumanoidAppearanceComponent>(patient))
-                _scale.SetSpriteScale(patient, originalScale);
+            if (original != null && record.AnimalForm == null && record.Species is { } species)
+                ApplyCrossSpeciesAppearance(patient, _prototypes.Index(species), original);
         }
 
         if (record.HasAppearance && (transfer is GenomeTransfer.Appearance or GenomeTransfer.Full))
             ApplyLook(patient, record);
         if (original != null)
         {
-            ApplyIdentity(patient, original);
+            ApplyIdentity(patient, original, rename: record.AnimalForm == null);
+            if (record.AnimalForm != null)
+                GetGenome(patient).DormantHumanoid = original;
             ApplyStructural(patient, original, onlyPublic: false, issueTransmitter: true, keepNative: true);
             ExpressInheritedLineage(patient, original.Lineage);
         }
@@ -407,7 +422,9 @@ public sealed partial class GeneticsSystem
 
         var edited = GetGenome(patient);
         edited.Modified = true;
-        if (transfer != GenomeTransfer.Appearance)
+        if (previousBody != patient && record.AnimalForm == null)
+            edited.Strain = Math.Min(30, edited.Strain + 8);
+        if (transfer is GenomeTransfer.Structural or GenomeTransfer.Full)
         {
             foreach (var id in edited.Active)
             {
@@ -433,6 +450,22 @@ public sealed partial class GeneticsSystem
     }
 
     private EntityUid? RemodelBody(Entity<GeneticsWorkbenchComponent>? lab, EntityUid patient, EntProtoId target)
+    {
+        var chamber = CompOrNull<GeneticsChamberComponent>(lab?.Comp.ChamberEntity);
+        if (chamber == null || !chamber.Locked)
+            return ReplaceBody(lab, patient, target);
+        chamber.Remodeling = true;
+        try
+        {
+            return ReplaceBody(lab, patient, target);
+        }
+        finally
+        {
+            chamber.Remodeling = false;
+        }
+    }
+
+    private EntityUid? ReplaceBody(Entity<GeneticsWorkbenchComponent>? lab, EntityUid patient, EntProtoId target)
     {
         if (target.Id == SyndicatBody || GeneticsExcluded(patient))
             return null;
@@ -467,8 +500,13 @@ public sealed partial class GeneticsSystem
         {
             if (chamber == null || _containers.Insert(body, chamber))
             {
-                RemComp<Content.Shared.NameIdentifier.NameIdentifierComponent>(body);
-                _meta.SetEntityName(body, Name(patient));
+                if (HasComp<HumanoidAppearanceComponent>(body))
+                {
+                    RemComp<Content.Shared.NameIdentifier.NameIdentifierComponent>(body);
+                    _meta.SetEntityName(body, Name(patient));
+                }
+                else
+                    _meta.SetEntityName(body, _prototypes.Index(target).Name);
                 TransferResonance(patient, body);
                 if (TryComp<GenomeComponent>(patient, out var metabolism) && metabolism.BufferUntil > _timing.CurTime)
                     GetGenome(body).BufferUntil = metabolism.BufferUntil;
@@ -577,7 +615,7 @@ public sealed partial class GeneticsSystem
                 genome.Active.Add(id);
             else
             {
-                var seconds = trait.Trigger == GeneticTrigger.Delayed ? _random.Next(50, 81) : 15;
+                var seconds = trait.Trigger == GeneticTrigger.Delayed ? _random.Next(50, 81) : 0;
                 genome.Latent[id] = _timing.CurTime + TimeSpan.FromSeconds(seconds);
                 if (trait.Trigger == GeneticTrigger.Signal && issueTransmitter)
                 {

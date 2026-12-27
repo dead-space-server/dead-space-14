@@ -23,3 +23,7 @@ genetics-incident-inversion = Инверсия · точный импульс с
 genetics-incident-echo = Генетическое эхо · точный импульс снимет влияние
 genetics-incident-petevolution = Адаптация питомца · точный импульс снимет влияние
 genetics-incident-degradation = Деградация · точный импульс снимет влияние
+genetics-trial-extended = 20 мин
+genetics-trial-risk = При повторной инъекции за 20 минут или дозе на 20 минут ген может закрепиться. Смешивание признаков повышает риск вредной мутации.
+genetics-trial-permanent = Признак «{ $gene }» закрепился в вашем геноме.
+genetics-trial-mutation = Вы чувствуете побочный эффект. Проявилась мутация «{ $gene }».

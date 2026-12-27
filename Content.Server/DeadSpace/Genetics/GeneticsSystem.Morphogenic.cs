@@ -51,7 +51,7 @@ public sealed partial class GeneticsSystem
 
     private bool IsMorphogenicDonor(EntityUid patient) =>
         (HasComp<ChangelingEvolutionComponent>(patient) || MetaData(patient).EntityPrototype?.ID == "MobChangelingWorm") &&
-        !GeneticsExcluded(patient) && (_mobs.IsAlive(patient) || _mobs.IsCritical(patient));
+        !GeneticsExcluded(patient) && HasComp<Content.Shared.Mobs.Components.MobStateComponent>(patient);
 
     private string? ReadMorphogenicLocus(EntityUid donor)
     {
@@ -94,15 +94,15 @@ public sealed partial class GeneticsSystem
     }
 
     private void PrintGenomeGraft(Entity<GeneticsWorkbenchComponent> lab, EntityUid operatorUid, GenomeRecord record,
-        GenomeTransfer transfer)
+        GenomeTransfer transfer, bool covert)
     {
-        var item = SpawnAtPosition(transfer == GenomeTransfer.Appearance ? FormSyringe : "GeneticsInjector", Transform(lab).Coordinates);
-        Comp<GeneticDoseComponent>(item).GenomeGraft = (record with { Lineage = GenomeLineage.None }, transfer);
+        var item = SpawnAtPosition(transfer == GenomeTransfer.Species ? FormSyringe : "GeneticsInjector", Transform(lab).Coordinates);
+        Comp<GeneticDoseComponent>(item).GenomeGraft = (record with { Lineage = GenomeLineage.None }, transfer, covert);
         var layer = record.Isolated is { } id
             ? Loc.GetString(_prototypes.Index<GeneticTraitPrototype>(id).Name)
             : Loc.GetString($"genetics-transfer-{transfer.ToString().ToLowerInvariant()}");
         _meta.SetEntityName(item, Loc.GetString("genetics-genome-graft-name", ("donor", record.Label), ("layer", layer)));
-        lab.Comp.NextPrint = _timing.CurTime + TimeSpan.FromSeconds(transfer == GenomeTransfer.Appearance ? 8 : 20) * ((lab.Comp.Upgrades & 2) != 0 ? 0.75 : 1);
+        lab.Comp.NextPrint = _timing.CurTime + TimeSpan.FromSeconds(transfer == GenomeTransfer.Species ? 8 : 20) * ((lab.Comp.Upgrades & 2) != 0 ? 0.75 : 1);
         _logs.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(operatorUid)} synthesized a {transfer} graft at {ToPrettyString(lab)}");
     }
 }

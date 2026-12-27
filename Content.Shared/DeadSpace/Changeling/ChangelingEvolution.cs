@@ -95,6 +95,7 @@ public sealed partial class ChangelingEvolutionComponent : Component
 {
     public EntityUid? GenomeAction;
     public EntityUid? QuickAction;
+    public EntityUid? DrainAction;
     public EntityUid? EscapeAction;
     public bool Worm;
     public bool Dragon;
@@ -117,6 +118,10 @@ public sealed partial class ChangelingGenomeActionEvent : InstantActionEvent;
 public sealed partial class ChangelingReturnBodyEvent : InstantActionEvent;
 public sealed partial class ChangelingQuickFormActionEvent : InstantActionEvent;
 public sealed partial class ChangelingEscapeActionEvent : InstantActionEvent;
+public sealed partial class ChangelingDrainGenomeEvent : EntityTargetActionEvent;
+
+[Serializable, NetSerializable]
+public sealed partial class ChangelingDrainGenomeDoAfterEvent : SimpleDoAfterEvent;
 
 public enum ChangelingPower : byte
 {

@@ -6,6 +6,7 @@ using Content.Shared.Changeling.Components;
 using Content.Shared.Changeling.Systems;
 using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.DeadSpace.Wizard.Runes;
+using Content.Shared.Damage;
 using Content.Shared.Devour.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
@@ -44,10 +45,62 @@ public sealed partial class ChangelingEvolutionSystem
     private void InitializeFeeding()
     {
         SubscribeLocalEvent<ChangelingDevouredEvent>(OnDevoured);
+        SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingDrainGenomeEvent>(OnDrainGenome);
+        SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingDrainGenomeDoAfterEvent>(OnDrainFinished);
         SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingStingDnaEvent>(OnDnaSting, after: [typeof(ChangelingAbilitySystem)]);
         SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingEatOrganicDoAfterEvent>(OnEatFinished);
         SubscribeLocalEvent<ChangelingEvolutionComponent, EntInsertedIntoContainerMessage>(OnStomachInserted);
         SubscribeLocalEvent<ChangelingEvolutionComponent, MobStateChangedEvent>(OnDragonStateChanged);
+    }
+
+    private static bool CanDrainGenome(ChangelingGenomeComponent genome)
+        => genome.Primary != null && !genome.Forms.Contains(ChangelingForm.Hunger) &&
+           !genome.Forms.Contains(ChangelingForm.Envy);
+
+    private void RemoveGenomeDrain(Entity<ChangelingEvolutionComponent> ent)
+    {
+        if (ent.Comp.DrainAction is not { } action)
+            return;
+
+        _actions.RemoveAction(ent.Owner, action);
+        QueueDel(action);
+        ent.Comp.DrainAction = null;
+    }
+
+    private bool CanDrainTarget(Entity<ChangelingEvolutionComponent> ent, EntityUid target, ChangelingGenomeComponent genome)
+        => ent.Comp.DrainAction != null && CanDrainGenome(genome) && _mobs.IsAlive(ent) &&
+           !ent.Comp.Worm && !ent.Comp.Dragon && !HasComp<ChangelingMorphComponent>(ent) &&
+           target != ent.Owner && !TerminatingOrDeleted(target) && _mobs.IsAlive(target) &&
+           HasComp<HumanoidAppearanceComponent>(target) &&
+           !ChangelingSkills.IsIpc(EntityManager, target) && !HasComp<ChangelingEvolutionComponent>(target) &&
+           !_containers.IsEntityOrParentInContainer(target) && !_containers.IsEntityOrParentInContainer(ent.Owner);
+
+    private void OnDrainGenome(Entity<ChangelingEvolutionComponent> ent, ref ChangelingDrainGenomeEvent args)
+    {
+        if (args.Handled || !TryGenome(ent, out _, out var genome) || !CanDrainTarget(ent, args.Target, genome))
+            return;
+
+        args.Handled = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent.Owner, TimeSpan.FromSeconds(5),
+            new ChangelingDrainGenomeDoAfterEvent(), ent.Owner, target: args.Target)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = true,
+            DuplicateCondition = DuplicateConditions.SameEvent,
+        });
+        if (args.Handled)
+            _audio.PlayPvs(EatSound, ent.Owner);
+    }
+
+    private void OnDrainFinished(Entity<ChangelingEvolutionComponent> ent, ref ChangelingDrainGenomeDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || args.Target is not { } target ||
+            !TryGenome(ent, out var mind, out var genome) || !CanDrainTarget(ent, target, genome))
+            return;
+
+        args.Handled = true;
+        AcceptDonor(ent, mind, genome, target);
+        var damage = new DamageSpecifier { DamageDict = { ["Caustic"] = 50, ["Cellular"] = 25 } };
+        _damage.TryChangeDamage(target, damage, ignoreResistances: true, origin: ent.Owner);
     }
 
     private void OnDnaSting(Entity<ChangelingEvolutionComponent> ent, ref ChangelingStingDnaEvent args)

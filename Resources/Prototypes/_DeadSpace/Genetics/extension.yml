@@ -4,7 +4,7 @@
   description: genetics-extension-sonar-desc
   sequenceExpansion: true
   lineage: Motor
-  load: 10
+  load: 5
   action: ActionGeneticsSonar
   abilityStrain: 3
 
@@ -223,7 +223,7 @@
   description: genetics-extension-far-desc
   sequenceExpansion: true
   lineage: Dermal
-  load: 9
+  load: 6
   manifestComponents:
   - type: GeneticDistanceVision
 

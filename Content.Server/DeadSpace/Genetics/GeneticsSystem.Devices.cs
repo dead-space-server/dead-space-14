@@ -36,6 +36,7 @@ public sealed partial class GeneticsSystem
         SubscribeLocalEvent<GeneticsChamberComponent, LinkAttemptEvent>(OnChamberLinkAttempt);
         SubscribeLocalEvent<GeneticsChamberComponent, InteractUsingEvent>(OnSeedInsert);
         SubscribeLocalEvent<GeneticsChamberComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
+        SubscribeLocalEvent<GeneticsChamberComponent, ContainerIsRemovingAttemptEvent>(OnRemoveAttempt);
         SubscribeLocalEvent<GeneticsChamberComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<GeneticsChamberComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<GeneticsChamberComponent, PowerChangedEvent>(OnChamberPower);
@@ -174,7 +175,10 @@ public sealed partial class GeneticsSystem
 
         InterruptCorrection(Occupant(console.Comp.ChamberEntity));
         if (TryComp<GeneticsChamberComponent>(console.Comp.ChamberEntity, out var chamber) && chamber.Console == console.Owner)
+        {
+            chamber.Locked = false;
             chamber.Console = null;
+        }
         console.Comp.ChamberEntity = null;
         if (!TerminatingOrDeleted(console))
             SubjectChanged(console);
@@ -216,10 +220,41 @@ public sealed partial class GeneticsSystem
         args.Handled = _containers.Insert(args.Used, slot);
     }
 
+    private string ToggleChamberLock(Entity<GeneticsWorkbenchComponent> lab, EntityUid actor)
+    {
+        if (!TryComp<GeneticsChamberComponent>(lab.Comp.ChamberEntity, out var chamber) ||
+            chamber.Console != lab.Owner || Occupant(lab.Comp.ChamberEntity) == actor)
+            return "genetics-unavailable";
+
+        chamber.Locked = !chamber.Locked;
+        _logs.Add(Content.Shared.Database.LogType.Action, Content.Shared.Database.LogImpact.Medium,
+            $"{ToPrettyString(actor)} set chamber lock on {ToPrettyString(lab.Owner)} to {chamber.Locked}");
+        return chamber.Locked ? "genetics-locked" : "genetics-unlocked";
+    }
+
+    private void ReleaseLock(Entity<GeneticsWorkbenchComponent> console)
+    {
+        if (TryComp<GeneticsChamberComponent>(console.Comp.ChamberEntity, out var chamber))
+            chamber.Locked = false;
+    }
+
+    private void OnRemoveAttempt(Entity<GeneticsChamberComponent> chamber, ref ContainerIsRemovingAttemptEvent args)
+    {
+        if (args.Container.ID == GeneticsChamberComponent.Slot && chamber.Comp.Locked && !chamber.Comp.Remodeling &&
+            !TerminatingOrDeleted(chamber.Owner) && !TerminatingOrDeleted(args.EntityUid))
+            args.Cancel();
+    }
+
     private void OnInsertAttempt(Entity<GeneticsChamberComponent> chamber, ref ContainerIsInsertingAttemptEvent args)
     {
         if (args.Container.ID != GeneticsChamberComponent.Slot)
             return;
+
+        if (chamber.Comp.Locked && !chamber.Comp.Remodeling)
+        {
+            args.Cancel();
+            return;
+        }
 
         var botanical = CompOrNull<GeneticsWorkbenchComponent>(chamber)?.Botanical == true;
         if (TryComp<SeedComponent>(args.EntityUid, out var seed))
@@ -258,17 +293,28 @@ public sealed partial class GeneticsSystem
     private void OnChamberPower(Entity<GeneticsChamberComponent> chamber, ref PowerChangedEvent args)
     {
         if (!args.Powered)
+        {
+            chamber.Comp.Locked = false;
             InterruptCorrection(Occupant(chamber.Owner));
+        }
         RefreshConnectedConsole(chamber.Comp);
     }
 
-    private void OnChamberAnchor(Entity<GeneticsChamberComponent> chamber, ref AnchorStateChangedEvent args) => RefreshConnectedConsole(chamber.Comp);
+    private void OnChamberAnchor(Entity<GeneticsChamberComponent> chamber, ref AnchorStateChangedEvent args)
+    {
+        chamber.Comp.Locked = false;
+        RefreshConnectedConsole(chamber.Comp);
+    }
 
-    private void OnConsoleAnchor(Entity<GeneticsWorkbenchComponent> console, ref AnchorStateChangedEvent args) => SubjectChanged(console);
+    private void OnConsoleAnchor(Entity<GeneticsWorkbenchComponent> console, ref AnchorStateChangedEvent args)
+    {
+        ReleaseLock(console);
+        SubjectChanged(console);
+    }
 
     private void OnChamberVerbs(Entity<GeneticsChamberComponent> chamber, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || Occupant(chamber.Owner) is not { } patient)
+        if (chamber.Comp.Locked || !args.CanAccess || !args.CanInteract || Occupant(chamber.Owner) is not { } patient)
             return;
 
         args.Verbs.Add(new AlternativeVerb

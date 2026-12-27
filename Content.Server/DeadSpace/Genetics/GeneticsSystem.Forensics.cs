@@ -339,6 +339,7 @@ public sealed partial class GeneticsSystem
             return "genetics-evidence-syringe";
 
         var samples = new List<GeneticBloodData>();
+        var impurities = new List<string>();
         foreach (var item in contents.Contents)
         {
             if (item.Reagent.Prototype == SampleDiluent.Id)
@@ -346,10 +347,15 @@ public sealed partial class GeneticsSystem
 
             var source = item.Reagent.Data?.OfType<GeneticBloodData>().FirstOrDefault();
             if (source?.Specimen == null || source.ReagentPrototype != item.Reagent.Prototype)
-                return "genetics-blood-contaminated";
+            {
+                impurities.Add(item.Reagent.Prototype);
+                continue;
+            }
             if (!samples.Any(s => s.Source == source.Source && s.Specimen == source.Specimen))
                 samples.Add(source);
         }
+        if (impurities.Any(id => !samples.Any(sample => IsNativeCell(id, sample))))
+            return "genetics-blood-contaminated";
         if (samples.Count is < 1 or > 2 || samples.Count == 1 && !contents.ContainsPrototype(SampleDiluent.Id))
             return "genetics-evidence-separate-error";
 

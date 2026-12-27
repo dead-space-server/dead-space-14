@@ -7,6 +7,7 @@ using Content.Shared.Corvax.TTS;
 using Content.Shared.DeadSpace.TTS;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
+using Content.Shared.VoiceMask;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -26,8 +27,23 @@ public sealed class TTSProviderTest
     private static readonly ProtoId<TTSVoicePrototype>[] ReservedVoices =
         ["NTTSGlados", "NTTSAdjutant", "NTTSHermaeusMora", "NTTSVillager"];
 
+    private const string MaxLengthVoice = "Ds14MaskVoiceId0123456789012345678901234567890123456789012345678";
+    private const string OversizedVoice = MaxLengthVoice + "9";
+
     [TestPrototypes]
     private const string Prototypes = @"
+- type: ttsVoice
+  id: " + MaxLengthVoice + @"
+  name: tts-voice-name-eugene
+  sex: Unsexed
+  speaker: ds14_mask_boundary
+
+- type: ttsVoice
+  id: " + OversizedVoice + @"
+  name: tts-voice-name-eugene
+  sex: Unsexed
+  speaker: ds14_mask_oversized
+
 - type: ttsVoice
   id: Ds14LegacyTestVoice
   name: tts-voice-name-eugene
@@ -58,6 +74,32 @@ public sealed class TTSProviderTest
       silero: Ds14LegacyTestVoice
       ntts: NTTSDs14OtherTestVoice
 ";
+
+    [Test]
+    public async Task VoiceMaskRejectsOversizedIdsEvenForRegisteredVoices()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            server.ResolveDependency<IConfigurationManager>().SetCVar(TTSProviderCVars.Provider, TTSVoices.Silero);
+            var em = server.EntMan;
+            var mask = em.SpawnAtPosition("ClothingMaskGasVoiceChameleon", map.GridCoords);
+            var voices = em.GetComponent<VoiceMaskComponent>(mask).Voices;
+            Assert.That(MaxLengthVoice.Length, Is.EqualTo(64));
+            var valid = new VoiceMaskChangeVoiceMessage(MaxLengthVoice);
+            em.EventBus.RaiseLocalEvent(mask, valid);
+            Assert.That(voices[TTSVoices.Silero], Is.EqualTo(MaxLengthVoice));
+            foreach (var id in new[] { OversizedVoice, string.Empty, "NTTSDs14TestVoice" })
+            {
+                var invalid = new VoiceMaskChangeVoiceMessage(id);
+                em.EventBus.RaiseLocalEvent(mask, invalid);
+                Assert.That(voices[TTSVoices.Silero], Is.EqualTo(MaxLengthVoice));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task LegacyExportAndBothSelectionsSurviveProviderChanges()

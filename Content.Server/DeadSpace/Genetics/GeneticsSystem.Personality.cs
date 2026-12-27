@@ -33,9 +33,16 @@ public sealed partial class GeneticsSystem
         var query = EntityQueryEnumerator<AbsorbedVoiceComponent>();
         while (query.MoveNext(out var proxy, out var voice))
         {
-            if (voices.Host(proxy, voice) == donor)
+            if (voices.Host(proxy, voice, allowDead: true) == donor)
                 yield return (proxy, voice);
         }
+    }
+
+    private int MorphogenicAddress(EntityUid donor)
+    {
+        return ReadMorphogenicLocus(donor) is { } gene
+            ? Array.FindIndex(PulseLayout(donor, false), locus => locus.Trait?.ID == gene)
+            : -1;
     }
 
     private int VoiceLocus(Entity<GeneticsWorkbenchComponent> lab, EntityUid donor)

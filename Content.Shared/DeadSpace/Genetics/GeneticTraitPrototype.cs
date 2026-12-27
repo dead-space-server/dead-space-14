@@ -19,6 +19,8 @@ public sealed partial class GeneticTraitPrototype : IPrototype
     [DataField] public float Burn = 1;
     [DataField] public float Stamina = 1;
     [DataField] public float Regrowth;
+    [DataField] public float BurnRegrowth;
+    [DataField] public float OrganRegrowth;
     [DataField] public float Bleed = 1;
     [DataField] public float Clotting = 1;
     [DataField] public GeneticTrigger Trigger;

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Utility;
@@ -16,6 +17,7 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
 {
     private static readonly SpriteSpecifier.Rsi Eye = new(new ResPath("/Textures/_DeadSpace/Genetics/ocular.rsi"), "eye");
     private static readonly ProtoId<ShaderPrototype> EyeSheen = "GeneticEyeSheen";
+    [Dependency] private MarkingManager _geneticMarkings = default!;
     [Dependency] private SpriteSystem _sprites = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private IEyeManager _eye = default!;
@@ -52,6 +54,19 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
         return SpriteComponent.Layer.GetDirection(RsiDirectionType.Dir4, angle);
     }
 
+    public static int ExtraHandIndex(string handId)
+    {
+        const string prefix = "genetic-arm-";
+        var start = handId.IndexOf(prefix, StringComparison.Ordinal);
+        if (start < 0)
+            return -1;
+
+        var suffix = handId.AsSpan(start + prefix.Length);
+        var end = suffix.IndexOf('-');
+        return end > 0 && int.TryParse(suffix[..end], out var index) && index is >= 0 and < GenomeAnatomy.Limit
+            ? index : -1;
+    }
+
     public void UpdateLayers(EntityUid uid)
     {
         if (!TryComp<GeneticPhenotypeComponent>(uid, out var phenotype) || !TryComp<SpriteComponent>(uid, out var sprite))
@@ -85,6 +100,7 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
         else
             RemComp<GeneticSpriteLayersComponent>(uid);
 
+        TryComp<GeneticSpriteLayersComponent>(uid, out var extras);
         var profile = facing is RsiDirection.East or RsiDirection.West;
         var eyesVisible = appearance.BaseLayers.TryGetValue(HumanoidVisualLayers.Eyes, out var eyeStyle) &&
             eyeStyle.BaseSprite != null && !appearance.HiddenLayers.ContainsKey(HumanoidVisualLayers.Eyes) &&
@@ -94,7 +110,7 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
             sprite[baseEyes].Visible = eyesVisible && phenotype.EyeCount == 2;
             SetEyeExpression(sprite, baseEyes, appearance.EyeColor, phenotype.SkinTint);
         }
-        UpdateEyes(uid, sprite, appearance, phenotype.EyeCount, 0, Vector2.Zero, Angle.Zero, eyesVisible, phenotype.SkinTint);
+        UpdateEyes(uid, sprite, appearance, phenotype.EyeCount, facing, eyesVisible, phenotype.SkinTint);
 
         for (var index = 0; index < GenomeAnatomy.Limit; index++)
         {
@@ -115,6 +131,17 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
                 shoulder, armTilt, armVisible && (phenotype.Appendages.Arms & bit) != 0, armScale);
             SetLayer(uid, sprite, appearance, $"genetic-hand-{index}", right ? HumanoidVisualLayers.RHand : HumanoidVisualLayers.LHand,
                 shoulder, armTilt, armVisible && (phenotype.Appendages.Hands & bit) != 0, armScale);
+            if (extras != null && extras.Held.TryGetValue(index, out var items))
+            {
+                foreach (var key in items)
+                {
+                    if (!_sprites.LayerMapTryGet((uid, sprite), key, out var layer, false))
+                        continue;
+                    sprite[layer].Visible = armVisible && (phenotype.Appendages.Hands & bit) != 0;
+                    _sprites.LayerSetOffset((uid, sprite), layer, shoulder);
+                    _sprites.LayerSetRotation((uid, sprite), layer, armTilt);
+                }
+            }
             SetLayer(uid, sprite, appearance, $"genetic-leg-{index}", right ? HumanoidVisualLayers.RLeg : HumanoidVisualLayers.LLeg,
                 pelvis, legTilt, (phenotype.Appendages.Legs & bit) != 0, legScale);
             SetLayer(uid, sprite, appearance, $"genetic-foot-{index}", right ? HumanoidVisualLayers.RFoot : HumanoidVisualLayers.LFoot,
@@ -126,13 +153,8 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
             var neckX = facing == RsiDirection.East ? 1f : 0f;
             var head = JointOffset(new Vector2(neckX, profile ? 5.5f : 6f),
                 new Vector2(neckX + side * (3.25f + row * 0.7f), 5f - row * 2.5f), headTilt, 1f);
-            var hasHead = (phenotype.Appendages.Heads & bit) != 0;
+            var hasHead = (phenotype.Appendages.Heads & bit) != 0 && armVisible;
             SetLayer(uid, sprite, appearance, $"genetic-head-{index}", HumanoidVisualLayers.Head, head, headTilt, hasHead);
-            var eyeLayer = SetLayer(uid, sprite, appearance, $"genetic-eyes-{index}", HumanoidVisualLayers.Eyes, head, headTilt,
-                hasHead && eyesVisible && phenotype.EyeCount == 2);
-            if (eyeLayer is { } visibleEye)
-                SetEyeExpression(sprite, visibleEye, appearance.EyeColor, phenotype.SkinTint);
-            UpdateEyes(uid, sprite, appearance, phenotype.EyeCount, index + 1, head, headTilt, hasHead && eyesVisible, phenotype.SkinTint);
         }
     }
 
@@ -159,6 +181,22 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
 
     private void UpdateSkinTint(EntityUid uid, SpriteComponent sprite, HumanoidAppearanceComponent appearance, Color tint)
     {
+        foreach (var group in appearance.MarkingSet.Markings.Values)
+        {
+            foreach (var marking in group)
+            {
+                if (!_geneticMarkings.TryGetMarking(marking, out var tail) || tail.BodyPart != HumanoidVisualLayers.Tail)
+                    continue;
+
+                for (var i = 0; i < tail.SpriteLayers.Count && i < marking.MarkingColors.Count; i++)
+                {
+                    if (tail.SpriteLayers[i].Sprite is SpriteSpecifier.Rsi rsi &&
+                        _sprites.LayerMapTryGet((uid, sprite), $"{tail.ID}-{rsi.RsiState}", out var tailIndex, false))
+                        sprite[tailIndex].Color = Color.InterpolateBetween(marking.MarkingColors[i], tint, tint.A);
+                }
+            }
+        }
+
         foreach (var (layer, prototype) in appearance.BaseLayers)
         {
             if (layer == HumanoidVisualLayers.Eyes || !prototype.MatchSkin ||
@@ -178,12 +216,14 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
     }
 
     private void UpdateEyes(EntityUid uid, SpriteComponent sprite, HumanoidAppearanceComponent appearance, int count,
-        int face, Vector2 headOffset, Angle headTilt, bool visible, Color tint)
+        RsiDirection facing, bool visible, Color tint)
     {
         for (var index = 0; index < GenomeAnatomy.EyeLimit; index++)
         {
-            var key = $"genetic-ocular-{face}-{index}";
-            if (!visible || count == 2 || index >= count)
+            var key = $"genetic-ocular-0-{index}";
+            var profile = facing is RsiDirection.East or RsiDirection.West;
+            var shown = profile ? (count + 1) / 2 : count;
+            if (!visible || count == 2 || facing == RsiDirection.North || index >= shown)
             {
                 if (_sprites.LayerMapTryGet((uid, sprite), key, out var hidden, false))
                     sprite[hidden].Visible = false;
@@ -191,12 +231,15 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
             }
 
             var layer = _sprites.LayerMapReserve((uid, sprite), key);
-            var rowSize = Math.Min(4, count - index / 4 * 4);
-            var x = (index % 4 - (rowSize - 1) * 0.5f) * 2f / 32f;
-            var y = (5 + index / 4 * 2f) / 32f;
+            var columns = profile ? 2 : 4;
+            var row = index / columns;
+            var rowSize = Math.Min(columns, shown - row * columns);
+            var x = profile
+                ? (facing == RsiDirection.East ? -1 : 1) * (index % columns) * 2
+                : index % columns * 2 - (rowSize - 1);
+            var y = 5 + row * 2;
             _sprites.LayerSetSprite((uid, sprite), layer, Eye);
-            _sprites.LayerSetOffset((uid, sprite), layer, headOffset + headTilt.RotateVec(new Vector2(x, y)));
-            _sprites.LayerSetRotation((uid, sprite), layer, headTilt);
+            _sprites.LayerSetOffset((uid, sprite), layer, new Vector2(x, y) / EyeManager.PixelsPerMeter);
             sprite[layer].Visible = true;
             SetEyeExpression(sprite, layer, appearance.EyeColor, tint);
         }
@@ -205,7 +248,8 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
     private int? SetLayer(EntityUid uid, SpriteComponent sprite, HumanoidAppearanceComponent appearance, string key,
         HumanoidVisualLayers source, Vector2 offset, Angle rotation, bool visible, float scale = 1f)
     {
-        if (!visible || !appearance.BaseLayers.TryGetValue(source, out var prototype) || prototype.BaseSprite == null)
+        if (!visible || appearance.HiddenLayers.ContainsKey(source) ||
+            !appearance.BaseLayers.TryGetValue(source, out var prototype) || prototype.BaseSprite == null)
         {
             if (_sprites.LayerMapTryGet((uid, sprite), key, out var hidden, false))
                 sprite[hidden].Visible = false;
@@ -230,4 +274,5 @@ public sealed partial class GeneticSpriteLayersComponent : Component
 {
     public RsiDirection Facing;
     public bool SkinTinted;
+    public readonly Dictionary<int, HashSet<string>> Held = new();
 }

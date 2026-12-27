@@ -19,82 +19,25 @@ public sealed partial class GeneticsSystem
     [Dependency] private AtmosphereSystem _geneAir = default!;
     [Dependency] private SharedChangelingShadowSystem _geneLighting = default!;
     private static readonly EntProtoId SwitchButton = "ActionGeneSwitch";
-    private static readonly GeneDriver[] Drivers = Enum.GetValues<GeneDriver>();
-
     private void InitializeRegulation()
     {
         SubscribeLocalEvent<GenomeComponent, GeneticSwitchEvent>(ToggleGene);
         InitializeSight();
     }
 
-    private static GeneDriver[] AvailableDrivers(GeneticsResearchComponent archive) =>
-        Drivers.Where(driver => GeneticRegulation.Source(driver) is not { } source ||
-                                 archive.RegulatorSources.Contains(source)).ToArray();
-
-    private bool EditableSwitch(EntityUid patient, GenomeComponent genome, ProtoId<GeneticTraitPrototype> id)
-    {
-        return genome.Active.Contains(id) && !genome.Temporary.ContainsKey(id) &&
-            !genome.InheritedConditions.Contains(id) && !genome.GraftTraits.Contains(id) &&
-            _prototypes.TryIndex(id, out var trait) && trait.Trigger == GeneticTrigger.Immediate &&
-            !trait.Morphogenic && !trait.ExposureOnly && trait.NativeSpecies == null &&
-            trait.TrophyAnalog == null && !trait.SpeciesBound && SupportsGene(patient, trait);
-    }
-
     internal static bool Concealed(GenomeComponent genome, GeneticLabSession session, EntityUid patient, ProtoId<GeneticTraitPrototype> id)
         => session.Inspected != patient && genome.Circuits.GetValueOrDefault(id).Hidden &&
            genome.Active.Contains(id) && !genome.ObservedCircuits.Contains(id);
 
-    private GeneticSwitchInfo[] ReadSwitches(EntityUid patient, GenomeComponent genome, GeneticLabSession session)
-    {
-        var list = new List<GeneticSwitchInfo>();
-        foreach (var id in genome.Active.OrderBy(gene => gene.Id))
-        {
-            if (!EditableSwitch(patient, genome, id))
-                continue;
-            var circuit = genome.Circuits.GetValueOrDefault(id, GeneCircuit.Default);
-            if (Concealed(genome, session, patient, id))
-                continue;
-            list.Add(new(id.Id, circuit.Driver, circuit.Decay, circuit.Hidden, genome.Phenotypes.Contains(id)));
-        }
-        return list.ToArray();
-    }
-
-    internal string Regulate(Entity<GeneticsWorkbenchComponent> lab, EntityUid patient, GeneticsMessage args)
+    internal string ExamineRegulation(Entity<GeneticsWorkbenchComponent> lab, EntityUid patient)
     {
         if (lab.Comp.Botanical || !IsSubject(patient) || !CanEditSequence(patient) ||
             !TryComp<GenomeComponent>(patient, out var genome))
             return "genetics-reg-invalid";
 
-        var session = lab.Comp.Public;
-        if (args.Action == GeneticsAction.ExamineRegulation)
-        {
-            session.Inspected = patient;
-            return genome.Circuits.Any(pair => pair.Value.Hidden && genome.Active.Contains(pair.Key))
-                ? "genetics-reg-found" : "genetics-reg-clean";
-        }
-
-        if (args.Action != GeneticsAction.SetRegulation || args.Trait is not { } id ||
-            !EditableSwitch(patient, genome, id) || !AvailableDrivers(Archive(lab)).Contains(args.Driver) ||
-            args.Dose is < 0 or > 3)
-            return "genetics-reg-invalid";
-        var old = genome.Circuits.GetValueOrDefault(id, GeneCircuit.Default);
-        if (Concealed(genome, session, patient, id))
-            return "genetics-reg-invalid";
-
-        var next = old with { Driver = args.Driver, Hidden = args.Hidden, Decay = (byte) args.Dose };
-        if (!next.IsValid || next == old)
-            return "genetics-reg-invalid";
-
-        genome.ExpressionUntil.Remove(id);
-        genome.ObservedCircuits.Remove(id);
-        genome.Circuits[id] = next;
-        genome.Modified = true;
-        if (args.Hidden)
-            session.Inspected = null;
-        Recompute(patient, genome);
-        _logs.Add(LogType.Action, LogImpact.High,
-            $"{ToPrettyString(args.Actor)} configured {id} on {ToPrettyString(patient)}: {args.Driver}, hidden={args.Hidden}");
-        return "genetics-reg-applied";
+        lab.Comp.Public.Inspected = patient;
+        return genome.Circuits.Any(pair => pair.Value.Hidden && genome.Active.Contains(pair.Key))
+            ? "genetics-reg-found" : "genetics-reg-clean";
     }
 
     private void SyncSwitches(EntityUid patient, GenomeComponent genome)

@@ -54,14 +54,17 @@ public partial class VoiceMaskSystem
     private void OnChangeVoice(Entity<VoiceMaskComponent> entity, ref VoiceMaskChangeVoiceMessage msg)
     {
         // DS14-start
-        var provider = _cfgManager.GetCVar(TTSProviderCVars.Provider);
-        var invalidVoice = msg.Voice is not { } id || !_proto.TryIndex<TTSVoicePrototype>(id, out var voice) ||
-            voice.Provider != provider || !voice.RoundStart;
-        // DS14-end
-        if (invalidVoice) // DS14
+        const int maxVoiceIdLength = 64;
+        if (msg.Voice is not { Length: > 0 and <= maxVoiceIdLength } id)
             return;
 
-        entity.Comp.Voices[provider] = msg.Voice; // DS14
+        var provider = _cfgManager.GetCVar(TTSProviderCVars.Provider);
+        if (!_proto.TryIndex<TTSVoicePrototype>(id, out var voice) ||
+            voice.Provider != provider || !voice.RoundStart)
+            return;
+
+        entity.Comp.Voices[provider] = voice.ID;
+        // DS14-end
 
         _popupSystem.PopupEntity(Loc.GetString("voice-mask-voice-popup-success"), entity);
 

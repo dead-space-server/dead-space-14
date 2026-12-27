@@ -269,10 +269,12 @@ public sealed class GeneticExpansionTest
             var witness = em.SpawnAtPosition("MobHuman", grid.GridCoords.Offset(new Vector2(0.7f, 0f)));
             GeneticTraitPrototype Gene(string id) => prototypes.Index<GeneticTraitPrototype>(id);
             Assert.That(system.Introduce(patient, [Gene(field), Gene("GeneticsRadioactiveAura")]), Is.True);
-            // Isolate one pulse from unrelated environmental damage on subsequent ticks.
+            var temperature = em.GetComponent<Content.Shared.Temperature.Components.TemperatureComponent>(witness);
+            var baseline = temperature.CurrentTemperature;
             system.PulseAuras(server.ResolveDependency<IGameTiming>().CurTime);
             var damage = em.GetComponent<DamageableComponent>(witness).Damage.DamageDict;
-            Assert.That(damage.GetValueOrDefault(expected).Float(), Is.GreaterThan(0f));
+            Assert.That(temperature.CurrentTemperature - baseline, Is.EqualTo(expected == "Heat" ? 3f : -3f).Within(0.01f));
+            Assert.That(damage.GetValueOrDefault(expected).Float(), Is.Zero);
             Assert.That(damage.GetValueOrDefault(disabled).Float(), Is.Zero);
             Assert.That(damage.GetValueOrDefault("Radiation").Float(), Is.GreaterThan(0f));
             var carrier = server.EntMan.GetComponent<DamageableComponent>(patient).Damage.DamageDict;

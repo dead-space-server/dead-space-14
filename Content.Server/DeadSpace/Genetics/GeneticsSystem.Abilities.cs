@@ -18,6 +18,12 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Genetics;
 
+[RegisterComponent]
+public sealed partial class GeneticPullComponent : Component
+{
+    public EntityUid OwnerBody;
+}
+
 public sealed partial class GeneticsSystem
 {
     private static readonly EntProtoId LightAction = "ActionGeneticsLight";
@@ -40,6 +46,7 @@ public sealed partial class GeneticsSystem
         SubscribeLocalEvent<GenomeComponent, GeneticDischargeActionEvent>(OnDischarge);
         SubscribeLocalEvent<GenomeComponent, GeneticFilterActionEvent>(OnFilter);
         SubscribeLocalEvent<GenomeComponent, GeneticKinesisActionEvent>(OnKinesis);
+        SubscribeLocalEvent<GeneticPullComponent, LandEvent>(OnPullLanded);
         SubscribeLocalEvent<GenomeComponent, GeneticHonkActionEvent>(OnHonk);
         SubscribeLocalEvent<GenomeComponent, GeneticPeelActionEvent>(OnPeel);
         SubscribeLocalEvent<GenomeComponent, SlippedEvent>(OnHonkSlip);
@@ -157,9 +164,19 @@ public sealed partial class GeneticsSystem
         if (source.MapId != target.MapId || distance <= 0.8f || distance > 5f)
             return;
 
+        EnsureComp<GeneticPullComponent>(args.Target).OwnerBody = ent.Owner;
         _geneticThrowing.TryThrow(args.Target, travel * ((distance - 0.8f) / distance), 6f, ent.Owner,
             pushbackRatio: 0f, recoil: false);
         ChargeAbility(ent, args, strain);
+    }
+
+    private void OnPullLanded(Entity<GeneticPullComponent> item, ref LandEvent args)
+    {
+        var owner = item.Comp.OwnerBody;
+        RemCompDeferred<GeneticPullComponent>(item);
+        if (args.User == owner && !TerminatingOrDeleted(owner) && _mobs.IsAlive(owner) &&
+            !_containers.IsEntityInContainer(item.Owner) && _geneAuraInteraction.InRangeUnobstructed(owner, item.Owner, 1.5f))
+            _hands.TryPickupAnyHand(owner, item.Owner);
     }
 
     private void OnRepair(Entity<GenomeComponent> ent, ref GeneticRepairActionEvent args)
@@ -191,6 +208,8 @@ public sealed partial class GeneticsSystem
 
         if (healed)
             ChargeAbility(ent, args, strain);
+        else
+            _popup.PopupEntity(Loc.GetString("genetics-repair-unneeded"), ent, ent);
     }
 
     private void OnDischarge(Entity<GenomeComponent> ent, ref GeneticDischargeActionEvent args)
@@ -201,7 +220,7 @@ public sealed partial class GeneticsSystem
 
         var damage = new DamageSpecifier { DamageDict = { ["Shock"] = 4 } };
         _damage.TryChangeDamage(args.Target, damage, origin: ent.Owner);
-        _stamina.TakeStaminaDamage(args.Target, 22, source: ent.Owner);
+        _stamina.TakeStaminaDamage(args.Target, 55, source: ent.Owner);
         ChargeAbility(ent, args, strain);
     }
 

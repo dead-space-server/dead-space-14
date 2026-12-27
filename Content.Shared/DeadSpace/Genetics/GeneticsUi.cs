@@ -61,8 +61,8 @@ public enum GeneticsAction : byte
     AlignFragment,
     CheckAlignment,
     PairPlantFragment,
-    SetRegulation,
     ExamineRegulation,
+    ToggleLock,
 }
 
 [Serializable, NetSerializable]
@@ -83,7 +83,7 @@ public sealed class GeneticsMessage(
     string? contour = null,
     int dose = 0,
     int buffer = 0,
-    GenomeTransfer transfer = GenomeTransfer.Appearance,
+    GenomeTransfer transfer = GenomeTransfer.Species,
     int height = 100,
     int build = 100,
     int segment = -1,
@@ -93,9 +93,7 @@ public sealed class GeneticsMessage(
     bool reverse = false,
     bool resonance = false,
     Guid pulseRequest = default,
-    GeneticsTissue? tissue = null,
-    GeneDriver driver = GeneDriver.Continuous,
-    bool hidden = false) : BoundUserInterfaceMessage
+    GeneticsTissue? tissue = null) : BoundUserInterfaceMessage
 {
     public readonly int Revision = revision;
     public readonly GeneticsAction Action = action;
@@ -117,8 +115,6 @@ public sealed class GeneticsMessage(
     public readonly bool Resonance = resonance;
     public readonly Guid PulseRequest = pulseRequest;
     public readonly GeneticsTissue? Tissue = tissue;
-    public readonly GeneDriver Driver = driver;
-    public readonly bool Hidden = hidden;
 }
 
 [Serializable, NetSerializable]
@@ -237,9 +233,11 @@ public sealed class GeneticsState(
     GeneticsRequestInfo[]? requests = null, PlantGenomeInfo? plant = null,
     GeneticsVoiceInfo? voices = null, GeneticsIncubatorInfo? incubator = null,
     GeneticDependenceInfo[]? dependence = null, GeneticForensicsInfo? forensics = null, bool botanical = false, string? venusSample = null,
-    GeneticSwitchInfo[]? switches = null, GeneDriver[]? drivers = null, bool inspected = false) : BoundUserInterfaceState
+    bool inspected = false, bool locked = false, int voiceAddress = -1) : BoundUserInterfaceState
 {
     public readonly bool Botanical = botanical;
+    public readonly bool Locked = locked;
+    public readonly int VoiceAddress = voiceAddress;
     public readonly GeneticDependenceInfo[] Dependence = dependence ?? [];
     public readonly GeneticForensicsInfo? Forensics = forensics;
     public readonly int Revision = revision;
@@ -264,8 +262,6 @@ public sealed class GeneticsState(
     public readonly GeneticsMedication Medication = medication;
     public readonly string? Isolated = isolated;
     public readonly string? VenusSample = venusSample;
-    public readonly GeneticSwitchInfo[] Switches = switches ?? [];
-    public readonly GeneDriver[] Drivers = drivers ?? [];
     public readonly bool Inspected = inspected;
     public readonly string[] BankIds = bankIds ?? [];
     public readonly string[] BankLabels = bankLabels ?? [];

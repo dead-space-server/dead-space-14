@@ -100,6 +100,7 @@ public record struct ExpressGenomeLineageEvent(GenomeLineage Lineage);
 [Serializable, NetSerializable]
 public enum GenomeTransfer : byte
 {
+    Species,
     Appearance,
     Structural = 2,
     Full,

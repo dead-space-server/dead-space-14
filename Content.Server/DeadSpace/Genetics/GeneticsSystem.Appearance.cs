@@ -49,7 +49,8 @@ public sealed partial class GeneticsSystem
                 or HumanoidVisualLayers.LArm or HumanoidVisualLayers.RArm or HumanoidVisualLayers.LLeg or HumanoidVisualLayers.RLeg
                 or HumanoidVisualLayers.LHand or HumanoidVisualLayers.RHand or HumanoidVisualLayers.LFoot or HumanoidVisualLayers.RFoot:
                 var coloredMarking = TintMarkings(appearance, layer, color);
-                if (!appearance.BaseLayers.ContainsKey(layer) && !appearance.CustomBaseLayers.ContainsKey(layer))
+                if (!appearance.CustomBaseLayers.ContainsKey(layer) &&
+                    !_prototypes.Index(_prototypes.Index(appearance.Species).SpriteSet).Sprites.ContainsKey(layer))
                 {
                     if (!coloredMarking)
                         return "genetics-pigment-invalid";
@@ -81,6 +82,7 @@ public sealed partial class GeneticsSystem
         else
         {
             _humanoid.SetSkinColor(patient, color, sync: false, verify: false, appearance);
+            TintMarkings(appearance, HumanoidVisualLayers.Tail, color);
         }
 
         Dirty(patient, appearance);

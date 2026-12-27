@@ -29,10 +29,10 @@ public sealed partial class GeneticsWindow : DefaultWindow
         (HumanoidVisualLayers.RFoot, "genetics-layer-right-foot"),
     ];
 
-    private static readonly GenomeTransfer[] Modes = [GenomeTransfer.Appearance, GenomeTransfer.Structural, GenomeTransfer.Full];
+    private static readonly GenomeTransfer[] Modes = [GenomeTransfer.Species, GenomeTransfer.Appearance, GenomeTransfer.Structural, GenomeTransfer.Full];
     private GeneticsState? _state;
     private int _transferSlot;
-    private GenomeTransfer _transferMode = GenomeTransfer.Appearance;
+    private GenomeTransfer _transferMode = GenomeTransfer.Species;
     private bool _covert;
 
     public event Action<GeneticsMessage>? Command;
@@ -70,20 +70,17 @@ public sealed partial class GeneticsWindow : DefaultWindow
             GraftOption.AddItem(Loc.GetString(label), (int) layer);
         GraftOption.SelectId((int) HumanoidVisualLayers.LArm);
 
-        for (var dose = 1; dose <= 100; dose++)
-            InjectionDose.AddItem(dose.ToString(), dose);
-        InjectionDose.SelectId(5);
         BindEvidence();
         BindPuzzles();
-        BindRegulation();
+        RegScan.OnPressed += _ => Send(GeneticsAction.ExamineRegulation);
         BindSelection(DependencySelect, DrawDependence);
         CorrectionButton.OnPressed += _ =>
         {
             if (_state is { } state && (uint) DependencySelect.SelectedId < state.Dependence.Length)
                 Send(GeneticsAction.CorrectDependence, state.Dependence[DependencySelect.SelectedId].Gene);
         };
-        BindSelection(InjectionDose, DrawMedication);
-        InjectButton.OnPressed += _ => Send(GeneticsAction.InjectMedication, dose: InjectionDose.SelectedId);
+        InjectionDose.OnTextChanged += _ => DrawMedication();
+        InjectButton.OnPressed += _ => Send(GeneticsAction.InjectMedication, dose: MedicationDose);
         MedicationPanel.Visible = !covert;
         BindSelection(GraftOption, DrawTreatment);
         CropSearch.OnTextChanged += _ => FilterCrops();
@@ -128,6 +125,8 @@ public sealed partial class GeneticsWindow : DefaultWindow
         };
         RemoveTrophyButton.OnPressed += _ => Send(GeneticsAction.RemoveTrophy, _state?.Trophies.ElementAtOrDefault(TrophyList.SelectedId));
         TrialShort.OnPressed += _ => Send(GeneticsAction.PrintTemporary, _state?.Trials.ElementAtOrDefault(TrialList.SelectedId), dose: 5);
+        TrialExtended.OnPressed += _ => Send(GeneticsAction.PrintTemporary, _state?.Trials.ElementAtOrDefault(TrialList.SelectedId), dose: 20);
+        TrialExtended.ToolTip = TrialShort.ToolTip = TrialLong.ToolTip = Loc.GetString("genetics-trial-risk");
         TrialLong.OnPressed += _ => Send(GeneticsAction.PrintTemporary, _state?.Trials.ElementAtOrDefault(TrialList.SelectedId), dose: 15);
 
         ScanGenomeButton.OnPressed += _ => Send(GeneticsAction.ScanGenome);
@@ -136,6 +135,7 @@ public sealed partial class GeneticsWindow : DefaultWindow
         IsolateButton.OnPressed += _ => Send(GeneticsAction.ScanGenome, _state?.Isolated);
         PrintGenomeGraftButton.OnPressed += _ => Send(GeneticsAction.PrintGenomeGraft);
         RewriteGenomeButton.OnPressed += _ => Send(GeneticsAction.RewriteGenome);
+        LockButton.OnPressed += _ => Send(GeneticsAction.ToggleLock);
         EjectButton.OnPressed += _ => Send(GeneticsAction.Eject);
         GrowButton.OnPressed += _ => Send(GeneticsAction.Grow);
     }
@@ -176,6 +176,7 @@ public sealed partial class GeneticsWindow : DefaultWindow
                 HorizontalExpand = true,
                 MinHeight = 32,
                 Text = Loc.GetString($"genetics-transfer-{name}"),
+                ToolTip = Loc.GetString($"genetics-mode-{name}"),
             };
             button.OnPressed += _ =>
             {
@@ -228,7 +229,10 @@ public sealed partial class GeneticsWindow : DefaultWindow
         }
 
         EjectButton.Text = Loc.GetString(state.Plant != null ? "genetics-seed-eject" : "genetics-eject");
-        EjectButton.Disabled = !occupied && state.Plant == null;
+        LockButton.Visible = !_covert && !state.Botanical;
+        LockButton.Text = Loc.GetString(state.Locked ? "genetics-unlock" : "genetics-lock");
+        LockButton.Disabled = state.Pulse is { Aiming: true };
+        EjectButton.Disabled = state.Locked || !occupied && state.Plant == null;
         SeedToggle.Visible = state.Botanical;
         WorkspacePanel.Visible = !state.Botanical;
         if (state.Botanical)
@@ -260,7 +264,9 @@ public sealed partial class GeneticsWindow : DefaultWindow
         DrawVoices(state);
         DrawTolerance(state);
 
-        UpdateRegulation(before, state);
+        RegulationPanel.Visible = !_covert && state.Patient != null;
+        RegScan.Disabled = state.Inspected;
+        RegHint.SetMessage(Loc.GetString("genetics-reg-empty"));
         UpdateDependence(before, state);
         DrawMedication();
         DrawTransfer();
@@ -346,9 +352,10 @@ public sealed partial class GeneticsWindow : DefaultWindow
                 VoiceList.SelectId(numbers.Contains(previous) ? previous : _selectedVoice);
         }
 
-        VoiceRow.Visible = !_covert && voices != null && Views.CurrentTab == DnaTab;
-        VoiceList.Visible = ExtractVoice.Visible = !linked && !buffered;
-        ShowIncubator.Visible = linked;
+        var locate = state.VoiceAddress >= 0 && voices == null;
+        VoiceRow.Visible = !_covert && (voices != null || locate) && Views.CurrentTab == DnaTab;
+        VoiceList.Visible = ExtractVoice.Visible = !locate && !linked && !buffered;
+        ShowIncubator.Visible = linked && !locate;
         VoiceList.Disabled = aiming;
         ExtractVoice.Disabled = !ready;
         VoiceLabel.Text = buffered
@@ -356,7 +363,9 @@ public sealed partial class GeneticsWindow : DefaultWindow
             : Loc.GetString(linked ? "genetics-voices-found" : state.ResonanceCharges > 0
                 ? "genetics-voice-address" : "genetics-voice-charge",
                 ("count", numbers.Length), ("address", $"{voices?.Address:X2}"));
-        VoiceLabel.ToolTip = VoiceLabel.Text;
+        if (locate)
+            VoiceLabel.Text = Loc.GetString("genetics-voice-locate", ("address", $"{state.VoiceAddress:X2}"));
+        VoiceLabel.ToolTip = state.ResonanceCharges == 0 ? Loc.GetString("genetics-voice-source") : VoiceLabel.Text;
 
         if (voices == null || !linked)
             _showVoices = false;
@@ -446,6 +455,9 @@ public sealed partial class GeneticsWindow : DefaultWindow
         DependencyText.SetMessage(Loc.GetString("genetics-dep-stage-" + item.Stage) + " · " + detail);
     }
 
+    private int MedicationDose =>
+        int.TryParse(InjectionDose.Text, out var units) && units is >= 1 and <= 100 ? units : 0;
+
     private void DrawMedication()
     {
         if (_state is not { } state || _covert)
@@ -457,7 +469,7 @@ public sealed partial class GeneticsWindow : DefaultWindow
         ReservoirLabel.Text = Loc.GetString("genetics-reservoir", ("amount", medication.Available.ToString("0.##")));
         ReservoirContents.SetMessage(!string.IsNullOrEmpty(medication.Reservoir)
             ? medication.Reservoir : Loc.GetString("genetics-reservoir-empty"));
-        InjectButton.Disabled = !medication.Injectable || medication.Available < InjectionDose.SelectedId ||
+        InjectButton.Disabled = !medication.Injectable || MedicationDose == 0 || medication.Available < MedicationDose ||
             state.Pulse is { Aiming: true };
     }
 
@@ -507,7 +519,7 @@ public sealed partial class GeneticsWindow : DefaultWindow
         FillOptions(TrophyList, state.Trophies.Select(TraitName).ToArray());
         FillOptions(TrialList, state.Trials.Select(TraitName).ToArray());
         TemporaryRow.Visible = !_covert && state.Trials.Length > 0;
-        TrialShort.Disabled = TrialLong.Disabled = !state.CanPrint || state.Syringes < 1;
+        TrialShort.Disabled = TrialExtended.Disabled = TrialLong.Disabled = !state.CanPrint || state.Syringes < 1;
         TrophyRow.Visible = !_covert && state.Trophies.Length > 0;
         IncidentWarning.Visible = state.Incident != null || state.Conflict;
         IncidentWarning.Text = state.Conflict ? Loc.GetString("genetics-trophy-conflict") :

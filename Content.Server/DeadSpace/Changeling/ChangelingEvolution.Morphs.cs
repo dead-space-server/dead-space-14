@@ -183,7 +183,7 @@ public sealed partial class ChangelingEvolutionSystem
     private void OnEscape(Entity<ChangelingEvolutionComponent> ent, ref ChangelingEscapeActionEvent args)
     {
         if (args.Handled || args.Performer != ent.Owner || ent.Comp.Worm || ent.Comp.Dragon ||
-            _mobs.IsDead(ent) || _containers.IsEntityOrParentInContainer(ent.Owner) ||
+            _containers.IsEntityOrParentInContainer(ent.Owner) ||
             !TryGenome(ent, out _, out var genome) || genome.Primary == null)
             return;
 

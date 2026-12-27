@@ -246,6 +246,7 @@ public sealed partial class GeneticsWindow
         ResonanceButton.ToolTip = Loc.GetString(charges > 0 ? "genetics-resonance-ready" : "genetics-resonance-empty");
         var firstAddress = _bank * GenomeSpliceControl.BankSize;
         GenomeSplicer.Online = online;
+        GenomeSplicer.VoiceAddress = state?.VoiceAddress ?? -1;
         GenomeSplicer.FirstAddress = firstAddress;
         GenomeSplicer.SegmentCount = Math.Clamp(count - firstAddress, 0, GenomeSpliceControl.BankSize);
         GenomeSplicer.LockedAddress = _address;

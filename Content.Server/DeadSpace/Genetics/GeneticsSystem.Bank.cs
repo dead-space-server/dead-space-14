@@ -16,10 +16,10 @@ public sealed partial class GeneticsSystem
 
     private IEnumerable<string> TrialGenes(GenomeComponent genome)
     {
-        foreach (var id in genome.Phenotypes.OrderBy(id => id.Id))
+        foreach (var id in genome.Active.OrderBy(id => id.Id))
         {
             var trait = _prototypes.Index(id);
-            if (genome.Active.Contains(id) && !genome.Temporary.ContainsKey(id) && trait.TrophyAnalog == null && !trait.Morphogenic &&
+            if (!genome.Conflict.Contains(id) && !genome.Suppressed.Contains(id) && !genome.Temporary.ContainsKey(id) && trait.TrophyAnalog == null && !trait.Morphogenic &&
                 trait.Trigger == GeneticTrigger.Immediate && trait.NativeSpecies == null && trait.Load > 0 &&
                 trait.Action == null && trait.Aura == null && trait.ManifestComponents.Count == 0 &&
                 id.Id != ScaffoldTrait)
@@ -67,15 +67,15 @@ public sealed partial class GeneticsSystem
                 Recompute(patient, genome);
                 return "genetics-trophy-removed";
             case GeneticsAction.PrintTemporary when subject is { } donor:
-                if (args.Trait is not { } trial || args.Dose is not (5 or 15) ||
+                if (args.Trait is not { } trial || args.Dose is not (5 or 15 or 20) ||
                     !TrialGenes(GetGenome(donor)).Contains(trial))
                     return "genetics-record-unavailable";
-                return PrepareDose(lab, args.Actor, trial, args.Dose);
+                return PrepareDose(lab, args.Actor, trial, args.Dose, GetGenome(donor));
         }
         return "genetics-record-unavailable";
     }
 
-    private string PrepareDose(Entity<GeneticsWorkbenchComponent> lab, EntityUid user, string traitId, int minutes)
+    private string PrepareDose(Entity<GeneticsWorkbenchComponent> lab, EntityUid user, string traitId, int minutes, GenomeComponent? donor = null)
     {
         if (_timing.CurTime < lab.Comp.NextPrint || lab.Comp.Syringes <= 0)
             return "genetics-sample-not-ready";
@@ -85,11 +85,13 @@ public sealed partial class GeneticsSystem
         var dose = EnsureComp<GeneticDoseComponent>(syringe);
         dose.Traits = [traitId];
         dose.TemporaryMinutes = minutes;
+        if (donor != null)
+            dose.Circuits[traitId] = donor.Circuits.GetValueOrDefault(traitId, GeneCircuit.Default);
         var label = minutes == 0 ? Loc.GetString("genetics-trophy-dose", ("gene", Loc.GetString(trait.Name))) :
             Loc.GetString("genetics-trial-dose", ("gene", Loc.GetString(trait.Name)), ("minutes", minutes));
         _meta.SetEntityName(syringe, label);
         lab.Comp.Syringes--;
-        lab.Comp.NextPrint = _timing.CurTime + TimeSpan.FromSeconds(minutes == 15 ? 45 : 20) * ((lab.Comp.Upgrades & 2) != 0 ? 0.75 : 1);
+        lab.Comp.NextPrint = _timing.CurTime + TimeSpan.FromSeconds(minutes >= 15 ? 45 : 20) * ((lab.Comp.Upgrades & 2) != 0 ? 0.75 : 1);
         _logs.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(user)} prepared {traitId} for {minutes} minutes at {ToPrettyString(lab.Owner)}");
         return "genetics-sample-ready";

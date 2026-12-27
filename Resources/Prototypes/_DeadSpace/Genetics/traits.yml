@@ -4,8 +4,8 @@
   description: genetics-trait-weave-desc
   lineage: Dermal
   load: 15
-  brute: 0.78
-  burn: 1.13
+  brute: 0.85
+  burn: 1.07
 
 - type: geneticTrait
   id: GeneticsThermalGraft
@@ -22,8 +22,8 @@
   description: genetics-trait-fast-desc
   lineage: Motor
   load: 17
-  sprint: 1.22
-  stamina: 1.14
+  sprint: 1.05
+  stamina: 1.25
 
 - type: geneticTrait
   id: GeneticsStride
@@ -51,7 +51,7 @@
   lineage: Visceral
   manifestation: genetics-manifest-regrowth
   load: 31
-  regrowth: 1.2
+  regrowth: 2
   bleed: 1.1
   clotting: 0.75
 
@@ -189,7 +189,7 @@
   description: genetics-trait-refractory-desc
   lineage: Visceral
   load: 26
-  regrowth: 2.4
+  burnRegrowth: 2.4
   bleed: 1.32
 
 - type: geneticTrait

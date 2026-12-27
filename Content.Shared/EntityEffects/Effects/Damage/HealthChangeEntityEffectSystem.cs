@@ -23,6 +23,13 @@ public sealed partial class HealthChangeEntityEffectSystem : EntityEffectSystem<
 
         damageSpec *= args.Scale;
 
+        //DS-14 start
+        if (args.Effect.IgnoreResistances &&
+            TryComp<Content.Shared.DeadSpace.Genetics.GeneticPhenotypeComponent>(entity, out var genes) &&
+            damageSpec.DamageDict.TryGetValue("Poison", out var poison) && poison > 0)
+            damageSpec.DamageDict["Poison"] = poison * genes.Poison;
+        //DS-14 end
+
         _damageable.TryChangeDamage(
                 entity.AsNullable(),
                 damageSpec,

@@ -2,12 +2,8 @@
 
 using Content.Shared.Actions;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.Genetics;
-
-[Serializable, NetSerializable]
-public readonly record struct GeneticSwitchInfo(string Gene, GeneDriver Driver, byte Decay, bool Hidden, bool Expressed);
 
 public static class GeneticRegulation
 {

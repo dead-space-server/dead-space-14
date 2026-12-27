@@ -56,6 +56,7 @@ public sealed partial class VoiceMaskSystem : EntitySystem
 
         Subs.CVar(_cfgManager, CCVars.MaxNameLength, value => _maxNameLength = value, true);
 
+        InitializeCrewVoices(); //DS-14
         InitializeTTS(); // Corvax-TTS
     }
 
@@ -192,6 +193,14 @@ public sealed partial class VoiceMaskSystem : EntitySystem
         if (!_uiSystem.HasUi(maskEntity.Value, VoiceMaskUIKey.Key))
             return;
 
+        //DS-14 start
+        ev.Handled = true;
+        if (_uiSystem.IsUiOpen(maskEntity.Value, VoiceMaskUIKey.Key, ev.Performer))
+        {
+            _uiSystem.CloseUi(maskEntity.Value, VoiceMaskUIKey.Key, ev.Performer);
+            return;
+        }
+        //DS-14 end
         _uiSystem.OpenUi(maskEntity.Value, VoiceMaskUIKey.Key, ev.Performer);
         UpdateUI((maskEntity.Value, voiceMaskComp));
     }
@@ -199,7 +208,7 @@ public sealed partial class VoiceMaskSystem : EntitySystem
     private void UpdateUI(Entity<VoiceMaskComponent> entity)
     {
         if (_uiSystem.HasUi(entity, VoiceMaskUIKey.Key))
-            _uiSystem.SetUiState(entity.Owner, VoiceMaskUIKey.Key, new VoiceMaskBuiState(GetCurrentVoiceName(entity), GetTtsVoice(entity.Comp), entity.Comp.VoiceMaskSpeechVerb, entity.Comp.Active, entity.Comp.AccentHide)); // DS14
+            _uiSystem.SetUiState(entity.Owner, VoiceMaskUIKey.Key, new VoiceMaskBuiState(GetCurrentVoiceName(entity), GetTtsVoice(entity.Comp), entity.Comp.VoiceMaskSpeechVerb, entity.Comp.Active, entity.Comp.AccentHide, CrewVoices(entity.Owner))); //DS-14
     }
     #endregion
 

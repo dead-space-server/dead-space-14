@@ -47,9 +47,41 @@ public sealed partial class VoiceMaskNameChangeWindow : FancyWindow
         }
         // Corvax-TTS-End
 
+        //DS-14 start
+        CrewSelector.OnItemSelected += args =>
+        {
+            CrewSelector.SelectId(args.Id);
+            if (CrewSelector.SelectedMetadata is string voice)
+                OnVoiceChange?.Invoke(voice);
+        };
+        //DS-14 end
+
         ToggleButton.OnPressed += args => OnToggle?.Invoke();
         ToggleAccentButton.OnPressed += args => OnAccentToggle?.Invoke();
     }
+
+    //DS-14 start
+    private KeyValuePair<string, string>[] _crew = [];
+
+    public void UpdateCrew(Dictionary<string, string> voices)
+    {
+        CrewContainer.Visible = TTSContainer.Visible && voices.Count > 0;
+        var entries = voices.OrderBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        if (entries.SequenceEqual(_crew))
+            return;
+
+        _crew = entries;
+        CrewSelector.Clear();
+        CrewSelector.AddItem(Loc.GetString("voice-mask-crew-search"));
+        foreach (var (name, id) in entries)
+        {
+            CrewSelector.AddItem(name);
+            CrewSelector.SetItemMetadata(CrewSelector.ItemCount - 1, id);
+        }
+        CrewSelector.SelectId(0);
+        CrewSelector.ResetSearch();
+    }
+    //DS-14 end
 
     public void ReloadVerbs(IPrototypeManager proto)
     {

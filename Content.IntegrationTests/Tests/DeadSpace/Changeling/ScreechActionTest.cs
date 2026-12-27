@@ -184,6 +184,7 @@ public sealed class ScreechActionTest
             {
                 Assert.That(server.EntMan.HasComponent<VoiceMaskComponent>(changeling),
                     "Envy did not add VoiceMaskComponent.");
+                Assert.That(server.EntMan.GetComponent<VoiceMaskComponent>(changeling).Active, Is.False);
                 Assert.That(server.System<SharedUserInterfaceSystem>().HasUi(changeling, VoiceMaskUIKey.Key),
                     "Voice mimicry has no bound UI.");
                 Assert.That(server.System<SharedActionsSystem>()
@@ -226,7 +227,9 @@ public sealed class ScreechActionTest
                     .Where(action => action is not ("ActionChangelingGenome" or "ActionChangelingEscape" or "ActionChangelingQuickForm") &&
                         action != null && (action.StartsWith("ActionChangeling") || action == "ActionRetractableItemArmBlade"))
                     .ToArray();
-                var expected = form == ChangelingForm.Envy ? 8 : 7;
+                var drain = form is not (ChangelingForm.Envy or ChangelingForm.Hunger);
+                Assert.That(granted.Contains("ActionChangelingDrainGenome"), Is.EqualTo(drain));
+                var expected = form == ChangelingForm.Hunger ? 7 : 8;
                 Assert.That(granted.Contains("ActionChangelingLendFace"), Is.EqualTo(form == ChangelingForm.Envy));
                 Assert.That(granted.Distinct().Count(), Is.EqualTo(expected), form.ToString());
                 Assert.That(granted, Has.Length.EqualTo(expected), $"{form} grants a duplicate action.");

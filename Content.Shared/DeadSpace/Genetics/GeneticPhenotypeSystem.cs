@@ -48,7 +48,7 @@ public sealed partial class GeneticPhenotypeComponent : Component
     public float Burn = 1;
     public float Bleed = 1;
     public float Clotting = 1;
-    public float Poison = 1;
+    [AutoNetworkedField] public float Poison = 1;
     public float Radiation = 1;
     public float Asphyxiation = 1;
     [AutoNetworkedField] public GenomeAppendages Appendages;

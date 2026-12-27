@@ -11,6 +11,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.Server.DeadSpace.Genetics;
 
@@ -47,7 +48,7 @@ public sealed partial class GeneticsSystem
             if (ent.Comp.Traits.Length == 0 || !_prototypes.TryIndex(ent.Comp.Traits[0], out var trait))
                 return;
 
-            covert = trait.Trigger != GeneticTrigger.Immediate;
+            covert = trait.Trigger != GeneticTrigger.Immediate || ent.Comp.Circuits.GetValueOrDefault(trait.ID).Hidden;
         }
         args.Handled = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, covert ? 2 : 3,
             new GeneticDoseDoAfterEvent(), ent.Owner, target, ent.Owner)
@@ -68,7 +69,7 @@ public sealed partial class GeneticsSystem
 
         if (ent.Comp.GenomeGraft is { } graft)
         {
-            if (RewriteRecipient(null, args.User, target, graft.Record, graft.Transfer, covert: false) != "genetics-record-rewritten")
+            if (RewriteRecipient(null, args.User, target, graft.Record, graft.Transfer, graft.Covert) != "genetics-record-rewritten")
                 return;
 
             args.Handled = true;
@@ -129,7 +130,9 @@ public sealed partial class GeneticsSystem
 
         args.Handled = true;
         var genome = GetGenome(target);
-        if (!CanIntroduce(target, genome, traits, ent.Comp.Transmitter))
+        var trial = ent.Comp.TemporaryMinutes > 0;
+        var renewal = trial && traits.Count == 1 && genome.Temporary.ContainsKey(traits[0].ID);
+        if (!renewal && !CanIntroduce(target, genome, traits, ent.Comp.Transmitter))
         {
             var status = traits.Any(trait => !SupportsGene(target, trait))
                 ? "genetics-dose-incompatible"
@@ -138,7 +141,7 @@ public sealed partial class GeneticsSystem
             return;
         }
 
-        if (InjectionMorph(target, genome, traits) is { } morph)
+        if (!trial && InjectionMorph(target, genome, traits) is { } morph)
         {
             if (ChangeForm(target, morph, species: null) is not { } transformed)
             {
@@ -149,18 +152,17 @@ public sealed partial class GeneticsSystem
             target = transformed;
         }
 
-        if (!Introduce(target, traits, ent.Comp.Transmitter,
+        if (!renewal && !Introduce(target, traits, ent.Comp.Transmitter,
                 ent.Comp.Traits.Select(id => ent.Comp.Circuits.GetValueOrDefault(id, GeneCircuit.Default)).ToArray()))
         {
             _popup.PopupEntity(Loc.GetString("genetics-dose-duplicate"), args.User, args.User);
             return;
         }
 
-        if (ent.Comp.TemporaryMinutes > 0)
+        if (trial)
         {
-            var receiver = GetGenome(target);
             foreach (var id in ent.Comp.Traits)
-                receiver.Temporary[id] = _timing.CurTime + TrialDuration(receiver, id, ent.Comp.TemporaryMinutes);
+                ApplyTrial(target, genome, id, ent.Comp.TemporaryMinutes);
         }
         ent.Comp.Used = true;
         if (TryComp<GeneticsTransmitterComponent>(ent.Comp.Transmitter, out var controller))
@@ -174,6 +176,47 @@ public sealed partial class GeneticsSystem
 
         RefreshChamber(target);
         QueueDel(ent);
+    }
+
+    internal static (float Permanent, float Negative) TrialRisk(int doses, int distinct, int minutes)
+    {
+        var excess = Math.Max(0, doses - 1);
+        var mix = Math.Max(0, distinct - 1);
+        var prolonged = minutes >= 20 ? 1 : 0;
+        return (Math.Min(1f, 0.25f * excess + 0.4f * prolonged),
+            Math.Min(1f, 0.1f * excess + 0.2f * mix + 0.15f * prolonged));
+    }
+
+    internal void ApplyTrial(EntityUid patient, GenomeComponent genome, ProtoId<GeneticTraitPrototype> id, int minutes)
+    {
+        var now = _timing.CurTime;
+        genome.Trials.RemoveAll(entry => now - entry.Time >= TimeSpan.FromMinutes(20));
+        genome.Trials.Add((now, id));
+        var end = genome.Temporary.GetValueOrDefault(id, now);
+        var duration = TrialDuration(genome, id, minutes);
+        var expiry = (end > now ? end : now) + duration;
+        var risk = TrialRisk(genome.Trials.Count, genome.Trials.Select(entry => entry.Gene).Distinct().Count(),
+            Math.Max(minutes, (int) (expiry - now).TotalMinutes));
+        if (_random.Prob(risk.Permanent))
+        {
+            genome.Temporary.Remove(id);
+            _popup.PopupEntity(Loc.GetString("genetics-trial-permanent", ("gene", Loc.GetString(_prototypes.Index(id).Name))), patient, patient);
+        }
+        else
+            genome.Temporary[id] = expiry;
+
+        if (!_random.Prob(risk.Negative))
+            return;
+
+        string[] penalties = ["GeneticsSlowFibers", "GeneticsMonochromacy", "GeneticsParacusia", "GeneticsVessels", "GeneticsHunger"];
+        var candidates = penalties.Select(name => _prototypes.Index<GeneticTraitPrototype>(name))
+            .Where(gene => gene.Load < 0 && !genome.GraftTraits.Contains(gene.ID) &&
+                CanIntroduce(patient, genome, [gene], null)).ToArray();
+        if (candidates.Length == 0)
+            return;
+        var mutation = _random.Pick(candidates);
+        if (Introduce(patient, [mutation]))
+            _popup.PopupEntity(Loc.GetString("genetics-trial-mutation", ("gene", Loc.GetString(mutation.Name))), patient, patient);
     }
 
     private EntProtoId? InjectionMorph(EntityUid patient, GenomeComponent genome, IReadOnlyList<GeneticTraitPrototype> traits)

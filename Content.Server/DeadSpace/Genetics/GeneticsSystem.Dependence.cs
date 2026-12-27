@@ -36,7 +36,7 @@ public sealed partial class GeneticsSystem
         "GeneticsColdStorage" or "GeneticsPrismCuticle" or "GeneticsThermalGraft" or
             "GeneticsThermalAura" or "GeneticsCryoAura" => "climate",
         _ when gene.Morphogenic => "spasm",
-        _ when gene.Regrowth > 0 || gene.Clotting != 1 || gene.Bleed != 1 => "healing",
+        _ when gene.Regrowth > 0 || gene.OrganRegrowth > 0 || gene.BurnRegrowth > 0 || gene.Clotting != 1 || gene.Bleed != 1 => "healing",
         _ when gene.Lineage == GeneticLineage.Motor || gene.Sprint > 1 => "muscle",
         _ when gene.Lineage == GeneticLineage.Dermal || gene.Brute < 1 => "skin",
         _ => "fatigue",
@@ -117,6 +117,8 @@ public sealed partial class GeneticsSystem
                     phenotype.Clotting *= 1 - penalty;
                     phenotype.Bleed *= 1 + penalty;
                     genome.Regrowth *= 1 - penalty;
+                    genome.OrganRegrowth *= 1 - penalty;
+                    genome.BurnRegrowth *= 1 - penalty;
                     break;
                 case "skin":
                     phenotype.Brute *= 1 + penalty;

@@ -114,3 +114,17 @@
   description: genetics-extension-organs-desc
   category: GeneticConditions
   cost: 2
+
+- type: trait
+  id: InheritedGeneticsMonochromacy
+  name: trait-monochromacy-name
+  description: trait-monochromacy-desc
+  category: GeneticConditions
+  cost: 1
+
+- type: trait
+  id: InheritedGeneticsParacusia
+  name: trait-paracusia-name
+  description: trait-paracusia-desc
+  category: GeneticConditions
+  cost: 1

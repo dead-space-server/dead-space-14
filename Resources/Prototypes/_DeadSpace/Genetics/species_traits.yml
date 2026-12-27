@@ -5,7 +5,7 @@
   nativeSpecies: Arachnid
   lineage: Dermal
   load: 5
-  brute: 0.83
+  brute: 0.95
   heat: 1.16
   needsBones: true
 
@@ -16,17 +16,17 @@
   nativeSpecies: Felinid
   lineage: Motor
   load: 4
-  sprint: 1.12
+  sprint: 1.05
   stamina: 0.88
 
 - type: geneticTrait
   id: GeneticsTajaranVestibule
-  name: genetics-native-vestibule
-  description: genetics-native-vestibule-desc
+  name: genetics-native-tajaran
+  description: genetics-native-tajaran-desc
   nativeSpecies: Tajaran
   lineage: Motor
   load: 4
-  sprint: 1.12
+  walk: 1.05
   stamina: 0.88
 
 - type: geneticTrait
@@ -68,7 +68,7 @@
   nativeSpecies: SlimePerson
   lineage: Dermal
   load: 4
-  brute: 0.84
+  brute: 0.95
   cellular: 0.78
   cold: 1.18
 

@@ -106,6 +106,8 @@ ent-ActionChangelingCompel = Suggest approach
     .desc = A humanoid follows you for 6 s. Damage to the target, cover, or distance breaks the link. Mindshields and other changelings resist.
 ent-ActionChangelingDisarmMind = Suggest release
     .desc = Make a humanoid drop their held item within 1.5 tiles or 5 while following you. Mindshields and changelings resist.
+ent-ActionChangelingDrainGenome = Extract genome
+    .desc = Stay next to a carrier for 5 seconds to extract a genome sample. The target must be alive and out of critical condition when you start and finish. Deals 50 caustic and 25 cellular damage. The target keeps their identity.
 ent-ActionChangelingQuickForm = Reflexes
     .desc = Pick an implanted gene and use one of its abilities. With one gene, the ability wheel opens directly.
 

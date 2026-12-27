@@ -98,6 +98,7 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Genetics;
 public sealed class GeneticsWorkbenchTest
 {
     private static readonly ProtoId<TagPrototype> InstantDoAfters = "InstantDoAfters";
+    private static readonly ProtoId<GeneticTraitPrototype> Myofibril = "GeneticsMyofibril";
 
     [Test]
     public async Task SyndicatIsNotAFormOrARecipientEvenWithAnOldDose()
@@ -408,10 +409,11 @@ public sealed class GeneticsWorkbenchTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase(false, false)]
-    [TestCase(true, false)]
-    [TestCase(false, true)]
-    public async Task AbsorbedPersonalityReturnsThroughANewBrainUnlessReleased(bool larva, bool leaveDuringGrowth)
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(false, false, true)]
+    public async Task AbsorbedPersonalityReturnsThroughANewBrainUnlessReleased(bool larva, bool leaveDuringGrowth, bool dead)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -454,6 +456,12 @@ public sealed class GeneticsWorkbenchTest
                 minds.TransferTo(captor, host);
             }
 
+            if (dead)
+            {
+                entities.EnsureComponent<GenomeComponent>(host).SequenceLayoutSeed = Guid.Empty;
+                entities.System<MobStateSystem>().ChangeMobState(host, MobState.Dead);
+            }
+
             var containers = entities.System<SharedContainerSystem>();
             Assert.That(containers.TryGetContainer(capsule, GeneticsChamberComponent.Slot, out var slot), Is.True);
             Assert.That(containers.Insert(host, slot!), Is.True);
@@ -470,6 +478,7 @@ public sealed class GeneticsWorkbenchTest
             var layout = genetics.GetSequenceLayout(host);
             var address = Enumerable.Range(0, layout.Length).Single(i =>
                 layout[i].Trait?.Morphogenic == true && State().Segments[i].StartsWith("82"));
+            Assert.That(State().VoiceAddress, Is.EqualTo(address));
 
             void Send(GeneticsAction action, int number = 0)
             {
@@ -688,6 +697,73 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(Enumerable.Range(0, rail.ChildCount).Count(i => rail.GetChild(i).Visible), Is.EqualTo(3));
             Assert.That(rail.GetChild(3).Visible, Is.False);
             Assert.That(window.FindControl<GenomeDeckButton>("IsolateButton").Visible, Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GenomeDiskBoxContainsSixBlanks()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var box = entities.SpawnAtPosition("BoxGeneticsDisks", map.GridCoords);
+            Assert.That(entities.System<SharedContainerSystem>().TryGetContainer(box, "storagebase", out var disks), Is.True);
+            Assert.That(disks.ContainedEntities, Has.Count.EqualTo(6));
+            foreach (var disk in disks.ContainedEntities)
+                Assert.That(entities.GetComponent<GenomeCassetteComponent>(disk).Record, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PrintedTrialPreservesDormantTriggerAndExpiresAfterInjection()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var (console, _) = SpawnDevices(entities, map.MapCoords);
+            var lab = entities.GetComponent<GeneticsWorkbenchComponent>(console);
+            lab.Syringes = 1;
+            var patient = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var donor = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var scientist = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            entities.System<TagSystem>().AddTag(scientist, InstantDoAfters);
+            var system = entities.System<GeneticsSystem>();
+            const string id = "GeneticsFastTwitch";
+            var gene = server.ResolveDependency<IPrototypeManager>().Index<GeneticTraitPrototype>(id);
+            var circuit = GeneCircuit.Default with { Driver = GeneDriver.Water, Decay = 2 };
+            Assert.That(system.Introduce(donor, [gene], circuits: [circuit]), Is.True);
+            var message = new GeneticsMessage(0, GeneticsAction.PrintTemporary, id, dose: 5)
+            {
+                Actor = scientist,
+                UiKey = GeneticsUiKey.Laboratory,
+            };
+            Assert.That(system.ManageBank((console, lab), message, donor), Is.EqualTo("genetics-sample-ready"));
+            var doses = entities.EntityQueryEnumerator<GeneticDoseComponent>();
+            Assert.That(doses.MoveNext(out var syringe, out var dose), Is.True);
+            Assert.That(dose.TemporaryMinutes, Is.EqualTo(5));
+            Assert.That(entities.System<SharedHandsSystem>().TryPickup(scientist, syringe), Is.True);
+            var use = new AfterInteractEvent(scientist, syringe, patient,
+                new EntityCoordinates(patient, Vector2.Zero), canReach: true);
+            entities.EventBus.RaiseLocalEvent(syringe, use);
+            Assert.That(dose.Used, Is.True);
+            var genome = entities.GetComponent<GenomeComponent>(patient);
+            Assert.That(genome.Circuits[id], Is.EqualTo(circuit));
+            Assert.That(genome.Phenotypes.Contains(id), Is.False);
+            var drink = new Content.Shared.Nutrition.IngestingEvent(patient,
+                new Content.Shared.Chemistry.Components.Solution("Water", 5), false);
+            entities.EventBus.RaiseLocalEvent(patient, ref drink);
+            Assert.That(genome.Phenotypes.Contains(id), Is.True);
+            system.TickTrials(patient, genome, genome.Temporary[id]);
+            Assert.That(genome.Phenotypes.Contains(id), Is.False);
+            Assert.That(genome.Active.Contains(id), Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -950,6 +1026,14 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(recipient.Active.Contains(morphogenesis), Is.False);
 
             Send(GeneticsAction.RewriteGenome, GenomeTransfer.Appearance);
+            Assert.That(State().Status.Id, Is.EqualTo("genetics-record-species"));
+            Send(GeneticsAction.ToggleLock);
+            Assert.That(State().Locked, Is.True);
+            Assert.That(containers.RemoveEntity(capsule, monkey), Is.False);
+            Send(GeneticsAction.RewriteGenome, GenomeTransfer.Species);
+            Assert.That(State().Locked, Is.True);
+            Send(GeneticsAction.ToggleLock);
+            Assert.That(State().Locked, Is.False);
             var transformed = ((ContainerSlot) slot).ContainedEntity;
             Assert.That(transformed, Is.Not.Null.And.Not.EqualTo(monkey));
             Assert.That(entities.GetComponent<HumanoidAppearanceComponent>(transformed!.Value).Species.Id, Is.EqualTo("SlimePerson"));
@@ -962,7 +1046,7 @@ public sealed class GeneticsWorkbenchTest
                 return state!;
             }
 
-            void Send(GeneticsAction action, GenomeTransfer transfer = GenomeTransfer.Appearance)
+            void Send(GeneticsAction action, GenomeTransfer transfer = GenomeTransfer.Species)
             {
                 entities.EventBus.RaiseLocalEvent(lab, new GeneticsMessage(State().Revision, action, transfer: transfer)
                 {
@@ -2223,6 +2307,38 @@ public sealed class GeneticsWorkbenchTest
     }
 
     [Test]
+    public async Task MyofibrilPunchHasTheSamePredictedAndServerDamage()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        NetEntity netPatient = default;
+        var expected = 0f;
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var patient = em.Spawn("MobHuman", map.MapCoords);
+            var minds = em.System<MindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Subject"), patient);
+            netPatient = em.GetNetEntity(patient);
+            var melee = em.System<Content.Shared.Weapons.Melee.SharedMeleeWeaponSystem>();
+            expected = melee.GetDamage(patient, patient).DamageDict["Blunt"].Float() + 9;
+            var gene = server.ResolveDependency<IPrototypeManager>().Index(Myofibril);
+            Assert.That(em.System<GeneticsSystem>().Introduce(patient, [gene]), Is.True);
+            Assert.That(melee.GetDamage(patient, patient).DamageDict["Blunt"].Float(), Is.EqualTo(expected).Within(0.01));
+        });
+        await pair.RunTicksSync(16);
+        await pair.Client.WaitAssertion(() =>
+        {
+            var em = pair.Client.EntMan;
+            var patient = em.GetEntity(netPatient);
+            var melee = em.System<Content.Shared.Weapons.Melee.SharedMeleeWeaponSystem>();
+            Assert.That(melee.GetDamage(patient, patient).DamageDict["Blunt"].Float(), Is.EqualTo(expected).Within(0.01));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task ChamberMetersMedicineAndConsumesOnlyEmptySupplies()
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -2411,7 +2527,7 @@ public sealed class GeneticsWorkbenchTest
         void Send(GeneticsAction action, int? revision = null)
         {
             entities.EventBus.RaiseLocalEvent(lab, new GeneticsMessage(revision ?? State().Revision, action,
-                dose: 4, buffer: 1, transfer: GenomeTransfer.Full)
+                dose: 4, buffer: 1, transfer: GenomeTransfer.Species)
             {
                 Actor = user,
                 UiKey = GeneticsUiKey.Laboratory,
@@ -2584,7 +2700,7 @@ public sealed class GeneticsWorkbenchTest
             Pulse(0);
             Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.False);
             Assert.That(speech.KnownLanguages.Contains("GeneralLanguage"), Is.True);
-            Transfer(GeneticsAction.RewriteGenome, GenomeTransfer.Appearance);
+            Transfer(GeneticsAction.RewriteGenome, GenomeTransfer.Species);
             Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.False);
             Transfer(GeneticsAction.RewriteGenome, GenomeTransfer.Structural);
             Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.True);
@@ -2838,6 +2954,10 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(alive.IsAlive(body), Is.True);
 
             genetics.ApplyAnatomy(body, genome, new GenomeAnatomy(4, 4, 2));
+            var hands = entities.System<SharedHandsSystem>();
+            var grip = hands.EnumerateHands(body).First(name => name.Contains("genetic-arm-0-", StringComparison.Ordinal));
+            var tool = entities.Spawn("Crowbar", at);
+            Assert.That(hands.TryPickup(body, tool, grip, checkActionBlocker: false), Is.True);
             successor = phenotype.SecondaryHeads.Single();
             var ghost = entities.Spawn("MobObserver", at);
             var sleeper = minds.CreateMind(player.UserId, "Следующий");
@@ -2875,6 +2995,13 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(sprite[extraHead].Rotation, Is.Not.EqualTo(Angle.Zero));
             AssertJoint("genetic-arm-0", "genetic-hand-0");
             AssertJoint("genetic-leg-0", "genetic-foot-0");
+            var hands = entities.System<SharedHandsSystem>();
+            var hand = hands.EnumerateHands(human).First(name => name.Contains("genetic-arm-0-", StringComparison.Ordinal));
+            Assert.That(hands.TryGetHeldItem(human, hand, out _), Is.True, hand);
+            var grips = entities.GetComponent<Content.Client.DeadSpace.Genetics.GeneticSpriteLayersComponent>(human).Held;
+            Assert.That(grips.ContainsKey(0), Is.True);
+            Assert.That(grips[0], Is.Not.Empty);
+            AssertJoint("genetic-hand-0", grips[0].First());
 
             void AssertJoint(string limb, string extremity)
             {
@@ -3085,7 +3212,17 @@ public sealed class GeneticsWorkbenchTest
             var recipientSize = new Vector2(0.96f, 1.07f);
             scale.SetSpriteScale(recipient, recipientSize);
             Assert.That(containers.Insert(recipient, slot!), Is.True);
+            Assert.That(entities.System<GeneticsSystem>().PayForGrowth(machine, subject, new GenomeAnatomy(3, 2)),
+                Is.EqualTo("genetics-incubator-missing"));
+            var incubator = entities.SpawnAtPosition("GeneticIncubator", map.GridCoords);
+            entities.RemoveComponent<Content.Server.Power.Components.ApcPowerReceiverComponent>(incubator);
+            entities.System<SharedTransformSystem>().AnchorEntity(incubator);
+            var biomass = entities.System<Content.Server.Materials.MaterialStorageSystem>();
             Send(State(), GeneticsAction.RewriteGenome, buffer: 1, transfer: GenomeTransfer.Full);
+            Assert.That(State().Status.Id, Is.EqualTo("genetics-incubator-short"));
+            Assert.That(biomass.TryChangeMaterialAmount(incubator, "Biomass", 12), Is.True);
+            Send(State(), GeneticsAction.RewriteGenome, buffer: 1, transfer: GenomeTransfer.Full);
+            Assert.That(biomass.GetMaterialAmount(incubator, "Biomass"), Is.Zero);
             Assert.That(entities.GetComponent<HumanoidAppearanceComponent>(recipient).EyeColor, Is.EqualTo(donorEyes));
             Assert.That(scale.GetSpriteScale(recipient), Is.EqualTo(recipientSize));
             Assert.That(entities.GetComponent<DnaComponent>(recipient).DNA, Is.EqualTo(forensic));
@@ -3114,7 +3251,7 @@ public sealed class GeneticsWorkbenchTest
                 locus => locus.Trait?.ID == "GeneticsMorphogenicScaffold");
             Write(scaffold, "82000000");
             Send(State(), GeneticsAction.Grow, layer: HumanoidVisualLayers.LArm);
-            Assert.That(State().Status, Is.EqualTo((LocId) "genetics-incubator-missing"));
+            Assert.That(State().Status, Is.EqualTo((LocId) "genetics-incubator-short"));
             var scanner = entities.EntityQueryEnumerator<LimbFleshComponent, BodyPartComponent>();
             var grownArm = false;
             while (scanner.MoveNext(out _, out var flesh, out var part))
@@ -3162,12 +3299,6 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(entities.HasComponent<FlashImmunityComponent>(subject), Is.False);
             Write(shieldAddress, "82000000");
             Assert.That(State().CanEditAnatomy, Is.True);
-            Assert.That(sequenceSystem.PayForGrowth(machine, subject, new GenomeAnatomy(3, 2)),
-                Is.EqualTo("genetics-incubator-missing"));
-            var incubator = entities.SpawnAtPosition("GeneticIncubator", map.GridCoords);
-            entities.RemoveComponent<Content.Server.Power.Components.ApcPowerReceiverComponent>(incubator);
-            entities.System<SharedTransformSystem>().AnchorEntity(incubator);
-            var biomass = entities.System<Content.Server.Materials.MaterialStorageSystem>();
             Assert.That(biomass.TryChangeMaterialAmount(incubator, "Biomass", 1000), Is.True);
             Write(armsAddress, "08000000");
             Assert.That(biomass.GetMaterialAmount(incubator, "Biomass"), Is.EqualTo(1000 - 6 * 13));
@@ -3178,6 +3309,8 @@ public sealed class GeneticsWorkbenchTest
             Write(eyeCountAddress, "05000000");
             Assert.That(entities.GetComponent<GeneticPhenotypeComponent>(subject).EyeCount, Is.EqualTo(5));
             Write(eyeCountAddress, "02000000");
+            Write(ageAddress, "00000012");
+            Assert.That(appearance.Age, Is.EqualTo(18));
             Write(ageAddress, "0000003A");
             Assert.That(appearance.Age, Is.EqualTo(58));
             var nextSex = appearance.Sex == Sex.Female ? Sex.Male : Sex.Female;
@@ -3329,7 +3462,7 @@ public sealed class GeneticsWorkbenchTest
 
             void Send(GeneticsState current, GeneticsAction action,
                 HumanoidVisualLayers layer = default, string pigment = null, int shape = 0,
-                int buffer = 0, GenomeTransfer transfer = GenomeTransfer.Appearance, int segment = -1, int digit = -1,
+                int buffer = 0, GenomeTransfer transfer = GenomeTransfer.Species, int segment = -1, int digit = -1,
                 int strength = 1, GeneticsBeamMode focus = GeneticsBeamMode.Focused, bool reverse = false)
             {
                 var message = new GeneticsMessage(current.Revision, action, null, layer, pigment, shape,

@@ -14,16 +14,18 @@ public sealed class VoiceMaskBuiState : BoundUserInterfaceState
     public readonly string Name;
     public readonly string? Verb;
     public readonly string Voice; // Corvax-TTS
+    public readonly Dictionary<string, string> Crew; //DS-14
     public readonly bool Active;
     public readonly bool AccentHide;
 
-    public VoiceMaskBuiState(string name, string voice, string? verb, bool active, bool accentHide)
+    public VoiceMaskBuiState(string name, string voice, string? verb, bool active, bool accentHide, Dictionary<string, string>? crew = null) //DS-14
     {
         Name = name;
         Verb = verb;
         Voice = voice;  // Corvax-TTS
         Active = active;
         AccentHide = accentHide;
+        Crew = crew ?? new(); //DS-14
     }
 }
 

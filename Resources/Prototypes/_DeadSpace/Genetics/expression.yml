@@ -7,7 +7,7 @@
   sequenceExtension: true
   lineage: Motor
   load: 31
-  sprint: 0.88
+  sprint: 0.83
   manifestComponents:
   - type: GeneticHulk
   - type: StunImmune
@@ -65,9 +65,7 @@
   components:
   - type: GeneticAuraEmitter
     radius: 1.8
-    damage:
-      types:
-        Heat: 3
+    temperatureDelta: 3
 
 - type: entity
   id: GeneticColdField
@@ -76,9 +74,7 @@
   components:
   - type: GeneticAuraEmitter
     radius: 2.25
-    damage:
-      types:
-        Cold: 2.5
+    temperatureDelta: -3
 
 - type: entity
   id: GeneticRadiationField
@@ -92,5 +88,5 @@
         Radiation: 1.5
     selfDamage:
       types:
-        Radiation: 2
+        Radiation: 0.5
 

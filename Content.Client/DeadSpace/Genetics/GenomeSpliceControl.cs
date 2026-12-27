@@ -38,6 +38,7 @@ public sealed class GenomeSpliceControl : GenomePixelDisplay
     internal static readonly Color Amber = Color.InterpolateBetween(Color.FromHex("#E88A36"), Color.FromHex("#EDDFA6"), 0.62f);
     internal bool Online;
     internal bool Writing;
+    internal int VoiceAddress = -1;
     internal int FirstAddress;
     internal int SegmentCount;
     internal int LockedAddress = -1;
@@ -157,16 +158,17 @@ public sealed class GenomeSpliceControl : GenomePixelDisplay
             var bottom = StationPosition(segment * 2 + 2) * height - unit;
             var locked = LockedAddress == FirstAddress + segment;
             var hovered = _hover == segment;
-            var lamp = locked ? Amber : hovered ? Scan : Steel;
+            var voice = VoiceAddress == FirstAddress + segment;
+            var lamp = voice ? GenomeTraceControl.Red : locked ? Amber : hovered ? Scan : Steel;
             var bounds = new UIBox2(12 * unit, top, width - 12 * unit, bottom);
-            if (locked || hovered)
+            if (locked || hovered || voice)
                 handle.DrawRect(bounds, lamp.WithAlpha(locked ? 0.24f + 0.42f * _pulse : 0.17f));
             if (locked)
                 handle.DrawLine(bounds.TopLeft, bounds.TopRight, lamp.WithAlpha(0.85f));
 
             var middle = (top + bottom) * 0.5f;
-            Pad(handle, new Vector2(17 * unit, middle), lamp.WithAlpha(locked || hovered ? 0.9f : 0.45f), unit);
-            Pad(handle, new Vector2(width - 17 * unit, middle), lamp.WithAlpha(locked || hovered ? 0.9f : 0.45f), unit);
+            Pad(handle, new Vector2(17 * unit, middle), lamp.WithAlpha(locked || hovered || voice ? 0.9f : 0.45f), unit);
+            Pad(handle, new Vector2(width - 17 * unit, middle), lamp.WithAlpha(locked || hovered || voice ? 0.9f : 0.45f), unit);
             handle.DrawLine(new Vector2(23 * unit, bottom), new Vector2(width - 23 * unit, bottom), lamp.WithAlpha(0.15f));
         }
     }

@@ -69,7 +69,11 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         foreach (var (key, info) in component.CustomBaseLayers)
         {
             oldLayers.Remove(key);
-            SetLayerData(entity, key, info.Id, sexMorph: false, color: info.Color);
+            //DS-14 start
+            var useDefault = info.Id == null && info.Color != null;
+            string? id = useDefault ? baseSprites.Sprites.GetValueOrDefault(key) : info.Id;
+            SetLayerData(entity, key, id, sexMorph: useDefault, color: info.Color);
+            //DS-14 end
         }
 
         // hide old layers

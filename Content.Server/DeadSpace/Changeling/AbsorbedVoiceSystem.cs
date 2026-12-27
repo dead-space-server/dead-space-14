@@ -95,12 +95,12 @@ public sealed partial class AbsorbedVoiceSystem : EntitySystem
         !TerminatingOrDeleted(proxy) && !EntityManager.IsQueuedForDeletion(proxy) &&
         TryComp<MindComponent>(voice.Victim, out var mind) && mind.OwnedEntity == proxy && mind.CurrentEntity == proxy;
 
-    internal EntityUid? Host(EntityUid proxy, AbsorbedVoiceComponent voice)
+    internal EntityUid? Host(EntityUid proxy, AbsorbedVoiceComponent voice, bool allowDead = false)
     {
         if (!voice.Captor.IsValid() || voice.Console != null || !OwnsVoice(proxy, voice) ||
             !TryComp<MindComponent>(voice.Captor, out var mind) || mind.OwnedEntity is not { } target ||
             !TryComp<ChangelingGenomeComponent>(voice.Captor, out var genome) || voice.Origin != genome.Origin ||
-            TerminatingOrDeleted(target) || _mobs.IsDead(target) ||
+            TerminatingOrDeleted(target) || !allowDead && _mobs.IsDead(target) ||
             !HasComp<ChangelingEvolutionComponent>(target) && MetaData(target).EntityPrototype?.ID != "MobChangelingWorm")
             return null;
 

@@ -62,6 +62,8 @@ public sealed partial class GeneticsIncubatorLinkComponent : Component
 public sealed partial class GeneticsChamberComponent : Component
 {
     public const string Slot = "subject";
+    public bool Locked;
+    public bool Remodeling;
     public EntityUid? Console;
 }
 
@@ -117,6 +119,8 @@ public sealed partial class GenomeComponent : Component
 
     public Guid Recipient = Guid.NewGuid();
     public readonly Dictionary<ProtoId<GeneticTraitPrototype>, TimeSpan> Temporary = new();
+    public (string Prototype, string Name)? AnimalIdentity;
+    public readonly List<(TimeSpan Time, ProtoId<GeneticTraitPrototype> Gene)> Trials = new();
     public HashSet<ProtoId<GeneticTraitPrototype>> Conflict = new();
     public TimeSpan? ConflictSince;
     public TimeSpan NextConflictDamage;
@@ -169,6 +173,8 @@ public sealed partial class GenomeComponent : Component
     public TimeSpan NextGlare;
     public TimeSpan NextPulse;
     public float Regrowth;
+    public float BurnRegrowth;
+    public float OrganRegrowth;
     public int Strain;
     public EntityUid? Light;
     public readonly Dictionary<EntProtoId, EntityUid?> Actions = new();
@@ -194,7 +200,7 @@ public sealed partial class GeneticDoseComponent : Component
     public int TemporaryMinutes;
     public EntityUid? Transmitter;
     public (EntProtoId Body, ProtoId<SpeciesPrototype>? Species)? Form;
-    public (GenomeRecord Record, GenomeTransfer Transfer)? GenomeGraft;
+    public (GenomeRecord Record, GenomeTransfer Transfer, bool Covert)? GenomeGraft;
     public bool Used;
 }
 

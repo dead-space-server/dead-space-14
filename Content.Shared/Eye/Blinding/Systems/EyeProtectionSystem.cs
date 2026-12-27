@@ -45,6 +45,9 @@ namespace Content.Shared.Eye.Blinding.Systems
             if (!TryComp<BlindableComponent>(args.User, out var blindable) || blindable.IsBlind)
                 return;
 
+            if (TryComp<Content.Shared.DeadSpace.Genetics.GeneticSightComponent>(args.User, out var sight) && sight.Covered) //DS-14
+                return; //DS-14
+
             var ev = new GetEyeProtectionEvent();
             RaiseLocalEvent(args.User, ev);
 

@@ -54,6 +54,7 @@ public sealed partial class VoiceMaskBoundUserInterface : BoundUserInterface
             return;
         }
 
+        _window.UpdateCrew(cast.Crew); //DS-14
         _window.UpdateState(cast.Name, cast.Verb, cast.Voice, cast.Active, cast.AccentHide); // Corvax-TTS
     }
 

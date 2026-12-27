@@ -6,6 +6,7 @@ using Content.Shared.Body.Part;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.Nutrition.Components;
+using Content.Shared.DeadSpace.Genetics;
 
 namespace Content.Server.DeadSpace.Genetics;
 
@@ -53,6 +54,7 @@ public sealed partial class GeneticsSystem
         var original = GetGenome(source);
         var current = GetGenome(target);
         current.Strain = original.Strain;
+        current.Trials.AddRange(original.Trials);
         current.ConversionAt = original.ConversionAt;
         current.MorphogenicConversion = original.MorphogenicConversion;
         current.InfectorRupture = original.InfectorRupture;
@@ -81,6 +83,9 @@ public sealed partial class GeneticsSystem
                 continue;
             current.Active.Add(id);
             current.Temporary[id] = expiry;
+            current.Circuits[id] = original.Circuits.GetValueOrDefault(id, GeneCircuit.Default);
+            if (original.ExpressionUntil.TryGetValue(id, out var end))
+                current.ExpressionUntil[id] = end;
         }
         if (current.Boosts.Count > 0 || current.Temporary.Count > 0 || current.ConflictSince != null || current.Drift != 0 ||
             current.InheritedConditions.Count > 0)

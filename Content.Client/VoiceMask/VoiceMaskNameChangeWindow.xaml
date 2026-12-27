@@ -21,6 +21,10 @@
                                    PlaceHolder="{Loc 'humanoid-profile-editor-voice-search-placeholder'}" />
             <!-- DS14-end -->
         </BoxContainer>
+        <BoxContainer Orientation="Horizontal" Visible="False" Name="CrewContainer" Margin="0 5">
+            <Label Text="{Loc 'voice-mask-crew'}" />
+            <ds:SearchOptionButton Name="CrewSelector" HorizontalExpand="True" PlaceHolder="{Loc 'voice-mask-crew-search'}"/>
+        </BoxContainer>
         <!-- Corvax-TTS-End -->
         <Button Name="ToggleAccentButton" Text="{Loc 'voice-mask-name-change-accent-toggle'}" HorizontalExpand="True" ToggleMode="True" Margin="5"/>
         <Button Name="ToggleButton" Text="{Loc 'voice-mask-name-change-toggle'}" HorizontalExpand="True" ToggleMode="True" Margin="5"/>

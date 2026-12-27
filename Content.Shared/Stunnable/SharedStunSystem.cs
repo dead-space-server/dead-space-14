@@ -106,6 +106,10 @@ public abstract partial class SharedStunSystem : EntitySystem
 
     private void OnStunImmuneKnockDownAttempt(Entity<StunImmuneComponent> ent, ref KnockDownAttemptEvent args)
     {
+        //DS-14 start
+        if (!args.AutoStand && !args.Drop && HasComp<Content.Shared.DeadSpace.Genetics.GeneticHulkComponent>(ent))
+            return;
+        //DS-14 end
         args.Cancelled = true;
     }
 

@@ -207,7 +207,9 @@ public sealed partial class GeneticsSystem
             return;
         ent.Comp.NextReaction = _timing.CurTime + TimeSpan.FromSeconds(5);
         _stamina.TakeStaminaDamage(ent.Owner, 6);
-        _popup.PopupEntity(Loc.GetString("genetics-water-panic"), ent, ent);
+        _overloadJitter.DoJitter(ent.Owner, TimeSpan.FromSeconds(3), true, 12f, 6f);
+        var dropped = _hands.TryGetActiveItem(ent.Owner, out var held) && _hands.TryDrop(ent.Owner, held.Value);
+        _popup.PopupEntity(Loc.GetString(dropped ? "genetics-water-drop" : "genetics-water-panic"), ent, ent);
     }
 
     internal bool CanEcho(EntityUid patient, EntityUid speaker, GenomeComponent genome)

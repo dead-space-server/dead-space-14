@@ -5,7 +5,7 @@
   description: genetics-adaptation-harrismatrix-desc
   lineage: Necrotic
   load: 33
-  regrowth: 4
+  organRegrowth: 2
   bleed: 1.22
   clotting: 0.72
 
@@ -18,10 +18,7 @@
   stamina: 0.66
   sprint: 0.88
   manifestComponents:
-  - type: BonusMeleeDamage
-    bonusDamage:
-      types:
-        Blunt: 9
+  - type: GeneticMyofibril
 
 - type: geneticTrait
   id: GeneticsDarksight
@@ -31,8 +28,8 @@
   load: 14
   manifestComponents:
   - type: NightVision
-    color: '#507AC140'
-    animation: true
+    color: '#8BA5B51A'
+    animation: false
 
 - type: geneticTrait
   id: GeneticsFlashShield
@@ -52,7 +49,7 @@
   load: 11
   sprint: 0.91
   manifestComponents:
-  - type: NoSlip
+  - type: GeneticAdhesion
 
 - type: geneticTrait
   id: GeneticsShockShield

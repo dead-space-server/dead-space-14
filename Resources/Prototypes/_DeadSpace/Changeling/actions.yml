@@ -36,6 +36,7 @@
   components:
   - type: Action
     checkCanInteract: false
+    checkConsciousness: false
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: escape }
     useDelay: 1
   - type: InstantAction
@@ -533,3 +534,18 @@
     useDelay: 1
   - type: InstantAction
     event: !type:ChangelingReturnBodyEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingDrainGenome
+  name: Extract genome
+  description: Stay close for five seconds to extract a compatible genome. Deals 50 caustic and 25 cellular damage without absorbing the victim's identity.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: devour }
+    useDelay: 10
+  - type: ActionRequireMouthUncovered
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    event: !type:ChangelingDrainGenomeEvent

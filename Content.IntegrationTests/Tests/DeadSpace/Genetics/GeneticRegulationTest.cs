@@ -34,15 +34,11 @@ public sealed class GeneticRegulationTest
             var system = em.System<GeneticsSystem>();
             const string id = "GeneticsAlienHand";
             var gene = server.ResolveDependency<IPrototypeManager>().Index<GeneticTraitPrototype>(id);
-            Assert.That(system.Introduce(patient, [gene]), Is.True);
+            var manual = GeneCircuit.Default with { Driver = GeneDriver.Manual };
+            Assert.That((manual with { Decay = 2 }).IsValid, Is.False);
+            Assert.That((GeneCircuit.Default with { Hidden = true }).IsValid, Is.False);
+            Assert.That(system.Introduce(patient, [gene], circuits: [manual]), Is.True);
             var genome = em.GetComponent<GenomeComponent>(patient);
-            string Set(GeneDriver driver, int duration = 0, bool hidden = false) =>
-                system.Regulate((lab, workbench), patient, new GeneticsMessage(0, GeneticsAction.SetRegulation,
-                    trait: id, dose: duration, driver: driver, hidden: hidden) { Actor = patient });
-            Assert.That(genome.Phenotypes.Contains(id), Is.True);
-            Assert.That(Set(GeneDriver.Manual, 2), Is.EqualTo("genetics-reg-invalid"));
-            Assert.That(Set(GeneDriver.Continuous, hidden: true), Is.EqualTo("genetics-reg-invalid"));
-            Assert.That(Set(GeneDriver.Manual), Is.EqualTo("genetics-reg-applied"));
             Assert.That(genome.Phenotypes.Contains(id), Is.False);
             var button = genome.SwitchActions[id];
             var actions = em.System<SharedActionsSystem>();
@@ -52,16 +48,53 @@ public sealed class GeneticRegulationTest
                 actions.PerformAction(patient, (button, em.GetComponent<ActionComponent>(button)), predicted: false);
                 Assert.That(genome.Phenotypes.Contains(id), Is.EqualTo(active));
             }
-            Assert.That(Set(GeneDriver.Coffee, 1, true), Is.EqualTo("genetics-reg-invalid"));
-            Assert.That(Set(GeneDriver.Trauma, 1, true), Is.EqualTo("genetics-reg-applied"));
-            Assert.That(genome.SwitchActions, Is.Empty);
-            Assert.That(GeneticsSystem.Concealed(genome, workbench.Public, patient, id), Is.True);
-            Assert.That(Set(GeneDriver.Continuous), Is.EqualTo("genetics-reg-invalid"));
-            Assert.That(system.Regulate((lab, workbench), patient,
-                new GeneticsMessage(0, GeneticsAction.ExamineRegulation) { Actor = patient }), Is.EqualTo("genetics-reg-found"));
-            Assert.That(Set(GeneDriver.Continuous), Is.EqualTo("genetics-reg-applied"));
+            var hidden = Spawn("MobHuman");
+            var circuit = GeneCircuit.Default with { Driver = GeneDriver.Trauma, Decay = 1, Hidden = true };
+            Assert.That(system.Introduce(hidden, [gene], circuits: [circuit]), Is.True);
+            var other = em.GetComponent<GenomeComponent>(hidden);
+            Assert.That(GeneticsSystem.Concealed(other, workbench.Public, hidden, id), Is.True);
+            Assert.That(system.ExamineRegulation((lab, workbench), hidden), Is.EqualTo("genetics-reg-found"));
+            Assert.That(GeneticsSystem.Concealed(other, workbench.Public, hidden, id), Is.False);
+            Assert.That(other.Active.Contains(id), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TrialExpiresAndMixedOrLongCoursesCarryMoreRisk()
+    {
+        Assert.That(GeneticsSystem.TrialRisk(1, 1, 15), Is.EqualTo((0f, 0f)));
+        Assert.That(GeneticsSystem.TrialRisk(1, 1, 20).Permanent, Is.GreaterThan(0f));
+        Assert.That(GeneticsSystem.TrialRisk(2, 1, 5).Permanent, Is.GreaterThan(0f));
+        Assert.That(GeneticsSystem.TrialRisk(2, 2, 5).Negative,
+            Is.GreaterThan(GeneticsSystem.TrialRisk(2, 1, 5).Negative));
+
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var grid = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var patient = em.SpawnAtPosition("MobHuman", grid.GridCoords);
+            var system = em.System<GeneticsSystem>();
+            const string id = "GeneticsFastTwitch";
+            var gene = server.ResolveDependency<IPrototypeManager>().Index<GeneticTraitPrototype>(id);
+            var circuit = GeneCircuit.Default with { Driver = GeneDriver.Water, Decay = 2 };
+            Assert.That(system.Introduce(patient, [gene], circuits: [circuit]), Is.True);
+            var genome = em.GetComponent<GenomeComponent>(patient);
+            system.ApplyTrial(patient, genome, id, 5);
+            Assert.That(genome.Phenotypes.Contains(id), Is.False);
+            var drink = new IngestingEvent(patient, new Solution("Water", 5), false);
+            em.EventBus.RaiseLocalEvent(patient, ref drink);
             Assert.That(genome.Phenotypes.Contains(id), Is.True);
-            Assert.That(genome.Active.Contains(id), Is.True);
+            system.TickTrials(patient, genome, genome.Temporary[id]);
+            Assert.That(genome.Active.Contains(id), Is.False);
+            Assert.That(genome.Phenotypes.Contains(id), Is.False);
+            Assert.That(genome.Circuits.ContainsKey(id), Is.False);
+            var sample = new GeneticBloodData { Specimen = system.DescribeSpecimen(patient) };
+            Assert.That(system.IsNativeCell("GraftCellsHuman", sample), Is.True);
+            Assert.That(system.IsNativeCell("GraftCellsFeline", sample), Is.False);
+            Assert.That(system.IsNativeCell("Water", sample), Is.False);
         });
         await pair.CleanReturnAsync();
     }

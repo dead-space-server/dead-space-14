@@ -47,6 +47,10 @@ public sealed partial class GeneticsSystem
 
     private void OnSlimeActivation(Entity<GenomeComponent> ent, ref SlimeFormActivationEvent args)
     {
-        args.Cancelled |= !ent.Comp.Phenotypes.Contains(SlimeMorphogenesis);
+        if (!ent.Comp.Phenotypes.Contains(SlimeMorphogenesis))
+        {
+            args.Cancelled = true;
+            _popup.PopupEntity(Loc.GetString("genetics-slime-disabled"), ent, ent);
+        }
     }
 }

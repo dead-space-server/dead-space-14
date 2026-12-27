@@ -804,8 +804,8 @@ public sealed class GeneticsWindowTest
             Assert.That(print.Disabled && export.Disabled, Is.True);
             Click(Button(window, "TransferSlots", 1));
             var modes = window.FindControl<BoxContainer>("TransferModes");
-            Assert.That(modes.ChildCount, Is.EqualTo(3));
-            var expected = new[] { GenomeTransfer.Appearance, GenomeTransfer.Structural, GenomeTransfer.Full };
+            Assert.That(modes.ChildCount, Is.EqualTo(4));
+            var expected = new[] { GenomeTransfer.Species, GenomeTransfer.Appearance, GenomeTransfer.Structural, GenomeTransfer.Full };
             for (var index = 0; index < expected.Length; index++)
             {
                 var mode = expected[index];
@@ -819,7 +819,7 @@ public sealed class GeneticsWindowTest
                 Assert.That(message.Buffer, Is.EqualTo(1));
                 Assert.That(message.Transfer, Is.EqualTo(mode));
                 Assert.That(message.Action, Is.EqualTo(GeneticsAction.PrintGenomeGraft));
-                window.UpdateState(State(2 + index, syringes: 2 - index));
+                window.UpdateState(State(2 + index, syringes: 3 - index));
             }
 
             Assert.That(print.Disabled, Is.True);
@@ -828,7 +828,7 @@ public sealed class GeneticsWindowTest
                 Is.EqualTo(Loc.GetString("genetics-syringe-count", ("count", 0))));
             Click(print);
             Click(export);
-            Assert.That(commands, Has.Count.EqualTo(4));
+            Assert.That(commands, Has.Count.EqualTo(5));
             Assert.That(commands.Last().Action, Is.EqualTo(GeneticsAction.ExportGenome));
             window.UpdateState(State(5, syringes: 0, disks: 0));
             Assert.That(export.Disabled, Is.True);
@@ -842,7 +842,7 @@ public sealed class GeneticsWindowTest
             Click(Button(window, "TransferSlots", 2));
             Click(print);
             Click(window.FindControl<GenomeDeckButton>("ScanGenomeButton"));
-            Assert.That(commands, Has.Count.EqualTo(5));
+            Assert.That(commands, Has.Count.EqualTo(6));
             Assert.That(commands.Last().Buffer, Is.EqualTo(2));
             Assert.That(commands.Last().Action, Is.EqualTo(GeneticsAction.ScanGenome));
         });

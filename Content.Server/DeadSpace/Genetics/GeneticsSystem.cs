@@ -126,6 +126,7 @@ public sealed partial class GeneticsSystem : EntitySystem
         {
             InterruptPulse(ent);
             StopProjection(ent);
+            ReleaseLock(ent);
             InterruptCorrection(Occupant(ent.Comp.ChamberEntity));
             if (!ent.Comp.Botanical)
                 _ui.CloseUi(ent.Owner, GeneticsUiKey.Covert);
@@ -224,8 +225,8 @@ public sealed partial class GeneticsSystem : EntitySystem
             GeneticsAction.DeliverCrop when !covert => DeliverCrop(ent, args.Actor),
             GeneticsAction.DepositProfile or GeneticsAction.RecallProfile or GeneticsAction.RemoveTrophy or
                 GeneticsAction.PrintTemporary when !covert => ManageBank(ent, args, target),
-            GeneticsAction.ExamineRegulation or GeneticsAction.SetRegulation when !covert && target is { } subject =>
-                Regulate(ent, subject, args),
+            GeneticsAction.ExamineRegulation when !covert && target is { } subject =>
+                ExamineRegulation(ent, subject),
             GeneticsAction.CorrectDependence when !covert && target is { } candidate =>
                 StartCorrection(ent, candidate, args.Trait),
             GeneticsAction.InjectMedication when !covert && target is { } patient =>
@@ -242,6 +243,7 @@ public sealed partial class GeneticsSystem : EntitySystem
                 PigmentWhole(args.Actor, patient, args.Pigment, gradient: args.Action == GeneticsAction.HairGradient),
             GeneticsAction.Contour when !covert && target is { } patient =>
                 Contour(args.Actor, patient, args.Layer, args.Contour),
+            GeneticsAction.ToggleLock when !covert => ToggleChamberLock(ent, args.Actor),
             GeneticsAction.Eject when target is { } patient => Eject(ent, patient),
             _ => "genetics-unavailable",
         });
@@ -348,9 +350,10 @@ public sealed partial class GeneticsSystem : EntitySystem
             covert ? null : ReadVoices(ent, patient), covert ? null : ent.Comp.LastIncubator,
             covert || genome == null ? [] : ReadDependence(genome),
             covert ? null : ReadForensics(ent), venusSample: covert ? null : archive.VenusSample,
-            switches: !covert && patient is { } carrier && genome != null ? ReadSwitches(carrier, genome, session) : null,
-            drivers: !covert && patient is { } host && IsSubject(host) ? AvailableDrivers(archive) : null,
-            inspected: patient != null && !covert && session.Inspected == patient);
+            inspected: patient != null && !covert && session.Inspected == patient,
+            locked: CompOrNull<GeneticsChamberComponent>(ent.Comp.ChamberEntity)?.Locked == true,
+            voiceAddress: !covert && patient is { } host && IsMorphogenicDonor(host) && Captives(host).Any()
+                ? MorphogenicAddress(host) : -1);
 
         if (covert && ent.Comp.Operator is { } actor)
             _ui.ServerSendUiMessage(ent.Owner, key, new GeneticsPrivateStateMessage(state), actor);

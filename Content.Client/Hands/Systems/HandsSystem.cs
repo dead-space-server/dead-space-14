@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Client.DeadSpace.Genetics; //DS-14
 using Content.Client.DisplacementMap;
 using Content.Client.Examine;
 using Content.Client.Strip;
@@ -64,12 +65,25 @@ namespace Content.Client.Hands.Systems
 
             foreach (var handId in oldHands)
             {
+                //DS-14 start
+                var index = GeneticAnatomySystem.ExtraHandIndex(handId);
+                if (index >= 0 && TryComp<GeneticSpriteLayersComponent>(ent, out var extras) &&
+                    extras.Held.Remove(index, out var layers) && TryComp<SpriteComponent>(ent, out var body))
+                {
+                    foreach (var key in layers)
+                        _sprite.RemoveLayer((ent.Owner, body), key);
+                }
+                //DS-14 end
                 RemoveHand(ent.AsNullable(), handId);
             }
 
             foreach (var handId in state.SortedHands.Intersect(newHands))
             {
                 AddHand(ent.AsNullable(), handId, state.Hands[handId]);
+                //DS-14 start
+                if (GeneticAnatomySystem.ExtraHandIndex(handId) >= 0)
+                    _newGeneticHands.Add((ent.Owner, handId));
+                //DS-14 end
             }
             ent.Comp.SortedHands = new (state.SortedHands);
             ent.Comp.CanBeStripped = state.CanBeStripped; // DS14: synchronize runtime strip restrictions.
@@ -79,6 +93,22 @@ namespace Content.Client.Hands.Systems
             _stripSys.UpdateUi(ent);
         }
         #endregion
+
+        //DS-14 start
+        private readonly HashSet<(EntityUid Body, string Hand)> _newGeneticHands = new();
+
+        public override void Update(float frameTime)
+        {
+            base.Update(frameTime);
+            foreach (var (uid, hand) in _newGeneticHands)
+            {
+                if (TryComp<HandsComponent>(uid, out var hands) && hands.Hands.ContainsKey(hand) &&
+                    TryGetHeldItem((uid, hands), hand, out var item))
+                    UpdateHandVisuals(uid, item.Value, hand);
+            }
+            _newGeneticHands.Clear();
+        }
+        //DS-14 end
 
         public void ReloadHandButtons()
         {
@@ -263,20 +293,27 @@ namespace Content.Client.Hands.Systems
 
             // Remove old layers. We could also just set them to invisible, but as items may add arbitrary layers, this
             // may eventually bloat the player with lots of layers.
-            if (handComp.RevealedLayers.TryGetValue(hand.Value.Location, out var revealedLayers))
+            //DS-14 start
+            var extra = GeneticAnatomySystem.ExtraHandIndex(handId);
+            HashSet<string> revealedLayers;
+            if (extra >= 0)
             {
-                foreach (var key in revealedLayers)
-                {
-                    _sprite.RemoveLayer((ent, sprite), key);
-                }
-
-                revealedLayers.Clear();
+                var layers = EnsureComp<GeneticSpriteLayersComponent>(ent.Owner).Held;
+                if (!layers.TryGetValue(extra, out var keys))
+                    layers[extra] = keys = new();
+                revealedLayers = keys;
             }
             else
             {
-                revealedLayers = new();
-                handComp.RevealedLayers[hand.Value.Location] = revealedLayers;
+                if (!handComp.RevealedLayers.TryGetValue(hand.Value.Location, out var keys))
+                    handComp.RevealedLayers[hand.Value.Location] = keys = new();
+                revealedLayers = keys;
             }
+
+            foreach (var key in revealedLayers)
+                _sprite.RemoveLayer((ent, sprite), key);
+            revealedLayers.Clear();
+            //DS-14 end
 
             if (HandIsEmpty((ent, handComp), handId))
             {
@@ -295,8 +332,9 @@ namespace Content.Client.Hands.Systems
             }
 
             // add the new layers
-            foreach (var (key, layerData) in ev.Layers)
+            foreach (var (originalKey, layerData) in ev.Layers) //DS-14
             {
+                var key = extra < 0 ? originalKey : $"genetic-grip-{extra}-{originalKey}"; //DS-14
                 if (!revealedLayers.Add(key))
                 {
                     Log.Warning($"Duplicate key for in-hand visuals: {key}. Are multiple components attempting to modify the same layer? Entity: {ToPrettyString(held)}");
@@ -330,6 +368,10 @@ namespace Content.Client.Hands.Systems
                     revealedLayers.Add(displacementKey);
             }
 
+            //DS-14 start
+            if (extra >= 0)
+                EntityManager.System<GeneticAnatomySystem>().UpdateLayers(ent.Owner);
+            //DS-14 end
             RaiseLocalEvent(held, new HeldVisualsUpdatedEvent(ent, revealedLayers), true);
         }
 

@@ -23,3 +23,7 @@ genetics-incident-inversion = Inversion · clear with an accurate pulse
 genetics-incident-echo = Genetic echo · clear with an accurate pulse
 genetics-incident-petevolution = Pet evolution · clear with an accurate pulse
 genetics-incident-degradation = Degradation · clear with an accurate pulse
+genetics-trial-extended = 20 min
+genetics-trial-risk = Another dose within 20 minutes or a 20-minute dose may make a trait permanent. Combining traits raises the risk of a harmful mutation.
+genetics-trial-permanent = Your genome has permanently acquired { $gene }.
+genetics-trial-mutation = You feel a side effect. You have developed { $gene }.
