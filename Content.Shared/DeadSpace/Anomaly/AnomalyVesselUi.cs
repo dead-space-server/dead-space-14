@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using Content.Shared.Anomaly;
 using Robust.Shared.Serialization;
 
@@ -31,17 +32,113 @@ public enum AnomalyParticleEffect : byte
     Shockwave,
 }
 
+/// <summary>Частицы, из которых набирают комбинацию.</summary>
+[Serializable, NetSerializable]
+public enum AnomalyParticle : byte
+{
+    Alpha,
+    Beta,
+    Gamma,
+    Phi,
+    /// <summary>Только у модернизированного оружия, в обычные комбинации не входит.</summary>
+    Omega,
+}
+
 public static class AnomalyParticles
 {
-    /// <summary>Все частицы, на которые аномалия реагирует по-своему.</summary>
+    public const int ComboSize = 3;
+    private const string Symbols = "αβγφω";
+
+    /// <summary>Частицы, доступные всем излучателям.</summary>
+    public static readonly AnomalyParticle[] Basic =
+        { AnomalyParticle.Alpha, AnomalyParticle.Beta, AnomalyParticle.Gamma, AnomalyParticle.Phi };
+
+    /// <summary>
+    /// Все комбинации, на которые аномалия реагирует по-своему. Из четырёх частиц без учёта порядка
+    /// получается ровно двадцать троек, и каждой достаётся свой тип снаряда.
+    /// </summary>
     public static readonly AnomalousParticleType[] Types =
         Array.FindAll(Enum.GetValues<AnomalousParticleType>(), type => type != AnomalousParticleType.Default);
 
     public static readonly AnomalyParticleEffect[] Effects = Enum.GetValues<AnomalyParticleEffect>();
 
-    public static string GetLocKey(AnomalousParticleType type)
+    private static readonly Dictionary<AnomalousParticleType, AnomalyParticle[]> Combos = MakeCombos();
+
+    private static Dictionary<AnomalousParticleType, AnomalyParticle[]> MakeCombos()
     {
-        return $"anomaly-particles-{type.ToString().ToLowerInvariant()}";
+        var combos = new Dictionary<AnomalousParticleType, AnomalyParticle[]>
+        {
+            [AnomalousParticleType.Default] = Enumerable.Repeat(AnomalyParticle.Omega, ComboSize).ToArray(),
+        };
+        var next = 0;
+        for (var a = 0; a < Basic.Length; a++)
+        {
+            for (var b = a; b < Basic.Length; b++)
+            {
+                for (var c = b; c < Basic.Length; c++)
+                {
+                    combos[Types[next++]] = new[] { Basic[a], Basic[b], Basic[c] };
+                }
+            }
+        }
+
+        return combos;
+    }
+
+    /// <summary>Кладёт частицу в свободный слот. Если слоты заполнены, набор сбрасывается.</summary>
+    public static void Add(List<AnomalyParticle> slots, AnomalyParticle particle)
+    {
+        if (slots.Count >= ComboSize)
+        {
+            slots.Clear();
+            return;
+        }
+
+        if (particle != AnomalyParticle.Omega)
+        {
+            slots.Add(particle);
+            return;
+        }
+
+        slots.Clear();
+        slots.AddRange(Combos[AnomalousParticleType.Default]);
+    }
+
+    /// <summary>Какому снаряду соответствует набор. Порядок частиц не важен.</summary>
+    public static bool TryGetType(IEnumerable<AnomalyParticle> slots, out AnomalousParticleType type)
+    {
+        var sorted = slots.Order().ToArray();
+        foreach (var (found, combo) in Combos)
+        {
+            if (!combo.SequenceEqual(sorted))
+                continue;
+
+            type = found;
+            return true;
+        }
+
+        type = default;
+        return false;
+    }
+
+    public static bool TryGetCombo(AnomalousParticleType type, out AnomalyParticle[] combo)
+    {
+        return Combos.TryGetValue(type, out combo!);
+    }
+
+    public static string GetName(AnomalyParticle particle)
+    {
+        return Symbols[(int) particle].ToString();
+    }
+
+    public static string GetName(IEnumerable<AnomalyParticle> combo)
+    {
+        return string.Concat(combo.Select(particle => GetName(particle)));
+    }
+
+    public static string GetName(AnomalousParticleType type)
+    {
+        return GetName(Combos[type]);
     }
 
     public static string GetLocKey(AnomalyParticleEffect effect)

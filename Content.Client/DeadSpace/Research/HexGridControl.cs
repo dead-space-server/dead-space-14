@@ -247,7 +247,8 @@ public sealed partial class HexGridControl : Control
             return;
         }
 
-        handle.DrawCircle(position, Radius * 0.6f, color.WithAlpha(alpha));
+        // Залитый круг движок переводит из sRGB дважды, без поправки он темнее, чем в списке данных.
+        handle.DrawCircle(position, Radius * 0.6f, Color.ToSrgb(color).WithAlpha(alpha));
         if (PaperMode)
             DrawRing(handle, position, Radius * 0.6f, PaperInk, 2f);
     }

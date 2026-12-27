@@ -256,6 +256,19 @@ public sealed partial class ResearchPrinterWindow : FancyWindow
                 ("total", experiment.Count),
                 ("done", count >= experiment.Count ? "yes" : "no")));
             desc.PushNewline();
+
+            if (experiment.UniqueKinds)
+            {
+                desc.AddMarkupOrThrow(Loc.GetString("research-printer-condition",
+                    ("condition", Loc.GetString("research-experiment-condition-unique"))));
+                desc.PushNewline();
+            }
+
+            if (experiment.Condition is { } condition)
+            {
+                desc.AddMarkupOrThrow(Loc.GetString("research-printer-condition", ("condition", Loc.GetString(condition))));
+                desc.PushNewline();
+            }
         }
 
         if (tech.TechnologyPrerequisites.Count > 0)

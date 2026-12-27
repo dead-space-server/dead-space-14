@@ -120,7 +120,7 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
                     continue;
 
                 var parts = new List<string>();
-                foreach (var (field, amount) in _mosaic.SplitPoints(yield.Fields, pointValue))
+                foreach (var (field, amount) in _mosaic.SplitArtifactPoints(yield.Fields, pointValue))
                 {
                     var proto = _proto.Index(field);
                     parts.Add($"[color={proto.Color.ToHex()}]{Loc.GetString(proto.Name)}[/color] {amount}");

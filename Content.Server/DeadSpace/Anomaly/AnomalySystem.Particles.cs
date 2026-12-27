@@ -58,6 +58,7 @@ public sealed partial class AnomalySystem
     {
         SubscribeLocalEvent<AnomalyParticleProfileComponent, MapInitEvent>(OnProfileMapInit);
         SubscribeLocalEvent<AnomalyParticleProfileComponent, ComponentShutdown>(OnProfileShutdown);
+        SubscribeLocalEvent<AnomalyParticleProfileComponent, AnomalyPulseEvent>(OnProfilePulse);
         Subs.BuiEvents<AnomalyVesselControlComponent>(AnomalyVesselUiKey.Key,
             subs =>
             {
@@ -72,6 +73,26 @@ public sealed partial class AnomalySystem
     private void OnProfileMapInit(Entity<AnomalyParticleProfileComponent> ent, ref MapInitEvent args)
     {
         RandomizeProfile(ent.Comp);
+    }
+
+    private void OnProfilePulse(Entity<AnomalyParticleProfileComponent> ent, ref AnomalyPulseEvent args)
+    {
+        ent.Comp.Spent.Clear();
+    }
+
+    /// <summary>
+    /// Таймер импульса, излучение и здоровье меняются частицами по одному разу за импульс.
+    /// Противоположные последствия расходуют общую попытку.
+    /// </summary>
+    private static AnomalyParticleEffect? GetPulseLimit(AnomalyParticleEffect effect)
+    {
+        return effect switch
+        {
+            AnomalyParticleEffect.PulseDelay or AnomalyParticleEffect.PulseHasten => AnomalyParticleEffect.PulseDelay,
+            AnomalyParticleEffect.RadiationUp or AnomalyParticleEffect.RadiationDown => AnomalyParticleEffect.RadiationUp,
+            AnomalyParticleEffect.HealthUp or AnomalyParticleEffect.HealthDown => AnomalyParticleEffect.HealthUp,
+            _ => null,
+        };
     }
 
     /// <summary>Заражённый излечился: его тело возвращается в прежний вид.</summary>
@@ -140,7 +161,13 @@ public sealed partial class AnomalySystem
         if (profile.Observed.Count >= MaxObserved)
             profile.Observed.RemoveAt(0);
 
-        profile.Observed.Add((particle.ParticleType, effect));
+        var spent = GetPulseLimit(effect) is { } limit && !profile.Spent.Add(limit);
+        profile.Observed.Add((particle.ParticleType, effect, spent));
+        if (spent)
+        {
+            _scanner.UpdateScannersOf(uid);
+            return;
+        }
 
         switch (effect)
         {
@@ -151,11 +178,10 @@ public sealed partial class AnomalySystem
                 ChangeAnomalySeverity(uid, -vary(particle.SeverityPerSeverityHit), comp);
                 break;
             case AnomalyParticleEffect.Growth:
-                var growth = Math.Max(comp.GrowthThreshold + 0.05f - comp.Stability, vary(particle.StabilityPerDestabilizingHit));
-                ChangeAnomalyStability(uid, growth, comp);
+                ChangeAnomalyStability(uid, vary(particle.StabilityPerDestabilizingHit), comp);
                 break;
             case AnomalyParticleEffect.Decay:
-                ChangeAnomalyStability(uid, Math.Min(comp.DecayThreshold * 0.5f - comp.Stability, 0f), comp);
+                ChangeAnomalyStability(uid, vary(particle.StabilityPerWeakeningeHit), comp);
                 break;
             case AnomalyParticleEffect.Stabilize:
                 ChangeAnomalyStability(uid, (comp.DecayThreshold + comp.GrowthThreshold) / 2f - comp.Stability, comp);
@@ -306,10 +332,10 @@ public sealed partial class AnomalySystem
             msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-observed-title"));
             for (var i = anomaly.Comp2.Observed.Count - 1; i >= 0; i--)
             {
-                var (particle, observed) = anomaly.Comp2.Observed[i];
+                var (particle, observed, spent) = anomaly.Comp2.Observed[i];
                 msg.PushNewline();
-                msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-note",
-                    ("particle", Loc.GetString(AnomalyParticles.GetLocKey(particle))),
+                msg.AddMarkupOrThrow(Loc.GetString(spent ? "anomaly-scanner-note-spent" : "anomaly-scanner-note",
+                    ("particle", AnomalyParticles.GetName(particle)),
                     ("effect", Loc.GetString($"{AnomalyParticles.GetLocKey(observed)}-observed"))));
             }
 
@@ -339,7 +365,7 @@ public sealed partial class AnomalySystem
 
             msg.PushNewline();
             msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-note",
-                ("particle", Loc.GetString(AnomalyParticles.GetLocKey(type))),
+                ("particle", AnomalyParticles.GetName(type)),
                 ("effect", Loc.GetString(AnomalyParticles.GetLocKey(effect)))));
         }
 

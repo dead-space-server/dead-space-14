@@ -53,5 +53,13 @@ research-field-cybernetics-desc = Технологии + Биология. Не�
 research-field-crystallography-desc = Гравитация + Термодинамика. Строение твёрдых тел, решётки, фазовые переходы.
 
 # Справочник в руководстве
+# Таблица данных
+research-field-table-open = Таблица данных
+research-field-table-title = Таблица данных
+research-field-table-field = Область
+research-field-table-components = Из чего получается
+research-field-table-used = Нужна для
+research-field-table-base = [color=gray]фундаментальная[/color]
+
 research-field-guide-related = [color=gray]Родственные области:[/color] { $fields }
 research-field-guide-experiments = [color=gray]Эксперименты:[/color] { $experiments }

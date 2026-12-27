@@ -165,6 +165,19 @@
   - type: LockedWiresPanel
   - type: AccessReader
     access: [[ "Research" ]]
+  # DS14-start
+  - type: ParticleCombo
+  - type: ActivatableUI
+    key: enum.ParticleComboUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.ParticleComboUiKey.Key:
+        type: ParticleComboBoundUserInterface
+  - type: UIRequiresLock
+    userInterfaceKeys:
+    - enum.ParticleComboUiKey.Key
+    popup: particle-combo-locked
+  # DS14-end
   - type: Emitter
     onState: firing
     boltType: AnomalousParticleDelta

@@ -207,15 +207,15 @@ ent-AnomalyScanner25Hydra08 = сканер аномалий «Спектр»
 ent-TelescopicKanabo25Hydra08 = телескопическое канабо «Бастион»
     .desc = В рукояти из белой нанокерамики скрыто выдвижное древко. При раскладывании на его конце оказывается утяжелённый шар из тёмного сплава.
 
-ent-AnomalousParticleDelta25Hydra08 = дельта-частицы
+ent-AnomalousParticleDelta25Hydra08 = частицы ααα
 
-ent-AnomalousParticleEpsilon25Hydra08 = эпсилон-частицы
+ent-AnomalousParticleEpsilon25Hydra08 = частицы ααβ
 
-ent-AnomalousParticleZeta25Hydra08 = дзета-частицы
+ent-AnomalousParticleZeta25Hydra08 = частицы ααγ
 
-ent-AnomalousParticleSigma25Hydra08 = сигма-частицы
+ent-AnomalousParticleSigma25Hydra08 = частицы ααφ
 
-ent-AnomalousParticleOmega25Hydra08 = омега-частицы
+ent-AnomalousParticleOmega25Hydra08 = частицы ωωω
 
 ent-HoloFan25Hydra08 = атмосферный барьер Эсферато
     .desc = Перекрывает поток воздуха. На белой панели переливаются предупреждения об атмосферных опасностях.

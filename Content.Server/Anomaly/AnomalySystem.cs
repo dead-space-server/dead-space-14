@@ -10,6 +10,7 @@ using Content.Server.Station.Systems;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Anomaly.Prototypes;
+using Content.Shared.DeadSpace.Anomaly; // DS14
 using Content.Shared.Random;
 using Content.Shared.Random.Helpers;
 using Robust.Server.GameObjects;
@@ -190,14 +191,7 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
     /// <returns></returns>
     public string GetParticleLocale(AnomalousParticleType type)
     {
-        return type switch
-        {
-            AnomalousParticleType.Delta => Loc.GetString("anomaly-particles-delta"),
-            AnomalousParticleType.Epsilon => Loc.GetString("anomaly-particles-epsilon"),
-            AnomalousParticleType.Zeta => Loc.GetString("anomaly-particles-zeta"),
-            AnomalousParticleType.Sigma => Loc.GetString("anomaly-particles-sigma"),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return AnomalyParticles.GetName(type); // DS14: частицы называются по комбинации
     }
 
     public override void Update(float frameTime)

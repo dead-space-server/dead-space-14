@@ -19,7 +19,11 @@ public sealed partial class AnomalyParticleProfileComponent : Component
 
     /// <summary>Последние реакции на частицы, их показывает сканер. Новые в конце.</summary>
     [ViewVariables]
-    public List<(AnomalousParticleType Particle, AnomalyParticleEffect Effect)> Observed = new();
+    public List<(AnomalousParticleType Particle, AnomalyParticleEffect Effect, bool Spent)> Observed = new();
+
+    /// <summary>Что частицы уже изменили после последнего импульса. До следующего импульса второй раз не выйдет.</summary>
+    [ViewVariables]
+    public HashSet<AnomalyParticleEffect> Spent = new();
 
     /// <summary>Во сколько раз больше данных даёт извлечение.</summary>
     [DataField]

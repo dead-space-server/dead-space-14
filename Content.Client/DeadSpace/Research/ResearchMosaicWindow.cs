@@ -47,6 +47,7 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
     private readonly Button _combineButton;
     private readonly Button _combineBulkButton;
     private Dictionary<ProtoId<ResearchFieldPrototype>, int> _lastData = new();
+    private ResearchFieldTableWindow? _table;
 
     private ProtoId<ResearchFieldPrototype>? _selectedBrush;
     private bool _editable;
@@ -85,6 +86,15 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
 
         _brushStrip = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 6 };
         left.AddChild(MakeSection(Loc.GetString("research-mosaic-field-header"), _brushStrip));
+
+        var tableButton = new Button { Text = Loc.GetString("research-field-table-open"), HorizontalExpand = true };
+        tableButton.OnPressed += _ =>
+        {
+            _table ??= new ResearchFieldTableWindow();
+            _table.OpenCentered();
+        };
+        left.AddChild(tableButton);
+
         _combiner = new CombinerHexControl(_proto) { GetBrush = () => _selectedBrush };
         _combiner.OnChanged += RefreshCombine;
 
@@ -144,6 +154,12 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
         root.AddChild(hexSection);
 
         ContentsContainer.AddChild(root);
+    }
+
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        _table?.Close();
     }
 
     private Button MakeCombineButton(int amount)
@@ -357,6 +373,7 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
 
         private readonly IPrototypeManager _proto;
         private readonly Font _font;
+        private readonly Font _nameFont;
         private readonly Vector2[] _corners = new Vector2[6];
 
         public ProtoId<ResearchFieldPrototype>? A;
@@ -367,22 +384,23 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
         public CombinerHexControl(IPrototypeManager proto)
         {
             _proto = proto;
-            _font = new VectorFont(
-                IoCManager.Resolve<IResourceCache>().GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf"), 18);
-            MinSize = new Vector2(0, 84);
+            var font = IoCManager.Resolve<IResourceCache>().GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf");
+            _font = new VectorFont(font, 18);
+            _nameFont = new VectorFont(font, 10);
+            MinSize = new Vector2(0, 104);
             MouseFilter = MouseFilterMode.Stop;
         }
 
         private float R => HexRadius * UIScale;
-        private Vector2 LeftCenter => new(PixelSize.X / 2f - R * 1.35f, PixelSize.Y / 2f);
-        private Vector2 RightCenter => new(PixelSize.X / 2f + R * 1.35f, PixelSize.Y / 2f);
+        private Vector2 LeftCenter => new(PixelSize.X * 0.27f, R + 6 * UIScale);
+        private Vector2 RightCenter => new(PixelSize.X * 0.73f, R + 6 * UIScale);
 
         protected override void Draw(DrawingHandleScreen handle)
         {
             base.Draw(handle);
             DrawSlot(handle, LeftCenter, A);
             DrawSlot(handle, RightCenter, B);
-            handle.DrawString(_font, new Vector2(PixelSize.X / 2f - 5 * UIScale, PixelSize.Y / 2f - 11 * UIScale), "+", PlusColor);
+            handle.DrawString(_font, new Vector2(PixelSize.X / 2f - 5 * UIScale, LeftCenter.Y - 11 * UIScale), "+", UIScale, PlusColor);
         }
 
         private void DrawSlot(DrawingHandleScreen handle, Vector2 center, ProtoId<ResearchFieldPrototype>? field)
@@ -396,8 +414,16 @@ public sealed partial class ResearchMosaicWindow : FancyWindow
             for (var i = 0; i < 6; i++)
                 handle.DrawLine(_corners[i], _corners[(i + 1) % 6], OutlineColor);
 
-            if (field is { } f)
-                handle.DrawCircle(center, R * 0.55f, _proto.Index(f).Color);
+            if (field is not { } id)
+                return;
+
+            var proto = _proto.Index(id);
+            // Залитый круг движок переводит из sRGB дважды, без поправки он темнее, чем в списке данных.
+            handle.DrawCircle(center, R * 0.55f, Color.ToSrgb(proto.Color));
+
+            var name = Loc.GetString(proto.Name);
+            var size = handle.GetDimensions(_nameFont, name, UIScale);
+            handle.DrawString(_nameFont, new Vector2(center.X - size.X / 2f, center.Y + R + 4 * UIScale), name, UIScale, Color.White);
         }
 
         protected override void KeyBindDown(GUIBoundKeyEventArgs args)

@@ -1421,7 +1421,7 @@
       path: /Audio/_DeadSpace/Sponsor/25Hydra08/Medical/defib_ready.ogg
 
 - type: entity
-  parent: [BaseWeaponBatterySmall, BaseScienceContraband]
+  parent: [BaseWeaponBatterySmall, BaseScienceContraband, BaseParticleComboGun]
   id: AnomalyPistol25Hydra08
   name: аномальный излучатель «Грань»
   description: Личный излучатель разведчиков Эсферато для работы с аномальными сущностями. Белые пластины чешуйчатой нанокерамики защищают энергокристалл, видимый в окне корпуса. Для работы излучатель привязывают к ID-карте владельца.

@@ -63,7 +63,7 @@ public sealed partial class ExperimentScannerSystem : EntitySystem
         }
 
         var matched = false;
-        var needsField = false;
+        ResearchExperimentPrototype? needsField = null;
         foreach (var experiment in _proto.EnumeratePrototypes<ResearchExperimentPrototype>())
         {
             if (_data.IsCompleted(server, experiment.ID) || !Matches(experiment, target))
@@ -71,7 +71,7 @@ public sealed partial class ExperimentScannerSystem : EntitySystem
 
             if (experiment.Resonance is { } field && !_resonance.IsInField(target, field))
             {
-                needsField = true;
+                needsField ??= experiment;
                 continue;
             }
 
@@ -98,14 +98,22 @@ public sealed partial class ExperimentScannerSystem : EntitySystem
             return;
         }
 
-        Deny(ent, args.User, needsField
-                ? "experiment-scanner-no-field"
-                : matched ? "experiment-scanner-duplicate" : "experiment-scanner-no-match");
+        if (needsField != null)
+        {
+            Deny(ent,
+                args.User,
+                "experiment-scanner-no-field",
+                ("experiment", Loc.GetString(needsField.Name)),
+                ("condition", needsField.Condition is { } condition ? Loc.GetString(condition) : string.Empty));
+            return;
+        }
+
+        Deny(ent, args.User, matched ? "experiment-scanner-duplicate" : "experiment-scanner-no-match");
     }
 
-    private void Deny(Entity<ExperimentScannerComponent> ent, EntityUid user, string message)
+    private void Deny(Entity<ExperimentScannerComponent> ent, EntityUid user, string message, params (string, object)[] args)
     {
-        _popup.PopupEntity(Loc.GetString(message), ent, user);
+        _popup.PopupEntity(Loc.GetString(message, args), ent, user);
         _audio.PlayPvs(ent.Comp.DenySound, ent);
     }
 

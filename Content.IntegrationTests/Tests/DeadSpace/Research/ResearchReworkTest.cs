@@ -17,7 +17,9 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Singularity.Components;
 using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -30,6 +32,8 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Research;
 public sealed class ResearchReworkTest
 {
     private static readonly EntProtoId ReactiveArmor = "ClothingOuterReactiveArmor";
+    private static readonly EntProtoId ParticleGun = "WeaponPistolCHIMP";
+    private static readonly EntProtoId ParticleEmitter = "MachineAPE";
 
     [TestPrototypes]
     private const string Prototypes = @"
@@ -164,9 +168,29 @@ public sealed class ResearchReworkTest
             Assert.That(AnomalyParticles.Types, Has.Length.EqualTo(AnomalyParticles.Effects.Length));
             Assert.Multiple(() =>
             {
+                var names = AnomalyParticles.Types.Select(type => AnomalyParticles.GetName(type)).ToHashSet();
+                Assert.That(names, Has.Count.EqualTo(20), "Комбинации повторяются");
+
                 foreach (var type in AnomalyParticles.Types)
                 {
-                    Assert.That(loc.HasString(AnomalyParticles.GetLocKey(type)), type.ToString());
+                    Assert.That(AnomalyParticles.TryGetCombo(type, out var combo));
+                    // Порядок частиц не важен.
+                    Assert.That(AnomalyParticles.TryGetType(Enumerable.Reverse(combo), out var found) && found == type, type.ToString());
+                }
+
+                // У каждой комбинации есть снаряд и на М.А.Р.Т.Ы.Х., и на М.А.К.А.К.
+                var factory = server.ResolveDependency<IComponentFactory>();
+                server.ProtoMan.Index(ParticleGun)
+                    .TryGetComponent<BatteryWeaponFireModesComponent>(out var gun, factory);
+                server.ProtoMan.Index(ParticleEmitter).TryGetComponent<EmitterComponent>(out var ape, factory);
+                foreach (var shots in new[] { gun!.FireModes.Select(mode => mode.Prototype.Id), ape!.SelectableTypes.Select(id => id.Id) })
+                {
+                    var types = shots.Select(id =>
+                    {
+                        server.ProtoMan.Index<EntityPrototype>(id).TryGetComponent<AnomalousParticleComponent>(out var particle, factory);
+                        return particle!.ParticleType;
+                    });
+                    Assert.That(types, Is.EquivalentTo(AnomalyParticles.Types));
                 }
 
                 foreach (var effect in AnomalyParticles.Effects)

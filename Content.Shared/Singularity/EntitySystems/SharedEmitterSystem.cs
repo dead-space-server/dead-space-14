@@ -1,4 +1,5 @@
 ﻿using Content.Shared.Database;
+using Content.Shared.DeadSpace.Anomaly; // DS14
 using Content.Shared.Examine;
 using Content.Shared.Lock;
 using Content.Shared.Popups;
@@ -29,7 +30,7 @@ public abstract partial class SharedEmitterSystem : EntitySystem
         if (TryComp<LockComponent>(ent.Owner, out var lockComp) && lockComp.Locked)
             return;
 
-        if (ent.Comp.SelectableTypes.Count < 2)
+        if (ent.Comp.SelectableTypes.Count < 2 || HasComp<ParticleComboComponent>(ent)) // DS14
             return;
 
         foreach (var type in ent.Comp.SelectableTypes)
@@ -58,7 +59,7 @@ public abstract partial class SharedEmitterSystem : EntitySystem
 
     private void OnExamined(Entity<EmitterComponent> ent, ref ExaminedEvent args)
     {
-        if (ent.Comp.SelectableTypes.Count < 2)
+        if (ent.Comp.SelectableTypes.Count < 2 || HasComp<ParticleComboComponent>(ent)) // DS14
             return;
 
         var proto = _prototype.Index(ent.Comp.BoltType);
