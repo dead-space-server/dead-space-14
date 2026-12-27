@@ -109,7 +109,13 @@ public sealed partial class HealingSystem : EntitySystem
         // DS14-start: eye damage can be the only injury the item repairs.
         var canHealEyes = healing.HealEyeDamage && TryComp<BlindableComponent>(target.Owner, out var damagedEyes) && damagedEyes.EyeDamage > 0;
         // if (!_damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User) && healing.BloodlossModifier == 0)
-        if (!_damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User) && healing.BloodlossModifier == 0 && !canHealEyes && !_limbs.MendedNow(target.Owner))
+        //DS-14 start
+        var changed = _damageable.TryChangeDamage(target.Owner, healing.Damage * _damageable.UniversalTopicalsHealModifier, out var healed, true, origin: args.Args.User);
+        if (!changed)
+            _limbs.SetLedgerZone(target.Owner, null);
+
+        if (!changed && healing.BloodlossModifier == 0 && !canHealEyes && !_limbs.MendedNow(target.Owner))
+        //DS-14 end
         // DS14-end
             return;
 

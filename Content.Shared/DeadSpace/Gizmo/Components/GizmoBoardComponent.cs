@@ -50,5 +50,11 @@ public sealed partial class GizmoBoardComponent : Component
     public List<string> Trace = new();
 
     [DataField]
+    public Dictionary<int, Robust.Shared.Map.EntityCoordinates> Route = new();
+
+    [DataField]
+    public float? StoredCharge;
+
+    [DataField]
     public Dictionary<string, string> Memory = new();
 }

@@ -211,6 +211,8 @@ gizmo-terminal-help =
     on grabbed / released / rotated / failed arm1 · завершение операции
     out belt1 "forward" / "reverse" / "stop" · управление конвейером
     write mem1 "ключ" значение · read(mem1, "ключ")
+    on point pointer1 · target pointed · read(pointer1, "name")
+    write com1 "channel" "Engineering" · send com1 "Готово" · on signal com1
     write radio1 "to" адрес · read(radio1, "sender") · write light1 "color" "#00ff88"
     write atmos1 "low" 70 · write atmos1 "high" 90 · on change atmos1
     Для логики соединяйте выход q со входом a или b. У мультиплексора есть вход sel.
@@ -235,16 +237,18 @@ gizmo-terminal-help =
     while условие ... end, repeat число ... end, break. Цикл обрывается после 64 кругов.
     out <деталь> значение - свет, опасные детали
     say <динамик> "текст"
+    write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
+    write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
     show <экран> значение
     beep <динамик>
     timer <имя> секунды
-    drive <мотор> stop|wander|follow|flee|home|selected|beacon|attack
+    drive <мотор> stop|wander|follow|flee|home|selected|beacon|patrol|attack
     stop - выйти из обработчика
     send <радио|модуль> текст, tune <радио> частота
     pulse <порт> - сигнал устройствам станции
     play <синтезатор> "beep|ding|buzz|alarm|honk|chime|click|boop"
     point <указка>, pull <захват>, release <захват>
-    target nearest|holder|none|critical|first|next|operator - выбрать цель
+    target nearest|holder|none|critical|first|next|operator|pointed - выбрать цель
     door open|close|toggle|bolt|unbolt - шлюзовой модуль
     dispense - выдача из хранилища
     fire - оружейный корпус, только после взлома
@@ -740,3 +744,78 @@ gizmo-action-trigger = Активировать
 gizmo-layout-error-invalidname = Имя детали должно состоять из её префикса и положительного номера без начальных нулей.
 gizmo-control-read-only = Только чтение. Для управления проверьте доступ по ID-карте и блокировку устройства.
 gizmo-terminal-restore = Для восстановления защиты введите safety reset.
+
+gizmo-mount-occupied = Здесь уже что-то висит.
+gizmo-case-rename = Переименовать корпус
+gizmo-case-rename-prompt = Введите название до 40 знаков. Оставьте поле пустым, чтобы вернуть исходное имя.
+gizmo-case-invalid-name = Выберите название до 40 знаков без квадратных скобок и служебных символов.
+
+gizmo-template-title = Шаблоны плат гизмосов
+gizmo-template-hint = Для сохранения возьмите запаянную плату в активную руку.
+gizmo-template-name = Название шаблона
+gizmo-template-save = Сохранить
+gizmo-template-print = Напечатать
+gizmo-template-count = Деталей { $count }
+gizmo-template-empty = Сохранённых шаблонов пока нет.
+gizmo-template-denied = Терминал доступен только администраторам.
+gizmo-template-name-error = Введите новое название до 40 знаков без квадратных скобок.
+gizmo-template-board-error = Возьмите в активную руку плату с законченной пайкой.
+gizmo-template-full = В каталоге шаблонов уже { $limit } записей. Новые шаблоны сохранить нельзя. Печать доступна.
+gizmo-template-too-large = Этот шаблон слишком большой. Сократите программу или упростите схему.
+gizmo-template-io-error = Не удалось открыть хранилище шаблонов. Проверьте журнал сервера.
+gizmo-template-saved = Шаблон «{ $name }» сохранён.
+gizmo-template-printed = Плата «{ $name }» напечатана.
+
+gizmo-case-service-closed = Чтобы достать плату или переименовать корпус, приложите ID-карту с доступом НИО. Можно использовать КПК с такой картой.
+gizmo-case-service-open = Вы открыли корпус. Чтобы закрыть его, снова приложите ID-карту.
+gizmo-case-service-denied = На карте нет доступа НИО.
+gizmo-case-service-unlocked = Вы открыли корпус. Теперь можно достать плату или переименовать прибор.
+gizmo-case-service-locked = Вы закрыли корпус.
+
+ent-GizmoAdminTerminal = админский терминал гизмосов
+    .desc = Сохраняет шаблоны запаянных плат и печатает их копии. Доступен только администраторам.
+
+gizmo-part-pointer = Датчик указаний
+gizmo-role-pointer = датчик указаний
+gizmo-part-stationradio = Модуль станционной связи
+gizmo-role-stationradio = модуль станционной связи
+gizmo-event-point = оператор указал на объект
+gizmo-target-pointed = указанный объект
+gizmo-slot-combat = Плата боевых модификаций
+ent-GizmoPartPointer = датчик указаний
+    .desc = Считывает жест оператора по СКМ. Используйте on point pointer1 и target pointed.
+ent-GizmoPartStationRadio = модуль станционной связи
+    .desc = Вставьте ключ шифрования в корпус. Список доступных каналов даст read(com1, "channels").
+ent-GizmoCombatUpgrade = плата боевых модификаций
+    .desc = Вставьте её в 3D-принтер гизмосов, чтобы печатать боевые детали.
+
+gizmo-part-speechsynthesizer = Синтезатор речи
+gizmo-role-speechsynthesizer = синтезатор речи
+gizmo-voice-preset = Голос
+gizmo-voice-female = Женский (ЦИИ)
+gizmo-voice-male = Мужской (охранный борг)
+gizmo-voice-robot = Обычный борг
+gizmo-drive-patrol = патруль по маякам
+ent-GizmoPartSpeechSynthesizer = синтезатор речи
+    .desc = Ставится вместо динамика. В роботе озвучивает текст голосом ЦИИ, охранного или обычного борга. Выберите голос командой write tts1 "voice" "male".
+gizmo-robot-halt = Аварийно остановить робота
+gizmo-robot-resume = Возобновить работу робота
+gizmo-robot-load-id = Вставить ID-карту для дверей
+gizmo-robot-eject-id = Извлечь ID-карту для дверей
+gizmo-robot-transfer = Передать управление ({ $name })
+gizmo-robot-control = Теперь вы управляете роботом.
+gizmo-robot-camera = Камера робота
+gizmo-robot-report =
+    Режим { $mode } · заряд { $charge } · точка { $point }
+    Оператор { $owner } · цель { $target }
+    Модули { $parts }
+    Последняя ошибка { $error }
+gizmo-control-buttons = Откройте меню пульта и выберите кнопку.
+gizmo-part-charger = модуль зарядки
+gizmo-role-charger = зарядка
+ent-GizmoPartCharger = модуль зарядки робота
+    .desc = Робот с этим модулем расходует заряд на движение. Для подзарядки поставьте его на станцию боргов.
+ent-GizmoCaseController = многокнопочный пульт гизмоса
+    .desc = Поставьте несколько кнопок на плату и нажимайте их по отдельности через меню пульта.
+gizmo-robot-stopped = Включена аварийная остановка.
+gizmo-robot-flat = Батарея разряжена. Поставьте робота на станцию зарядки боргов.

@@ -177,7 +177,15 @@ public abstract partial class SharedSolutionContainerSystem : EntitySystem
         if (name is null)
             uid = container;
         else if (
-            ContainerSystem.TryGetContainer(container, $"solution@{name}", out var solutionContainer) &&
+            //DS-14 start
+            ContainerSystem.TryGetContainer(container, name switch
+            {
+                "bloodstream" => "solution@bloodstream",
+                "Lung" => "solution@Lung",
+                "stomach" => "solution@stomach",
+                _ => $"solution@{name}",
+            }, out var solutionContainer) &&
+            //DS-14 end
             solutionContainer is ContainerSlot solutionSlot &&
             solutionSlot.ContainedEntity is { } containedSolution
         )

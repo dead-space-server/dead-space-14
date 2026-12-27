@@ -91,9 +91,14 @@ public sealed partial class IngestionSystem
             }
         }
 
-        graze.NextGraze = _timing.CurTime + TimeSpan.FromSeconds(
-            _random.NextDouble(graze.MinCooldown.TotalSeconds, graze.MaxCooldown.TotalSeconds));
+        SetGrazeCooldown(graze);
         args.Handled = true;
         args.Repeat = false;
+    }
+
+    private void SetGrazeCooldown(CritterGrazeComponent graze)
+    {
+        graze.NextGraze = _timing.CurTime + TimeSpan.FromSeconds(
+            _random.NextDouble(graze.MinCooldown.TotalSeconds, graze.MaxCooldown.TotalSeconds));
     }
 }

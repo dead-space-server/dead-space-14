@@ -36,6 +36,12 @@ public sealed partial class GizmoRuntimeComponent : Component
     public readonly Dictionary<string, double> Frequencies = new();
     public readonly Dictionary<string, string> Clips = new();
     public EntityUid? Target;
+    public EntityUid? Pointed;
+    public bool AddedPuller;
+    public bool AddedKeyHolder;
+    public bool AddedRadio;
+    public bool AddedSpeech;
+    public readonly HashSet<string> ExtraChannels = new();
     public TimeSpan NextSend;
     public string Typed = "";
 
@@ -47,7 +53,18 @@ public sealed partial class GizmoRuntimeComponent : Component
     public EntityUid? Observed;
     public EntityUid? Bound;
     public EntityUid? NearestMob;
-    public EntityCoordinates? Beacon;
+    public EntityCoordinates? PointLocation;
+    public const int MaxBeacons = 16;
+    public Dictionary<int, EntityCoordinates> Beacons = new();
+    public int MissedStops;
+    public bool OperatorLost;
+    public bool Suspended;
+    public bool OutOfPower;
+    public string LastError = "";
+    public EntityCoordinates? ReceivedPosition;
+    public TimeSpan NextDrain;
+    public int BeaconIndex;
+    public EntityCoordinates? Beacon => Beacons.TryGetValue(BeaconIndex, out var point) ? point : null;
     public readonly List<EntityUid> Visible = new();
     public readonly Dictionary<(string Part, string Field), GizmoValue> Samples = new();
     public readonly Dictionary<string, GizmoValue> Settings = new();

@@ -1272,3 +1272,62 @@
   name: gizmo-channel-off
   description: signal-port-description-gizmo-pulse
   defaultLinks: [ Off ]
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartPointer
+  name: датчик указаний
+  description: Принимает указания оператора по СКМ. В обработчике on point pointer1 выберите объект командой target pointed.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: pointer
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: pointer
+  - type: GizmoPart
+    part: Pointer
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartStationRadio
+  name: модуль станционной связи
+  description: Принимает и отправляет сообщения по радио станции. Вставьте ключ шифрования в корпус и выберите канал для com1.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: stationradio
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: stationradio
+  - type: GizmoPart
+    part: StationRadio
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartSpeechSynthesizer
+  name: синтезатор речи
+  description: Заменяет динамик. В роботе озвучивает фразы голосом ЦИИ, охранного или обычного борга.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: tts
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: tts
+  - type: GizmoPart
+    part: SpeechSynthesizer
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartCharger
+  name: модуль зарядки робота
+  description: Позволяет роботу заряжаться на станции боргов.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: charger
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: charger
+  - type: GizmoPart
+    part: Charger

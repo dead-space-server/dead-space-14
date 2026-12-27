@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Body.Neurology;
 using System.Numerics;
 using Content.Client.DamageState;
 using Content.Client.Gameplay;
@@ -79,11 +80,6 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
     private EntityUid? _activeSubject;
     private float _discoverAccum;
     private bool _fxEnabled = true;
-    private bool _typingSent;
-    private TimeSpan _nextTypingSend;
-    private string _chatSnapshot = "";
-    private bool _chatReady;
-    private TimeSpan _lastEdit;
     private TimeSpan _lastParacusia;
     private readonly Dictionary<EntityUid, int> _leaveSalt = new();
     private float _cowLookAccum;
@@ -107,7 +103,9 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         base.Initialize();
         UpdatesAfter.Add(typeof(HumanoidAppearanceSystem));
         SubscribeNetworkEvent<PsychiatryWhisperEvent>(OnWhisper);
+        SubscribeNetworkEvent<PsychiatryPerceptionEvent>(OnPerception);
         SubscribeLocalEvent<PsychiatryRemapComponent, GetStatusIconsEvent>(OnGetStatusIcons);
+        SubscribeLocalEvent<MemoryCardComponent, ComponentStartup>(OnCardStart);
         SubscribeLocalEvent<SchizophreniaComponent, LocalPlayerDetachedEvent>(OnLeftBody);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnLocalDetached);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
@@ -122,35 +120,42 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         }, true);
     }
 
-    public override void Update(float frameTime)
+    private PictureRecall _cardPerception;
+
+    internal PictureRecall LocalCardPerception()
     {
-        base.Update(frameTime);
-        if (!_timing.IsFirstTimePredicted)
+        if (!_fxEnabled || _player.LocalEntity is not { } uid || HasComp<GhostComponent>(uid) ||
+            HasComp<VisitingMindComponent>(uid))
+            return default;
+
+        return CardPerception(uid);
+    }
+
+    private void OnCardStart(Entity<MemoryCardComponent> ent, ref ComponentStartup args)
+    {
+        if (TryComp<SpriteComponent>(ent.Owner, out var sprite))
+            DrawCard(ent.Owner, sprite, ent.Comp, LocalCardPerception());
+    }
+
+    private void RefreshCards()
+    {
+        var perception = LocalCardPerception();
+        if (perception == _cardPerception)
             return;
 
-        var text = "";
-        foreach (var chat in _ui.GetUIController<ChatUIController>().Chats)
-            text += chat.ChatInput.Input.Text;
+        _cardPerception = perception;
+        var query = EntityQueryEnumerator<MemoryCardComponent, SpriteComponent>();
+        while (query.MoveNext(out var uid, out var card, out var sprite))
+            DrawCard(uid, sprite, card, perception);
+    }
 
-        if (!_chatReady)
-        {
-            _chatSnapshot = text;
-            _chatReady = true;
-        }
-        else if (!string.Equals(text, _chatSnapshot, StringComparison.Ordinal))
-        {
-            _chatSnapshot = text;
-            _lastEdit = _timing.CurTime;
-        }
-
-        var typing = _lastEdit != TimeSpan.Zero && _timing.CurTime - _lastEdit < TimeSpan.FromSeconds(0.5);
-
-        if (typing == _typingSent && (!typing || _timing.CurTime < _nextTypingSend))
-            return;
-
-        _typingSent = typing;
-        _nextTypingSend = _timing.CurTime + TimeSpan.FromSeconds(0.25);
-        RaiseNetworkEvent(new PsychiatryTypingRequestEvent(typing));
+    private void DrawCard(EntityUid uid, SpriteComponent sprite, MemoryCardComponent card, PictureRecall perception)
+    {
+        var picture = perception.Show(card.Picture);
+        var index = _sprites.LayerMapReserve((uid, sprite), "memory-picture");
+        _sprites.LayerSetTexture((uid, sprite), index, _sprites.GetPrototypeIcon(PictureRecall.Pictures[picture].Id).Default);
+        _sprites.LayerSetScale((uid, sprite), index, new Vector2(0.5f));
+        _sprites.LayerSetVisible((uid, sprite), index, true);
     }
 
     public override void Shutdown()
@@ -159,6 +164,15 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         _overlays.RemoveOverlay<LavalandMayhemOverlay>();
         ClearVisuals();
         RemoveOverlays();
+    }
+
+    internal VisualResponse LocalVisualResponse(bool processor)
+    {
+        if (!_fxEnabled || _player.LocalEntity is not { } uid ||
+            HasComp<GhostComponent>(uid) || HasComp<VisitingMindComponent>(uid))
+            return VisualResponse.Still;
+
+        return GetVisualResponse(uid, processor);
     }
 
     public bool TryGetSubject(out EntityUid subject, out SchizophreniaComponent schizo)
@@ -225,13 +239,17 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
+        RefreshCards();
         _sweepAccum += frameTime;
         var sweep = _sweepAccum >= 0.5f;
         if (sweep)
             _sweepAccum = 0f;
 
         if (UpdateMayhem(frameTime))
+        {
+            EndPursuit();
             return;
+        }
 
         if (!TryGetSubject(out var subject, out var schizo))
         {
@@ -254,7 +272,8 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         }
 
         _activeSubject = subject;
-        EnsureOverlays(schizo);
+        UpdatePursuit(subject, schizo, frameTime);
+        EnsureOverlays(subject, schizo);
         NoteParacusia(subject);
         if (_scareOverlay != null)
         {
@@ -283,7 +302,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
             _ui.GetUIController<DamageOverlayUiController>().RefreshLocal(subject);
         }
 
-        if (schizo.Stage >= SchizophreniaStage.Acute && _timing.CurTime >= _nextNearbyVoice)
+        if (schizo.Episode && schizo.Auditory && _timing.CurTime >= _nextNearbyVoice)
         {
             var min = _cfg.GetCVar(CCCCVars.PsychiatryParacusiaAcuteMinSec);
             var max = MathF.Max(min, _cfg.GetCVar(CCCCVars.PsychiatryParacusiaAcuteMaxSec));
@@ -312,12 +331,13 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
 
         if (LooksLikeCow(hovered))
         {
-            if (schizo.Stage >= SchizophreniaStage.Latent)
+            if (schizo.VisualEpisode)
                 _emotes.PlayLocal(hovered, Polskorovit);
             return;
         }
 
-        if (schizo.Stage < SchizophreniaStage.Acute || !HasComp<ItemComponent>(hovered))
+        if (!schizo.VisualEpisode || !HasComp<ItemComponent>(hovered) ||
+            HasComp<InkblotCardComponent>(hovered) || HasComp<MemoryCardComponent>(hovered))
             return;
         if (!_random.Prob(ItemHoverEmoteChance) || !TryPickItemHoverEmote(out var emote))
             return;
@@ -384,21 +404,25 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         return false;
     }
 
-    private void EnsureOverlays(SchizophreniaComponent schizo)
+    private void EnsureOverlays(EntityUid subject, SchizophreniaComponent schizo)
     {
-        if (schizo.Stage >= SchizophreniaStage.Acute && _scareOverlay == null)
+        var pursue = CanPursue(subject, schizo);
+        if (!pursue && !schizo.VisualEpisode)
+        {
+            RemoveOverlays();
+            return;
+        }
+
+        if (_scareOverlay == null)
         {
             _scareOverlay = new PsychiatryScareOverlay(EntityManager, _xform, _timing, _random, _proto);
             _scareOverlay.PlaySound = PlayScareSound;
+            _scareOverlay.Pursue = StartPursuit;
             _overlays.AddOverlay(_scareOverlay);
         }
-        else if (schizo.Stage < SchizophreniaStage.Acute && _scareOverlay != null)
-        {
-            _scareOverlay.PlaySound = null;
-            _scareOverlay.Clear();
-            _overlays.RemoveOverlay(_scareOverlay);
-            _scareOverlay = null;
-        }
+
+        _scareOverlay.AllowPursuit = pursue;
+        _scareOverlay.AllowFlyby = schizo.VisualEpisode;
     }
 
     private void PlayScareSound(SoundSpecifier? sound)
@@ -433,9 +457,11 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
 
     private void RemoveOverlays()
     {
+        EndPursuit();
         if (_scareOverlay != null)
         {
             _scareOverlay.PlaySound = null;
+            _scareOverlay.Pursue = null;
             _scareOverlay.Clear();
             _overlays.RemoveOverlay(_scareOverlay);
             _scareOverlay = null;
@@ -500,17 +526,19 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         fakeName = meta.EntityName;
         kind = null;
 
-        if (HasComp<WallComponent>(uid))
+        if (!schizo.VisualEpisode || HasComp<WallComponent>(uid))
             return false;
 
         if (HasComp<HumanoidAppearanceComponent>(uid) || HasComp<MobStateComponent>(uid))
         {
-            var mobChance = HasComp<HumanoidAppearanceComponent>(uid)
+            var humanoid = HasComp<HumanoidAppearanceComponent>(uid);
+            var identity = humanoid ? GetNetEntity(uid).GetHashCode() : uid.GetHashCode();
+            var mobChance = humanoid
                 ? _cfg.GetCVar(CCCCVars.PsychiatryRemapMobHumanoid)
                 : _cfg.GetCVar(CCCCVars.PsychiatryRemapMobAcute);
 
             if (!PsychiatryPattern.ShouldRemapMob(
-                    uid.GetHashCode(),
+                    identity,
                     schizo.Seed,
                     schizo.Stage,
                     0f,
@@ -520,7 +548,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
 
             var pool = PsychiatryPattern.PickPool(
                 schizo.Stage,
-                uid.GetHashCode(),
+                identity,
                 schizo.Seed,
                 _cfg.GetCVar(CCCCVars.PsychiatryRemapMonsterChance));
             var chefLike = meta.EntityName.Contains("Chef", StringComparison.OrdinalIgnoreCase)
@@ -535,7 +563,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
             return TryVisual(pick, out rsi, out state, out fakeName, out kind);
         }
 
-        if (HasComp<ItemComponent>(uid) &&
+        if (HasComp<ItemComponent>(uid) && !HasComp<InkblotCardComponent>(uid) && !HasComp<MemoryCardComponent>(uid) &&
             Transform(uid).GridUid != null &&
             !_containers.IsEntityInContainer(uid) &&
             PsychiatryPattern.ShouldRemapItem(
@@ -951,7 +979,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
 
         if (msg.Channel is not (ChatChannel.Local or ChatChannel.Whisper or ChatChannel.Radio))
             return;
-        if (!TryGetSubject(out var self, out var schizo) || schizo.Stage < SchizophreniaStage.Simple)
+        if (!TryGetSubject(out var self, out var schizo) || !schizo.Garble)
             return;
         if (msg.SenderEntity == GetNetEntity(self))
             return;
@@ -967,7 +995,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         if (string.IsNullOrWhiteSpace(spoken))
             return;
 
-        var garbled = FitSyllables(spoken);
+        var garbled = FitSyllables(spoken, schizo.GarblePeriod);
         msg.Message = garbled;
         var escaped = FormattedMessage.EscapeText(garbled);
         if (start >= 0 && end > start)
@@ -976,7 +1004,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
             msg.WrappedMessage = wrapped.Replace(spoken, escaped);
     }
 
-    private string FitSyllables(string text)
+    private string FitSyllables(string text, int period)
     {
         var parts = text.Split(' ');
         for (var i = 0; i < parts.Length; i++)
@@ -988,7 +1016,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
                     letters++;
             }
 
-            if (letters == 0)
+            if (letters == 0 || (i + parts.Length) % period != 0)
                 continue;
 
             parts[i] = Nonsense(Math.Max(2, letters));
@@ -1015,7 +1043,7 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
     {
         return HasComp<PsychiatryRemapComponent>(uid)
                && TryGetSubject(out _, out var schizo)
-               && schizo.Stage >= SchizophreniaStage.Acute;
+               && schizo.VisualEpisode;
     }
 
     private void OnMobState(MobStateChangedEvent args)
@@ -1137,9 +1165,26 @@ public sealed partial class PsychiatryClientSystem : SharedPsychiatrySystem
         args.StatusIcons.Clear();
     }
 
+    private void OnPerception(PsychiatryPerceptionEvent ev)
+    {
+        if (!TryGetSubject(out var subject, out var illness) || GetNetEntity(subject) != ev.Subject)
+            return;
+
+        if (illness.Affects(BrainFunction.Vision) || illness.Affects(BrainFunction.Fear))
+        {
+            _overlays.GetOverlay<Content.Client.DeadSpace.Body.Neurology.VisionLossOverlay>().Flicker(IsPositronic(subject));
+            return;
+        }
+
+        var offset = new Vector2(_random.NextFloat(-3f, 3f), _random.NextFloat(-3f, 3f));
+        var sound = new SoundPathSpecifier($"/Audio/Effects/Footsteps/floor{_random.Next(1, 6)}.ogg");
+        _audio.PlayStatic(sound, subject, Transform(subject).Coordinates.Offset(offset), AudioParams.Default.WithVolume(-4f));
+    }
+
     private void OnWhisper(PsychiatryWhisperEvent ev)
     {
-        if (!TryGetSubject(out _, out var schizo) || schizo.Stage < SchizophreniaStage.Latent)
+        if (!TryGetSubject(out var subject, out var schizo) || schizo.Stage < SchizophreniaStage.Latent
+            || ev.AsRadio && !HasWorkingHeadset(subject, out _))
             return;
 
         var source = EntityUid.Invalid;

@@ -37,7 +37,7 @@ public sealed partial class PassiveDamageSystem : EntitySystem
         if (proposedUpdateTime > ent.Comp.NextDamage)
         {
             ent.Comp.NextDamage = proposedUpdateTime;
-            Dirty(ent);
+            DirtyField(ent.Owner, ent.Comp, nameof(PassiveDamageComponent.NextDamage)); //DS-14
         }
     }
     // DS14-end
@@ -63,7 +63,7 @@ public sealed partial class PassiveDamageSystem : EntitySystem
 
             // Set the next time they can take damage
             comp.NextDamage = curTime + TimeSpan.FromSeconds(1f);
-            Dirty(uid, comp);
+            DirtyField(uid, comp, nameof(PassiveDamageComponent.NextDamage)); //DS-14
 
             // Damage them
             foreach (var allowedState in comp.AllowedStates)

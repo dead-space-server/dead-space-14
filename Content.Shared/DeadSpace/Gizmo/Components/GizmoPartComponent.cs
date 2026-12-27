@@ -26,3 +26,10 @@ public sealed partial class GizmoSolderComponent : Component
 public sealed partial class GizmoPrinterComponent : Component
 {
 }
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class GizmoCombatUpgradeComponent : Component
+{
+}
+[RegisterComponent, NetworkedComponent]
+public sealed partial class GizmoChargingComponent : Component;

@@ -58,6 +58,7 @@ public sealed partial class AlertsUIController : UIController, IOnStateEntered<G
     {
         if (sender is ClientAlertsSystem system)
         {
+            e = EntityManager.System<Content.Client.DeadSpace.Psychiatry.PsychiatryClientSystem>().LocalAlerts(e); //DS-14
             UI?.SyncControls(system, system.AlertOrder, e);
         }
     }

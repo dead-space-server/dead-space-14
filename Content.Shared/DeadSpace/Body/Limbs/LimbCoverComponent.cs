@@ -2,7 +2,6 @@
 
 using Content.Shared.Atmos.Components;
 using Content.Shared.Clothing.Components;
-using Content.Shared.DeadSpace.Psychiatry;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
@@ -108,7 +107,7 @@ public static class LimbCoverRules
         var slots = inventory.GetSlotEnumerator(body);
         while (slots.NextItem(out var item, out var slot))
         {
-            if (entities.HasComponent<BreathToolComponent>(item) || entities.HasComponent<MedicalGagComponent>(item))
+            if (entities.HasComponent<BreathToolComponent>(item))
             {
                 if (zone == LimbZone.Mouth)
                     return true;

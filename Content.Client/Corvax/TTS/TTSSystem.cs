@@ -184,7 +184,8 @@ public sealed partial class TTSSystem : EntitySystem
         PlaySpeech(stream, source, parameters, false, true, cue: true);
     }
 
-    private void PlaySpeech(AudioStream stream, EntityUid? source, AudioParams parameters, bool whisper, bool radio,
+    //DS-14 start
+    private EntityUid? PlaySpeech(AudioStream stream, EntityUid? source, AudioParams parameters, bool whisper, bool radio,
         bool cue = false, bool suppressEcho = false, bool radioFiltered = false)
     {
         EntityUid? soundUid = null;
@@ -193,7 +194,7 @@ public sealed partial class TTSSystem : EntitySystem
             if (source is { } uid && TerminatingOrDeleted(uid))
             {
                 stream.Dispose();
-                return;
+                return null;
             }
             var playing = source is { } entity
                 ? _audio.PlayEntity(stream, entity, null, parameters.WithVolume(float.NegativeInfinity))
@@ -201,7 +202,7 @@ public sealed partial class TTSSystem : EntitySystem
             if (playing is not { } sound)
             {
                 stream.Dispose();
-                return;
+                return null;
             }
             soundUid = sound.Entity;
             var applyRadioFilter = radio && !cue && !radioFiltered;
@@ -211,6 +212,7 @@ public sealed partial class TTSSystem : EntitySystem
             if (applyRadioFilter)
                 sound.Component.Occlusion = RadioSpeech.FilterStrength;
             _audio.SetVolume(sound.Entity, parameters.Volume, sound.Component);
+            return soundUid;
         }
         catch (Exception e)
         {
@@ -222,8 +224,32 @@ public sealed partial class TTSSystem : EntitySystem
             }
             stream.Dispose();
             _sawmill.Warning($"Could not play speech audio: {e.Message}");
+            return null;
         }
     }
+
+    internal EntityUid? PlayPrivateWhisper(byte[]? data, out float seconds)
+    {
+        seconds = 0f;
+        if (_volume <= 0f || Content.Shared.DeadSpace.TTS.TtsAudioLimits.Bounded(data) is not { } audio)
+            return null;
+
+        try
+        {
+            using var input = new System.IO.MemoryStream(audio, false);
+            var stream = _audioManager.LoadAudioOggVorbis(input);
+            seconds = (float) stream.Length.TotalSeconds;
+            return PlaySpeech(stream, null, AudioParams.Default.WithVolume(AdjustVolume(true, false)),
+                true, false, suppressEcho: true);
+        }
+        catch (Exception e)
+        {
+            _sawmill.Warning($"Could not load private speech audio: {e.Message}");
+            return null;
+        }
+    }
+
+    //DS-14 end
 
     internal void OnPlayTTS(PlayTTSEvent ev)
     {

@@ -243444,7 +243444,7 @@ entities:
     - type: Transform
       pos: 20.5,51.5
       parent: 2
-- proto: ShockTherapyPaddles
+- proto: HandheldOscilloscope
   entities:
   - uid: 33578
     components:

@@ -145,7 +145,7 @@ public sealed partial class SurgerySupportSystem : EntitySystem
 
     private void OnVerbs(Entity<SurgerySupportUnitComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract)
+        if (!args.CanAccess || !args.CanInteract || ent.Comp.Portable)
             return;
 
         if (ent.Comp.Patient != null)

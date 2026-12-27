@@ -34,9 +34,18 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
     private const float UpdateTime = 1.0f;
     private const float RoguePowerConsumerThreshold = 100000;
 
+    //DS-14 start
+    private void OnGridRemoved(GridRemovalEvent ev)
+    {
+        _gridPowerCableChunks.Remove(ev.EntityUid);
+        _gridBrokenPowerCableChunks.Remove(ev.EntityUid);
+    }
+    //DS-14 end
+
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<GridRemovalEvent>(OnGridRemoved); //DS-14
 
         // Console events
         SubscribeLocalEvent<PowerMonitoringConsoleComponent, ComponentInit>(OnConsoleInit);

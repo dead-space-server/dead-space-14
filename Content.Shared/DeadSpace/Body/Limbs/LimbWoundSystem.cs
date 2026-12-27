@@ -709,15 +709,12 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
         EnsureZones(ent.Comp);
         var zones = CollectionsMarshal.AsSpan(ent.Comp.Zones);
-        var index = -1;
         var selectedIndex = -1;
         if (TryComp<LimbTargetComponent>(args.User, out var picked) && picked.Selected is { } selected)
             selectedIndex = LimbWoundRules.Index(selected);
-        index = LimbWoundRules.TreatIndex(zones, selectedIndex);
-        var burnOnly = (Heals(healing.Damage, "Heat") || Heals(healing.Damage, "Caustic"))
-                       && healing.BloodlossModifier >= 0 && !Heals(healing.Damage, "Blunt");
-        if (selectedIndex < 0 && burnOnly && MostBurned(zones) is var hot && hot >= 0)
-            index = hot;
+        var index = MendIndex(ent.Comp, healing.Damage, selectedIndex);
+        if (index < 0)
+            index = LimbWoundRules.TreatIndex(zones, selectedIndex);
         if (index >= 0)
             ent.Comp.LedgerZone = (LimbZone) index;
         if (index < 0)
@@ -767,22 +764,6 @@ public sealed partial class LimbWoundSystem : EntitySystem
         EnsureZones(ent.Comp);
         if (LimbWoundRules.CoolSkin(CollectionsMarshal.AsSpan(ent.Comp.Zones), cool))
             Dirty(ent);
-    }
-
-    private static int MostBurned(Span<LimbZoneState> zones)
-    {
-        var best = -1;
-        var worst = 0f;
-        for (var i = 0; i < zones.Length && i < LimbWoundRules.BodyZoneCount; i++)
-        {
-            if (zones[i].Severed || zones[i].Skin <= worst)
-                continue;
-
-            worst = zones[i].Skin;
-            best = i;
-        }
-
-        return best;
     }
 
     private void OnIgnited(Entity<LimbBodyComponent> ent, ref IgnitedEvent args)
@@ -923,7 +904,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
                     continue;
 
                 Note(ref state, type, value.Float());
-                if (type == "Cold")
+                if (type is "Cold" or "Caustic")
                     LimbWoundRules.ThermalBurn(zones, zone, value.Float() * limbs.Burn);
             }
         }
@@ -947,7 +928,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
                     continue;
 
                 Note(ref state, type, value.Float());
-                if (!fromStrike && type is "Heat" or "Cold")
+                if (!fromStrike && type is "Heat" or "Cold" or "Caustic")
                     LimbWoundRules.ThermalBurn(zones, zone, value.Float() * limbs.Burn);
 
                 changed = true;
@@ -2254,6 +2235,15 @@ public sealed partial class LimbWoundSystem : EntitySystem
         if (!_net.IsServer || !hit.Hit)
             return;
 
+        var neuralOrgan = (limbs.Present & LimbOrganMask.Core) != 0 ? LimbOrgan.Core : LimbOrgan.Brain;
+        if ((limbs.Present & LimbOrganMask.Brain) != 0 && hit.Organ == neuralOrgan
+            && strike.Amount > 0f && strike.WoundMultiplier > 0f)
+        {
+            var impact = new Neurology.BrainImpactEvent(strike.Amount * strike.WoundMultiplier * strike.RoundOrgan,
+                strike.Projectile || mark is LimbMark.Point or LimbMark.Edge);
+            RaiseLocalEvent(uid, ref impact);
+        }
+
         RunHooks(uid, strike, mark, hit);
     }
 
@@ -2279,7 +2269,7 @@ public sealed partial class LimbWoundSystem : EntitySystem
 
             switch (row.Hook)
             {
-                case LimbHooks.Concussion when hit.Concussion && !_net.IsClient && strike.WoundMultiplier > 0.99f && !strike.ThroughArmor && !Adrenaline(uid) && TryComp<LimbBodyComponent>(uid, out var drop) && drop.AllowDrop:
+                case LimbHooks.Concussion when hit.Concussion && !_net.IsClient && strike.WoundMultiplier > 0.99f && !strike.ThroughArmor && !Adrenaline(uid) && TryComp<LimbBodyComponent>(uid, out var drop) && drop.AllowDrop && (drop.Present & LimbOrganMask.Brain) != 0:
                     var heavy = scaled >= LimbOrganRules.ConcussionHit;
                     if (drop.DropHeavyOnly && mark == LimbMark.Blunt && !heavy)
                         break;
@@ -3066,7 +3056,14 @@ public sealed partial class LimbWoundSystem : EntitySystem
             return false;
 
         EnsureZones(limbs);
+        return MendIndex(limbs, heal, -1) >= 0;
+    }
+
+    private static int MendIndex(LimbBodyComponent limbs, DamageSpecifier heal, int selected)
+    {
         var burns = Heals(heal, "Heat") || Heals(heal, "Caustic");
+        var best = -1;
+        var score = float.NegativeInfinity;
         var count = Math.Min(limbs.Zones.Count, LimbWoundRules.BodyZoneCount);
         for (var i = 0; i < count; i++)
         {
@@ -3075,17 +3072,29 @@ public sealed partial class LimbWoundSystem : EntitySystem
             if (state.Severed)
                 continue;
 
-            if (burns && state.Skin > 0f)
-                return true;
-
-            if (state.Atrophied && !LimbWoundRules.Revives(zone))
+            var skin = burns && state.Skin > 0f;
+            var health = (!state.Atrophied || LimbWoundRules.Revives(zone))
+                         && state.Health < LimbWoundRules.HealthFor(zone, limbs) - 0.5f;
+            if (!skin && !health)
                 continue;
 
-            if (state.Health < LimbWoundRules.HealthFor(zone, limbs) - 0.5f)
-                return true;
+            if (i == selected)
+                return i;
+
+            var urgency = LimbWoundRules.Urgency(zone, state);
+            if (best >= 0 && burns && limbs.Zones[best].Skin != state.Skin)
+            {
+                if (state.Skin < limbs.Zones[best].Skin)
+                    continue;
+            }
+            else if (urgency <= score)
+                continue;
+
+            best = i;
+            score = urgency;
         }
 
-        return false;
+        return best;
     }
 
     private bool RestoreZones(LimbBodyComponent limbs)

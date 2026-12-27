@@ -176,7 +176,9 @@ public sealed partial class GizmoRuntimeSystem
         if (TryComp<ChamberMagazineAmmoProviderComponent>(gun, out var chamber))
             _gun.SetBoltClosed(gun, chamber, true);
         ent.Comp.Cooldowns["fire"] = ent.Comp.Cooldowns["reload"];
-        _adminLog.Add(LogType.Action, LogImpact.High, $"Gizmo {ToPrettyString(ent):gizmo} reloaded {ToPrettyString(gun):gun} (operator {ToPrettyString(ent.Comp.Operator):user})");
+        var impact = EnsureComp<GizmoAlertComponent>(ent.Comp.Board)
+            .Impact(GizmoAlert.Reload, ent.Comp.Operator, gun.ToString(), _timing.CurTime);
+        _adminLog.Add(LogType.Action, impact, $"Gizmo {ToPrettyString(ent):gizmo} reloaded {ToPrettyString(gun):gun} (operator {ToPrettyString(ent.Comp.Operator):user})");
     }
 
     private bool InSector(Device ent, EntityUid target)

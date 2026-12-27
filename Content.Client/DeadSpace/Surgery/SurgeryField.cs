@@ -170,6 +170,7 @@ public sealed class SurgeryField
     public bool Sever;
     public bool Insert;
     public bool Clamped;
+    public bool PickerOnly;
 
     private readonly record struct Spot(LimbOrgan Organ, string State, int X, int Y, int W, int H, float Cx, float Cy, float Height);
 
@@ -268,6 +269,8 @@ public sealed class SurgeryField
         _pulse = clock;
     }
 
+    internal Vector2 BleedCenter(int index) => _bleeds[index].At * Size;
+
     public void Bleed(int count)
     {
         if (_bleeds.Count > 0)
@@ -281,6 +284,14 @@ public sealed class SurgeryField
     public void StopBleed()
     {
         _bleeds.Clear();
+    }
+
+    internal void StanchInPicker(Vector2? at, float delta)
+    {
+        if (at is not { } position || !Stanching)
+            return;
+        _mouse = position;
+        Stanch(true, delta);
     }
 
     public bool Update(Vector2 world, bool down, bool pressed, bool picking, float delta, Vector2? picker = null)
@@ -300,7 +311,7 @@ public sealed class SurgeryField
             return true;
         }
 
-        if (!picking)
+        if (!picking || PickerOnly && picker == null)
             return false;
 
         if (pressed && Area.Contains(_mouse))
@@ -331,7 +342,7 @@ public sealed class SurgeryField
             if (amount <= 0f)
                 continue;
 
-            if (down && (at * Size - _mouse).Length() < 15f + 12f * amount)
+            if (down && (BleedCenter(i) - _mouse).Length() < 15f + 12f * amount)
                 amount = MathF.Max(0f, amount - delta / 0.6f);
 
             _bleeds[i] = (at, amount);
@@ -414,9 +425,18 @@ public sealed class SurgeryField
             handle.DrawTextureRect(_lift, _liftBox.Translated(rise), Color.White.WithAlpha(fade));
         }
 
-        foreach (var (at, left) in _bleeds)
+        DrawBleeds(handle);
+    }
+
+    internal void DrawBleeds(DrawingHandleScreen handle) => DrawBleeds(new Brush(null, handle));
+
+    private void DrawBleeds(Brush handle)
+    {
+        const float scale = 1f;
+        for (var i = 0; i < _bleeds.Count; i++)
         {
-            var center = at * Size;
+            var left = _bleeds[i].Left;
+            var center = BleedCenter(i);
             var width = (2f + MathF.Round(3f * left)) * scale;
             var color = left > 0 ? Color.FromHex("#A8202E") : Color.FromHex("#7A413A");
             handle.DrawRect(UIBox2.FromDimensions(center - new Vector2(width * 2, width), new Vector2(width * 4, width * 2)), color);

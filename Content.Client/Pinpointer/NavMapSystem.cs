@@ -19,6 +19,7 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
         Dictionary<NetEntity, NavMapBeacon> beacons;
         Dictionary<NetEntity, NavMapRegionProperties> regions;
 
+        component.ChunkKeysSnapshot = null; //DS-14
         switch (args.Current)
         {
             case NavMapDeltaState delta:

@@ -27,6 +27,9 @@ public sealed partial class PsychiatryPhrasesPrototype : IPrototype
     public List<string> Radio = new();
 
     [DataField]
+    public List<string> Routine = new();
+
+    [DataField]
     public List<string> FakeNames = new();
 
     [DataField]

@@ -1,6 +1,8 @@
 # Tier 1
 - type: technology
   id: HolopadHandheldTech
+  technologyPrerequisites:
+  - AudioVisualCommunication
   name: research-technology-holopadhandheld
   icon:
     sprite: _DeadSpace/Structures/Machines/holopad_h.rsi
@@ -10,9 +12,16 @@
   cost: 5000
   recipeUnlocks:
     - HolopadHandheld
+  matrix: # DS14
+    fields:
+    - FieldInformation
+    - FieldElectromagnetism
 
 - type: technology
   id: RIGEngineer
+  technologyPrerequisites:
+  - MediumCore
+  - IndustrialEngineering
   name: research-technology-rig-eng
   icon:
     sprite: _DeadSpace/RIGs/Engineer/backpack.rsi
@@ -28,11 +37,17 @@
     - PlastineOfEngineerRIG
     - HeatResistanceModuleEngineer
     - FireResistanceModuleEngineer
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldMatter
 
 # Tier 2
 
 - type: technology
   id: QuadBikeTech
+  technologyPrerequisites:
+  - PowerGeneration
   name: research-technology-quadbike
   icon:
     sprite: Objects/Vehicles/atv.rsi
@@ -43,9 +58,15 @@
   recipeUnlocks:
     - VehicleQuadBikeFlatpack
     - VehicleKeyUniversal
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldThermodynamics
 
 - type: technology
   id: HoldingBags
+  technologyPrerequisites:
+  - IndustrialEngineering
   name: research-technology-holding-bags
   icon:
     sprite: _DeadSpace/Objects/Specific/Hydroponics/plant_bag.rsi
@@ -56,12 +77,18 @@
   recipeUnlocks:
   - ChemBagOfHolding
   - PlantBagOfHolding
-
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldGravity
 
 # Tier 3
 
 - type: technology
   id: RIGSalvage
+  technologyPrerequisites:
+  - MediumCore
+  - SalvageEquipment
   name: research-technology-rig-salvage
   icon:
     sprite: _DeadSpace/RIGs/Salvage/Standart/backpack.rsi
@@ -76,9 +103,16 @@
     - ClothingHeadHelmetRIGSalvage
     - PlastineOfSalvageRIG
     - SpeedModifierModuleSalvage
+  matrix: # DS14
+    fields:
+    - FieldCrystallography
+    - FieldGravity
 
 - type: technology
   id: HoverbikeTech
+  technologyPrerequisites:
+  - QuadBikeTech
+  - IndustrialEngineering
   name: research-technology-hoverbike
   icon:
     sprite: _DeadSpace/Objects/Vehicles/hoverbike.rsi
@@ -89,3 +123,7 @@
   recipeUnlocks:
     - VehicleHoverbikeFlatpack
     - VehicleKeyUniversal
+  matrix: # DS14
+    fields:
+    - FieldGravity
+    - FieldEnergy

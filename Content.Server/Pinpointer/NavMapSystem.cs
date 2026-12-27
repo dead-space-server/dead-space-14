@@ -91,6 +91,7 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
         {
             chunk = new(origin);
             component.Chunks[origin] = chunk;
+            component.ChunkKeysSnapshot = null; //DS-14
         }
 
         return chunk;
@@ -230,6 +231,7 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
     {
         // Clear stale data
         component.Chunks.Clear();
+        component.ChunkKeysSnapshot = null; //DS-14
         component.Beacons.Clear();
 
         // Refresh beacons
@@ -312,6 +314,7 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
         }
 
         entity.Comp.Chunks.Remove(chunk.Origin);
+        entity.Comp.ChunkKeysSnapshot = null; //DS-14
         Dirty(entity);
         return true;
     }

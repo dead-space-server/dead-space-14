@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using System.Numerics;
 using Content.Shared.DeadSpace.Psychiatry;
 using Robust.Client.GameObjects;
@@ -26,7 +27,7 @@ public sealed class PsychiatryScareOverlay : Overlay
     private readonly List<ScareFx> _fx = new();
     private readonly Dictionary<(string Path, string State), Texture?> _frames = new();
 
-    public override OverlaySpace Space => OverlaySpace.WorldSpace;
+    public override OverlaySpace Space => OverlaySpace.WorldSpaceEntities;
 
     public SchizophreniaStage Stage;
     public int Seed;
@@ -36,7 +37,11 @@ public sealed class PsychiatryScareOverlay : Overlay
     public float ScareMaxSec = 120f;
 
     public Action<SoundSpecifier?>? PlaySound;
-
+    internal Func<EntityUid, PsychiatryScarePrototype, bool>? Pursue;
+    internal bool AllowPursuit;
+    internal bool AllowFlyby;
+    private PsychiatryScarePrototype? _pursuer;
+    private float _nextPursuitAt;
     private float _nextScareAt;
 
     public PsychiatryScareOverlay(
@@ -52,15 +57,22 @@ public sealed class PsychiatryScareOverlay : Overlay
         _random = random;
         _proto = proto;
         _resources = IoCManager.Resolve<IResourceCache>();
-        ZIndex = 210;
-        _nextScareAt = (float) timing.CurTime.TotalSeconds + random.NextFloat(ScareMinSec, ScareMaxSec);
+        ZIndex = (int) Content.Shared.DrawDepth.DrawDepth.Mobs;
     }
 
     public void Configure(EntityUid subject, SchizophreniaComponent schizo)
     {
+        Stage = schizo.Stage;
+        if (Subject == subject && Seed == schizo.Seed)
+            return;
+
+        _fx.Clear();
         Subject = subject;
         Seed = schizo.Seed;
-        Stage = schizo.Stage;
+        _pursuer = AllowPursuit ? Pick(true) : null;
+        var now = (float) _timing.CurTime.TotalSeconds;
+        _nextPursuitAt = now + Delay();
+        _nextScareAt = now + Delay();
     }
 
     public void Clear()
@@ -71,18 +83,13 @@ public sealed class PsychiatryScareOverlay : Overlay
 
     public void Tick(float dt)
     {
-        if (Subject is not { } subject || !_ent.EntityExists(subject) || Stage < SchizophreniaStage.Acute)
+        if (Subject is not { } subject || !_ent.EntityExists(subject) || Stage < SchizophreniaStage.Simple)
         {
             _fx.Clear();
             return;
         }
 
-        var t = (float) _timing.CurTime.TotalSeconds;
-        if (t >= _nextScareAt)
-        {
-            _nextScareAt = t + _random.NextFloat(ScareMinSec, ScareMaxSec);
-            SpawnScare(subject);
-        }
+        Schedule(subject, (float) _timing.CurTime.TotalSeconds);
 
         for (var i = _fx.Count - 1; i >= 0; i--)
         {
@@ -95,20 +102,52 @@ public sealed class PsychiatryScareOverlay : Overlay
         }
     }
 
-    private void SpawnScare(EntityUid subject)
+    private float Delay()
     {
+        var min = Math.Max(1f, ScareMinSec);
+        return _random.NextFloat(min, Math.Max(min, ScareMaxSec));
+    }
+
+    internal void Schedule(EntityUid subject, float now)
+    {
+        if (AllowPursuit && now >= _nextPursuitAt)
+        {
+            _pursuer ??= Pick(true);
+            var started = _pursuer != null && Pursue?.Invoke(subject, _pursuer) == true;
+            _nextPursuitAt = now + (started ? 2f : 1f) * Delay();
+            if (started)
+                _nextScareAt = now + Delay();
+        }
+        if (AllowFlyby && now >= _nextScareAt)
+        {
+            _nextScareAt = now + Delay();
+            SpawnScare(subject);
+        }
+    }
+
+    private PsychiatryScarePrototype? Pick(bool pursuit)
+    {
+        var seeded = pursuit ? new System.Random(Seed) : null;
         PsychiatryScarePrototype? picked = null;
         var total = 0;
-        foreach (var proto in _proto.EnumeratePrototypes<PsychiatryScarePrototype>())
+        IEnumerable<PsychiatryScarePrototype> pool = _proto.EnumeratePrototypes<PsychiatryScarePrototype>();
+        if (pursuit)
+            pool = pool.OrderBy(p => p.ID, StringComparer.Ordinal);
+        foreach (var proto in pool)
         {
-            if (proto.Weight <= 0)
+            if (proto.Weight <= 0 || (proto.AttackRange > 0f) != pursuit)
                 continue;
             total += proto.Weight;
-            if (picked == null || _random.Next(total) < proto.Weight)
+            if (picked == null || (seeded?.Next(total) ?? _random.Next(total)) < proto.Weight)
                 picked = proto;
         }
 
-        if (picked == null || picked.Sprite is not SpriteSpecifier.Rsi sprite)
+        return picked;
+    }
+
+    private void SpawnScare(EntityUid subject)
+    {
+        if (Pick(false) is not { Sprite: SpriteSpecifier.Rsi sprite } picked)
             return;
 
         var origin = _xform.GetWorldPosition(subject);
@@ -173,6 +212,8 @@ public sealed class PsychiatryScareOverlay : Overlay
             return;
 
         var handle = args.WorldHandle;
+        handle.SetTransform(Matrix3x2.Identity);
+        handle.UseShader(null);
         var t = (float) _timing.CurTime.TotalSeconds;
 
         foreach (var fx in _fx)

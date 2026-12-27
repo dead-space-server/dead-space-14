@@ -1,6 +1,7 @@
 ﻿using Content.Shared.Administration.Logs;
 using Content.Shared.Actions.Events;
 using Content.Shared.Body.Components;
+using Content.Shared.DeadSpace.Critters; //DS-14
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry;
@@ -405,9 +406,15 @@ public sealed partial class IngestionSystem : EntitySystem
 
         _stomach.TryTransferSolution(stomachToUse.Value.Owner, split, stomachToUse);
 
+        //DS-14 start
+        var grazing = TryComp<CritterGrazeComponent>(entity, out var graze) && !forceFed;
+        if (grazing)
+            SetGrazeCooldown(graze!);
+        //DS-14 end
+
         if (!afterEv.Destroy)
         {
-            args.Repeat = afterEv.Repeat;
+            args.Repeat = !grazing && afterEv.Repeat; //DS-14
             return;
         }
 

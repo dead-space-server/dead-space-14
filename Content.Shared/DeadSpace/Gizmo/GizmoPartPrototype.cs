@@ -115,6 +115,10 @@ public enum GizmoPartRole : byte
     Safety,
     FanCharge,
     MetalDetector,
+    Pointer,
+    StationRadio,
+    SpeechSynthesizer,
+    Charger,
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -168,9 +172,17 @@ public sealed partial class GizmoPartPrototype : IPrototype
     public bool IsInput => Role is GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
         or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.Keyboard or GizmoPartRole.StationLink
         or GizmoPartRole.AtmosSensor or GizmoPartRole.Peripheral or GizmoPartRole.Oscillator or GizmoPartRole.Machine or GizmoPartRole.MetalDetector
+        or GizmoPartRole.Pointer or GizmoPartRole.StationRadio
         or >= GizmoPartRole.Illuminance and <= GizmoPartRole.Presence;
 
     public bool IsLogic => Role is >= GizmoPartRole.Mux and <= GizmoPartRole.Delay;
+
+    public static readonly IReadOnlyDictionary<string, EntProtoId> VoicePresets = new Dictionary<string, EntProtoId>
+    {
+        ["female"] = "AiHeld",
+        ["male"] = "BorgChassisSecurity",
+        ["robot"] = "BorgChassisGeneric",
+    };
 
     public static readonly GizmoPartRole[] Readable = Array.FindAll(Enum.GetValues<GizmoPartRole>(),
         r => r is not (GizmoPartRole.Battery or GizmoPartRole.Processor));
@@ -179,7 +191,7 @@ public sealed partial class GizmoPartPrototype : IPrototype
         r => r is >= GizmoPartRole.Illuminance and <= GizmoPartRole.Sorter or GizmoPartRole.Marker
             or GizmoPartRole.Eeprom or GizmoPartRole.Logger or GizmoPartRole.Disk or GizmoPartRole.Oscillator
             or >= GizmoPartRole.Delay and <= GizmoPartRole.Peripheral or GizmoPartRole.Light or GizmoPartRole.Usb or GizmoPartRole.Recorder
-            or GizmoPartRole.RemoteCamera or GizmoPartRole.Display or GizmoPartRole.Radio or GizmoPartRole.Wireless
+            or GizmoPartRole.RemoteCamera or GizmoPartRole.Display or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.StationRadio
             or GizmoPartRole.Keyboard or GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
-            or GizmoPartRole.Gps or GizmoPartRole.StationLink or GizmoPartRole.AtmosSensor);
+            or GizmoPartRole.Gps or GizmoPartRole.StationLink or GizmoPartRole.AtmosSensor or GizmoPartRole.SpeechSynthesizer);
 }

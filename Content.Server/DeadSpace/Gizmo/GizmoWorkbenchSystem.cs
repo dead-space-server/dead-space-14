@@ -241,13 +241,13 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
             var take = Math.Min(need, _stack.GetCount(solder));
             need -= take;
             if (take >= _stack.GetCount(solder))
-                QueueDel(solder);
+                Del(solder);
             else
                 _stack.ReduceCount(solder, take);
         }
 
         foreach (var item in used)
-            QueueDel(item);
+            Del(item);
 
         board.Comp.Joints = joints;
         board.Comp.Stage = GizmoBoardStage.Soldered;

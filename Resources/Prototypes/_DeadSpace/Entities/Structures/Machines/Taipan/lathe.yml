@@ -330,6 +330,7 @@
     - MedicalClothingStatic
     - EmptyMedkitsStatic
     - TaipanSurgeryStatic
+    - DeadSpaceNeurosurgeryStatic
     dynamicPacks:
     - Chemistry
     - TaipanMedical

@@ -57,9 +57,6 @@ public sealed partial class GizmoVirusSystem : EntitySystem
         return true;
     }
 
-    private static bool IsAntivirus(GizmoDiskKind kind) =>
-        kind is GizmoDiskKind.Antivirus or GizmoDiskKind.AntivirusSpider or GizmoDiskKind.AntivirusGlitch or GizmoDiskKind.AntivirusAdware;
-
     private static bool Counters(GizmoDiskKind disk, GizmoDiskKind virus) => disk switch
     {
         GizmoDiskKind.Antivirus => true,
@@ -101,7 +98,7 @@ public sealed partial class GizmoVirusSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (IsAntivirus(ent.Comp.Kind))
+        if (ent.Comp.IsAntivirus)
         {
             if (TryComp<GizmoVirusComponent>(target, out var virus) && !Counters(ent.Comp.Kind, virus.Kind))
             {

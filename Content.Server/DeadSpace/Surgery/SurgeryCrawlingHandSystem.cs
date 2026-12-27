@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Server.Fluids.EntitySystems;
 using Content.Shared.Body.Part;
+using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
@@ -11,6 +13,8 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Mobs;
 using Content.Shared.Popups;
+using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -29,6 +33,8 @@ public sealed partial class SurgeryCrawlingHandComponent : Component
 
 public sealed partial class SurgeryCrawlingHandSystem : EntitySystem
 {
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
@@ -46,6 +52,8 @@ public sealed partial class SurgeryCrawlingHandSystem : EntitySystem
         SubscribeLocalEvent<SurgeryCrawlingHandComponent, GetVerbsEvent<AlternativeVerb>>(OnLiving);
         SubscribeLocalEvent<DoorComponent, GetVerbsEvent<Verb>>(OnDoor);
         SubscribeLocalEvent<SurgeryCrawlingHandComponent, PickupAttemptEvent>(OnPickup);
+        SubscribeLocalEvent<BeforeSplashEvent>(OnSplash);
+        SubscribeLocalEvent<SurgeryCrawlingHandComponent, ReactionEntityEvent>(OnReaction);
         SubscribeLocalEvent<SurgeryCrawlingHandComponent, MobStateChangedEvent>(OnState);
     }
 
@@ -119,7 +127,7 @@ public sealed partial class SurgeryCrawlingHandSystem : EntitySystem
         if (user != ent.Owner)
         {
             if (HasComp<HandsComponent>(user) && !HasComp<SurgeryCrawlingHandComponent>(user))
-                args.Verbs.Add(new AlternativeVerb { Text = Loc.GetString("ds-crawl-catch"), Act = () => Release(ent, user) });
+                args.Verbs.Add(new AlternativeVerb { Text = Loc.GetString("ds-crawl-catch"), Act = () => _hands.TryPickupAnyHand(user, ent.Owner) });
             return;
         }
 
@@ -164,6 +172,34 @@ public sealed partial class SurgeryCrawlingHandSystem : EntitySystem
             args.Cancel();
     }
 
+    private void OnSplash(ref BeforeSplashEvent args)
+    {
+        var solution = args.Solution;
+        if (solution.GetTotalPrototypeQuantity("ChloralHydrate") < Dose)
+            return;
+
+        foreach (var uid in _lookup.GetEntitiesInRange(args.Coordinates, args.Range))
+        {
+            if (!TryComp<SurgeryCrawlingHandComponent>(uid, out var hand) || hand.Original == null || TerminatingOrDeleted(uid))
+                continue;
+
+            if (_containers.TryGetContainingContainer(uid, out var container)
+                && container.ID != StorageComponent.ContainerId && !_hands.IsHolding(container.Owner, uid))
+                continue;
+
+            solution.RemoveReagent("ChloralHydrate", Dose, ignoreReagentData: true);
+            Release((uid, hand), null);
+            if (solution.GetTotalPrototypeQuantity("ChloralHydrate") < Dose)
+                break;
+        }
+    }
+
+    private void OnReaction(Entity<SurgeryCrawlingHandComponent> ent, ref ReactionEntityEvent args)
+    {
+        if (args.Method == ReactionMethod.Touch && args.Reagent.ID == "ChloralHydrate" && args.ReagentQuantity.Quantity >= Dose)
+            Release(ent, null);
+    }
+
     private void OnState(Entity<SurgeryCrawlingHandComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.NewMobState == MobState.Dead)
@@ -175,15 +211,34 @@ public sealed partial class SurgeryCrawlingHandSystem : EntitySystem
         if (TerminatingOrDeleted(ent))
             return;
 
+        EntityUid? holder = null;
+        EntityUid? bag = null;
+        if (_containers.TryGetContainingContainer(ent.Owner, out var container))
+        {
+            if (container.ID == StorageComponent.ContainerId && HasComp<StorageComponent>(container.Owner))
+            {
+                bag = container.Owner;
+                _containers.Remove(ent.Owner, container, force: true);
+            }
+            else if (_hands.IsHolding(container.Owner, ent.Owner))
+            {
+                holder = container.Owner;
+                _hands.TryDrop(container.Owner, ent.Owner, checkActionBlocker: false);
+            }
+        }
+
         var original = ent.Comp.Original;
         ent.Comp.Original = null;
         _hands.TryDrop(ent.Owner, checkActionBlocker: false);
         if (original is { } part && !TerminatingOrDeleted(part)
             && _containers.TryGetContainingContainer(part, out var slot)
-            && slot.Owner == ent.Owner && slot.ID == "original-hand")
+            && slot.Owner == ent.Owner && slot.ID == "original-hand"
+            && _containers.Remove(part, slot, force: true))
         {
-            if (_containers.Remove(part, slot, force: true) && user is { } catcher)
+            if ((holder ?? user) is { } catcher)
                 _hands.TryPickupAnyHand(catcher, part);
+            else if (bag is { } storage)
+                _storage.Insert(storage, part, out _, playSound: false);
         }
 
         QueueDel(ent);

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "bruise"
+    },
+    {
+      "name": "clamp"
+    },
+    {
+      "name": "clot"
+    },
+    {
+      "name": "edema"
+    },
+    {
+      "name": "heat"
+    },
+    {
+      "name": "joint"
+    },
+    {
+      "name": "lead"
+    },
+    {
+      "name": "necrosis"
+    },
+    {
+      "name": "scorch"
+    },
+    {
+      "name": "socket-empty"
+    },
+    {
+      "name": "vessel"
+    }
+  ]
+}

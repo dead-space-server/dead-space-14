@@ -45,7 +45,8 @@ public sealed class SurgeryProneSystem : EntitySystem
 
     private bool CanFlip(EntityUid patient)
     {
-        return TryComp<BuckleComponent>(patient, out var buckle) && buckle.Buckled
+        return !OperatingPosition.Seated(EntityManager, patient)
+               && TryComp<BuckleComponent>(patient, out var buckle) && buckle.Buckled
                && buckle.BuckledTo is { } strap && HasComp<SurgerySurfaceComponent>(strap);
     }
 

@@ -455,7 +455,7 @@
   parent: GizmoCaseBase
   id: GizmoCaseMounted
   name: настенный корпус гизмоса
-  description: Корпус, который можно прикрутить к полу ключом. Плата на восемь или шестнадцать. Подходит для будильников и сторожей.
+  description: Возьмите корпус в руку и щёлкните по стене. Чтобы снять его, используйте гаечный ключ. Можно также прикрутить к полу. Подходит для плат на 8 и 16 деталей.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
@@ -642,3 +642,20 @@
 
 - type: Tag
   id: GizmoPart
+
+- type: entity
+  parent: BaseItem
+  id: GizmoCombatUpgrade
+  name: плата боевых модификаций
+  description: Открывает боевые детали на 3D-принтере гизмосов, пока находится в его разъёме.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    state: combat
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/operator.rsi
+    heldPrefix: combat
+    size: Small
+  - type: GizmoCombatUpgrade
+  - type: StaticPrice
+    price: 20

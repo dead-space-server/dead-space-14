@@ -846,3 +846,58 @@
   - { name: "+", kind: Positive, x: 0, y: 0 }
   - { name: "-", kind: Negative, x: 1, y: 0 }
   - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Pointer
+  name: gizmo-part-pointer
+  prefix: pointer
+  item: GizmoPartPointer
+  role: Pointer
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: StationRadio
+  name: gizmo-part-stationradio
+  prefix: com
+  item: GizmoPartStationRadio
+  role: StationRadio
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: SpeechSynthesizer
+  name: gizmo-part-speechsynthesizer
+  prefix: tts
+  item: GizmoPartSpeechSynthesizer
+  role: SpeechSynthesizer
+  width: 2
+  height: 2
+  color: "#326467"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 0, y: 1 }
+  - { name: s, kind: Signal, x: 1, y: 1 }
+- type: gizmoPart
+  id: Charger
+  name: gizmo-part-charger
+  prefix: charger
+  item: GizmoPartCharger
+  role: Charger
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }

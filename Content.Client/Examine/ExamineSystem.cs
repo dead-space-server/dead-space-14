@@ -252,6 +252,15 @@ namespace Content.Client.Examine
                 hBox.AddChild(spriteView);
             }
 
+            //DS-14 start
+            if (target != player && HasComp<Content.Shared.Humanoid.HumanoidAppearanceComponent>(target)
+                && TryComp<Content.Shared.DeadSpace.Body.Neurology.NeurologicalComponent>(player, out var neuro))
+            {
+                var loss = neuro.Worst(Content.Shared.DeadSpace.Body.Neurology.BrainFunction.Memory);
+                if (loss > 0 && (loss == 3 || Math.Abs(target.GetHashCode() % 3) < loss))
+                    knowTarget = false;
+            }
+            //DS-14 end
             if (knowTarget)
             {
                 var itemName = FormattedMessage.EscapeText(Identity.Name(target, EntityManager, player));

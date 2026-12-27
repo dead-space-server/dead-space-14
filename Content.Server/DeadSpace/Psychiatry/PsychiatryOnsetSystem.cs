@@ -1,6 +1,5 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
-using Content.Server.Popups;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -16,7 +15,6 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Medical;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Popups;
 using Content.Shared.Slippery;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
@@ -31,7 +29,6 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private PopupSystem _popup = default!;
     [Dependency] private PsychiatrySystem _psychiatry = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -120,7 +117,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
         if (!_random.Prob(chance))
             return;
 
-        Notify(ent, _psychiatry.TryOnsetOrEscalate(ent, stage, "defibrillation"));
+        _psychiatry.TryOnsetOrEscalate(ent, stage, "defibrillation");
     }
 
     private void OnDrunk(Entity<MobStateComponent> ent, ref SharedDrunkSystem.DrunkEvent args)
@@ -129,7 +126,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
             return;
         if (!_random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryAlcoholChance)))
             return;
-        Notify(ent, _psychiatry.TryOnsetOrEscalate(ent, SchizophreniaStage.Latent, "alcohol", harm: true));
+        _psychiatry.TryOnsetOrEscalate(ent, SchizophreniaStage.Latent, "alcohol", harm: true);
     }
 
     private void OnEmp(Entity<MobStateComponent> ent, ref EmpPulseEvent args)
@@ -137,7 +134,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
         if (!_psychiatry.IsPositronic(ent) || !_random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryEmpChance)))
             return;
 
-        NotifyCyber(ent, _psychiatry.TryApplyCyber(ent, SchizophreniaStage.Latent, "emp", harm: true));
+        _psychiatry.TryApplyCyber(ent, SchizophreniaStage.Latent, "emp", harm: true);
     }
 
     private void OnDamageChanged(Entity<HumanoidAppearanceComponent> ent, ref DamageChangedEvent args)
@@ -151,7 +148,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
                 && Total(args, "Shock") >= _cfg.GetCVar(CCCCVars.PsychiatryIonShockMin)
                 && DamageRollReady(ent, static roll => roll.NextShockRoll, static (roll, next) => roll.NextShockRoll = next)
                 && _random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryIonChance)))
-                NotifyCyber(ent, _psychiatry.TryApplyCyber(ent, SchizophreniaStage.Latent, "ion", harm: true));
+                _psychiatry.TryApplyCyber(ent, SchizophreniaStage.Latent, "ion", harm: true);
             return;
         }
 
@@ -168,7 +165,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
             var stage = _random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryRadiationStageSplit))
                 ? SchizophreniaStage.Latent
                 : SchizophreniaStage.Simple;
-            Notify(ent, _psychiatry.TryOnsetOrEscalate(ent, stage, "radiation", harm: true));
+            _psychiatry.TryOnsetOrEscalate(ent, stage, "radiation", harm: true);
         }
     }
 
@@ -214,7 +211,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
                     continue;
                 if (!_random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryHarmfulReagentChance)))
                     continue;
-                Notify(uid, _psychiatry.TryOnsetOrEscalate(uid, SchizophreniaStage.Latent, $"harmful-reagent:{reagent.Id}", harm: true));
+                _psychiatry.TryOnsetOrEscalate(uid, SchizophreniaStage.Latent, $"harmful-reagent:{reagent.Id}", harm: true);
                 break;
             }
         }
@@ -226,9 +223,9 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
             return false;
 
         if (_psychiatry.IsPositronic(slipped))
-            return NotifyCyber(slipped, _psychiatry.TryApplyCyber(slipped, SchizophreniaStage.Latent, "slip"));
+            return _psychiatry.TryApplyCyber(slipped, SchizophreniaStage.Latent, "slip");
 
-        return Notify(slipped, _psychiatry.TryOnsetOrEscalate(slipped, SchizophreniaStage.Latent, "slip"));
+        return _psychiatry.TryOnsetOrEscalate(slipped, SchizophreniaStage.Latent, "slip");
     }
 
     public bool TryAsphyxiationRoll(EntityUid uid, float roll)
@@ -243,21 +240,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
         var stage = asphyx >= _cfg.GetCVar(CCCCVars.PsychiatryAsphyxiationSevere)
             ? SchizophreniaStage.Simple
             : SchizophreniaStage.Latent;
-        return Notify(uid, _psychiatry.TryOnsetOrEscalate(uid, stage, "asphyxiation", harm: true));
-    }
-
-    private bool Notify(EntityUid uid, bool applied)
-    {
-        if (applied)
-            _popup.PopupEntity(Loc.GetString("psychiatry-onset-felt"), uid, uid, PopupType.MediumCaution);
-        return applied;
-    }
-
-    private bool NotifyCyber(EntityUid uid, bool applied)
-    {
-        if (applied)
-            _popup.PopupEntity(Loc.GetString("psychiatry-cyber-onset"), uid, uid, PopupType.MediumCaution);
-        return applied;
+        return _psychiatry.TryOnsetOrEscalate(uid, stage, "asphyxiation", harm: true);
     }
 
     private void ScanMedicines(List<EntityUid> bodies)
@@ -307,7 +290,7 @@ public sealed partial class PsychiatryOnsetSystem : EntitySystem
         if (!_random.Prob(chance))
             return;
 
-        Notify(uid, _psychiatry.TryOnsetOrEscalate(uid, SchizophreniaStage.Latent, $"medicine:{reagent.Id}", harm: true));
+        _psychiatry.TryOnsetOrEscalate(uid, SchizophreniaStage.Latent, $"medicine:{reagent.Id}", harm: true);
     }
 
     private IEnumerable<ProtoId<ReagentPrototype>> HarmfulReagents()

@@ -1,0 +1,190 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: BaseMemoryCard
+  name: memory card
+  description: Inspect the picture and hand the card back to the examiner.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper
+  - type: Item
+    size: Tiny
+    sprite: Objects/Misc/bureaucracy.rsi
+    inhandVisuals:
+      left:
+      - state: paper-inhand-left
+      right:
+      - state: paper-inhand-right
+  - type: ActivatableUI
+    key: enum.MemoryCardUiKey.Key
+    singleUser: false
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.MemoryCardUiKey.Key:
+        type: PictureRecallBoundUserInterface
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard1
+  components:
+  - type: MemoryCard
+    picture: 0
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard2
+  components:
+  - type: MemoryCard
+    picture: 1
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard3
+  components:
+  - type: MemoryCard
+    picture: 2
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard4
+  components:
+  - type: MemoryCard
+    picture: 3
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard5
+  components:
+  - type: MemoryCard
+    picture: 4
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard6
+  components:
+  - type: MemoryCard
+    picture: 5
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard7
+  components:
+  - type: MemoryCard
+    picture: 6
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard8
+  components:
+  - type: MemoryCard
+    picture: 7
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard9
+  components:
+  - type: MemoryCard
+    picture: 8
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard10
+  components:
+  - type: MemoryCard
+    picture: 9
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard11
+  components:
+  - type: MemoryCard
+    picture: 10
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard12
+  components:
+  - type: MemoryCard
+    picture: 11
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard13
+  components:
+  - type: MemoryCard
+    picture: 12
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard14
+  components:
+  - type: MemoryCard
+    picture: 13
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard15
+  components:
+  - type: MemoryCard
+    picture: 14
+
+- type: entity
+  parent: BaseMemoryCard
+  id: MemoryCard16
+  components:
+  - type: MemoryCard
+    picture: 15
+
+- type: entity
+  parent: BoxBaseSmall
+  id: MemoryCardSet
+  name: memory card folder
+  description: Sixteen loose picture cards for a memory test.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Psychiatry/inkblot_cards.rsi
+    state: memory
+  - type: Item
+    sprite: Objects/Misc/folders.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        color: "#64B9B0"
+      right:
+      - state: inhand-right
+        color: "#64B9B0"
+  - type: Storage
+    maxItemSize: Tiny
+    grid:
+    - 0,0,3,3
+    whitelist:
+      components:
+      - MemoryCard
+  - type: StorageFill
+    contents:
+    - id: MemoryCard1
+    - id: MemoryCard2
+    - id: MemoryCard3
+    - id: MemoryCard4
+    - id: MemoryCard5
+    - id: MemoryCard6
+    - id: MemoryCard7
+    - id: MemoryCard8
+    - id: MemoryCard9
+    - id: MemoryCard10
+    - id: MemoryCard11
+    - id: MemoryCard12
+    - id: MemoryCard13
+    - id: MemoryCard14
+    - id: MemoryCard15
+    - id: MemoryCard16

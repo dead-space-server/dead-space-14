@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Body.Neurology;
 using Content.Server.Chat.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Robust.Shared.Player;
@@ -45,7 +46,8 @@ public sealed partial class LimbHearingSystem : EntitySystem
     public bool CantHear(EntityUid uid)
     {
         return LimbHearing.State(EntityManager, uid) == LimbHearingState.Deaf
-               || _status.HasEffectComp<DeafStatusEffectComponent>(uid);
+               || _status.HasEffectComp<DeafStatusEffectComponent>(uid)
+               || TryComp<NeurologicalComponent>(uid, out var neuro) && neuro.Worst(BrainFunction.Hearing) >= 3;
     }
 
     public void Damage(EntityUid uid, float amount, LimbBodyComponent? limbs = null)

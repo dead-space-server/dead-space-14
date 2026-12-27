@@ -3,11 +3,14 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client.DeadSpace.PdaArcade;
+using Content.Client.Eye;
+using Content.Client.Viewport;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -29,6 +32,8 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     {
         base.Open();
         _window = this.CreateWindow<GizmoTerminalWindow>();
+        _window.OnClose += () => _window?.SetCamera(null);
+        _window.OnView += view => SendMessage(new GizmoTerminalViewMessage(view));
         _window.OnUpload += (source, blocks) => SendMessage(new GizmoTerminalUploadMessage(source, blocks));
         _window.OnWriteDisk += kind => SendMessage(new GizmoTerminalWriteDiskMessage(kind));
         _window.OnWriteGame += source => SendMessage(new GizmoTerminalWriteGameMessage(source));
@@ -42,6 +47,10 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);
+        if (message is GizmoCameraFeedMessage feed)
+            _window?.SetCamera(feed.Camera);
+        if (message is GizmoTerminalViewMessage screen)
+            _window?.Mirror(screen.View);
         if (message is GizmoOsSaveResult result)
             _window?.Saved(result);
         if (message is GizmoDisassembly challenge)
@@ -54,7 +63,7 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     {
         base.UpdateState(state);
         if (state is GizmoTerminalBoundUserInterfaceState st)
-            _window?.UpdateState(st);
+            _window?.UpdateState(st, st.Operator != EntMan.GetNetEntity(IoCManager.Resolve<IPlayerManager>().LocalEntity));
     }
 }
 
@@ -109,7 +118,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private readonly List<GizmoTermButton> _buttons = new();
     private readonly List<Label> _ink = new();
     private readonly List<Label> _gold = new();
-    private readonly List<GizmoSwatch> _swatches = new();
+    private readonly GizmoThemeSettings _settings;
     private StyleBoxFlat? _rootBox;
     private StyleBoxFlat? _barBox;
     private PanelContainer? _windowPanel;
@@ -132,9 +141,17 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private bool _bsod;
     private bool _booted;
     private bool _emptyShown;
+    private readonly Control _cover = new() { MouseFilter = MouseFilterMode.Stop, Visible = false };
+    private bool _sharing;
+    private bool _watching;
+    private float _viewDelay;
+    private float _refreshDelay;
+    private GizmoTerminalView? _lastView;
+    public event Action<GizmoTerminalView>? OnView;
 
     public GizmoTerminalWindow()
     {
+        GizmoThemeSettings.Load();
         Title = "gizmo";
         MinSize = SetSize = new Vector2(1100, 700);
         Contents.Margin = new Thickness(0);
@@ -221,7 +238,12 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _promptLabel = Ink(_trace.Prompt, font);
         _promptLabel.Margin = new Thickness(0);
         promptRow.AddChild(_promptLabel);
-        var prompt = new HistoryLineEdit { HorizontalExpand = true, Stylesheet = PromptSheet(font) };
+        var prompt = new HistoryLineEdit
+        {
+            HorizontalExpand = true,
+            Stylesheet = PromptSheet(font),
+            IsValid = text => text.Length <= GizmoOs.MaxLine,
+        };
         _prompt = prompt;
         prompt.OnTextEntered += args => Submit(prompt, args.Text);
         promptRow.AddChild(prompt);
@@ -285,23 +307,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         diskPage.AddChild(ejectDisk);
         diskPage.AddChild(ejectBoard);
 
-        var setPage = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(12),
-        };
-        setPage.AddChild(Ink("theme", font, gold: true));
-        var themes = new GridContainer { Columns = 4 };
-        for (var i = 0; i < GizmoTermTheme.Presets.Length; i++)
-        {
-            var index = i;
-            themes.AddChild(Button(GizmoTermTheme.Presets[i].Name, font, () => GizmoTermTheme.ApplyPreset(index)));
-        }
-
-        setPage.AddChild(themes);
-        setPage.AddChild(Swatches("background", GizmoTermTheme.Backgrounds, color => GizmoTermTheme.Apply(color, GizmoTermTheme.Text, GizmoTermTheme.Accent)));
-        setPage.AddChild(Swatches("text", GizmoTermTheme.Texts, color => GizmoTermTheme.Apply(GizmoTermTheme.Background, color, GizmoTermTheme.Accent)));
-        setPage.AddChild(Swatches("accent", GizmoTermTheme.Accents, color => GizmoTermTheme.Apply(GizmoTermTheme.Background, GizmoTermTheme.Text, color)));
+        _settings = new GizmoThemeSettings(font);
+        var setPage = new ScrollContainer { HScrollEnabled = false };
+        setPage.AddChild(_settings);
 
         _empty = new Label
         {
@@ -334,6 +342,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _boot.AddChild(_bootText);
         column.AddChild(_boot);
         root.AddChild(column);
+        root.AddChild(_cover);
         Contents.AddChild(root);
         foreach (var child in Children)
         {
@@ -346,8 +355,30 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         Show(0);
     }
 
-    public void UpdateState(GizmoTerminalBoundUserInterfaceState state)
+    public void UpdateState(GizmoTerminalBoundUserInterfaceState state, bool watching)
     {
+        _sharing = state.Sharing && !watching;
+        if (!_sharing)
+            _lastView = null;
+        if (_watching != watching)
+        {
+            _watching = _cover.Visible = watching;
+            if (watching)
+            {
+                _prompt?.ReleaseKeyboardFocus();
+                _editor.ReleaseKeyboardFocus();
+                _bootDone = true;
+            }
+            else
+            {
+                _editor.WatchPrompt = null;
+                _prompt?.Clear();
+                _bootLive = _bootDone = state.Booted;
+                Show(0);
+            }
+        }
+
+        Title = watching ? "gizmo / view" : _sharing ? "gizmo / live" : "gizmo";
         _booted = state.Booted;
         var restored = _editor.CombatUnlocked && !state.Hacked;
         _editor.CombatUnlocked = state.Hacked;
@@ -368,7 +399,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         if (!_bootLive)
         {
             _bootLive = true;
-            if (state.Booted)
+            if (state.Booted || watching)
             {
                 _bootDone = true;
                 _bsod = false;
@@ -407,7 +438,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _epoch = state.LoadEpoch;
             _epochSeen = true;
         }
-        else if (state.LoadEpoch != _epoch && state.LoadedName.Length > 0)
+        else if (!watching && state.LoadEpoch != _epoch && state.LoadedName.Length > 0)
         {
             _epoch = state.LoadEpoch;
             if (_editor.SetText(state.LoadedSource))
@@ -433,18 +464,123 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         }
 
         PaintTitle();
+        if (watching && state.View != null)
+            Mirror(state.View);
+    }
+
+    public void Mirror(GizmoTerminalView view)
+    {
+        if (!_watching)
+            return;
+
+        if (view.Page == 0)
+        {
+            if (_prompt != null)
+                _prompt.Text = view.Prompt;
+            _shell.Text = view.Text;
+            _followShell = 3;
+        }
+        else if (view.Page == 1)
+            _editor.Mirror(view);
+        else if (view.Page == 2 && view.Text != _blocks.Serialize())
+            _blocks.Load(view.Text);
+
+        _open[view.Page] = !view.Empty;
+        FocusTag(view.Page);
+    }
+
+    private void ShareView(float elapsed)
+    {
+        _refreshDelay -= elapsed;
+        _viewDelay -= elapsed;
+        if (_viewDelay > 0)
+            return;
+
+        _viewDelay = 0.15f;
+        var text = _page switch
+        {
+            0 => _shell.Text ?? "",
+            2 => _blocks.Serialize(),
+            _ => "",
+        };
+        if (text.Length > 20000)
+            text = text[^20000..];
+        var prompt = _page == 0 && _prompt?.Text is { Length: <= GizmoOs.MaxLine } line ? line : "";
+        var view = _page == 1
+            ? _editor.Capture(_emptyShown)
+            : new GizmoTerminalView(_page, text, prompt, 0, 0, false, "", _emptyShown);
+        if (view == _lastView && _refreshDelay > 0)
+            return;
+
+        _refreshDelay = 2f;
+        _lastView = view;
+        OnView?.Invoke(view);
+    }
+
+    private DefaultWindow? _monitor;
+    private NetEntity? _feed;
+    private EntityUid? _cameraEye;
+    private readonly FixedEye _monitorEye = new() { DrawFov = false };
+
+    public void SetCamera(NetEntity? feed)
+    {
+        _feed = feed;
+        var old = _monitor;
+        _monitor = null;
+        old?.Close();
+        if (_cameraEye is { } previous)
+            IoCManager.Resolve<IEntityManager>().System<EyeLerpingSystem>().RemoveEye(previous);
+        _cameraEye = null;
+    }
+
+    private void UpdateCamera()
+    {
+        if (_feed == null)
+            return;
+        var entities = IoCManager.Resolve<IEntityManager>();
+        if (entities.GetEntity(_feed) is not { } camera || !entities.TryGetComponent<EyeComponent>(camera, out var eye))
+            return;
+        _monitorEye.Position = eye.Eye.Position;
+        _monitorEye.Offset = eye.Eye.Offset;
+        _monitorEye.Rotation = eye.Eye.Rotation;
+        _monitorEye.Zoom = eye.Eye.Zoom;
+        if (_monitor != null)
+            return;
+        _cameraEye = camera;
+        entities.System<EyeLerpingSystem>().AddEye(camera);
+        var window = new DefaultWindow { Title = Loc.GetString("gizmo-robot-camera") };
+        window.Contents.AddChild(new ScalingViewport
+        {
+            ViewportSize = new Vector2i(400, 400),
+            MinSize = new Vector2(400, 400),
+            Eye = _monitorEye,
+            MouseFilter = MouseFilterMode.Ignore,
+        });
+        window.OnClose += () =>
+        {
+            if (_monitor != window)
+                return;
+            _monitor = null;
+            SetCamera(null);
+            OnCommand?.Invoke("cam off");
+        };
+        _monitor = window;
+        window.OpenCentered();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateCamera();
         if (_followShell > 0)
         {
             _followShell--;
             _shellScroll.SetScrollValue(new Vector2(0, 1000000));
         }
 
-        if (_bootDone)
+        if (_sharing && _bootDone)
+            ShareView(args.DeltaSeconds);
+        if (_bootDone || _watching)
             return;
         _bootWait += args.DeltaSeconds;
         var due = Math.Min(_bootScript.Count, 1 + (int) (_bootWait / 1.05f));
@@ -593,6 +729,8 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _close.Visible = page != 0;
         PaintTags();
         PaintTitle();
+        if (_watching)
+            return;
         if (page == 0)
             _prompt?.GrabKeyboardFocus();
         else if (page == 1)
@@ -1025,28 +1163,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         return button;
     }
 
-    private Control Swatches(string title, Color[] colors, Action<Color> apply)
-    {
-        var box = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(0, 8, 0, 0),
-        };
-        box.AddChild(Ink(title, _font!, gold: true));
-        var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
-        foreach (var color in colors)
-        {
-            var swatch = new GizmoSwatch(color);
-            var captured = color;
-            swatch.OnPressed += () => apply(captured);
-            _swatches.Add(swatch);
-            row.AddChild(swatch);
-        }
-
-        box.AddChild(row);
-        return box;
-    }
-
     private void RefreshChrome()
     {
         var background = GizmoTermTheme.Background;
@@ -1088,8 +1204,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _prompt.Stylesheet = PromptSheet(_font);
         foreach (var button in _buttons)
             button.Repaint();
-        foreach (var swatch in _swatches)
-            swatch.SetBorder(text);
+        _settings.RefreshTheme();
+        _blocks.RefreshTheme();
+        _bootText.FontColorOverride = text;
         PaintTags();
         if (_bsod && !_bootDone)
             PaintBoot();
@@ -1118,11 +1235,13 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     {
         base.EnteredTree();
         GizmoTermTheme.Changed += RefreshChrome;
+        RefreshChrome();
     }
 
     protected override void ExitedTree()
     {
         GizmoTermTheme.Changed -= RefreshChrome;
+        _settings.SaveIfChanged();
         base.ExitedTree();
     }
 
@@ -1155,6 +1274,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             {
                 new StyleProperty(LineEdit.StylePropertyStyleBox, box),
                 new StyleProperty(LineEdit.StylePropertyCursorColor, GizmoTermTheme.Text),
+                new StyleProperty(LineEdit.StylePropertySelectionColor, GizmoTermTheme.Text.WithAlpha(0.13f)),
                 new StyleProperty("font", font),
                 new StyleProperty("font-color", GizmoTermTheme.Text),
             }),

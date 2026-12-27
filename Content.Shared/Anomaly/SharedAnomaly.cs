@@ -42,7 +42,25 @@ public enum AnomalousParticleType : byte
     Epsilon,
     Zeta,
     Sigma,
-    Default
+    Default,
+    // DS14-start: полный спектр частиц
+    Alpha,
+    Beta,
+    Gamma,
+    Eta,
+    Theta,
+    Iota,
+    Kappa,
+    Lambda,
+    Mu,
+    Nu,
+    Xi,
+    Omicron,
+    Pi,
+    Rho,
+    Tau,
+    Upsilon,
+    // DS14-end
 }
 
 [Serializable, NetSerializable]

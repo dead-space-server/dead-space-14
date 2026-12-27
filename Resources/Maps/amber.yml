@@ -63862,7 +63862,7 @@ entities:
       parent: 2
     - type: Physics
       canCollide: False
-- proto: ClothingMaskMedicalGag
+- proto: PaperPsychiatryIntake
   entities:
   - uid: 2706
     components:
@@ -133487,7 +133487,7 @@ entities:
       parent: 2
     - type: Physics
       canCollide: False
-- proto: ShockTherapyPaddles
+- proto: HandheldOscilloscope
   entities:
   - uid: 2708
     components:

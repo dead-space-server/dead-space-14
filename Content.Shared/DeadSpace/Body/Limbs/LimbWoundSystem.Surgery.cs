@@ -466,10 +466,10 @@ public sealed partial class LimbWoundSystem
         if (LimbWoundRules.TryCarried(zone, out var child))
         {
             var childIndex = LimbWoundRules.Index(child);
-            if ((uint) childIndex < (uint) zones.Length && zones[childIndex].Severed)
+            if ((uint) childIndex < (uint) zones.Length && zones[childIndex].Severed && HasPart(body, child))
             {
                 zones[childIndex].Severed = false;
-                zones[childIndex].Health = state.Health;
+                zones[childIndex].Health = MathF.Min(state.Health, LimbWoundRules.HealthFor(child, limbs));
                 zones[childIndex].Bone = state.Bone;
                 zones[childIndex].Bleed = state.Bleed;
                 zones[childIndex].Atrophied = state.Atrophied;

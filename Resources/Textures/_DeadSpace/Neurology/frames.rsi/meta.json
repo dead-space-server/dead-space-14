@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 70,
+    "y": 78
+  },
+  "states": [
+    {
+      "name": "crest"
+    },
+    {
+      "name": "crest-wide"
+    },
+    {
+      "name": "skull"
+    },
+    {
+      "name": "skull-arachnid"
+    },
+    {
+      "name": "skull-arachnid-wide"
+    },
+    {
+      "name": "skull-demon"
+    },
+    {
+      "name": "skull-diona"
+    },
+    {
+      "name": "skull-dwarf"
+    },
+    {
+      "name": "skull-felinid"
+    },
+    {
+      "name": "skull-felinid-wide"
+    },
+    {
+      "name": "skull-kobolt"
+    },
+    {
+      "name": "skull-kobolt-wide"
+    },
+    {
+      "name": "skull-moth"
+    },
+    {
+      "name": "skull-moth-wide"
+    },
+    {
+      "name": "skull-shark"
+    },
+    {
+      "name": "skull-shark-wide"
+    },
+    {
+      "name": "skull-tajaran"
+    },
+    {
+      "name": "skull-tajaran-wide"
+    },
+    {
+      "name": "skull-vox"
+    },
+    {
+      "name": "skull-vox-wide"
+    },
+    {
+      "name": "skull-vulpkanin"
+    },
+    {
+      "name": "skull-vulpkanin-wide"
+    },
+    {
+      "name": "skull-xenomorph"
+    },
+    {
+      "name": "socket"
+    }
+  ]
+}

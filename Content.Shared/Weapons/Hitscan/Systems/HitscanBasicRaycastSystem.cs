@@ -1,3 +1,4 @@
+using System.Linq; // DS14
 using System.Numerics;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Damage.Components;
@@ -44,6 +45,17 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
         var mapCords = _transform.ToMapCoordinates(args.FromCoordinates);
         var ray = new CollisionRay(mapCords.Position, args.ShotDirection, (int) ent.Comp.CollisionMask);
         var rayCastResults = _physics.IntersectRay(mapCords.MapId, ray, ent.Comp.MaxDistance, shooter, false);
+
+        // DS14-start
+        if (args.LagCompensate)
+        {
+            // The engine already returns a new list, no need for another copy.
+            var hits = rayCastResults as List<RayCastResults> ?? rayCastResults.ToList();
+            var lagEvent = new HitscanLagCompensationEvent(shooter, mapCords.MapId, ray, ent.Comp.MaxDistance, hits);
+            RaiseLocalEvent(ref lagEvent);
+            rayCastResults = hits;
+        }
+        // DS14-end
 
         var target = args.Target;
         // If you are in a container, use the raycast result
@@ -117,6 +129,7 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             IgnoredEntities = ignored,
             HitPosition = result is { } hit ? new MapCoordinates(hit.HitPos, mapCords.MapId) : null,
             ExecutionTarget = executionTarget, // DS14
+            LagCompensate = args.LagCompensate, // DS14
         };
 
         var attemptEvent = new AttemptHitscanRaycastFiredEvent { Data = data };

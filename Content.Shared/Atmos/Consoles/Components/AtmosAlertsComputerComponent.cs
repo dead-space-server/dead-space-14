@@ -30,7 +30,7 @@ public sealed partial class AtmosAlertsComputerComponent : Component
 }
 
 [Serializable, NetSerializable]
-public struct AtmosAlertsDeviceNavMapData
+public struct AtmosAlertsDeviceNavMapData : IEquatable<AtmosAlertsDeviceNavMapData> //DS-14
 {
     /// <summary>
     /// The entity in question
@@ -56,6 +56,23 @@ public struct AtmosAlertsDeviceNavMapData
         NetCoordinates = netCoordinates;
         Group = group;
     }
+
+    //DS-14 start
+    public readonly bool Equals(AtmosAlertsDeviceNavMapData other)
+    {
+        return NetEntity == other.NetEntity && NetCoordinates.Equals(other.NetCoordinates) && Group == other.Group;
+    }
+
+    public override readonly bool Equals(object? obj)
+    {
+        return obj is AtmosAlertsDeviceNavMapData other && Equals(other);
+    }
+
+    public override readonly int GetHashCode()
+    {
+        return HashCode.Combine(NetEntity, NetCoordinates, Group);
+    }
+    //DS-14 end
 }
 
 [Serializable, NetSerializable]

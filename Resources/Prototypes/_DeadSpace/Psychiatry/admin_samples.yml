@@ -1,0 +1,453 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  abstract: true
+  parent: BasePsychiatryPill
+  id: BaseAdminPsychiatryPill
+  suffix: Admin
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 1
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 1
+  - type: AdminPsychiatrySample
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: BaseAdminPsychiatryChip
+  suffix: Admin
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _DeadSpace/Psychiatry/firmware_patch.rsi
+    state: icon
+  - type: AdminPsychiatrySample
+    positronic: true
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillIncipient
+  name: pill - I · incipient
+  components:
+  - type: AdminPsychiatrySample
+    stage: Incipient
+    functions: [Hearing]
+  - type: Pill
+    pillType: 0
+  - type: Sprite
+    state: pill1
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillLatent
+  name: pill - II · latent
+  components:
+  - type: AdminPsychiatrySample
+    stage: Latent
+    functions: [Hearing]
+  - type: Pill
+    pillType: 1
+  - type: Sprite
+    state: pill2
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillSimple
+  name: pill - III · simple
+  components:
+  - type: AdminPsychiatrySample
+    stage: Simple
+    functions: [Voice, Movement]
+  - type: Pill
+    pillType: 2
+  - type: Sprite
+    state: pill3
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillAcute
+  name: pill - IV · acute
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing, Vision]
+  - type: Pill
+    pillType: 3
+  - type: Sprite
+    state: pill4
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillHearing
+  name: pill - hearing
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing]
+  - type: Pill
+    pillType: 4
+  - type: Sprite
+    state: pill5
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillVoice
+  name: pill - speech
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Voice]
+  - type: Pill
+    pillType: 5
+  - type: Sprite
+    state: pill6
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillVision
+  name: pill - vision
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Vision]
+  - type: Pill
+    pillType: 6
+  - type: Sprite
+    state: pill7
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillArousal
+  name: pill - arousal
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Arousal]
+  - type: Pill
+    pillType: 7
+  - type: Sprite
+    state: pill8
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillFear
+  name: pill - fear
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Fear]
+  - type: Pill
+    pillType: 8
+  - type: Sprite
+    state: pill9
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillMovement
+  name: pill - movement
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Movement]
+  - type: Pill
+    pillType: 9
+  - type: Sprite
+    state: pill10
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillMemory
+  name: pill - memory
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Memory]
+  - type: Pill
+    pillType: 10
+  - type: Sprite
+    state: pill11
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillAll
+  name: pill - all seven functions
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing, Voice, Vision, Arousal, Fear, Movement, Memory]
+  - type: Pill
+    pillType: 11
+  - type: Sprite
+    state: pill12
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillHematoma
+  name: pill - bleeding hematoma
+  components:
+  - type: AdminPsychiatrySample
+    injury: Hematoma
+  - type: Pill
+    pillType: 12
+  - type: Sprite
+    state: pill13
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillEdema
+  name: pill - edema
+  components:
+  - type: AdminPsychiatrySample
+    injury: Edema
+  - type: Pill
+    pillType: 13
+  - type: Sprite
+    state: pill14
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillNecrosis
+  name: pill - necrosis
+  components:
+  - type: AdminPsychiatrySample
+    injury: Necrosis
+  - type: Pill
+    pillType: 14
+  - type: Sprite
+    state: pill15
+
+- type: entity
+  parent: BaseAdminPsychiatryPill
+  id: AdminPsychiatryPillClear
+  name: pill - clear illness
+  components:
+  - type: AdminPsychiatrySample
+    stage: None
+  - type: Pill
+    pillType: 15
+  - type: Sprite
+    state: pill16
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipIncipient
+  name: IPC chip - I · incipient
+  components:
+  - type: AdminPsychiatrySample
+    stage: Incipient
+    functions: [Hearing]
+  - type: Sprite
+    color: "#91dfab"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipLatent
+  name: IPC chip - II · latent
+  components:
+  - type: AdminPsychiatrySample
+    stage: Latent
+    functions: [Hearing]
+  - type: Sprite
+    color: "#e6db79"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipSimple
+  name: IPC chip - III · simple
+  components:
+  - type: AdminPsychiatrySample
+    stage: Simple
+    functions: [Voice, Movement]
+  - type: Sprite
+    color: "#eea257"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipAcute
+  name: IPC chip - IV · acute
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing, Vision]
+  - type: Sprite
+    color: "#ec6d6d"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipHearing
+  name: IPC chip - hearing
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing]
+  - type: Sprite
+    color: "#78cbec"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipVoice
+  name: IPC chip - speech
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Voice]
+  - type: Sprite
+    color: "#bb8adf"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipVision
+  name: IPC chip - vision
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Vision]
+  - type: Sprite
+    color: "#8396f5"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipArousal
+  name: IPC chip - arousal
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Arousal]
+  - type: Sprite
+    color: "#fe9aab"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipFear
+  name: IPC chip - fear
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Fear]
+  - type: Sprite
+    color: "#c36a75"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipMovement
+  name: IPC chip - movement
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Movement]
+  - type: Sprite
+    color: "#9cc85f"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipMemory
+  name: IPC chip - memory
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Memory]
+  - type: Sprite
+    color: "#67cbb0"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipAll
+  name: IPC chip - all seven functions
+  components:
+  - type: AdminPsychiatrySample
+    stage: Acute
+    functions: [Hearing, Voice, Vision, Arousal, Fear, Movement, Memory]
+  - type: Sprite
+    color: "#ebefff"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipShortCircuit
+  name: IPC chip - short circuit
+  components:
+  - type: AdminPsychiatrySample
+    injury: ShortCircuit
+  - type: Sprite
+    color: "#f26a42"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipOverheat
+  name: IPC chip - overheating
+  components:
+  - type: AdminPsychiatrySample
+    injury: Overheat
+  - type: Sprite
+    color: "#f6ac65"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipBurnout
+  name: IPC chip - burnout
+  components:
+  - type: AdminPsychiatrySample
+    injury: Burnout
+  - type: Sprite
+    color: "#bd87a0"
+
+- type: entity
+  parent: BaseAdminPsychiatryChip
+  id: AdminPsychiatryChipClear
+  name: IPC chip - clear illness
+  components:
+  - type: AdminPsychiatrySample
+    stage: None
+  - type: Sprite
+    color: "#67e8a4"
+
+- type: entity
+  parent: BoxBase
+  id: BoxAdminPsychiatry
+  name: admin psychiatry kit
+  suffix: Admin
+  components:
+  - type: Sprite
+    state: pillbox
+  - type: Storage
+    grid:
+    - 0,0,7,1
+    - 0,3,7,4
+  - type: StorageFill
+    contents:
+    - id: AdminPsychiatryPillIncipient
+    - id: AdminPsychiatryPillLatent
+    - id: AdminPsychiatryPillSimple
+    - id: AdminPsychiatryPillAcute
+    - id: AdminPsychiatryPillHearing
+    - id: AdminPsychiatryPillVoice
+    - id: AdminPsychiatryPillVision
+    - id: AdminPsychiatryPillArousal
+    - id: AdminPsychiatryPillFear
+    - id: AdminPsychiatryPillMovement
+    - id: AdminPsychiatryPillMemory
+    - id: AdminPsychiatryPillAll
+    - id: AdminPsychiatryPillHematoma
+    - id: AdminPsychiatryPillEdema
+    - id: AdminPsychiatryPillNecrosis
+    - id: AdminPsychiatryPillClear
+    - id: AdminPsychiatryChipIncipient
+    - id: AdminPsychiatryChipLatent
+    - id: AdminPsychiatryChipSimple
+    - id: AdminPsychiatryChipAcute
+    - id: AdminPsychiatryChipHearing
+    - id: AdminPsychiatryChipVoice
+    - id: AdminPsychiatryChipVision
+    - id: AdminPsychiatryChipArousal
+    - id: AdminPsychiatryChipFear
+    - id: AdminPsychiatryChipMovement
+    - id: AdminPsychiatryChipMemory
+    - id: AdminPsychiatryChipAll
+    - id: AdminPsychiatryChipShortCircuit
+    - id: AdminPsychiatryChipOverheat
+    - id: AdminPsychiatryChipBurnout
+    - id: AdminPsychiatryChipClear

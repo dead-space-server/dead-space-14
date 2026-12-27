@@ -41,17 +41,6 @@ public enum PsychiatryBrainRegion : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class PsychiatryTypingRequestEvent : EntityEventArgs
-{
-    public bool Typing;
-
-    public PsychiatryTypingRequestEvent(bool typing)
-    {
-        Typing = typing;
-    }
-}
-
-[Serializable, NetSerializable]
 public sealed class PsychiatryUnrealSoundEvent : EntityEventArgs
 {
     public float Hearing;
@@ -62,4 +51,10 @@ public sealed class PsychiatryUnrealSoundEvent : EntityEventArgs
         Hearing = hearing;
         Fear = fear;
     }
+}
+
+[Serializable, NetSerializable]
+public sealed class PsychiatryPerceptionEvent(NetEntity subject) : EntityEventArgs
+{
+    public NetEntity Subject = subject;
 }

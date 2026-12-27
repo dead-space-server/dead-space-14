@@ -211,10 +211,12 @@ gizmo-terminal-help =
     while cond ... end, repeat count ... end, break. A loop stops after 64 passes.
     out <part> value
     say <speaker> "text"
+    write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
+    write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
     show <display> value
     beep <speaker>
     timer <name> seconds
-    drive <motor> stop|wander|follow|flee|home|attack
+    drive <motor> stop|wander|follow|flee|home|selected|beacon|patrol|attack
     stop
     send, tune, pulse, play, point, pull, release, target, door, dispense, fire
 
@@ -689,3 +691,78 @@ gizmo-action-trigger = Trigger
 gizmo-layout-error-invalidname = Use the part prefix and a positive number with no leading zeros.
 gizmo-control-read-only = Read only. Check ID card access and the device lock to enable control.
 gizmo-terminal-restore = Enter safety reset to restore the safety interlock.
+
+gizmo-mount-occupied = Something is already mounted here.
+gizmo-case-rename = Rename case
+gizmo-case-rename-prompt = Enter up to 40 characters. Leave the field blank to restore the original name.
+gizmo-case-invalid-name = Use up to 40 characters without square brackets or control characters.
+
+gizmo-template-title = Gizmo board templates
+gizmo-template-hint = Hold a fully soldered board in your active hand to save it.
+gizmo-template-name = Template name
+gizmo-template-save = Save
+gizmo-template-print = Print
+gizmo-template-count = Parts: { $count }
+gizmo-template-empty = No templates saved yet.
+gizmo-template-denied = Only admins can use this terminal.
+gizmo-template-name-error = Choose an unused name of up to 40 characters without square brackets.
+gizmo-template-board-error = Hold a fully soldered board in your active hand.
+gizmo-template-full = The template directory has reached its limit of { $limit } entries. You can still print saved boards.
+gizmo-template-too-large = This template is too large. Shorten the program or simplify the circuit.
+gizmo-template-io-error = Could not access the stored templates. Check the server log.
+gizmo-template-saved = Saved template "{ $name }".
+gizmo-template-printed = Printed board "{ $name }".
+
+gizmo-case-service-closed = Swipe an ID card with Research access to remove the board or rename the case. You can also use a PDA with that card inside.
+gizmo-case-service-open = You opened the case. Swipe your ID again to close it.
+gizmo-case-service-denied = This card lacks Research access.
+gizmo-case-service-unlocked = You opened the case. You can now remove the board or rename the device.
+gizmo-case-service-locked = You closed the case.
+
+ent-GizmoAdminTerminal = gizmo admin terminal
+    .desc = Saves templates of soldered boards and prints copies. Only admins can use it.
+
+gizmo-part-pointer = Pointing sensor
+gizmo-role-pointer = pointing sensor
+gizmo-part-stationradio = Station radio
+gizmo-role-stationradio = station radio
+gizmo-event-point = operator pointed at an object
+gizmo-target-pointed = indicated object
+gizmo-slot-combat = Combat upgrade board
+ent-GizmoPartPointer = pointing sensor
+    .desc = Detects the operator's pointing gesture. Use on point pointer1 and target pointed.
+ent-GizmoPartStationRadio = station radio module
+    .desc = Insert an encryption key into the case. Use read(com1, "channels") to list available channels.
+ent-GizmoCombatUpgrade = combat upgrade board
+    .desc = Insert this board into a gizmo 3D printer to print combat parts.
+
+gizmo-part-speechsynthesizer = Speech synthesizer
+gizmo-role-speechsynthesizer = speech synthesizer
+gizmo-voice-preset = Voice
+gizmo-voice-female = Female (station AI)
+gizmo-voice-male = Male (security borg)
+gizmo-voice-robot = Standard borg
+gizmo-drive-patrol = patrol beacons
+ent-GizmoPartSpeechSynthesizer = speech synthesizer
+    .desc = Replaces a speaker. In a robot it can speak like the station AI, a security borg or a standard borg. Use write tts1 "voice" "male" to choose a voice.
+gizmo-robot-halt = Emergency stop
+gizmo-robot-resume = Resume robot
+gizmo-robot-load-id = Insert door ID card
+gizmo-robot-eject-id = Eject door ID card
+gizmo-robot-transfer = Transfer control to { $name }
+gizmo-robot-control = You now control this robot.
+gizmo-robot-camera = Robot camera
+gizmo-robot-report =
+    Mode { $mode } · charge { $charge } · waypoint { $point }
+    Operator { $owner } · target { $target }
+    Modules { $parts }
+    Last error { $error }
+gizmo-control-buttons = Open the controller menu and pick a button.
+gizmo-part-charger = charging module
+gizmo-role-charger = charger
+ent-GizmoPartCharger = robot charging module
+    .desc = Robots fitted with this module use charge while driving. Recharge at a cyborg charging station.
+ent-GizmoCaseController = multi-button gizmo remote
+    .desc = Fit multiple buttons and press each one separately through the remote's menu.
+gizmo-robot-stopped = Emergency stop is active.
+gizmo-robot-flat = Battery depleted. Place the robot in a cyborg charger.

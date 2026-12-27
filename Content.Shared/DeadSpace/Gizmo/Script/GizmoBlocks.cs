@@ -65,9 +65,9 @@ public static class GizmoBlocks
 
     public static readonly string[] Comparisons = { "==", "!=", "<", ">", "<=", ">=" };
 
-    public static readonly string[] DriveModes = { "stop", "wander", "follow", "flee", "home", "selected", "beacon", "attack" };
+    public static readonly string[] DriveModes = { "stop", "wander", "follow", "flee", "home", "selected", "beacon", "attack", "patrol" };
 
-    public static readonly string[] Events = { "start", "tick", "press", "sense", "hear", "timer", "scan", "signal", "type", "change", "enter", "leave", "grabbed", "released", "rotated", "failed", "arrive", "lost", "ready", "pilot", "touch" };
+    public static readonly string[] Events = { "start", "tick", "press", "sense", "hear", "timer", "scan", "signal", "type", "change", "enter", "leave", "grabbed", "released", "rotated", "failed", "arrive", "lost", "ready", "pilot", "touch", "point" };
 
     public static string Serialize(IEnumerable<GizmoBlock> blocks)
     {
@@ -158,7 +158,7 @@ public static class GizmoBlocks
                 case GizmoBlockKind.Event:
                 {
                     var ev = Array.IndexOf(Events, block.A) >= 0 ? block.A : "start";
-                    var target = ev is "press" or "sense" or "hear" or "timer" or "signal" or "type" || Array.IndexOf(GizmoParser.DeviceEvents, ev) >= 0 ? " " + Id(block.B) : "";
+                    var target = ev is "press" or "point" or "sense" or "hear" or "timer" or "signal" or "type" || Array.IndexOf(GizmoParser.DeviceEvents, ev) >= 0 ? " " + Id(block.B) : "";
                     Line(builder, 0, $"on {ev}{target}");
                     open.Push(new GizmoBlock { Depth = 0, Kind = GizmoBlockKind.Event });
                     inEvent = true;

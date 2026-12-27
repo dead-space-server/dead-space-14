@@ -518,6 +518,31 @@ namespace Content.Server.Lathe
             RaiseLocalEvent(uid, ref ev);
         }
 
+        //DS-14 start
+        public void CancelRecipes(Entity<LatheComponent> ent, HashSet<ProtoId<LatheRecipePrototype>> recipes)
+        {
+            var lathe = ent.Comp;
+            for (var node = lathe.Queue.First; node != null;)
+            {
+                var next = node.Next;
+                if (recipes.Contains(node.Value.Recipe))
+                {
+                    RefundBatch(ent, lathe, node.Value);
+                    lathe.Queue.Remove(node);
+                }
+                node = next;
+            }
+
+            if (lathe.CurrentRecipe is not { } current || !recipes.Contains(current))
+                return;
+            RefundCurrentRecipe(ent, lathe);
+            lathe.CurrentRecipe = null;
+            RemComp<LatheProducingComponent>(ent);
+            UpdateRunningAppearance(ent, false);
+            TryStartProducing(ent, lathe);
+        }
+        //DS-14 end
+
         public void AbortProduction(EntityUid uid, LatheComponent? component = null)
         {
             if (!Resolve(uid, ref component))

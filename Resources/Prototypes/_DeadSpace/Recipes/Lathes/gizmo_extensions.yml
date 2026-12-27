@@ -13,6 +13,9 @@
   - GizmoPartEnergy
   - GizmoPartFloorSensor
   - GizmoPartMetalDetector
+  - GizmoPartStationRadio
+  - GizmoPartSpeechSynthesizer
+  - GizmoPartPointer
   - GizmoPartItemScanner
   - GizmoPartTouch
   - GizmoPartRangefinder
@@ -417,3 +420,18 @@
     Steel: 250
     Glass: 100
     Plastic: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPointer
+  result: GizmoPartPointer
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartStationRadio
+  result: GizmoPartStationRadio
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSpeechSynthesizer
+  result: GizmoPartSpeechSynthesizer

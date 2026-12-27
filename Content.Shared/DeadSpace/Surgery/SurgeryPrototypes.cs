@@ -3,6 +3,7 @@
 using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.DeadSpace.Body.Neurology;
 using Robust.Shared.Audio;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -192,6 +193,14 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
     [DataField]
     public string OrganSprite = "";
 
+    /// <summary>Surrounding tissue or housing belongs to the patient, even after a transplant.</summary>
+    [DataField]
+    public string BrainFrame = "skull";
+
+    /// <summary>Wider cavity for a differently shaped graft, keeping the organ and hit map at full scale.</summary>
+    [DataField]
+    public string? GraftBrainFrame;
+
     [DataField]
     public Dictionary<string, string> OrganStates = new();
 
@@ -206,6 +215,14 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
 
     [DataField]
     public Dictionary<string, ComponentRegistry> Lacking = new();
+
+    public string BrainFrameFor(IPrototypeManager prototypes, BrainShape shape)
+    {
+        if (GraftBrainFrame != null && prototypes.TryIndex<BrainLayoutPrototype>(ID, out var native) && native.Shape != shape)
+            return GraftBrainFrame;
+
+        return BrainFrame;
+    }
 
     public static SurgeryInk InkOf(IPrototypeManager prototypes, string species)
     {
