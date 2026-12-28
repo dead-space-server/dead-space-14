@@ -46,6 +46,7 @@ public sealed partial class PcbBoardControl : Control
     private readonly List<GizmoBoardLayout> _undo = new();
     private readonly Stack<GizmoBoardLayout> _redo = new();
     public bool LockParts;
+    public HashSet<string> Installed = new();
     private readonly Random _sparkRandom = new();
 
     public int BoardWidth = 14;
@@ -142,6 +143,9 @@ public sealed partial class PcbBoardControl : Control
         MaxParts = maxParts;
         if (resetUndo)
         {
+            _moving = -1;
+            _drawing = false;
+            _erasing = false;
             _undo.Clear();
             _redo.Clear();
         }
@@ -183,7 +187,9 @@ public sealed partial class PcbBoardControl : Control
         if (LockParts)
             return;
         Snapshot();
-        Layout = new GizmoBoardLayout();
+        var cleared = new GizmoBoardLayout();
+        cleared.Parts.AddRange(Layout.Parts.Where(p => Installed.Contains(p.Name)));
+        Layout = cleared;
         Changed();
     }
 
@@ -352,7 +358,7 @@ public sealed partial class PcbBoardControl : Control
 
     private void RotatePart(int index)
     {
-        if (LockParts || index < 0 || Net is not { } net || net.Protos[index] is not { } proto)
+        if (LockParts || index < 0 || Installed.Contains(Layout.Parts[index].Name) || Net is not { } net || net.Protos[index] is not { } proto)
             return;
 
         var original = Layout.Parts[index];
@@ -432,7 +438,7 @@ public sealed partial class PcbBoardControl : Control
         {
             args.Handle();
             var part = PartAt(node);
-            if (LockParts && part >= 0)
+            if (part >= 0 && (LockParts || Installed.Contains(Layout.Parts[part].Name)))
                 return;
             Snapshot();
             if (part >= 0)
@@ -489,6 +495,8 @@ public sealed partial class PcbBoardControl : Control
                 if (LockParts)
                     break;
                 _moving = PartAt(node);
+                if (_moving >= 0 && Installed.Contains(Layout.Parts[_moving].Name))
+                    _moving = -1;
                 if (_moving >= 0)
                 {
                     Snapshot();
@@ -740,6 +748,8 @@ public sealed partial class PcbBoardControl : Control
                 handle.DrawLine(box.TopLeft + Vector2.One, box.TopRight + new Vector2(-1, 1), Silk.WithAlpha(0.25f));
             }
             handle.DrawRect(box, Silk.WithAlpha(face ? 0.8f : 0.4f), false);
+            if (Editable && Installed.Contains(part.Name))
+                handle.DrawRect(new UIBox2(box.TopLeft, box.TopRight + new Vector2(0, 3)), Color.FromHex("#64cfb9"));
             if (proto.Harmful)
             {
                 for (var x = box.Left; x < box.Right - 4; x += 8)

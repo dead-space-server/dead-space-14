@@ -312,7 +312,7 @@ public sealed partial class GizmoRuntimeSystem
                     if (dest is not { } point || !float.IsFinite(point.X) || !float.IsFinite(point.Y) ||
                         Vector2.DistanceSquared(here, point) > 225)
                         return V.Zero;
-                    MoveTo(dev, null, _transform.ToCoordinates(new MapCoordinates(point, Transform(dev).MapID)));
+                    MoveTo(dev, null, NavigationPoint(new MapCoordinates(point, Transform(dev).MapID)));
                 }
                 return V.One;
             case "valid": return Flag(a.Object is { } obj && Visible(obj));

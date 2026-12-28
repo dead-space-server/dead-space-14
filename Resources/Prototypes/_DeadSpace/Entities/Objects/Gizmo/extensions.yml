@@ -1121,8 +1121,8 @@
 - type: entity
   parent: GizmoCaseHandheld
   id: GizmoCaseCart
-  name: грузовая тележка
-  description: Сменная плата на 32 детали.
+  name: программируемая тележка
+  description: Передвижной корпус гизмоса для платы на 32 детали. Установите модули для работы с грузом. Поддерживает проблесковые маяки.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/frames.rsi
@@ -1830,7 +1830,7 @@
   parent: GizmoPartTagWriter
   id: GizmoPartSiren
   name: модуль проблесковых маяков
-  description: Для роботов, дронов, рамки, грузовой тележки и сигнализации. Свет и звук выбираются отдельно.
+  description: Для роботов, дронов, рамки, программируемой тележки и сигнализации. Свет и звук выбираются отдельно.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/equipment.rsi

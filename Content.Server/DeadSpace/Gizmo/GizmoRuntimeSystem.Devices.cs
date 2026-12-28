@@ -670,6 +670,8 @@ public sealed partial class GizmoRuntimeSystem
             return Setting(ent, part, "result");
         if (field is "source" or "operator" && proto.Role == GizmoPartRole.Microphone)
             return Setting(ent, part, field);
+        if (proto.Role == GizmoPartRole.Gps && field.Contains(':'))
+            return ReadBeacon(ent, field);
         if (proto.Role == GizmoPartRole.Gps && field is "count" or "beacon")
             return new GizmoValue(field == "count" ? r.Beacons.Count : r.BeaconIndex);
         if (proto.Role == GizmoPartRole.Charger)

@@ -158,7 +158,7 @@
     state: icon
   - type: Item
     sprite: _DeadSpace/Neurology/scope.rsi
-    storedRotation: 0
+    storedRotation: 90
   - type: Encephalograph
     oscilloscope: true
   - type: GizmoScope

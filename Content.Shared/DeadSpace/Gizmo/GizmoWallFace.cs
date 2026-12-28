@@ -25,11 +25,19 @@ public sealed record GizmoWallFace(
         var percent = -1;
         var chart = false;
         var dynamicValue = false;
-        void Visit(GizmoWidget item)
+        var screen = layout.Root.Children.Count == 1 ? layout.Root.Children[0] : null;
+        GizmoWidget? active = null;
+        var groups = 0;
+        void Visit(GizmoWidget item, bool topLevel = false)
         {
             if (item.Page != "" && item.Page != page || item.Input ||
                 item.Kind == "when" && read(item.Binding) != item.Match)
                 return;
+            if (topLevel)
+            {
+                active = item;
+                groups++;
+            }
             switch (item.Kind)
             {
                 case "icon" when icon == "":
@@ -68,7 +76,7 @@ public sealed record GizmoWallFace(
                     break;
             }
             foreach (var child in item.Children)
-                Visit(child);
+                Visit(child, item == screen);
         }
 
         Visit(layout.Root);
@@ -76,7 +84,20 @@ public sealed record GizmoWallFace(
             value = percent.ToString(CultureInfo.InvariantCulture) + "%";
         if (heading == "" && value == "" && icon == "")
             return null;
-        return new GizmoWallFace(layout.Theme, layout.Background, layout.Glow, layout.Marquee, heading,
+        var background = layout.Background;
+        if (background == "" && groups == 1 && active is
+            { Kind: "when", Children: [{ Kind: "column", Background: var fill }] })
+        {
+            background = fill switch
+            {
+                "green" => "lit-green",
+                "red" => "lit-red",
+                "gold" => "lit-gold",
+                "blue" => "lit-blue",
+                _ => fill,
+            };
+        }
+        return new GizmoWallFace(layout.Theme, background, layout.Glow, layout.Marquee, heading,
             topColor, value, color, detail, icon, percent, chart, layout.Width, layout.Height);
     }
 

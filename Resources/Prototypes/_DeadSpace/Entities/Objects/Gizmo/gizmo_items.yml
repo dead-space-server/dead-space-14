@@ -6,6 +6,7 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/parts.rsi
   - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/parts.rsi
     size: Tiny
   - type: StaticPrice
     price: 15
@@ -663,7 +664,10 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/kits.rsi
     state: panel
+    noRot: true
     drawdepth: WallMountedItems
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
   - type: GizmoCase
     kind: Mounted
     maxBoard: 32
@@ -825,8 +829,8 @@
 - type: entity
   parent: CrateGenericSteel
   id: GizmoTrailer
-  name: грузовая тележка гизмоса
-  description: Закройте крышку и подцепите тележку тяговым модулем.
+  name: грузовой прицеп
+  description: Ящик для буксировки роботом. Закройте крышку, выберите прицеп и вызовите hitch() с тяговым модулем. Слота для платы нет.
 
 - type: entity
   parent: BaseItem

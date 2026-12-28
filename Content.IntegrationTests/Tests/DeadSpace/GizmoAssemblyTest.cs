@@ -24,6 +24,7 @@ using Content.Shared.Corvax.TTS;
 using Content.Shared.DeadSpace.Pointing;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Content.Client.DeadSpace.Gizmo;
 using Content.Client.DeadSpace.Gizmo.UI;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.EntitySystems;
@@ -46,6 +47,7 @@ using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Lock;
 using Content.Shared.Inventory;
@@ -825,6 +827,61 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
+    public async Task GizmoMedicSeatChangesWithoutUnbuckling()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var at = map.GridCoords;
+            var robot = entities.SpawnAtPosition("GizmoRobotMedic", at);
+            var user = entities.SpawnAtPosition("MobHuman", at);
+            var board = Board(entities, at, """
+                on press btn1
+                  write motor1 "seat" posture
+                  riding = read(motor1,"occupied")
+                  flat = read(motor1,"reclined")
+                  current = read(motor1,"seat")
+                end
+                """, ("Motor", "motor1"), ("Button", "btn1"));
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(robot, "gizmo_board", board, user), Is.True);
+            var runtime = entities.GetComponent<GizmoRuntimeComponent>(robot);
+            var vm = runtime.Vm;
+            Assert.That(vm, Is.Not.Null, runtime.LastError);
+            var chair = entities.GetComponent<GizmoMedicComponent>(robot);
+            var standing = server.System<StandingStateSystem>();
+            void Posture(string mode, bool occupied, bool reclined)
+            {
+                vm.Variables["posture"] = new GizmoValue(mode);
+                Assert.That(vm.Fire(GizmoEventKind.Press, "btn1"), Is.Null);
+                Assert.That(vm.Variables["current"].ToString(), Is.EqualTo(mode));
+                Assert.That(vm.Variables["riding"].Truthy, Is.EqualTo(occupied));
+                Assert.That(vm.Variables["flat"].Truthy, Is.EqualTo(reclined));
+                Assert.That(chair.Reclined, Is.EqualTo(reclined));
+                if (!occupied)
+                    return;
+                Assert.That(entities.GetComponent<BuckleComponent>(user).BuckledTo, Is.EqualTo(robot));
+                Assert.That(standing.IsDown(user), Is.EqualTo(reclined));
+            }
+            Posture("bed", false, true);
+            Posture("chair", false, false);
+            Assert.That(server.System<SharedBuckleSystem>().TryBuckle(user, null, robot, popup: false), Is.True);
+            Posture("bed", true, true);
+            Posture("chair", true, false);
+            Posture("bed", true, true);
+            Posture("auto", true, false);
+            server.System<MobStateSystem>().ChangeMobState(user, MobState.Critical);
+            Assert.That(chair.Reclined, Is.True);
+            Posture("chair", true, true);
+            server.System<MobStateSystem>().ChangeMobState(user, MobState.Alive);
+            Assert.That(chair.Reclined, Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task GizmoMedicSeatsCriticalAndDeadPatients()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
@@ -1187,15 +1244,46 @@ public sealed partial class GizmoAssemblyTest
             Remove();
             Remove();
             Assert.That(circuit.Installed.Count, Is.EqualTo(4));
+            Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
+            Assert.That(circuit.Layout.Parts.Any(p => p.Name == "light1"), Is.False);
+            Assert.That(circuit.Joints.Keys.Any(k => k.Contains("light1")), Is.False);
+            var fixedJoints = circuit.Joints.Count;
+            Assert.That(fixedJoints, Is.Positive);
+            var draft = circuit.Layout.Clone();
+            draft.Parts.RemoveAt(0);
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoWorkbenchSaveLayoutMessage(draft) { Actor = user });
+            Assert.That(circuit.Layout.Parts.Count, Is.EqualTo(4));
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoWorkbenchWipeMessage { Actor = user });
+            Assert.That(circuit.Layout.Parts.Count, Is.EqualTo(4));
+            draft = circuit.Layout.Clone();
+            draft.Parts[0].X++;
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoBenchMessage(GizmoBenchAction.Begin, "", draft) { Actor = user });
+            Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
+            draft = circuit.Layout.Clone();
+            draft.Traces.Clear();
+            draft.Parts.Add(new GizmoPlacedPart("Button", "button2", 12, 6));
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoWorkbenchSaveLayoutMessage(draft) { Actor = user });
+            Assert.That(circuit.Layout.Parts.Count, Is.EqualTo(5));
+            Assert.That(circuit.Layout.Traces, Is.Empty);
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoBenchMessage(GizmoBenchAction.Begin, "", draft) { Actor = user });
             Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Soldering));
+            Assert.That(circuit.Joints.Count, Is.EqualTo(fixedJoints));
             foreach (var key in new GizmoSolderPlan(circuit.Layout, prototypes).Sides.Keys)
                 circuit.Joints[key] = 1;
             Finish();
             Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Soldering));
-            entities.EventBus.RaiseLocalEvent(bench, new InteractUsingEvent(user, Spawn("GizmoPartLight"), bench, map.GridCoords));
+            entities.EventBus.RaiseLocalEvent(bench, new InteractUsingEvent(user, Spawn("GizmoPartButton"), bench, map.GridCoords));
             Finish();
             Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Soldered));
+            Assert.That(circuit.Layout.Parts.Count(p => p.Part == "Button"), Is.EqualTo(2));
             Assert.That(State().Solder, Is.EqualTo(4));
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoBenchMessage(GizmoBenchAction.Edit, "") { Actor = user });
+            Assert.That(circuit.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
+            Assert.That(circuit.Installed.Count, Is.EqualTo(5));
+            entities.EventBus.RaiseLocalEvent(bench, new GizmoBenchMessage(GizmoBenchAction.Remove, "") { Actor = user });
+            Assert.That(circuit.Installed, Is.Empty);
+            Assert.That(circuit.Layout.Parts, Is.Empty);
+            Assert.That(circuit.Joints, Is.Empty);
             var printer = Spawn("GizmoAdminTerminal");
             ui.OpenUi(printer, GizmoTemplateUiKey.Key, user);
             Assert.That(ui.IsUiOpen(printer, GizmoTemplateUiKey.Key, user), Is.False);
@@ -2995,6 +3083,9 @@ public sealed partial class GizmoAssemblyTest
             var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
             live.Operator = user;
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, scope), Is.True);
+            var inspect = new AfterInteractEvent(user, scope, Spawn("Multitool"), map.GridCoords, true);
+            entities.EventBus.RaiseLocalEvent(scope, inspect);
+            Assert.That(inspect.Handled, Is.False);
             entities.EventBus.RaiseLocalEvent(robot, new InteractUsingEvent(user, scope, robot, map.GridCoords));
             Assert.That(live.DebugScope, Is.EqualTo(scope));
             void Press() => entities.EventBus.RaiseLocalEvent(robot, new ActivateInWorldEvent(user, robot, true));
@@ -3102,6 +3193,159 @@ public sealed partial class GizmoAssemblyTest
             window.UpdateState(hidden, false);
             Assert.That(window.LayoutSource, Is.Empty);
             Assert.That(window.LayoutUpload, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ProgrammedPatrolCrossesDoorsAndSkipsMissingFloor()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid;
+        var transform = server.System<SharedTransformSystem>();
+        var robots = new List<EntityUid>();
+        EntityCoordinates Cell(int x, int y) => new(grid.Owner, x + 0.5f, y + 0.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            server.System<GravitySystem>().EnableGravity(grid, entities.EnsureComponent<GravityComponent>(grid));
+            for (var x = -1; x <= 27; x++)
+            for (var y = -1; y <= 7; y++)
+            {
+                var cell = Cell(x, y);
+                server.System<SharedMapSystem>().SetTile(grid.Owner, grid.Comp, cell, map.Tile.Tile);
+                if (y % 3 != 0)
+                    entities.SpawnAtPosition("WallSolid", cell);
+                else if (x is 6 or 21)
+                {
+                    var door = entities.SpawnAtPosition("AirlockGlass", cell);
+                    transform.AnchorEntity(door);
+                    entities.GetComponent<ApcPowerReceiverComponent>(door).NeedsPower = false;
+                }
+            }
+        });
+        await server.WaitRunTicks(20);
+        await server.WaitAssertion(() =>
+        {
+            for (var y = 0; y <= 6; y += 3)
+            {
+                var at = Cell(0, y);
+                var robot = entities.SpawnAtPosition("GizmoRobot", at);
+                robots.Add(robot);
+                var home = transform.ToMapCoordinates(at).Position;
+                var script = FormattableString.Invariant($"""
+                    on start
+                      write gps1 "grid:0" vector(2, 0)
+                      write gps1 "grid:17" vector(1, 0)
+                      write gps1 "grid:1" vector(25.5, {y + 0.5f})
+                      write gps1 "grid:2" vector(120, 120)
+                      write gps1 "map:3" vector({home.X}, {home.Y})
+                      x = read(gps1, "gridx:1")
+                      delta = distance(read(gps1, "grid:3"), vector(0.5, {y + 0.5f}))
+                      drive motor1 patrol
+                    end
+                    on lost motor1
+                      missed = missed + 1
+                    end
+                    on arrive motor1
+                      if route < 100 then
+                        route = route * 10 + read(gps1, "beacon")
+                      end
+                      if route == 1 then
+                        write gps1 "grid:1" vector(5.5, {y + 0.5f})
+                      elif route == 131 then
+                        drive motor1 stop
+                      end
+                    end
+                    """);
+                var board = Board(entities, at, script, ("Motor", "motor1"));
+                var layout = entities.GetComponent<GizmoBoardComponent>(board).Layout;
+                layout.Parts.Add(new GizmoPlacedPart("Gps", "gps1", 0, 8));
+                layout.Traces.Add(new GizmoTrace(1, 0, 0, 0, 8));
+                layout.Traces.Add(new GizmoTrace(1, 1, 0, 1, 8));
+                layout.Traces.Add(new GizmoTrace(0, 2, 3, 0, 9));
+                Assert.That(server.System<ItemSlotsSystem>().TryInsert(robot, "gizmo_board", board, null), Is.True);
+                var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
+                Assert.That(live.Vm, Is.Not.Null, live.LastError);
+            }
+        });
+        var rate = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>().TickRate;
+        await server.WaitRunTicks(50 * rate);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var robot in robots)
+            {
+                var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
+                var vars = live.Vm.Variables;
+                var info = $"{transform.GetMoverCoordinates(robot)}, {live.NavigationError}, {live.LastError}, {live.Drive}, {live.BeaconIndex}";
+                Assert.That(live.Beacons.Keys, Is.EquivalentTo(new[] { 1, 2, 3 }), info);
+                Assert.That(vars["x"].AsNumber(), Is.EqualTo(25.5), info);
+                Assert.That(vars["delta"].AsNumber(), Is.LessThan(0.01), info);
+                Assert.That(vars.GetValueOrDefault("route").AsNumber(), Is.EqualTo(131), info);
+                Assert.That(vars.GetValueOrDefault("missed").AsNumber(), Is.EqualTo(1), info);
+                Assert.That(transform.GetMoverCoordinates(robot).Position.X, Is.EqualTo(5.5f).Within(1.2f), info);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RobotMovesToCoordinatesThroughGlassAirlock()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid;
+        var transform = server.System<SharedTransformSystem>();
+        var robot = EntityUid.Invalid;
+        EntityCoordinates Cell(int x, int y) => new(grid.Owner, x + 0.5f, y + 0.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            server.System<GravitySystem>().EnableGravity(grid, entities.EnsureComponent<GravityComponent>(grid));
+            for (var x = -2; x <= 2; x++)
+            for (var y = -1; y <= 8; y++)
+            {
+                var cell = Cell(x, y);
+                server.System<SharedMapSystem>().SetTile(grid.Owner, grid.Comp, cell, map.Tile.Tile);
+                if (Math.Abs(x) == 2)
+                    entities.SpawnAtPosition("WallSolid", cell);
+                else if (y == 2)
+                {
+                    var door = entities.SpawnAtPosition("AirlockGlass", cell);
+                    transform.AnchorEntity(door);
+                    entities.GetComponent<ApcPowerReceiverComponent>(door).NeedsPower = false;
+                    Assert.That(entities.GetComponent<DoorComponent>(door).State, Is.EqualTo(DoorState.Closed));
+                }
+            }
+        });
+        await server.WaitRunTicks(20);
+        await server.WaitAssertion(() =>
+        {
+            var user = entities.SpawnAtPosition("MobHuman", Cell(1, 0));
+            robot = entities.SpawnAtPosition("GizmoRobotMedic", Cell(0, 0));
+            var target = transform.ToMapCoordinates(Cell(0, 7)).Position;
+            var script = FormattableString.Invariant($"on press btn1 ok = move(vector({target.X}, {target.Y})) end");
+            var board = Board(entities, Cell(0, 0), script, ("Motor", "motor1"), ("Button", "btn1"));
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(robot, "gizmo_board", board, user), Is.True);
+            Assert.That(server.System<SharedBuckleSystem>().TryBuckle(user, null, robot, popup: false), Is.True);
+            var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
+            Assert.That(live.Vm, Is.Not.Null, live.LastError);
+            Assert.That(live.Vm.Fire(GizmoEventKind.Press, "btn1"), Is.Null);
+            Assert.That(live.Destination, Is.Not.Null);
+            Assert.That(transform.GetGrid(live.Destination.Value), Is.EqualTo(grid.Owner));
+        });
+        await server.WaitRunTicks(500);
+        await server.WaitAssertion(() =>
+        {
+            var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
+            var position = transform.GetMoverCoordinates(robot).Position;
+            Assert.That(live.Arrived, Is.True, $"{position}, {live.NavigationError}");
+            Assert.That(position.Y, Is.GreaterThan(6f));
         });
         await pair.CleanReturnAsync();
     }
@@ -3470,6 +3714,60 @@ public sealed partial class GizmoAssemblyTest
         }
     }
 
+    [TestCase(1, 1)]
+    [TestCase(2, 1)]
+    [TestCase(1, 2)]
+    [TestCase(2, 2)]
+    [TestCase(3, 2)]
+    [TestCase(4, 2)]
+    public void WallSectionsFollowCameraAndGrid(int width, int height)
+    {
+        var eye = new Robust.Shared.Graphics.Eye { Scale = System.Numerics.Vector2.One };
+        for (var grid = 0; grid < 360; grid += 90)
+        for (var camera = 0; camera < 360; camera += 90)
+        {
+            var rotation = Robust.Shared.Maths.Angle.FromDegrees(grid);
+            eye.Rotation = Robust.Shared.Maths.Angle.FromDegrees(camera);
+            eye.GetViewMatrix(out var matrix, System.Numerics.Vector2.One);
+            var view = new GizmoWallView(width, height, (rotation + eye.Rotation).GetCardinalDir());
+            Assert.That(view.Size, Is.EqualTo((grid + camera) % 180 == 0 ? (width, height) : (height, width)));
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var cell = new System.Numerics.Vector2(x - (width - 1) / 2f, (height - 1) / 2f - y);
+                var position = System.Numerics.Vector2.Transform(rotation.RotateVec(cell), matrix);
+                var column = (int) MathF.Round(position.X + (view.Size.Width - 1) / 2f);
+                var row = (int) MathF.Round((view.Size.Height - 1) / 2f - position.Y);
+                Assert.That(view.Project(x, y), Is.EqualTo((column, row)));
+            }
+        }
+    }
+
+    [Test]
+    public void WallSignUsesOnlyTheVisibleFullScreenBackground()
+    {
+        const string layout = """
+            <screen>
+              <when value="{lit}" equals="1">
+                <column background="green"><text>GO</text></column>
+              </when>
+              <when value="{lit}" equals="0">
+                <column><row background="red"><text>WAIT</text></row></column>
+              </when>
+            </screen>
+            """;
+        Assert.That(GizmoLayout.TryParse(layout, out var panel, out _), Is.True);
+        Assert.That(GizmoWallFace.Read(panel, "", _ => "0").Background, Is.Empty);
+        var pulse = GizmoWallFace.Read(panel, "", _ => "1");
+        Assert.That(pulse.Background, Is.EqualTo("lit-green"));
+        Assert.That(GizmoWallFace.Read(panel, "", _ => "0").Matches(pulse), Is.False);
+        panel.Background = "blue";
+        Assert.That(GizmoWallFace.Read(panel, "", _ => "1").Background, Is.EqualTo("blue"));
+        panel.Background = "";
+        panel.Root.Children[0].Children.Add(new GizmoWidget("text") { Caption = "footer" });
+        Assert.That(GizmoWallFace.Read(panel, "", _ => "1").Background, Is.Empty);
+    }
+
     [Test]
     public void WallSignPublishesOnlySharedVisibleLabels()
     {
@@ -3513,8 +3811,9 @@ public sealed partial class GizmoAssemblyTest
         Assert.That(GizmoLayout.TryParse("<screen glow=\"maybe\"/>", out _, out _), Is.False);
     }
 
-    [Test]
-    public async Task WallSignUpdatesWithoutOpeningAndResetsAfterRemoval()
+    [TestCase(2, 1)]
+    [TestCase(1, 2)]
+    public async Task WallSignUpdatesWithoutOpeningAndResetsAfterRemoval(int width, int height)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -3523,12 +3822,12 @@ public sealed partial class GizmoAssemblyTest
         var map = await pair.CreateTestMap();
         var grid = map.Grid;
         var main = EntityUid.Invalid;
-        var right = EntityUid.Invalid;
+        var neighbor = EntityUid.Invalid;
         NetEntity net = default;
         await server.WaitAssertion(() =>
         {
             var a = new EntityCoordinates(grid.Owner, 0.5f, 0.5f);
-            var b = new EntityCoordinates(grid.Owner, 1.5f, 0.5f);
+            var b = a.Offset(new System.Numerics.Vector2(width - 1, 1 - height));
             server.System<SharedMapSystem>().SetTile(grid.Owner, grid.Comp, b, map.Tile.Tile);
             var user = entities.SpawnAtPosition("MobHuman", a);
             server.PlayerMan.SetAttachedEntity(pair.Player, user);
@@ -3540,11 +3839,11 @@ public sealed partial class GizmoAssemblyTest
                 return uid;
             }
             main = Display(a);
-            right = Display(b);
+            neighbor = Display(b);
             net = entities.GetNetEntity(main);
-            var board = Board(entities, a, "on start count = 17 end on tick count = count + 1 end");
-            entities.GetComponent<GizmoBoardComponent>(board).Interface = """
-                <screen tiles="2x1"><heading>TEST</heading><text value="{count}"/></screen>
+            var board = Board(entities, a, "on start count = 17 end on tick count = 18 end");
+            entities.GetComponent<GizmoBoardComponent>(board).Interface = $$"""
+                <screen tiles="{{width}}x{{height}}"><heading>TEST</heading><text value="{count}"/></screen>
                 """;
             Assert.That(server.System<ItemSlotsSystem>().TryInsert(main, "gizmo_board", board, user), Is.True);
         });
@@ -3553,21 +3852,21 @@ public sealed partial class GizmoAssemblyTest
         await server.WaitAssertion(() =>
         {
             Assert.That(Face(), Is.Not.Null);
-            Assert.That(Face().Width, Is.EqualTo(2));
+            Assert.That((Face().Width, Face().Height), Is.EqualTo((width, height)));
             Assert.That(Face().Value, Is.EqualTo("17"));
-            Assert.That(entities.GetComponent<GizmoPanelComponent>(right).Face, Is.Null);
+            Assert.That(entities.GetComponent<GizmoPanelComponent>(neighbor).Face, Is.Null);
         });
         await client.WaitAssertion(() =>
         {
             var face = client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net)).Face;
-            Assert.That(face.Width, Is.EqualTo(2));
+            Assert.That((face.Width, face.Height), Is.EqualTo((width, height)));
             Assert.That(face.Value, Is.EqualTo("17"));
         });
-        await server.WaitAssertion(() => server.System<SharedTransformSystem>().Unanchor(right));
+        await server.WaitAssertion(() => server.System<SharedTransformSystem>().Unanchor(neighbor));
         await pair.RunTicksSync(32);
         await server.WaitAssertion(() =>
         {
-            Assert.That(Face().Width, Is.EqualTo(1));
+            Assert.That((Face().Width, Face().Height), Is.EqualTo((1, 1)));
             Assert.That(Face().Value, Is.EqualTo("18"));
             RemoveBoard(entities, server.System<ItemSlotsSystem>(), main, map.GridCoords);
         });
@@ -3680,6 +3979,61 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(observer.LastVoice, Is.Null);
             Assert.That(observer.Muted, Is.SupersetOf(sources.Select(source => source.Id)));
         });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task GizmoPrinterFiltersFollowAvailableRecipes()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        List<ProtoId<LatheRecipePrototype>> normal = [];
+        List<ProtoId<LatheRecipePrototype>> unlocked = [];
+
+        await server.WaitAssertion(() =>
+        {
+            var printer = server.EntMan.SpawnAtPosition("GizmoPrinter", map.GridCoords);
+            var component = server.EntMan.GetComponent<Content.Shared.Lathe.LatheComponent>(printer);
+            var system = server.System<LatheSystem>();
+            normal = system.GetAvailableRecipes(printer, component);
+            unlocked = system.GetAvailableRecipes(printer, component, getUnavailable: true);
+        });
+
+        await pair.Client.WaitAssertion(() =>
+        {
+            var prototypes = pair.Client.ResolveDependency<IPrototypeManager>();
+            using var menu = new Content.Client.Lathe.UI.LatheMenu { Recipes = normal };
+            menu.UpdateCategories();
+            ProtoId<LatheCategoryPrototype> processors = "GizmoProcessors";
+            ProtoId<LatheCategoryPrototype> weapons = "GizmoWeapons";
+            Assert.That(menu.Categories, Does.Contain(processors));
+            Assert.That(menu.Categories, Does.Not.Contain(weapons));
+            foreach (var id in unlocked)
+            {
+                var recipe = prototypes.Index(id);
+                Assert.That(recipe.Categories, Is.Not.Empty, id.Id);
+                foreach (var category in recipe.Categories)
+                    Assert.That(Loc.GetString(prototypes.Index(category).Name), Is.Not.Empty, category.Id);
+            }
+
+            menu.CurrentCategory = processors;
+            menu.Recipes = unlocked;
+            menu.UpdateCategories();
+            Assert.That(menu.CurrentCategory, Is.EqualTo(processors));
+            Assert.That(menu.Categories, Does.Contain(weapons));
+            menu.CurrentCategory = weapons;
+            menu.Recipes = normal;
+            menu.UpdateCategories();
+            Assert.That(menu.CurrentCategory, Is.Null);
+            Assert.That(menu.Categories, Does.Not.Contain(weapons));
+
+            var cost = Loc.GetString("hologram-lathe-cost-entry", ("material", "Steel"), ("amount", 0.3f));
+            Assert.That(cost.Replace(',', '.'), Is.EqualTo("Steel 0.3"));
+            var stock = Loc.GetString("hologram-lathe-amount", ("amount", 0.025f));
+            Assert.That(stock.Replace(',', '.'), Is.EqualTo("0.025"));
+        });
+
         await pair.CleanReturnAsync();
     }
 
