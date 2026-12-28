@@ -79,15 +79,12 @@ public sealed partial class DiscordAuthManager
         // DS14-start
         if (!_playerMgr.TryGetSessionByChannel(message.MsgChannel, out var sender) || _captcha.IsBlocked(sender))
             return;
-        // DS14-end
 
         var isVerified = await IsVerified(message.MsgChannel.UserId);
-        if (isVerified)
-        {
-            var session = _playerMgr.GetSessionById(message.MsgChannel.UserId);
-
-            Verify(session); // DS14
-        }
+        // The player could leave or be kicked before the answer came.
+        if (isVerified && message.MsgChannel.IsConnected)
+            Verify(sender);
+        // DS14-end
     }
 
     // DS14-start: runs after the captcha instead of right after the connection
@@ -104,6 +101,9 @@ public sealed partial class DiscordAuthManager
         KickAfterTimeout(session.Channel);
 
         var isVerified = await IsVerified(session.UserId);
+        // The player could leave or be kicked before the answer came.
+        if (!session.Channel.IsConnected)
+            return;
 
         _isLoggedIn[session.UserId] = isVerified;
 
@@ -114,6 +114,9 @@ public sealed partial class DiscordAuthManager
         }
 
         var authUrl = await GenerateAuthLink(session.UserId);
+        if (!session.Channel.IsConnected)
+            return;
+
         var msg = new MsgDiscordAuthRequired() { AuthUrl = authUrl.Url, QrCode = authUrl.Qrcode };
         session.Channel.SendMessage(msg);
     }
