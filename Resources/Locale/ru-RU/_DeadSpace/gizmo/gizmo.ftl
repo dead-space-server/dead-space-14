@@ -228,6 +228,8 @@ gizmo-terminal-help =
     say <динамик> "текст"
     write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
     write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
+    write gps1 "grid:1" vector(12.5, 5.5) · :help gps
+    write motor1 "seat" "bed" · :help seat
     show <экран> значение
     beep <динамик>
     timer <имя> секунды
@@ -809,6 +811,8 @@ gizmo-bench-edit = Вернуться к разводке
 gizmo-bench-repair = Перепаять контакты
 gizmo-bench-remove = Выпаять деталь
 gizmo-bench-strip = Выпаять всё
+gizmo-bench-fixed = Сначала выпаяйте деталь { $part }. Установленные детали отмечены бирюзовой полосой.
+gizmo-bench-strip-first = Перед очисткой платы выпаяйте оставшиеся детали.
 gizmo-bench-recycle = Разобрать деталь
 gizmo-recycled = Вы разобрали деталь «{ $part }». Стол выдаст материалы, когда накопится целый лист.
 gizmo-schematic-name = Название схемы
@@ -1032,6 +1036,8 @@ gizmo-guide-save =
 
 gizmo-guide-bench =
     Схема на монтажном столе
+    Выпаяйте одну деталь, чтобы освободить её место и вернуться к разводке. Положите новую деталь на стол, выберите её в списке и проведите дорожки.
+    Бирюзовая полоска отмечает припаянные детали. Чтобы изменить только дорожки или добавить деталь, нажмите «Вернуться к разводке».
     Разместите детали и проведите дорожки. Введите название и нажмите «Запомнить схему».
     В «Моих схемах» выберите файл. Предпросмотр работает даже без заготовки. С установленной платой можно сравнить обе схемы.
     Для переноса нажмите «Загрузить» на подходящей редактируемой плате. Проверьте запас деталей и меди перед пайкой.
@@ -1040,7 +1046,7 @@ gizmo-guide-bench =
 
 gizmo-guide-siren =
     Модуль проблесковых маяков   +  -  s
-    Работает на восьми шасси, рамке, грузовой тележке и сигнализации. На других устройствах свет и звук не включатся.
+    Работает на восьми шасси, рамке, программируемой тележке и сигнализации. На других устройствах свет и звук не включатся.
     siren("medical","security",6)   медицинские огни и сирена шлема СБ на 6 секунд
     Свет   medical, security, amber. Звук   medical, security, silent.
     siren("amber","silent",5)   только свет
@@ -1052,6 +1058,8 @@ gizmo-guide-siren =
 
 gizmo-guide-robots =
     Шасси и перевозка
+    На санитаре write motor1 "seat" "bed" раскладывает даже пустое кресло. Режим "chair" поднимает спинку, а "auto" возвращает автоматику.
+    При критическом состоянии и после смерти пассажир всегда лежит. read(motor1, "seat") даёт режим. Поля occupied и reclined показывают, занято ли кресло и разложено ли оно.
     Для движения нужен сервопривод. Дроны летают сами. Доступ через шлюз даёт вставленная карта. Рука держит один предмет.
     На санитаре выберите пациента в крите или после смерти. Для strap() и unstrap() нужна рука.
     Когда кресло занято, шапка скрыта. В крите и после смерти кресло раскладывается по центру. После стабилизации спинка поднимается.
@@ -1100,8 +1108,20 @@ gizmo-guide-watchdog =
 gizmo-guide-note =
     Звуки   ding, beep, boop, chime, click. Длительность от 0,05 до 2 секунд. Громкость ограничена настройкой volume.
 
+gizmo-guide-gps =
+    Маршрут GPS по координатам
+    write gps1 "grid:1" vector(12.5, 5.5) запишет точку 1 на сетке станции. Она движется вместе со станцией.
+    write gps1 "map:2" vector(40, -7) задаст точку 2 в координатах карты. Она останется на месте.
+    Укажите номер от 1 до 16. Координаты от -8192 до 8192. После записи проверьте read(gps1, "result").
+    read(gps1, "exists:1") проверяет наличие точки. Поля grid:1 и map:1 возвращают вектор. Для отдельных чисел есть gridx:1, gridy:1, x:1 и y:1.
+    Для разового рейса выполните write gps1 "select" 1 и drive motor1 beacon.
+    drive motor1 patrol обходит точки по номерам и пропускает недоступные. Менять точки можно в пути. write gps1 "clear" 2 удалит вторую.
+gizmo-guide-seat =
+    На санитаре write motor1 "seat" "bed" раскладывает даже пустое кресло. Режим "chair" поднимает спинку, а "auto" возвращает автоматику.
+    При критическом состоянии и после смерти пассажир всегда лежит. read(motor1, "seat") даёт режим. Поля occupied и reclined показывают, занято ли кресло и разложено ли оно.
 gizmo-guide-motion =
     Цель задаётся объектом, вектором координат или направлением и числом клеток. Пример шага вперёд   move("forward",1).
+    move(vector(x, y)) действует в пределах 15 клеток. Для дальних поездок используйте GPS. См. :help gps.
 
 gizmo-guide-machine =
     Для станка запросите recipes, materials, queue или jobs. Для почты используйте destinations, address, recipient, mail и forward. Для мусоропровода есть pressure, count, ready. Подписка на прибытие через machine("watch").
@@ -1310,7 +1330,7 @@ gizmo-guide-ui-wall =
 
 gizmo-guide-ui-tiles =
     tiles   Размер табло
-    У screen исходный размер 1x1. Ещё есть 2x1, 2x2, 3x2 и 4x2. Вешайте дисплеи вплотную. Плата нужна в верхней левой секции. Остальные оставьте пустыми. При неполном наборе изображение сожмётся до одной секции.
+    У screen исходный размер 1x1. Ещё есть 2x1, 1x2, 2x2, 3x2 и 4x2. Вешайте дисплеи вплотную. Если север сверху, плата ставится в левую верхнюю секцию. Остальные оставьте пустыми. При повороте камеры текст остаётся прямым, а табло меняет форму. При неполном наборе изображение сожмётся до одной секции.
     <screen tiles="2x1"><text>OK</text></screen>
     :help ui wall   :help ui mount
 
@@ -1456,3 +1476,22 @@ gizmo-guide-ui-network =
     network   Связь плат
     На обеих платах подключите wifi1. Установите общий channel, разные address и адрес получателя to. Приём через on signal wifi1. Радиус 10 тайлов. Закреплённый работающий сервер охватывает всю сетку. Адрес не подтверждает права.
     :help ui mount
+
+lathe-category-gizmo-boards = Платы
+lathe-category-gizmo-cases = Корпуса
+lathe-category-gizmo-chassis = Шасси
+lathe-category-gizmo-tools = Инструменты
+lathe-category-gizmo-processors = Процессоры
+lathe-category-gizmo-power = Питание
+lathe-category-gizmo-sensors = Датчики
+lathe-category-gizmo-scanners = Сканеры
+lathe-category-gizmo-navigation = Навигация
+lathe-category-gizmo-logic = Логика
+lathe-category-gizmo-memory = Память
+lathe-category-gizmo-radio = Связь
+lathe-category-gizmo-station = Станция
+lathe-category-gizmo-controls = Управление
+lathe-category-gizmo-media = Свет и звук
+lathe-category-gizmo-drives = Механизмы
+lathe-category-gizmo-cargo = Грузы
+lathe-category-gizmo-weapons = Оружие

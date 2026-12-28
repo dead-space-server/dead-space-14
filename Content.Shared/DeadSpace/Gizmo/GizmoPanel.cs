@@ -293,7 +293,7 @@ public sealed class GizmoLayout
                     case "wall" when kind == "screen" && s is "on" or "off": result.PublicWall = s == "on"; break;
                     case "glow" when kind == "screen" && s is "on" or "off": result.Glow = s == "on"; break;
                     case "marquee" when kind == "screen" && s is "on" or "off": result.Marquee = s == "on"; break;
-                    case "tiles" when kind == "screen" && s is "1x1" or "2x1" or "2x2" or "3x2" or "4x2":
+                    case "tiles" when kind == "screen" && s is "1x1" or "2x1" or "1x2" or "2x2" or "3x2" or "4x2":
                         result.Width = s[0] - '0';
                         result.Height = s[2] - '0';
                         break;

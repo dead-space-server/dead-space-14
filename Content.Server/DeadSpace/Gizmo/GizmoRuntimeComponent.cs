@@ -191,6 +191,7 @@ public sealed partial class GizmoRuntimeComponent : Component
     public bool AddedComplex;
     public string NavigationError = "";
     public bool AutoDoors = true;
+    public string SeatMode = "auto";
     public Dictionary<(EntityUid Grid, Vector2i Tile), EntityUid>? Doors;
     public EntityUid? WaitingDoor;
     public TimeSpan NextDoorScan;

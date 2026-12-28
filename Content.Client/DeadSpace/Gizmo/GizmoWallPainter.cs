@@ -84,11 +84,13 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
         h.DrawString(font, new Vector2(x, center - font.GetLineHeight(1) / 2), text, ink);
     }
 
-    public void Paint(DrawingHandleScreen h, GizmoWallFace face, int step, IReadOnlyList<int> history)
+    public void Paint(DrawingHandleScreen h, GizmoWallFace face, (int Width, int Height) size,
+        int step, IReadOnlyList<int> history)
     {
-        var w = face.Width * Cell;
-        var height = face.Height * Cell;
-        var tall = face.Height == 2;
+        var w = size.Width * Cell;
+        var height = size.Height * Cell;
+        var tall = size.Height >= 2;
+        var portrait = size.Height > size.Width;
         var pad = 6;
         var accent = face.Theme switch
         {
@@ -101,6 +103,10 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
         };
         var backdrop = face.Background switch
         {
+            "lit-green" => Color.FromHex("#007843"),
+            "lit-red" => Color.FromHex("#982c34"),
+            "lit-gold" => Color.FromHex("#805501"),
+            "lit-blue" => Color.FromHex("#00569c"),
             "red" => Color.FromHex("#490f1b"),
             "green" => Color.FromHex("#07332a"),
             "blue" => Color.FromHex("#0a2343"),
@@ -123,12 +129,13 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
             Rect(x, height - 3, 2, 2, Color.FromHex("#0b1019"));
         if (face.Figures is { } figures)
         {
-            var side = height - 12;
+            var side = Math.Min(w, height) - 12;
+            var offsetY = (height - side) / 2;
             var span = Math.Max(18, side * (figures.Length <= 4 ? 0.34f : 0.21f));
             var origin = (w - side) / 2;
             for (var x = 0; x <= side; x += 12)
                 for (var y = 0; y <= side; y += 12)
-                    Rect(origin + x, y + 6, 1, 1, accent.WithAlpha(0.27f));
+                    Rect(origin + x, y + offsetY, 1, 1, accent.WithAlpha(0.27f));
             foreach (var actor in figures)
             {
                 if (!float.IsFinite(actor.X) || !float.IsFinite(actor.Y) ||
@@ -139,7 +146,7 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
                     continue;
 
                 var x = origin + (side - span) * Math.Clamp(actor.X / 142f, 0, 1);
-                var y = 6 + (side - span) * Math.Clamp(actor.Y / 142f, 0, 1);
+                var y = offsetY + (side - span) * Math.Clamp(actor.Y / 142f, 0, 1);
                 h.DrawTextureRect(state.Frame0, new UIBox2(x, y, x + span, y + span));
             }
             Text(h, face.Value, 5, Math.Min(w - 5, 37), tall ? 18 : 11, tall ? 13 : 8, Ink(face.ValueColor, accent));
@@ -147,24 +154,27 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
         }
 
         var title = face.Heading != "" || face.Icon != "";
-        var top = tall ? 33 : 18;
+        var top = portrait ? 46 : tall ? 33 : 18;
         if (title)
         {
             Rect(4, 5, w - 8, top - 4, accent.WithAlpha(0.14f));
             var icon = Icon(face.Icon);
-            var scale = tall ? 3 : 1;
+            var stacked = portrait && icon.Length > 0 && face.Heading.Length > 0;
+            var scale = stacked ? 2 : tall ? 3 : 1;
+            var iconTop = stacked ? 9 : (top + 5 - 7 * scale) / 2;
+            var iconLeft = stacked || face.Heading.Length == 0 ? (w - 7 * scale) / 2 : 7;
             for (var y = 0; y < icon.Length; y++)
             for (var x = 0; x < icon[y].Length; x++)
                 if (icon[y][x] == '#')
-                    Rect(7 + x * scale, (top + 5 - 7 * scale) / 2 + y * scale, scale, scale, accent);
-            var left = icon.Length > 0 ? 9 + scale * 7 : pad;
-            Text(h, face.Heading, left, w - pad, (top + 5) / 2, tall ? 14 : 8,
+                    Rect(iconLeft + x * scale, iconTop + y * scale, scale, scale, accent);
+            var left = !stacked && icon.Length > 0 ? 9 + scale * 7 : pad;
+            Text(h, face.Heading, left, w - pad, stacked ? 34 : (top + 5) / 2, tall ? 14 : 8,
                 Ink(face.HeadingColor, accent), face.Marquee ? step : -1);
         }
         var baseY = height - pad;
         if (face.Percent >= 0)
         {
-            var bar = face.Chart ? tall ? 27 : 12 : tall ? 10 : 6;
+            var bar = face.Chart ? tall ? Math.Min(50, height / 5) : 12 : tall ? 10 : 6;
             baseY -= bar;
             var width = w - pad * 2;
             Rect(pad, baseY, width, bar, accent.WithAlpha(0.16f));

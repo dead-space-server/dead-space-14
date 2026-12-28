@@ -86,7 +86,9 @@ public static class GizmoPartHelp
                 return Topic("save").ToList();
             case "bench" or "schemes":
                 return Topic("bench").ToList();
-            case "robots" or "medic":
+            case "gps" or "patrol":
+                return Topic("gps").ToList();
+            case "robots" or "medic" or "seat":
                 return Topic("robots").ToList();
             case "accessories" or "multitool":
                 return Topic("multitool").ToList();
@@ -235,7 +237,9 @@ public static class GizmoPartHelp
         "arm" => Topic("arm"),
         "watchdog" or "listen" => Topic("watchdog"),
         "note" or "synth" => Topic("note"),
-        "move" or "motor" => Topic("motion"),
+        "gps" => Topic("gps"),
+        "motor" => [.. Topic("motion"), .. Topic("seat")],
+        "move" => Topic("motion"),
         _ => [],
     };
 
@@ -340,10 +344,10 @@ public static class GizmoPartHelp
         Role.CrewFeed => "ready status source total count:Science vacant:Science fill:Science unlimited:Science",
         Role.ShiftClock => "time duration shift hour minute second evac shuttle phase",
         Role.Arm => "holding item id count busy error direction result",
-        Role.Motor => "speed arrived flying charge capacity error",
+        Role.Motor => "speed arrived flying charge capacity error seat occupied reclined result",
         Role.DoorControl => "state auto open bolted powered welded access",
         Role.Machine => "ready busy name powered full",
-        Role.Gps => "room x y gridx gridy distance angle count",
+        Role.Gps => "room x y gridx gridy distance angle count beacon result grid:1 map:1 gridx:1 gridy:1 x:1 y:1 exists:1",
         Role.HealthScanner => "present name temp blood bleeding organs damagedorgans",
         Role.AtmosSensor => "pressure temperature oxygen nitrogen co2 plasma delta",
         Role.ReagentScanner => "list temp capacity count",
@@ -405,7 +409,8 @@ public static class GizmoPartHelp
         Role.DoorControl => "door " + string.Join(" / ", GizmoParser.DoorModes),
         Role.Speaker or Role.SpeechSynthesizer => $"say {name} \"OK\"   beep {name}",
         Role.Display => $"show {name} \"OK\"",
-        Role.Motor => $"drive {name} stop / follow / home / patrol / selected",
+        Role.Motor => $"drive {name} stop / follow / home / beacon / patrol / selected   write {name} \"seat\" \"bed\"",
+        Role.Gps => $"write {name} \"grid:1\" vector(12,5)   write {name} \"select\" 1   read({name}, \"map:1\")",
         Role.Radio or Role.Wireless or Role.StationRadio => $"on signal {name}   send {name} \"OK\"",
         Role.StationLink => $"on signal {name}   pulse {name}   station(\"shuttle\")   station(\"orders\")   station(\"crew\")",
         Role.Peripheral => $"on signal {name}",

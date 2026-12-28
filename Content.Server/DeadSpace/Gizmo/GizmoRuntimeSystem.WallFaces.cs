@@ -13,7 +13,8 @@ public sealed partial class GizmoRuntimeSystem
     private (int Width, int Height) ScreenSize(EntityUid uid)
     {
         if (!TryComp<GizmoRuntimeComponent>(uid, out var runtime) ||
-            runtime.Layout is not { Width: > 1, Mode: "shared", PublicWall: true } layout ||
+            runtime.Layout is not { Mode: "shared", PublicWall: true } layout ||
+            layout.Width == 1 && layout.Height == 1 ||
             !TileOf(uid, (uid, runtime)))
             return (1, 1);
 
@@ -66,7 +67,7 @@ public sealed partial class GizmoRuntimeSystem
             {
                 face = GizmoWallFace.Read(layout, runtime.PanelPage, key =>
                     runtime.Fields.GetValueOrDefault(key) ?? vm.Variables.GetValueOrDefault(key).ToString());
-                if (face is { Width: > 1 } && ScreenSize(uid).Width == 1)
+                if (face is { Width: > 1 } or { Height: > 1 } && ScreenSize(uid) == (1, 1))
                     face = face with { Width = 1, Height = 1 };
             }
             PublishFace(uid, panel, face);

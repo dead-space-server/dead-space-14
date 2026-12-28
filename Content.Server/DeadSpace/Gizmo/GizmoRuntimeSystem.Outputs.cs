@@ -52,9 +52,21 @@ public sealed partial class GizmoRuntimeSystem
         key = key.ToLowerInvariant();
         var id = part + "." + key;
         var text = value.ToString();
+        if (proto.Role == Role.Gps && (key.StartsWith("grid:", StringComparison.Ordinal) || key.StartsWith("map:", StringComparison.Ordinal)))
+        {
+            r.Settings[part + ".result"] = Flag(!r.Tripped && WriteBeacon(ent, key, value));
+            return;
+        }
         if (proto.Role == Role.Gps && key is "save" or "point" or "select" or "clear" or "receive")
         {
             r.Settings[part + ".result"] = Flag(EditBeacon(ent, key, value.AsNumber()));
+            return;
+        }
+        if (proto.Role == Role.Motor)
+        {
+            if (key != "seat")
+                return;
+            r.Settings[part + ".result"] = Flag(!r.Tripped && !PilotedByMind(ent) && AccessWorld(r) && SetSeatMode(ent, text));
             return;
         }
         if (proto.Role == Role.SpeechSynthesizer)

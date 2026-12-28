@@ -289,6 +289,9 @@ public sealed partial class GizmoRuntimeSystem
             case Role.Motor:
                 return field switch
                 {
+                    "seat" => HasComp<GizmoMedicComponent>(ent) ? new V(r.SeatMode) : V.Zero,
+                    "occupied" => Flag(TryComp<GizmoMedicComponent>(ent, out var chair) && chair.Occupied),
+                    "reclined" => Flag(TryComp<GizmoMedicComponent>(ent, out var seat) && seat.Reclined),
                     "arrived" => Flag(r.Arrived),
                     "speed" => new V(TryComp<PhysicsComponent>(ent, out var chassis) ? Math.Round(chassis.LinearVelocity.Length(), 2) : 0),
                     "flying" => Flag(r.Flying),

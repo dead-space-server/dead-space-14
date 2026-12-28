@@ -133,7 +133,8 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
             return;
         }
 
-        board.Comp.Layout = layout.Clone();
+        if (!ApplyLayout(ent, board.Comp, layout, args.Actor))
+            return;
         board.Comp.Stage = layout.Parts.Count > 0 || layout.Traces.Count > 0 ? GizmoBoardStage.Drawn : GizmoBoardStage.Blank;
         Dirty(board);
         _popup.PopupEntity(Loc.GetString("gizmo-workbench-saved"), ent, args.Actor);
@@ -145,6 +146,12 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         if (Board(ent) is not { } board || board.Comp.Stage != GizmoBoardStage.Drawn)
             return;
 
+        if (board.Comp.Installed.Count != 0)
+        {
+            _popup.PopupEntity(Loc.GetString("gizmo-bench-strip-first"), ent, args.Actor);
+            return;
+        }
+        board.Comp.Joints.Clear();
         board.Comp.Layout = new GizmoBoardLayout();
         board.Comp.Stage = GizmoBoardStage.Blank;
         Dirty(board);

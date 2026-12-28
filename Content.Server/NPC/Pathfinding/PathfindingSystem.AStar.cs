@@ -61,6 +61,11 @@ public sealed partial class PathfindingSystem
             return PathResult.NoPath;
         }
 
+        //DS-14 start
+        var distanceWeight = request.GizmoDoors != null && OctileDistance(startNode, endNode) > 15f
+            ? 1.35f
+            : 1.0f + 1.0f / 1000.0f;
+        //DS-14 end
         currentNode = startNode;
         request.Frontier.Add((0.0f, startNode));
         request.CostSoFar[startNode] = 0.0f;
@@ -118,7 +123,7 @@ public sealed partial class PathfindingSystem
                 // The closer the fScore is to the actual distance then the better the pathfinder will be
                 // (i.e. somewhere between 1 and infinite)
                 // Can use hierarchical pathfinder or whatever to improve the heuristic but this is fine for now.
-                var hScore = OctileDistance(endNode, neighbor) * (1.0f + 1.0f / 1000.0f);
+                var hScore = OctileDistance(endNode, neighbor) * distanceWeight; //DS-14
                 var fScore = gScore + hScore;
                 request.Frontier.Add((fScore, neighbor));
             }
