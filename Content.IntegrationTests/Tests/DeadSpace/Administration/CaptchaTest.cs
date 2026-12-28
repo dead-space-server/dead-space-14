@@ -1,10 +1,13 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 #nullable enable
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using Content.Client.DeadSpace.Captcha;
 using Content.IntegrationTests.Pair;
 using Content.Server.Corvax.JoinQueue;
 using Content.Server.DeadSpace.Captcha;
+using Content.Shared.Corvax.CCCVars;
 using Content.Shared.DeadSpace.CCCCVars;
 using Robust.Client.State;
 using Robust.Server.Console;
@@ -93,6 +96,38 @@ public sealed class CaptchaTest
         Assert.That(queue.ActualPlayersCount, Is.Zero, "The slot was not freed");
         await Connect(pair);
         Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.InGame));
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task UnlinkedDiscordIsKickedAfterTimeout()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true,
+            Destructive = true,
+            DummyTicker = false,
+        });
+        var server = pair.Server;
+
+        // An API that takes the connection and never answers. Left open: closing it would throw in the waiting request.
+        var api = new TcpListener(IPAddress.Loopback, 0);
+        api.Start();
+
+        await pair.Disconnect();
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(CCCVars.DiscordAuthApiUrl, $"http://127.0.0.1:{((IPEndPoint) api.LocalEndpoint).Port}");
+            server.CfgMan.SetCVar(CCCVars.DiscordAuthEnabled, true);
+            server.CfgMan.SetCVar(CCCCVars.DiscordAuthTime, 3);
+        });
+
+        await Connect(pair);
+        Assert.That(Session(pair)?.Status, Is.EqualTo(SessionStatus.Connected));
+        await WaitForKick(pair);
+        Assert.That(Session(pair), Is.Null);
+        Assert.That(pair.Client.NetMan.IsConnected, Is.False);
 
         await pair.CleanReturnAsync();
     }

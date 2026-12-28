@@ -559,6 +559,13 @@ public sealed class CCCCVars
         CVarDef.Create("captcha.time", 15, CVar.SERVERONLY);
 
     /// <summary>
+    ///     Seconds to link Discord, when the server requires it, before the player is kicked. 0 turns the limit off.
+    /// </summary>
+    [CVarControl(AdminFlags.Server, min: 0, max: 3600)]
+    public static readonly CVarDef<int> DiscordAuthTime =
+        CVarDef.Create("discord_auth.time", 300, CVar.SERVERONLY);
+
+    /// <summary>
     /// The new hitscan mode: bullets are drawn from the muzzle, and players' shots are checked against mobs where the
     /// shooter saw them, by the shooter's ping. Off: drawn a tile ahead and checked against current positions.
     /// Switched mid-round by the "hitscanmode" command.
