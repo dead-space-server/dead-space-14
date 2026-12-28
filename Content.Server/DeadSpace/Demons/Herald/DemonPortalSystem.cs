@@ -21,6 +21,7 @@ public sealed partial class DemonPortalSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IGameTiming _gameTiming = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!;
 
     public override void Initialize()
     {
@@ -79,7 +80,7 @@ public sealed partial class DemonPortalSystem : EntitySystem
     {
         if (!args.Anchored)
         {
-            QueueDel(uid);
+            _unanchorEffect.Defer(uid, component, () => QueueDel(uid)); // A grid split only moves it.
         }
     }
 }

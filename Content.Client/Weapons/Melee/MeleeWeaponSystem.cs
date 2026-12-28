@@ -7,6 +7,7 @@ using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Components;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Wieldable.Components; // DS14
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -21,6 +22,7 @@ namespace Content.Client.Weapons.Melee;
 
 public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 {
+    [Dependency] private Content.Shared.DeadSpace.Lavaland.LavalandCrusherModeSystem _crusherMode = default!; // DS14
     [Dependency] private IEyeManager _eyeManager = default!;
     [Dependency] private IInputManager _inputManager = default!;
     [Dependency] private IPlayerManager _player = default!;
@@ -137,6 +139,15 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
             if (!TryComp<AltFireMeleeComponent>(weaponUid, out var altFireComponent) || altDown != BoundKeyState.Down)
                 return;
 
+            // DS14-start
+            if (TryComp<WieldableComponent>(weaponUid, out var wieldable) &&
+                wieldable.Wielded &&
+                HasComp<MeleeRequiresUnwieldedComponent>(weaponUid))
+            {
+                return;
+            }
+            // DS14-end
+
             switch(altFireComponent.AttackType)
             {
                 case AltFireAttackType.Light:
@@ -159,7 +170,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         // with the right button) only shoots its mark there, it does not swing as well.
         if (altDown == BoundKeyState.Down &&
             (HasComp<Content.Shared.DeadSpace.Lavaland.LavalandChargedMarkerComponent>(weaponUid) ||
-             gun is { UseKey: false }))
+             gun is { UseKey: false } && !_crusherMode.IsSwinging(weaponUid)))
         {
             return;
         }

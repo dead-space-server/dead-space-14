@@ -1,0 +1,15 @@
+# The charge of the crusher and the crusher glaive: the kinetic marker capsule built in - its mark (18 Blunt, 4 Slash
+# plus the capsule's own 12 Blunt), green.
+- type: entity
+  parent: BulletCharge
+  id: BulletChargeCrusher
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    color: "#7dff8c"
+  - type: DamageMarkerOnCollide
+    damage:
+      types:
+        Blunt: 30
+        Slash: 4
+    color: "#4cff6a"

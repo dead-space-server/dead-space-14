@@ -29,11 +29,11 @@
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
   - type: BatteryAmmoProvider
-    proto: LaserImpulseSMGBulletTrace
+    proto: LaserImpulseM1911BulletTrace
     fireCost: 50 
   - type: BatteryWeaponFireModes
     fireModes:
-    - proto: LaserImpulseSMGBulletTrace
+    - proto: LaserImpulseM1911BulletTrace
       fireCost: 50 
     - proto: MegaPulse
       fireCost: 100

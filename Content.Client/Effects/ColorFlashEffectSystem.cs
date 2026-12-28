@@ -1,3 +1,4 @@
+using Content.Shared.DeadSpace.Weapons.Parry; // DS14
 using Content.Shared.Effects;
 using Robust.Client.Animations;
 using Robust.Client.GameObjects;
@@ -118,7 +119,10 @@ public sealed partial class ColorFlashEffectSystem : SharedColorFlashEffectSyste
             }
 
             _animation.Stop(ent, AnimationKey);
-            var animation = GetDamageAnimation(ent, color, sprite);
+            // DS14-start: multiplied over a boss' dark sprite, the plain red comes out black
+            var flash = HasComp<ParryableBossComponent>(ent) ? Color.InterpolateBetween(color, Color.White, 0.5f) : color;
+            var animation = GetDamageAnimation(ent, flash, sprite);
+            // DS14-end
 
             if (animation == null)
             {

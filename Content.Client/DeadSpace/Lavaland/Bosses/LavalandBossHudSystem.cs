@@ -39,6 +39,9 @@ public sealed partial class LavalandBossHudSystem : EntitySystem
     private bool _bossMusicEnabled = true;
     private float _bossMusicVolume = 1f;
 
+    /// <summary>A boss's or a raid's music is playing: the ambient music of the planet waits.</summary>
+    public bool MusicPlaying => _musicStream != null;
+
     public override void Initialize()
     {
         base.Initialize();

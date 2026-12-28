@@ -280,13 +280,15 @@ public sealed class ArchitectMvpShowcase : Control
         _audio.PlayGlobal(sound, Filter.Local(), false);
     }
 
+    public float PlaybackSpeed { get; set; } = 1f;
+
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
         if (!_playing)
             return;
 
-        _time += args.DeltaSeconds;
+        _time += args.DeltaSeconds * PlaybackSpeed;
         var fade = Math.Min(Phase(0f, FadeIn), 1f - Phase(SceneLength - FadeOut, SceneLength));
         Modulate = Color.White.WithAlpha(fade);
         UpdateSounds();

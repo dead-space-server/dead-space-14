@@ -42,6 +42,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private Content.Shared.Stunnable.SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
 
@@ -343,7 +344,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
         }
         else
         {
-            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, 0, now);
+            StartCharge(boss, bubblegum, arena, gridUid, grid, target, bubblegum.ChargeMaxSteps, healthFraction <= 0.75f ? 1 : 0, now);
         }
 
         MarkPressure(bubblegum, now, warped ? "movement-warp-charge" : "movement-charge", target);
@@ -1095,6 +1096,9 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
             var direction = new Vector2(chargeDirection.X, chargeDirection.Y);
             if (direction.LengthSquared() < 0.01f)
                 direction = _random.NextVector2();
+
+            if (damageOverride == null)
+                _stun.TryKnockdown(uid, bubblegum.ChargeKnockdown, drop: false);
 
             _throwing.TryThrow(uid, direction.Normalized() * 2.5f, bubblegum.ChargeThrowSpeed, attacker, playSound: false, doSpin: false);
         }
@@ -2221,7 +2225,7 @@ public sealed partial class LavalandBubblegumSystem : EntitySystem
 
     private static TimeSpan GetScaledCooldown(TimeSpan baseCooldown, float rage)
     {
-        return TimeSpan.FromSeconds(Math.Max(2.0, baseCooldown.TotalSeconds - rage * 0.045));
+        return TimeSpan.FromSeconds(Math.Max(1.4, baseCooldown.TotalSeconds - rage * 0.045));
     }
 
     private static TimeSpan GetBloodReactionWindow(LavalandBubblegumComponent bubblegum)

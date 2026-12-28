@@ -270,6 +270,15 @@ public sealed partial class MobThresholdSystem : EntitySystem
         if (!TryGetThresholdForState(target2, MobState.Dead, out var ent2DeadThreshold, threshold2))
             ent2DeadThreshold = 0;
 
+        // DS14-start: a threshold raised without real health (the memento mori) is not scaled by.
+        var ev1 = new Content.Shared.DeadSpace.Mobs.ScaledDamageThresholdEvent(ent1DeadThreshold.Value);
+        RaiseLocalEvent(target1, ref ev1);
+        ent1DeadThreshold = ev1.Threshold;
+        var ev2 = new Content.Shared.DeadSpace.Mobs.ScaledDamageThresholdEvent(ent2DeadThreshold.Value);
+        RaiseLocalEvent(target2, ref ev2);
+        ent2DeadThreshold = ev2.Threshold;
+        // DS14-end
+
         damage = (oldDamage.Damage / ent1DeadThreshold.Value) * ent2DeadThreshold.Value;
         return true;
     }

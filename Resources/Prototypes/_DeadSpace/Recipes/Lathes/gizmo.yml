@@ -1,0 +1,1024 @@
+- type: latheRecipePack
+  id: GizmoPrinterStatic
+  recipes:
+  - GizmoBoardSmall
+  - GizmoBoardLarge
+  - GizmoBoardThirtyTwo
+  - GizmoCaseHandheld
+  - GizmoCaseController
+  - GizmoPartCharger
+  - GizmoCaseHeavy
+  - GizmoCaseGrenade
+  - GizmoCaseMounted
+  - GizmoDockCircuitboard
+  - GizmoCaseSafe
+  - GizmoCaseSorter
+  - GizmoCaseAlarm
+  - GizmoWallPanel
+  - GizmoPartCompactCpu
+  - GizmoPartIndustrialCpu
+  - GizmoPartEcoCpu
+  - GizmoPartChannelCpu
+  - GizmoPartMathCpu
+  - GizmoPartGraphicsCpu
+  - GizmoPartLidar
+  - GizmoPartMapper
+  - GizmoPartScales
+  - GizmoPartProximity
+  - GizmoPartRandomizer
+  - GizmoPartWatchdog
+  - GizmoPartEnergyLink
+  - GizmoPartBackupCell
+  - GizmoPartNetworkScanner
+  - GizmoPartPhoto
+  - GizmoPartClip
+  - GizmoPartPriority
+  - GizmoPartToolDrive
+  - GizmoPartPdaLink
+  - GizmoPartTagWriter
+  - GizmoPartAnimator
+  - GizmoPartMagBoot
+  - GizmoPartGuard
+  - GizmoPartImpactLog
+  - GizmoPartDistress
+  - GizmoPartCompanion
+  - GizmoPartBumper
+  - GizmoPartPigment
+  - GizmoPartSynth
+  - GizmoPartSiren
+  - GizmoPartRaceClock
+  - GizmoPartHoloStage
+  - GizmoPartSubBoard
+  - GizmoRobotChassis
+  - GizmoRobotChassisWalker
+  - GizmoRobotChassisMedic
+  - GizmoTrailer
+  - GizmoRobotChassisSpider
+  - GizmoRobotChassisWheel
+  - GizmoDataDisk
+  - GizmoGameCartridge
+  - GizmoSolderingIron
+  - HandheldOscilloscope
+  - NeuroClip
+  - NeuroDebugger
+  - GizmoSolder10
+  - GizmoPartBattery
+  - GizmoPartProcessor
+  - GizmoPartButton
+  - GizmoPartSensor
+  - GizmoPartMicrophone
+  - GizmoPartRecorder
+  - GizmoPartLight
+  - GizmoPartSpeaker
+  - GizmoPartDisplay
+  - GizmoPartMotor
+  - GizmoPartGps
+  - GizmoPartHealthScanner
+  - GizmoPartAtmosSensor
+  - GizmoPartReagentScanner
+  - GizmoPartMaterialScanner
+  - GizmoPartSpeciesScanner
+  - GizmoPartIdReader
+  - GizmoPartDirection
+  - GizmoPartViewSensor
+  - GizmoPartRadio
+  - GizmoPartWireless
+  - GizmoPartKeyboard
+  - GizmoPartStationLink
+  - GizmoPartLaserPointer
+  - GizmoPartSoundBank
+  - GizmoPartPuller
+  - GizmoPartRemoteCamera
+  - GizmoPartMmi
+  - GizmoPartUsb
+  - GizmoCaseScanner
+  - GizmoCaseGate
+  - GizmoCaseUndertile
+  - GizmoCaseServer
+  - GizmoDroneChassis
+  - GizmoDroneChassisOrb
+  - GizmoDroneChassisManta
+
+- type: latheRecipePack
+  id: GizmoMedicalStatic
+  recipes:
+  - GizmoImplant
+  - GizmoImplanter
+
+- type: latheRecipePack
+  id: GizmoPrinterHarmful
+  recipes:
+  - GizmoCaseGun
+  - GizmoPartShocker
+  - GizmoPartHeater
+  - GizmoPartFlasher
+  - GizmoPartCharge
+  - GizmoPartWeaponMount
+  - GizmoPartTrigger
+  - GizmoPartAmmo
+  - GizmoPartServo
+  - GizmoPartIff
+  - GizmoPartSafety
+  - GizmoPartFanCharge
+  - GizmoCaseTurret
+  - GizmoCaseDirectionalMine
+
+- type: latheRecipePack
+  id: GizmoMachineBoardsStatic
+  recipes:
+  - GizmoWorkbenchMachineCircuitboard
+  - GizmoTerminalMachineCircuitboard
+  - GizmoPrinterMachineCircuitboard
+
+- type: latheRecipe
+  id: GizmoBoardSmall
+  result: GizmoBoardSmall
+  completetime: 2
+  materials:
+    Plastic: 100
+    Steel: 50
+
+- type: latheRecipe
+  id: GizmoBoardLarge
+  result: GizmoBoardLarge
+  completetime: 4
+  materials:
+    Plastic: 300
+    Steel: 150
+
+- type: latheRecipe
+  id: GizmoBoardThirtyTwo
+  result: GizmoBoardThirtyTwo
+  completetime: 6
+  materials:
+    Plastic: 600
+    Steel: 300
+
+- type: latheRecipe
+  id: GizmoCaseHandheld
+  result: GizmoCaseHandheld
+  completetime: 3
+  materials:
+    Plastic: 150
+
+- type: latheRecipe
+  id: GizmoCaseHeavy
+  result: GizmoCaseHeavy
+  completetime: 6
+  materials:
+    Plastic: 400
+    Steel: 250
+
+- type: latheRecipe
+  id: GizmoCaseGrenade
+  result: GizmoCaseGrenade
+  completetime: 3
+  materials:
+    Plastic: 100
+    Steel: 50
+
+- type: latheRecipe
+  id: GizmoCaseMounted
+  result: GizmoCaseMounted
+  completetime: 4
+  materials:
+    Plastic: 200
+    Steel: 100
+
+- type: latheRecipe
+  id: GizmoRobotChassis
+  result: GizmoRobotChassis
+  completetime: 8
+  materials:
+    Plastic: 300
+    Steel: 400
+
+- type: latheRecipe
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisWalker
+  result: GizmoRobotChassisWalker
+
+- type: latheRecipe
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisSpider
+  result: GizmoRobotChassisSpider
+
+- type: latheRecipe
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisWheel
+  result: GizmoRobotChassisWheel
+
+- type: latheRecipe
+  id: GizmoDataDisk
+  result: GizmoDataDisk
+  completetime: 1
+  materials:
+    Plastic: 50
+
+- type: latheRecipe
+  id: GizmoGameCartridge
+  result: GizmoGameCartridge
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: NeuroClip
+  result: NeuroClip
+  completetime: 1
+  materials:
+    Steel: 30
+    Plastic: 20
+
+- type: latheRecipe
+  id: NeuroDebugger
+  result: NeuroDebugger
+  completetime: 3
+  materials:
+    Steel: 150
+    Plastic: 50
+    Glass: 50
+
+- type: latheRecipe
+  id: GizmoSolderingIron
+  result: GizmoSolderingIron
+  completetime: 3
+  materials:
+    Steel: 200
+    Plastic: 50
+
+- type: latheRecipe
+  id: GizmoSolder10
+  result: GizmoSolder10
+  completetime: 1
+  materials:
+    Steel: 50
+
+- type: latheRecipe
+  abstract: true
+  id: BaseGizmoPartRecipe
+  completetime: 1
+  materials:
+    Plastic: 50
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartBattery
+  result: GizmoPartBattery
+  materials:
+    Steel: 50
+    Plastic: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartProcessor
+  result: GizmoPartProcessor
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartButton
+  result: GizmoPartButton
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSensor
+  result: GizmoPartSensor
+  materials:
+    Plastic: 50
+    Glass: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMicrophone
+  result: GizmoPartMicrophone
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartLight
+  result: GizmoPartLight
+  materials:
+    Plastic: 25
+    Glass: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSpeaker
+  result: GizmoPartSpeaker
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDisplay
+  result: GizmoPartDisplay
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMotor
+  result: GizmoPartMotor
+  materials:
+    Steel: 150
+    Plastic: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartShocker
+  result: GizmoPartShocker
+  completetime: 3
+  materials:
+    Steel: 100
+    Plastic: 50
+    Gold: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartHeater
+  result: GizmoPartHeater
+  completetime: 3
+  materials:
+    Steel: 150
+    Plasma: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartFlasher
+  result: GizmoPartFlasher
+  completetime: 3
+  materials:
+    Glass: 100
+    Plastic: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartCharge
+  result: GizmoPartCharge
+  completetime: 6
+  materials:
+    Steel: 200
+    Plasma: 200
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: GizmoWorkbenchMachineCircuitboard
+  result: GizmoWorkbenchMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: GizmoTerminalMachineCircuitboard
+  result: GizmoTerminalMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: GizmoPrinterMachineCircuitboard
+  result: GizmoPrinterMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartGps
+  result: GizmoPartGps
+  materials:
+    Plastic: 50
+    Glass: 50
+    Silver: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartHealthScanner
+  result: GizmoPartHealthScanner
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAtmosSensor
+  result: GizmoPartAtmosSensor
+  materials:
+    Plastic: 50
+    Steel: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartReagentScanner
+  result: GizmoPartReagentScanner
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMaterialScanner
+  result: GizmoPartMaterialScanner
+  materials:
+    Plastic: 50
+    Steel: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSpeciesScanner
+  result: GizmoPartSpeciesScanner
+  materials:
+    Plastic: 50
+    Glass: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartIdReader
+  result: GizmoPartIdReader
+  materials:
+    Plastic: 75
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartDirection
+  result: GizmoPartDirection
+  materials:
+    Plastic: 50
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartViewSensor
+  result: GizmoPartViewSensor
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRadio
+  result: GizmoPartRadio
+  materials:
+    Plastic: 75
+    Steel: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartWireless
+  result: GizmoPartWireless
+  materials:
+    Plastic: 50
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartKeyboard
+  result: GizmoPartKeyboard
+  materials:
+    Plastic: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartStationLink
+  result: GizmoPartStationLink
+  materials:
+    Plastic: 50
+    Steel: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartLaserPointer
+  result: GizmoPartLaserPointer
+  materials:
+    Plastic: 25
+    Glass: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSoundBank
+  result: GizmoPartSoundBank
+  materials:
+    Plastic: 50
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRecorder
+  result: GizmoPartRecorder
+  materials:
+    Plastic: 50
+    Steel: 25
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPuller
+  result: GizmoPartPuller
+  materials:
+    Steel: 150
+    Plastic: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartRemoteCamera
+  result: GizmoPartRemoteCamera
+  materials:
+    Plastic: 50
+    Glass: 100
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartMmi
+  result: GizmoPartMmi
+  materials:
+    Plastic: 100
+    Glass: 100
+    Gold: 50
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartUsb
+  result: GizmoPartUsb
+  materials:
+    Plastic: 50
+    Steel: 50
+
+
+- type: latheRecipe
+  id: GizmoCaseGate
+  result: GizmoCaseGate
+  completetime: 4
+  materials:
+    Steel: 250
+    Plastic: 100
+    Glass: 100
+
+- type: latheRecipe
+  id: GizmoCaseScanner
+  result: GizmoCaseScanner
+  completetime: 3
+  materials:
+    Plastic: 150
+    Glass: 50
+
+
+- type: latheRecipe
+  id: GizmoCaseUndertile
+  result: GizmoCaseUndertile
+  completetime: 3
+  materials:
+    Plastic: 100
+    Steel: 50
+
+
+
+- type: latheRecipe
+  id: GizmoCaseServer
+  result: GizmoCaseServer
+  completetime: 10
+  materials:
+    Steel: 500
+    Plastic: 200
+    Glass: 200
+
+- type: latheRecipe
+  id: GizmoDroneChassis
+  result: GizmoDroneChassis
+  completetime: 12
+  materials:
+    Steel: 600
+    Plastic: 400
+    Gold: 100
+    Glass: 100
+
+- type: latheRecipe
+  parent: GizmoDroneChassis
+  id: GizmoDroneChassisOrb
+  result: GizmoDroneChassisOrb
+
+- type: latheRecipe
+  parent: GizmoDroneChassis
+  id: GizmoDroneChassisManta
+  result: GizmoDroneChassisManta
+
+- type: latheRecipe
+  id: GizmoImplant
+  result: GizmoImplant
+  completetime: 5
+  materials:
+    Plastic: 50
+    Glass: 50
+    Silver: 50
+
+- type: latheRecipe
+  id: GizmoImplanter
+  result: GizmoImplanter
+  completetime: 2
+  materials:
+    Plastic: 100
+    Steel: 50
+
+- type: latheRecipe
+  id: GizmoCaseGun
+  result: GizmoCaseGun
+  completetime: 8
+  materials:
+    Steel: 500
+    Plastic: 200
+
+- type: latheRecipe
+  id: GizmoCombatUpgrade
+  result: GizmoCombatUpgrade
+  materials:
+    Steel: 250
+    Plastic: 250
+- type: latheRecipe
+  id: GizmoCaseController
+  result: GizmoCaseController
+  completetime: 3
+  materials:
+    Plastic: 150
+
+- type: latheRecipe
+  id: GizmoPartCharger
+  result: GizmoPartCharger
+  materials:
+    Steel: 50
+    Glass: 50
+
+- type: latheRecipe
+  id: HandheldOscilloscope
+  result: HandheldOscilloscope
+  completetime: 4
+  materials:
+    Steel: 250
+    Glass: 150
+    Plastic: 100
+
+- type: latheRecipe
+  id: GizmoWallPanel
+  result: GizmoWallPanel
+  completetime: 5
+  materials:
+    Glass: 300
+    Plastic: 250
+    Steel: 150
+
+- type: latheRecipe
+  id: GizmoPartCompactCpu
+  result: GizmoPartCompactCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartIndustrialCpu
+  result: GizmoPartIndustrialCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartEcoCpu
+  result: GizmoPartEcoCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartChannelCpu
+  result: GizmoPartChannelCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartMathCpu
+  result: GizmoPartMathCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartGraphicsCpu
+  result: GizmoPartGraphicsCpu
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 75
+
+- type: latheRecipe
+  id: GizmoPartLidar
+  result: GizmoPartLidar
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartMapper
+  result: GizmoPartMapper
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartScales
+  result: GizmoPartScales
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartProximity
+  result: GizmoPartProximity
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartRandomizer
+  result: GizmoPartRandomizer
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartWatchdog
+  result: GizmoPartWatchdog
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartEnergyLink
+  result: GizmoPartEnergyLink
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartBackupCell
+  result: GizmoPartBackupCell
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartNetworkScanner
+  result: GizmoPartNetworkScanner
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartPhoto
+  result: GizmoPartPhoto
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartClip
+  result: GizmoPartClip
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartPriority
+  result: GizmoPartPriority
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartToolDrive
+  result: GizmoPartToolDrive
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartPdaLink
+  result: GizmoPartPdaLink
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartTagWriter
+  result: GizmoPartTagWriter
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartAnimator
+  result: GizmoPartAnimator
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartMagBoot
+  result: GizmoPartMagBoot
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartGuard
+  result: GizmoPartGuard
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartImpactLog
+  result: GizmoPartImpactLog
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartDistress
+  result: GizmoPartDistress
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartCompanion
+  result: GizmoPartCompanion
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartBumper
+  result: GizmoPartBumper
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartPigment
+  result: GizmoPartPigment
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartSynth
+  result: GizmoPartSynth
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartRaceClock
+  result: GizmoPartRaceClock
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartHoloStage
+  result: GizmoPartHoloStage
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoPartSubBoard
+  result: GizmoPartSubBoard
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+    Gold: 25
+
+- type: latheRecipe
+  id: GizmoRobotChassisMedic
+  result: GizmoRobotChassisMedic
+  completetime: 8
+  materials:
+    Steel: 1500
+    Plastic: 500
+    Glass: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: GizmoTrailer
+  result: GizmoTrailer
+  completetime: 5
+  materials:
+    Steel: 1200
+    Plastic: 300
+
+- type: latheRecipe
+  id: GizmoDockCircuitboard
+  result: GizmoDockCircuitboard
+  completetime: 6
+  materials:
+    Steel: 500
+    Glass: 700
+    Plastic: 400
+
+
+- type: latheRecipe
+  id: GizmoCaseSafe
+  result: GizmoCaseSafe
+  completetime: 7
+  materials:
+    Steel: 2500
+    Glass: 250
+    Plastic: 300
+
+
+- type: latheRecipe
+  id: GizmoCaseSorter
+  result: GizmoCaseSorter
+  completetime: 6
+  materials:
+    Steel: 1500
+    Glass: 500
+    Plastic: 500
+
+
+- type: latheRecipe
+  id: GizmoCaseAlarm
+  result: GizmoCaseAlarm
+  completetime: 4
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 200
+
+- type: latheRecipe
+  id: GizmoPartSiren
+  result: GizmoPartSiren
+  completetime: 3
+  materials:
+    Glass: 150
+    Plastic: 100
+    Gold: 50

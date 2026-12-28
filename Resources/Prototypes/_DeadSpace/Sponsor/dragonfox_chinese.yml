@@ -366,22 +366,30 @@
   name: меч цзянь
   parent: BaseSword
   id: JianDragonFox
-  description: Изящный меч с золотой гардой и навершием, инкрустированным сверкающим рубином. Лезвие, закаленное в огне, обладает легкостью и гибкостью, позволяя наносить быстрые и мощные удары.
+  description: Изящный меч с золотой гардой и навершием, инкрустированным сверкающим рубином. Тонкий клинок идеально сбалансирован для точечных ударов. Направленная атака наносит вдвое больше урона.
   components:
   - type: Tag
     tags:
     - JianDragonFox
+    - ParryStandardWeapon # DS14
   - type: Sprite
     sprite: _DeadSpace/Sponsor/DragonFox/Chinese/chinese_dagger.rsi
   - type: MeleeWeapon
     damage:
       types:
         Slash: 5
+    clickDamageModifier: 2
     soundHit:
       path: /Audio/Weapons/bladeslice.ogg
   - type: Item
     sprite: _DeadSpace/Sponsor/DragonFox/Chinese/chinese_dagger.rsi
   - type: DisarmMalus
+  # DS14-start
+  - type: Parry
+    parryableWeapons:
+      tags:
+      - JianDragonFox
+  #DS14-end
 
 - type: Tag
   id: JianDragonFox

@@ -23,3 +23,4 @@ player-panel-true = Да
 player-panel-follow = Следовать
 player-panel-rollback-antag = Откатить антагониста
 player-panel-camera = Камера
+player-panel-linked-ban-exemption = Исключение из каскадного бана

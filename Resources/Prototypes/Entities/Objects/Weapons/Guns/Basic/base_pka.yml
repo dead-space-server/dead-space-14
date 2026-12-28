@@ -94,6 +94,7 @@
         attackType: Heavy
   # Built for the thin lavaland air: half damage anywhere else.
   - type: LavalandPressureDamage
+    applyToMelee: false # the bayonet is an ordinary knife
   # Light of a flashlight in the light slot: a cone like the flashlight's, off until it is switched on.
   - type: PointLight
     enabled: false

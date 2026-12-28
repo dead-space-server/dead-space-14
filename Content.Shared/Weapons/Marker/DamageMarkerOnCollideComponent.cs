@@ -34,5 +34,9 @@ public sealed partial class DamageMarkerOnCollideComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite), DataField("effect")]
     public SpriteSpecifier.Rsi? Effect;
+
+    /// <summary>Tint of the mark drawn on the target.</summary>
+    [DataField]
+    public Color Color = Color.White;
     // DS14-end
 }

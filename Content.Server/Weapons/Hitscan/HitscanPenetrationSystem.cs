@@ -63,6 +63,7 @@ public sealed partial class HitscanPenetrationSystem : EntitySystem
             OutputTrace = args.Data.OutputTrace,
             IgnoredEntities = ignored,
             ExecutionTarget = args.Data.ExecutionTarget, // DS14
+            LagCompensate = args.Data.LagCompensate, // DS14
         };
 
         RaiseLocalEvent(ent.Owner, ref traceEvent);

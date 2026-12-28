@@ -1,0 +1,167 @@
+# Конкретные трофеи: открывают скрытые технологии
+
+- type: reverseEngineering
+  id: ReverseSyndicateMagboots
+  items:
+  - ClothingShoesBootsMagSyndie
+  technology: TrophyMagboots
+  data:
+    FieldElectromagnetism: 20
+    FieldMatter: 20
+  parts:
+    SheetSteel1: 5
+    SheetPlastic1: 2
+
+- type: reverseEngineering
+  id: ReverseSyndicateMedicine
+  items:
+  - DefibrillatorSyndicate
+  - SyndiHypo
+  technology: TrophyMedicine
+  data:
+    FieldBiology: 20
+    FieldEnergy: 20
+  parts:
+    SheetPlastic1: 3
+    CableApcStack1: 3
+
+- type: reverseEngineering
+  id: ReverseSyndicateKitchen
+  items:
+  - DrinkShakerSyndie
+  - SyndicateMicrowaveMachineCircuitboard
+  - SyndicateMicrowaveFlatpack
+  technology: TrophyKitchen
+  data:
+    FieldChemistry: 15
+    FieldThermodynamics: 15
+  parts:
+    SheetSteel1: 1
+    SheetGlass1: 1
+
+# Общие категории: только данные и детали
+
+- type: reverseEngineering
+  id: ReverseCryptography
+  whitelist:
+    components:
+    - Emag
+  data:
+    FieldInformation: 30
+    FieldQuantumMechanics: 10
+  parts:
+    SheetPlastic1: 1
+
+- type: reverseEngineering
+  id: ReverseEnergyWeapon
+  whitelist:
+    components:
+    - BatteryAmmoProvider
+  data:
+    FieldEnergy: 15
+    FieldElectromagnetism: 5
+  parts:
+    SheetSteel1: 2
+    SheetGlass1: 1
+
+- type: reverseEngineering
+  id: ReverseBallisticWeapon
+  whitelist:
+    components:
+    - BallisticAmmoProvider
+    - MagazineAmmoProvider
+    - ChamberMagazineAmmoProvider
+    - RevolverAmmoProvider
+  data:
+    FieldMatter: 15
+    FieldThermodynamics: 5
+  parts:
+    SheetSteel1: 3
+
+- type: reverseEngineering
+  id: ReverseJetpack
+  whitelist:
+    components:
+    - Jetpack
+  data:
+    FieldSpace: 15
+    FieldGravity: 5
+  parts:
+    SheetSteel1: 3
+
+- type: reverseEngineering
+  id: ReverseAnomalyCore
+  whitelist:
+    components:
+    - AnomalyCore
+  data:
+    FieldTime: 15
+    FieldRelativity: 5
+
+- type: reverseEngineering
+  id: ReverseImplanter
+  whitelist:
+    components:
+    - Implanter
+  data:
+    FieldBiology: 10
+    FieldCybernetics: 10
+  parts:
+    SheetPlastic1: 1
+
+# Скрытые технологии: появляются в древе только после изучения трофея
+
+- type: technology
+  id: TrophyMagboots
+  name: research-technology-trophy-magboots
+  icon:
+    sprite: Clothing/Shoes/Boots/magboots-syndicate.rsi
+    state: icon
+  discipline: Industrial
+  tier: 2
+  cost: 10000
+  hidden: true
+  diskAvailable: false
+  recipeUnlocks:
+  - ClothingShoesBootsMagSyndie
+  matrix:
+    fields:
+    - FieldElectromagnetism
+    - FieldMatter
+
+- type: technology
+  id: TrophyMedicine
+  name: research-technology-trophy-medicine
+  icon:
+    sprite: Objects/Specific/Medical/defibsyndi.rsi
+    state: icon
+  discipline: CivilianServices
+  tier: 2
+  cost: 10000
+  hidden: true
+  diskAvailable: false
+  recipeUnlocks:
+  - DefibrillatorSyndicate
+  matrix:
+    fields:
+    - FieldBiology
+    - FieldElectromagnetism
+
+- type: technology
+  id: TrophyKitchen
+  name: research-technology-trophy-kitchen
+  icon:
+    sprite: Structures/Machines/microwave_syndie.rsi
+    state: mw
+  discipline: CivilianServices
+  tier: 1
+  cost: 5000
+  hidden: true
+  diskAvailable: false
+  recipeUnlocks:
+  - DrinkShakerSyndie
+  - SyndicateMicrowaveMachineCircuitboard
+  matrix:
+    fields:
+    - FieldChemistry
+    - FieldThermodynamics

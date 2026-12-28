@@ -1,5 +1,6 @@
 using Content.Server.DeadSpace.Traitor;
 using Content.Server.DeadSpace.Traitor.Objectives;
+using Content.Server.GameTicking; //DS-14
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Screens.Components;
 using Content.Server.Shuttles.Components;
@@ -192,6 +193,7 @@ public sealed partial class EmergencyShuttleSystem
         // DS14-end
 
         _consoleAccumulator -= frameTime;
+        var roundEndCreditsFlight = _roundEndCredits.Enabled; //DS-14
 
         // No early launch but we're under the timer.
         if (!_launchedShuttles && _consoleAccumulator <= _authorizeTime)
@@ -218,7 +220,7 @@ public sealed partial class EmergencyShuttleSystem
                 if (!Deleted(centcomm.Entity))
                 {
                     _shuttle.FTLToDock(comp.EmergencyShuttle.Value, shuttle,
-                        centcomm.Entity.Value, _consoleAccumulator, TransitTime);
+                        centcomm.Entity.Value, _consoleAccumulator, TransitTime, roundEndCreditsFlight: roundEndCreditsFlight); //DS-14
                     continue;
                 }
 
@@ -227,7 +229,8 @@ public sealed partial class EmergencyShuttleSystem
                     // TODO: Need to get non-overlapping positions.
                     _shuttle.FTLToCoordinates(comp.EmergencyShuttle.Value, shuttle,
                         new EntityCoordinates(centcomm.MapEntity.Value,
-                            _random.NextVector2(1000f)), _consoleAccumulator, TransitTime);
+                            _random.NextVector2(1000f)), Angle.Zero, _consoleAccumulator, TransitTime, //DS-14
+                        roundEndCreditsFlight: roundEndCreditsFlight); //DS-14
                 }
             }
 
@@ -256,7 +259,8 @@ public sealed partial class EmergencyShuttleSystem
             if (!Deleted(centcomm.Entity))
             {
                 // Don't dock them. If you do end up doing this then stagger launch.
-                _shuttle.FTLToDock(uid, shuttle, centcomm.Entity.Value, hyperspaceTime: TransitTime);
+                _shuttle.FTLToDock(uid, shuttle, centcomm.Entity.Value, hyperspaceTime: TransitTime, //DS-14
+                    roundEndCreditsFlight: roundEndCreditsFlight); //DS-14
                 RemCompDeferred<EscapePodComponent>(uid);
                 continue;
             }
@@ -267,8 +271,9 @@ public sealed partial class EmergencyShuttleSystem
 
             _shuttle.FTLToCoordinates(uid, shuttle,
                 new EntityCoordinates(centcomm.MapEntity.Value, _random.NextVector2(1000f)),
-                _consoleAccumulator,
-                TransitTime);
+                Angle.Zero,
+                hyperspaceTime: TransitTime,
+                roundEndCreditsFlight: roundEndCreditsFlight);
             RemCompDeferred<EscapePodComponent>(uid);
             //DS-14 end
         }
@@ -277,9 +282,12 @@ public sealed partial class EmergencyShuttleSystem
         if (!ShuttlesLeft && _consoleAccumulator <= 0f)
         {
             ShuttlesLeft = true;
-            _chatSystem.DispatchGlobalAnnouncement(Loc.GetString("emergency-shuttle-left", ("transitTime", $"{TransitTime:0}")));
-
-            _roundEnd.StartRoundEndTimer(_roundEndCredits.GetShuttleRoundEndDelay(TimeSpan.FromMilliseconds((int)(TransitTime * 1000) + _bufferTime.Milliseconds))); // DS14
+            //DS-14 start
+            _roundEnd.StartRoundEndTimer(_roundEndCredits.GetShuttleRoundEndDelay(TimeSpan.FromMilliseconds((int)(TransitTime * 1000) + _bufferTime.Milliseconds)));
+            _chatSystem.DispatchGlobalAnnouncement(roundEndCreditsFlight
+                ? Loc.GetString("emergency-shuttle-left-credits")
+                : Loc.GetString("emergency-shuttle-left", ("transitTime", $"{TransitTime:0}")));
+            //DS-14 end
         }
 
         // All the others.
@@ -422,7 +430,7 @@ public sealed partial class EmergencyShuttleSystem
             return;
         }
 
-        if (!TryGetTraitorUltraHijackMind(player, out var mindId))
+        if (_ticker.RunLevel != GameRunLevel.InRound || _launchedShuttles || !TryGetTraitorUltraHijackMind(player, out var mindId))
         {
             Popup.PopupEntity(Loc.GetString("emergency-shuttle-console-hijack-denied"), uid, player, PopupType.MediumCaution);
             SendHijackAvailability(uid, player);
@@ -463,7 +471,8 @@ public sealed partial class EmergencyShuttleSystem
 
     private void UpdateTraitorUltraHijack()
     {
-        if (_traitorUltraHijackCompleted ||
+        if (_ticker.RunLevel != GameRunLevel.InRound ||
+            _traitorUltraHijackCompleted ||
             _traitorUltraHijackCompletionTime == null ||
             _timing.CurTime < _traitorUltraHijackCompletionTime.Value)
         {
@@ -504,6 +513,12 @@ public sealed partial class EmergencyShuttleSystem
             return;
         }
 
+        if (HasComp<FTLComponent>(shuttleUid.Value))
+        {
+            _logger.Add(LogType.EmergencyShuttle, LogImpact.High, $"Emergency shuttle was already in an FTL jump when the hijack completed");
+            return;
+        }
+
         var outpost = GetOrCreateTraitorUltraRaiderOutpost();
         if (outpost == null || !TryComp(outpost.Value, out TransformComponent? outpostXform) || outpostXform.MapUid == null)
         {
@@ -512,7 +527,6 @@ public sealed partial class EmergencyShuttleSystem
             return;
         }
 
-        DelayEmergencyRoundEnd();
         _traitorUltraHijackShuttle = shuttleUid;
         _traitorUltraHijackArriving = true;
         _launchedShuttles = true;
@@ -532,7 +546,10 @@ public sealed partial class EmergencyShuttleSystem
             proximityMaxOffset: 96f);
 
         if (HasComp<FTLComponent>(shuttleUid.Value))
+        {
+            DelayEmergencyRoundEnd();
             return;
+        }
 
         _logger.Add(LogType.EmergencyShuttle, LogImpact.Extreme, $"Traitor Ultra hijack completed but emergency shuttle FTL failed; ending round without outpost arrival");
         _traitorUltraHijackArriving = false;
@@ -694,7 +711,9 @@ public sealed partial class EmergencyShuttleSystem
 
     private bool CanStartTraitorUltraHijack(EntityUid actor)
     {
-        return !_traitorUltraHijackCompleted &&
+        return _ticker.RunLevel == GameRunLevel.InRound &&
+               !_launchedShuttles &&
+               !_traitorUltraHijackCompleted &&
                _traitorUltraHijackCompletionTime == null &&
                TryGetTraitorUltraHijackMind(actor, out _);
     }

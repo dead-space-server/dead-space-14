@@ -116,6 +116,7 @@ public sealed partial class LavalandColossusSystem : EntitySystem
 
             ProcessPendingShots(uid, colossus, now);
             ProcessFury(uid, colossus, arena, xform, frameTime, now);
+            ChaseOffscreen(uid, colossus, xform, frameTime);
             if (colossus.BusyUntil > now || colossus.NextAttack > now)
                 continue;
 
@@ -589,6 +590,41 @@ public sealed partial class LavalandColossusSystem : EntitySystem
         soundParams.Variation = 0.05f;
         _audio.PlayPvs(colossus.ShotSound, uid, soundParams);
         colossus.NextShotSound = now + colossus.ShotSoundInterval;
+    }
+
+    /// <summary>
+    /// Before the fury it walks after whoever is off the screen instead of only shooting at them from afar.
+    /// </summary>
+    private void ChaseOffscreen(EntityUid uid, LavalandColossusComponent colossus, TransformComponent xform, float frameTime)
+    {
+        if (colossus.Furious ||
+            !TryComp<MovementSpeedModifierComponent>(uid, out var speed) ||
+            speed.CurrentSprintSpeed <= 0f)
+        {
+            return;
+        }
+
+        var position = _transform.GetWorldPosition(xform);
+        var best = float.MaxValue;
+        var offset = Vector2.Zero;
+        foreach (var participant in _participants)
+        {
+            var toTarget = _transform.GetWorldPosition(participant) - position;
+            var distance = toTarget.LengthSquared();
+            if (distance < best)
+            {
+                best = distance;
+                offset = toTarget;
+            }
+        }
+
+        // Anyone on the screen is left to its usual walking.
+        var length = MathF.Sqrt(best);
+        if (best == float.MaxValue || length <= colossus.OffscreenRange)
+            return;
+
+        var step = MathF.Min(speed.CurrentSprintSpeed * frameTime, length - colossus.OffscreenRange);
+        _transform.SetWorldPosition(uid, position + offset / length * step);
     }
 
     private void OnRefreshMovementSpeed(

@@ -4,4 +4,6 @@
 public sealed partial class DiskConsolePrintingComponent : Component
 {
     public TimeSpan FinishTime;
+
+    public int? Points = null; //DS14
 }

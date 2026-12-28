@@ -116,6 +116,9 @@
   id: DockCentcommERT
 
 - type: Tag
+  id: DockLavaland # Reserved for the small shuttle to the mining planet.
+
+- type: Tag
   id: DockCentcommERTCburnShuttle
 
 - type: Tag

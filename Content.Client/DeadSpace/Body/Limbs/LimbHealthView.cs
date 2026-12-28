@@ -15,6 +15,7 @@ public sealed class LimbHealthView : Control
     public IReadOnlyList<LimbZoneState>? Zones;
     public LimbBodyComponent? Pools;
     public float? Ether;
+    public bool Numb;
 
     private const string HatTexture = "/Textures/_DeadSpace/Wizard/rune_hud.rsi";
     private static readonly Color EtherCalm = Color.FromHex("#8d7bff");
@@ -43,6 +44,15 @@ public sealed class LimbHealthView : Control
     protected override void Draw(DrawingHandleScreen handle)
     {
         var box = UIBox2.FromDimensions(Vector2.Zero, PixelSize);
+        if (!Numb)
+            DrawLimbs(handle, box);
+
+        if (Ether is { } ether)
+            DrawWizard(handle, box, Math.Clamp(ether, 0f, 1f));
+    }
+
+    private void DrawLimbs(DrawingHandleScreen handle, UIBox2 box)
+    {
         foreach (var icon in LimbDollLayout.Icons)
         {
             var tone = 0;
@@ -61,9 +71,6 @@ public sealed class LimbHealthView : Control
 
             handle.DrawTextureRect(rsi.GetFrame(RsiDirection.South, 0), box, Color.White);
         }
-
-        if (Ether is { } ether)
-            DrawWizard(handle, box, Math.Clamp(ether, 0f, 1f));
     }
 
     private void DrawWizard(DrawingHandleScreen handle, UIBox2 box, float ether)

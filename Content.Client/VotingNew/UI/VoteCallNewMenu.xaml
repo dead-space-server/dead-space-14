@@ -6,8 +6,9 @@
     <GridContainer Columns="1">
         <Control Name="PresetsContainer" Access="Public"/>
         <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
-            <Button Name="VoteStartButton" Access="Public" Text="{Loc 'ui-new-vote-call-button'}" HorizontalAlignment="Center"/>
-            <OptionButton Margin="2 1" Name="PresetsButton" Access="Public" HorizontalExpand="False" />
+            <!-- DS14: moved into the preset grid once it is filled, to size and space like the presets -->
+            <Button Name="VoteStartButton" Access="Public" Text="{Loc 'ui-new-vote-call-button'}" />
+            <OptionButton Name="PresetsButton" Access="Public" />
         </BoxContainer>
     </GridContainer>
 </DefaultWindow>

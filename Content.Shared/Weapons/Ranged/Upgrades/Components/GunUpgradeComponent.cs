@@ -11,7 +11,7 @@ namespace Content.Shared.Weapons.Ranged.Upgrades.Components;
 public sealed partial class GunUpgradeComponent : Component
 {
     /// <summary>
-    /// Tags used to ensure mutually exclusive upgrades and duplicates are not stacked.
+    /// Tags naming the kind of the upgrade. DS14: they no longer stop duplicates, only the gun's capacity does.
     /// </summary>
     [DataField]
     public List<ProtoId<TagPrototype>> Tags = new();
@@ -21,4 +21,10 @@ public sealed partial class GunUpgradeComponent : Component
     /// </summary>
     [DataField]
     public LocId ExamineText;
+
+    // DS14-start
+    /// <summary>How much of the gun's capacity it takes up, percent.</summary>
+    [DataField]
+    public int Cost = 30;
+    // DS14-end
 }

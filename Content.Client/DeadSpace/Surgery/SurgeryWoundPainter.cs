@@ -76,9 +76,9 @@ public static class SurgeryWoundPainter
         return points;
     }
 
-    public static Image<Rgba32> Paint(Vector2 a, Vector2 b, string state, SurgeryInk ink = SurgeryInk.Flesh)
+    private static Palette PaletteOf(SurgeryInk ink)
     {
-        var palette = ink switch
+        return ink switch
         {
             SurgeryInk.Machine => Machine,
             SurgeryInk.Gel => Gel,
@@ -86,6 +86,17 @@ public static class SurgeryWoundPainter
             SurgeryInk.Acid => Acid,
             _ => Flesh,
         };
+    }
+
+    public static Robust.Shared.Maths.Color Tip(SurgeryInk ink)
+    {
+        var tip = PaletteOf(ink).Tip;
+        return new Robust.Shared.Maths.Color(tip.R, tip.G, tip.B, tip.A);
+    }
+
+    public static Image<Rgba32> Paint(Vector2 a, Vector2 b, string state, SurgeryInk ink = SurgeryInk.Flesh)
+    {
+        var palette = PaletteOf(ink);
         var image = new Image<Rgba32>(Size, Size);
         var horizontal = MathF.Abs(b.X - a.X) > MathF.Abs(b.Y - a.Y);
         var side = horizontal ? (0, 1) : (1, 0);

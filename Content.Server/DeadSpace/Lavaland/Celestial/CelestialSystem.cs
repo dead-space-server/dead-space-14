@@ -1554,6 +1554,9 @@ public sealed partial class CelestialSystem : EntitySystem
         }
 
         _random.Shuffle(candidates);
+        if (ent.Comp.MaxTargets > 0)
+            max = Math.Min(max, ent.Comp.MaxTargets);
+
         return candidates.Take(max).ToList();
     }
 

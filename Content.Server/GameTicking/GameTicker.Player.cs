@@ -1,3 +1,7 @@
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
@@ -8,7 +12,9 @@ using Content.Shared.Preferences;
 using JetBrains.Annotations;
 using Robust.Server.Player;
 using Robust.Shared.Audio;
+using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -19,6 +25,10 @@ namespace Content.Server.GameTicking
     public sealed partial class GameTicker
     {
         [Dependency] private IPlayerManager _playerManager = default!;
+        [Dependency] private IHttpClientHolder _http = default!;
+
+        private readonly object _accountJoinLock = new();
+        private readonly Dictionary<Guid, (bool Announce, TimeSpan Until)> _accountJoin = new();
 
         private void InitializePlayer()
         {
@@ -61,13 +71,17 @@ namespace Content.Server.GameTicking
                     var firstConnection = record != null &&
                                           Math.Abs((record.FirstSeenTime - record.LastSeenTime).TotalMinutes) < 1;
 
-                    _chatManager.SendAdminAnnouncement(firstConnection
-                        ? Loc.GetString("player-first-join-message", ("name", args.Session.Name))
-                        : Loc.GetString("player-join-message", ("name", args.Session.Name)));
+                    var announceJoin = await ShouldAnnouncePlayerJoin(args.Session.UserId);
+                    if (announceJoin)
+                    {
+                        _chatManager.SendAdminAnnouncement(firstConnection
+                            ? Loc.GetString("player-first-join-message", ("name", args.Session.Name))
+                            : Loc.GetString("player-join-message", ("name", args.Session.Name)));
+                    }
 
                     RaiseNetworkEvent(GetConnectionStatusMsg(), session.Channel);
 
-                    if (firstConnection && _cfg.GetCVar(CCVars.AdminNewPlayerJoinSound))
+                    if (announceJoin && firstConnection && _cfg.GetCVar(CCVars.AdminNewPlayerJoinSound))
                         _audio.PlayGlobal(new SoundPathSpecifier("/Audio/Effects/newplayerping.ogg"),
                             Filter.Empty().AddPlayers(_adminManager.ActiveAdmins), false,
                             audioParams: new AudioParams { Volume = -5f });
@@ -236,6 +250,66 @@ namespace Content.Server.GameTicking
         private void ReqWindowAttentionAll()
         {
             RaiseNetworkEvent(new RequestWindowAttentionEvent());
+        }
+
+        private async Task<bool> ShouldAnnouncePlayerJoin(NetUserId userId)
+        {
+            if (!_cfg.IsCVarRegistered("donate.api_url") || !_cfg.IsCVarRegistered("donate.api_key"))
+                return true;
+
+            var url = _cfg.GetCVar<string>("donate.api_url");
+            var key = _cfg.GetCVar<string>("donate.api_key");
+            if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(key))
+                return true;
+
+            var id = userId.UserId;
+            var now = _gameTiming.CurTime;
+            lock (_accountJoinLock)
+            {
+                if (_accountJoin.TryGetValue(id, out var cached) && cached.Until > now)
+                    return cached.Announce;
+            }
+
+            var announce = true;
+            var stored = false;
+            try
+            {
+                var root = url.TrimEnd('/');
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"{root}/{id:D}/account/");
+                request.Headers.TryAddWithoutValidation("API-KEY", key);
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                using var response = await _http.Client.SendAsync(request, cts.Token);
+                if (response.IsSuccessStatusCode)
+                {
+                    await using var stream = await response.Content.ReadAsStreamAsync(cts.Token);
+                    using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cts.Token);
+                    if (document.RootElement.TryGetProperty("account", out var flag) &&
+                        flag.ValueKind == JsonValueKind.True)
+                    {
+                        announce = false;
+                    }
+
+                    stored = true;
+                }
+                else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    stored = true;
+                }
+            }
+            catch (Exception)
+            {
+                announce = true;
+            }
+
+            if (stored)
+            {
+                lock (_accountJoinLock)
+                {
+                    _accountJoin[id] = (announce, now + TimeSpan.FromMinutes(5));
+                }
+            }
+
+            return announce;
         }
     }
 

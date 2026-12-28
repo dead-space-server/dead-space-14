@@ -22,6 +22,7 @@ using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell;
+using Content.Shared.Whitelist;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
@@ -40,6 +41,7 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private AttachmentSystem _attachment = default!;
     [Dependency] private LavalandChromiteCavesSystem _caves = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -163,6 +165,13 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
             if (_caves.TryGetDeepNight(uid, out var deep))
                 _deepMaps[uid] = deep;
         }
+
+        // Arenas that are always in the deep night (the wendigo's lair): keyed by their grid.
+        var arenas = EntityQueryEnumerator<LavalandArenaDeepNightComponent>();
+        while (arenas.MoveNext(out var uid, out var arena))
+        {
+            _deepMaps[uid] = arena.Config;
+        }
     }
 
     /// <summary>The deep night the entity is in right now (lavaland, or the chromite caves while it is day above).</summary>
@@ -174,7 +183,11 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
     private bool TryGetDeep(EntityUid uid, out LavalandDeepNightConfig deep)
     {
         deep = default!;
-        return Transform(uid).MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
+        var xform = Transform(uid);
+        if (xform.GridUid is { } grid && _deepMaps.TryGetValue(grid, out deep!))
+            return true;
+
+        return xform.MapUid is { } map && _deepMaps.TryGetValue(map, out deep!);
     }
 
     #region Equipment
@@ -543,7 +556,7 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
                 continue;
             }
 
-            if (deepMaps != null && Transform(wisp).MapUid is { } map && deepMaps.ContainsKey(map))
+            if (deepMaps != null && TryGetDeep(wisp, out _))
                 continue;
 
             _wisps.Remove(wisp);
@@ -597,11 +610,12 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
     private bool IsLit(EntityUid uid, TransformComponent xform, LavalandDeepNightConfig deep)
     {
         // A light he carries himself - a flashlight in hand (directional ones too), a helmet lamp, a lit gun -
-        // always counts: the lookup does not always reach items in hands and slots.
+        // always counts: the lookup does not always reach items in hands and slots. Weak flames never do.
         foreach (var item in _inventory.GetHandOrInventoryEntities(uid))
         {
             if (TryComp<PointLightComponent>(item, out var carried) &&
-                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f)
+                carried.Enabled && carried.Radius > 0f && carried.Energy > 0f &&
+                !_whitelist.IsValid(deep.WeakLights, item))
             {
                 return true;
             }
@@ -624,8 +638,11 @@ public sealed partial class LavalandDeepNightSystem : EntitySystem
             }
 
             var lightPosition = _transform.GetMapCoordinates(light);
-            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius)
+            if ((lightPosition.Position - position.Position).Length() <= light.Comp.Radius &&
+                !_whitelist.IsValid(deep.WeakLights, light.Owner))
+            {
                 return true;
+            }
         }
 
         return false;

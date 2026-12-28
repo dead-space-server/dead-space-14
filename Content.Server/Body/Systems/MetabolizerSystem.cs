@@ -47,6 +47,7 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
     private readonly PriorityQueue<ScheduledMetabolizer, TimeSpan> _scheduledMetabolizers = new();
     private readonly List<EntityUid> _rescheduleMetabolizers = [];
     private readonly List<ReagentQuantity> _reagentScratch = [];
+    private readonly List<ReagentId> _excludedScratch = []; //DS-14
     // DS14-end
 
     public override void Initialize()
@@ -128,11 +129,17 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
             }
 
             metab.NextUpdate += metab.AdjustedUpdateInterval;
-            if (!IsFauna(scheduled.Uid))
-                TryMetabolize((scheduled.Uid, metab));
+            TryMetabolize((scheduled.Uid, metab)); //DS-14
 
-            if (TryComp<MetabolizerComponent>(scheduled.Uid, out metab) && !Paused(scheduled.Uid))
+            //DS-14 start
+            if (metab.ScheduleToken != scheduled.Token)
+                continue;
+
+            if (metab.NextUpdate > curTime)
+                ScheduleMetabolizer((scheduled.Uid, metab));
+            else
                 _rescheduleMetabolizers.Add(scheduled.Uid);
+            //DS-14 end
         }
 
         foreach (var uid in _rescheduleMetabolizers)
@@ -144,11 +151,6 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
     }
 
     // DS14-start
-    private bool IsFauna(EntityUid organ)
-    {
-        return _faunaQuery.HasComp(_organQuery.CompOrNull(organ)?.Body ?? organ);
-    }
-
     private void ScheduleMetabolizer(Entity<MetabolizerComponent> ent)
     {
         ent.Comp.ScheduleToken++;
@@ -159,6 +161,22 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
     private void TryMetabolize(Entity<MetabolizerComponent, OrganComponent?, SolutionContainerManagerComponent?> ent)
     {
         _organQuery.Resolve(ent, ref ent.Comp2, logMissing: false);
+
+        //DS-14 start
+        if (ent.Comp2?.Body is { } owner)
+        {
+            if (_faunaQuery.HasComp(owner))
+                return;
+
+            if (ent.Comp1.SolutionOnBody && _bloodstreamQuery.TryComp(owner, out var blood) &&
+                ent.Comp1.SolutionName == blood.BloodSolutionName &&
+                blood.BloodSolution is { } cached && !cached.Comp.Deleted &&
+                cached.Comp.Solution.Contents is [var only] &&
+                blood.BloodReferenceSolution.Contents is [var reference] &&
+                only.Reagent == reference.Reagent)
+                return;
+        }
+        //DS-14 end
 
         // First step is get the solution we actually care about
         var solutionName = ent.Comp1.SolutionName;
@@ -198,22 +216,22 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
         if (ent.Comp1.MetabolismGroups is null && !ent.Comp1.RemoveEmpty)
             return;
 
-        // Copy the solution do not edit the original solution list.
-        _reagentScratch.Clear();
-        _reagentScratch.AddRange(solution.Contents);
-
+        //DS-14 start
         List<ReagentId>? excludedReagents = null;
         if (_bloodstreamQuery.HasComp(solutionEntityUid.Value))
         {
-            // Collect blood reagents for filtering only on bloodstream solution entities.
-            var ev = new MetabolismExclusionEvent();
+            _excludedScratch.Clear();
+            var ev = new MetabolismExclusionEvent(_excludedScratch);
             RaiseLocalEvent(solutionEntityUid.Value, ref ev);
             excludedReagents = ev.Reagents;
+            if (solution.Contents.Count == 1 && excludedReagents.Contains(solution.Contents[0].Reagent))
+                return;
         }
 
-        // randomize the reagent list so we don't have any weird quirks
-        // like alphabetical order or insertion order mattering for processing
+        _reagentScratch.Clear();
+        _reagentScratch.AddRange(solution.Contents);
         _random.Shuffle(_reagentScratch);
+        //DS-14 end
 
         bool isDead = _mobStateSystem.IsDead(solutionEntityUid.Value);
         var actualEntity = ent.Comp2?.Body ?? solutionEntityUid.Value;
@@ -224,12 +242,11 @@ public sealed partial class MetabolizerSystem : SharedMetabolizerSystem
         int reagents = 0;
         foreach (var (reagent, quantity) in _reagentScratch) // DS14
         {
-            if (!_prototypeManager.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto))
+            //DS-14 start
+            if (excludedReagents?.Contains(reagent) == true ||
+                !_prototypeManager.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto))
                 continue;
-
-            // Skip blood reagents
-            if (excludedReagents?.Contains(reagent) == true) // DS14
-                continue;
+            //DS-14 end
 
             var mostToRemove = FixedPoint2.Zero;
             if (proto.Metabolisms is null)

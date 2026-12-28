@@ -38,7 +38,7 @@
   id: PlushieOstwindSpeech
   values:
     prefix: plushies-ostwind-
-    count: 5
+    count: 4
 
 - type: localizedDataset
   id: PlushieWillieSpeech
@@ -338,7 +338,7 @@
   id: PlushieAmaliyaSpeech
   values:
     prefix: plushies-amaliya-
-    count: 3
+    count: 2
 
 - type: localizedDataset
   id: PlushieScarlettSpeech
@@ -562,3 +562,21 @@
   values:
     prefix: plushies-fyrmoralt-
     count: 10
+
+- type: localizedDataset
+  id: PlushieLoniVanceSpeech
+  values:
+    prefix: plushies-lonivance-
+    count: 10
+
+- type: localizedDataset
+  id: PlushieMarkThompsonSpeech
+  values:
+    prefix: plushies-markthompson-
+    count: 10
+
+- type: localizedDataset
+  id: PlushieDoraHolmesSpeech
+  values:
+    prefix: plushies-doraholmes-
+    count: 8

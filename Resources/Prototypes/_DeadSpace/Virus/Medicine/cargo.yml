@@ -24,7 +24,7 @@
     sprite: Objects/Specific/Chemistry/vial.rsi
     state: vial
   product: CrateWeakViralSolution
-  cost: 7500
+  cost: 3000
   category: cargoproduct-category-name-medical
   group: medical
 
@@ -34,7 +34,7 @@
     sprite: Objects/Specific/Chemistry/vial.rsi
     state: vial
   product: CrateMediumViralSolution
-  cost: 35000
+  cost: 6500
   category: cargoproduct-category-name-medical
   group: medical
 
@@ -44,6 +44,6 @@
     sprite: Objects/Specific/Chemistry/vial.rsi
     state: vial
   product: CrateStrongViralSolution
-  cost: 85000
+  cost: 10000
   category: cargoproduct-category-name-medical
   group: medical

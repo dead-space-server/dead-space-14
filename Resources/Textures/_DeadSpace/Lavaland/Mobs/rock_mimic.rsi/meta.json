@@ -1,47 +1,99 @@
 {
-    "version": 1,
-    "license": "CC-BY-SA-3.0",
-    "copyright": "made by amaliz (discord) for Dead Space 14",
-    "size": {
-        "x": 32,
-        "y": 32
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "made by amaliz (discord) for Dead Space 14; snow version made by amaliz (discord) for Dead Space 14 (Snowyard)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "rock"
     },
-    "states": [
-        {
-            "name": "rock"
-        },
-        {
-            "name": "sleep",
-            "directions": 4,
-            "delays": [
-                [ 0.3, 0.3, 0.3 ],
-                [ 0.3, 0.3, 0.3 ],
-                [ 0.3, 0.3, 0.3 ],
-                [ 0.3, 0.3, 0.3 ]
-            ]
-        },
-        {
-            "name": "wake",
-            "directions": 4,
-            "delays": [
-                [ 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15 ]
-            ]
-        },
-        {
-            "name": "walk",
-            "directions": 4,
-            "delays": [
-                [ 0.15, 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15, 0.15 ],
-                [ 0.15, 0.15, 0.15, 0.15 ]
-            ]
-        },
-        {
-            "name": "dead"
-        }
-    ]
+    {
+      "name": "sleep",
+      "directions": 4,
+      "delays": [
+        [
+          0.3,
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3,
+          0.3
+        ],
+        [
+          0.3,
+          0.3,
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "wake",
+      "directions": 4,
+      "delays": [
+        [
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "walk",
+      "directions": 4,
+      "delays": [
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "dead"
+    }
+  ]
 }

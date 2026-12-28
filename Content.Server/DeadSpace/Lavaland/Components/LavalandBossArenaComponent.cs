@@ -78,6 +78,10 @@ public sealed partial class LavalandBossArenaComponent : Component
     [ViewVariables]
     public int Height = 35;
 
+    /// <summary>Width of the strip along the walls nobody may stay in (see <c>EdgeWidth</c> of the arena prototype).</summary>
+    [ViewVariables]
+    public int EdgeWidth;
+
     [ViewVariables]
     public float MaxHealth = 1000f;
 
@@ -140,6 +144,10 @@ public sealed partial class LavalandBossArenaComponent : Component
 
     [ViewVariables]
     public int PeakParticipantCount;
+
+    /// <summary>The boss's health is multiplied by this for each player in the arena after the first.</summary>
+    [ViewVariables]
+    public float HealthMultiplierPerExtraPlayer = 1.7f;
     
     [ViewVariables]
     public float ScaledMaxHealth;

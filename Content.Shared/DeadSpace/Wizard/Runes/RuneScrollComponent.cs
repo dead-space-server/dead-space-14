@@ -13,4 +13,7 @@ public sealed partial class RuneScrollComponent : Component
 
     [DataField]
     public float MisfireChance = 0.6f;
+
+    [DataField, AutoNetworkedField]
+    public bool Debug;
 }

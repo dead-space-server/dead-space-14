@@ -1,0 +1,225 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: BaseInkblotCard
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Psychiatry/inkblot_cards.rsi
+  - type: Item
+    size: Tiny
+    sprite: Objects/Misc/bureaucracy.rsi
+    inhandVisuals:
+      left:
+      - state: paper-inhand-left
+      right:
+      - state: paper-inhand-right
+  - type: ActivatableUI
+    key: enum.InkblotUiKey.Key
+    singleUser: false
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.InkblotUiKey.Key:
+        type: InkblotBoundUserInterface
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/paper_drop.ogg
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardI
+  name: inkblot card I
+  components:
+  - type: Sprite
+    state: i
+  - type: InkblotCard
+    plate: i
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardII
+  name: inkblot card II
+  components:
+  - type: Sprite
+    state: ii
+  - type: InkblotCard
+    plate: ii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardIII
+  name: inkblot card III
+  components:
+  - type: Sprite
+    state: iii
+  - type: InkblotCard
+    plate: iii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardIV
+  name: inkblot card IV
+  components:
+  - type: Sprite
+    state: iv
+  - type: InkblotCard
+    plate: iv
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardV
+  name: inkblot card V
+  components:
+  - type: Sprite
+    state: v
+  - type: InkblotCard
+    plate: v
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardVI
+  name: inkblot card VI
+  components:
+  - type: Sprite
+    state: vi
+  - type: InkblotCard
+    plate: vi
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardVII
+  name: inkblot card VII
+  components:
+  - type: Sprite
+    state: vii
+  - type: InkblotCard
+    plate: vii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardVIII
+  name: inkblot card VIII
+  components:
+  - type: Sprite
+    state: viii
+  - type: InkblotCard
+    plate: viii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardIX
+  name: inkblot card IX
+  components:
+  - type: Sprite
+    state: ix
+  - type: InkblotCard
+    plate: ix
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardX
+  name: inkblot card X
+  components:
+  - type: Sprite
+    state: x
+  - type: InkblotCard
+    plate: x
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXI
+  name: inkblot card XI
+  components:
+  - type: Sprite
+    state: xi
+  - type: InkblotCard
+    plate: xi
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXII
+  name: inkblot card XII
+  components:
+  - type: Sprite
+    state: xii
+  - type: InkblotCard
+    plate: xii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXIII
+  name: inkblot card XIII
+  components:
+  - type: Sprite
+    state: xiii
+  - type: InkblotCard
+    plate: xiii
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXIV
+  name: inkblot card XIV
+  components:
+  - type: Sprite
+    state: xiv
+  - type: InkblotCard
+    plate: xiv
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXV
+  name: inkblot card XV
+  components:
+  - type: Sprite
+    state: xv
+  - type: InkblotCard
+    plate: xv
+
+- type: entity
+  parent: BaseInkblotCard
+  id: InkblotCardXVI
+  name: inkblot card XVI
+  components:
+  - type: Sprite
+    state: xvi
+  - type: InkblotCard
+    plate: xvi
+
+- type: entity
+  parent: BoxBaseSmall
+  id: InkblotCardSet
+  name: inkblot card folder
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Psychiatry/inkblot_cards.rsi
+    state: case
+  - type: Storage
+    maxItemSize: Tiny
+    grid:
+    - 0,0,7,1
+    whitelist:
+      components:
+      - InkblotCard
+  - type: StorageFill
+    contents:
+    - id: InkblotCardI
+    - id: InkblotCardII
+    - id: InkblotCardIII
+    - id: InkblotCardIV
+    - id: InkblotCardV
+    - id: InkblotCardVI
+    - id: InkblotCardVII
+    - id: InkblotCardVIII
+    - id: InkblotCardIX
+    - id: InkblotCardX
+    - id: InkblotCardXI
+    - id: InkblotCardXII
+    - id: InkblotCardXIII
+    - id: InkblotCardXIV
+    - id: InkblotCardXV
+    - id: InkblotCardXVI

@@ -34,8 +34,10 @@ public sealed partial class UpgradeableGunComponent : Component
     public SoundSpecifier? InsertSound = new SoundPathSpecifier("/Audio/Effects/thunk.ogg");
 
     /// <summary>
-    /// The maximum amount of upgrades this gun can hold.
+    /// How much the upgrades may take up in this gun together, percent. // DS14
     /// </summary>
+    // DS14-start: limited by capacity, not by number (public int MaxUpgradeCount = 2)
     [DataField]
-    public int MaxUpgradeCount = 2;
+    public int Capacity = 100;
+    // DS14-end
 }

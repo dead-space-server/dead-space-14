@@ -634,6 +634,7 @@
   id: GasAnalyzerAmaliz
   name: самодельный газоанализатор
   description: Ручной газоанализатор в бирюзовым корпусом. Видимо, раньше это был мультитул.
+  categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     sprite: _DeadSpace/Sponsor/Amaliz/tools_gasanalyzer.rsi

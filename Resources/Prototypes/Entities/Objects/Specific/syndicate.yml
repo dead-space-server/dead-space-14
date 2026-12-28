@@ -116,11 +116,11 @@
 - type: entity
   parent: BaseUplinkRadio
   id: BaseUplinkRadio40TC
-  suffix: 45 TC, NukeOps #ds14
+  suffix: 40 TC, NukeOps #ds14
   components:
   - type: Store
     balance:
-      Telecrystal: 45 #ds14-value
+      Telecrystal: 40 #ds14-value
   - type: Tag
     tags:
     - NukeOpsUplink
@@ -129,7 +129,7 @@
 - type: entity
   parent: BaseUplinkRadio40TC
   id: BaseUplinkRadio40TCCommander
-  suffix: 45 TC, NukeOps Commander
+  suffix: 40 TC, NukeOps Commander
   components:
   - type: Tag
     tags:

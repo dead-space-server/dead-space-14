@@ -60,7 +60,7 @@
                         <BoxContainer Orientation="Vertical"
                                       HorizontalExpand="True"
                                       SeparationOverride="4">
-                            <PanelContainer StyleClasses="DeadSpaceAccent" />
+                            <PanelContainer StyleClasses="DeadSpaceAccentDim" />
                             <BoxContainer Name="Characters"
                                           Orientation="Vertical"
                                           HorizontalExpand="True" />

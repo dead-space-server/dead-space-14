@@ -1,0 +1,54 @@
+# Necromorphs digging out from under the snow (LavalandNecromorphAmbushSystem).
+
+# Like the usual necromorphs, but the fauna and they leave each other be.
+- type: npcFaction
+  id: LavalandNecromorfs
+  friendly:
+  - Necromorfs
+  - LavalandNecromorfs
+  hostile:
+  - AshWalker
+  - Revolutionary
+  - NanoTrasen
+  - Syndicate
+  - PetsNT
+  - Zombie
+  - Xeno
+  - AllHostile
+  - Wizard
+  - Dragon
+  - Xenoborg
+  - CentralCommand
+  - SpiderTerror
+  - Blob
+  - SyndicateAgent
+
+# The snow bursting where a necromorph is about to climb out.
+- type: entity
+  id: LavalandNecromorphEmerge
+  name: взметнувшийся снег
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    noRot: true
+    drawdepth: Effects
+    sprite: Effects/chemsmoke.rsi
+    state: chemsmoke_white
+    scale: 1.2, 1.2
+    color: "#eef4ffd0"
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: TimedDespawn
+    lifetime: 1.5
+
+# A random necromorph with no ghost role: no ping to the ghosts, it stays a mindless mob.
+- type: randomHumanoidSettings
+  id: LavalandAmbushNecromorf
+  speciesBlacklist:
+  - IPC
+  - Diona
+  components:
+  - type: InitialNecrofication

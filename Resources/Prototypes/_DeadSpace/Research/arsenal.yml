@@ -21,11 +21,17 @@
   - MagazinePistolHighCapacityPractice
   - MagazinePistolHighCapacityincendiary
   - MagazinePistolHighCapacityUranium
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldEnergy
 
 # Tier 2
 
 - type: technology
   id: ShotgunsWeapons
+  technologyPrerequisites:
+  - PistolsMKWeapons
   name: research-technology-nt-shotguns
   icon:
     sprite: Objects/Weapons/Guns/Shotguns/enforcer.rsi
@@ -56,9 +62,15 @@
   - RateOfFireKammererModuleItem
   - RateOfFireAresSWCModuleItem
   - ADTMagazineShotgunXL
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldMatter
 
 - type: technology
   id: RiflesWeapons
+  technologyPrerequisites:
+  - PistolsMKWeapons
   name: research-technology-rifles
   icon:
     sprite: Objects/Weapons/Guns/Rifles/lecter.rsi
@@ -72,6 +84,26 @@
   - ThirdPartLecter
   - BlueprintLecterThreeUse
   - BlueprintLecterInfinite
+  - BlueprintDrozdInfinite
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldTech
+
+- type: technology
+  id: GunsDetails
+  technologyPrerequisites:
+  - RiflesWeapons
+  - PistolsMKWeapons
+  - ShotgunsWeapons
+  name: research-technology-guns-details
+  icon:
+    sprite: Objects/Misc/stock_parts.rsi
+    state: micro_laser
+  discipline: Arsenal
+  tier: 2
+  cost: 10000
+  recipeUnlocks:
   - RateOfFireLecterModuleItemStandart
   - RateOfFireLecterModuleItemAdv
   - LecterExtendedAmmoMagModuleItem
@@ -83,10 +115,17 @@
   - DrumRiflePractice
   - DrumRifleIncendiary
   - DrumRifleUranium
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldCrystallography
 
 - type: technology
-  id: DrozdWeapons
-  name: research-technology-smgs
+  id: ExtraMagazine
+  technologyPrerequisites:
+  - RiflesWeapons
+  - PistolsMKWeapons
+  name: research-technology-ext-ammo
   icon:
     sprite: Objects/Weapons/Guns/SMGs/drozd.rsi
     state: icon
@@ -113,9 +152,16 @@
   - DrumPistolSubMachineGunPractice
   - DrumPistolSubMachineGunIncendiary
   - DrumPistolSubMachineGunUranium
+  matrix: # DS14
+    fields:
+    - FieldMatter
+    - FieldTech
 
 - type: technology
   id: ConcentratedPhotonWeaponry
+  technologyPrerequisites:
+  - ConcentratedLaserWeaponry
+  - WaveParticleHarnessing
   name: research-technology-photon-laser-weaponry
   icon:
     sprite: _DeadSpace/Objects/Weapons/Guns/Battery/multishot.rsi
@@ -127,9 +173,36 @@
   - PhotonShotgun
   - CartridgeLaserRifle
   - EnergyCartridge
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldQuantumMechanics
+
+- type: technology
+  id: StunBola
+  technologyPrerequisites:
+  - AdvancedRiotControl
+  name: research-technology-bola
+  icon:
+    sprite: Objects/Weapons/Throwable/bola.rsi
+    state: icon
+  discipline: Arsenal
+  tier: 2
+  cost: 15000
+  recipeUnlocks:
+  - Bola
+  - EnergyBola
+  matrix: # DS14
+    fields:
+    - FieldGravity
+    - FieldMatter
 
 - type: technology
   id: RIGSecurity
+  technologyPrerequisites:
+  - MediumCore
+  - PistolsMKWeapons
+  - DualWieldingTechnology
   name: research-technology-rig-sec
   icon:
     sprite: _DeadSpace/RIGs/Security/Standart/backpack.rsi
@@ -145,9 +218,15 @@
   - PlastineOfSecurityRIG
   - StorageModuleSecurity
   - SpeedModifierModuleSecurity
+  matrix: # DS14
+    fields:
+    - FieldTech
+    - FieldCrystallography
 
 - type: technology
   id: HolographicMatrixProjector
+  technologyPrerequisites:
+  - NonlethalAmmunition
   name: research-technology-fieldprojectorsec
   icon:
     sprite: _DeadSpace/Objects/Devices/Holoprojectors/bullet_blocker_projector.rsi
@@ -157,85 +236,18 @@
   cost: 10000
   recipeUnlocks:
   - FieldprojectorSecurity
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldSpace
 
 # Tier 3
 
-# Удалённые ветки оставлены здесь для истории. Их рецепты перенесены в профильные исследования.
-#- type: technology
-#  id: GunsDetails
-#  name: research-technology-guns-details
-#  icon:
-#    sprite: Objects/Misc/stock_parts.rsi
-#    state: micro_laser
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 10000
-#  recipeUnlocks:
-#  - RateOfFireLecterModuleItemStandart
-#  - RateOfFireLecterModuleItemAdv
-#  - LecterExtendedAmmoMagModuleItem
-#  - RateOfFireDrozdModuleItemAdv
-#  - AllowDrumsDrozdModuleItemAdv
-#  - RateOfFireMKModuleItemAdv
-#  - AvailableModesMKModuleItem
-#  - BallisticAmmoShotgunsModuleItem
-#  - GunSpreadModifierShotgunLowModuleItem
-#  - GunSpreadModifierShotgunHighModuleItem
-#  - RateOfFireEnforcerModuleItem
-#  - RateOfFireKammererModuleItem
-#  - RateOfFireAresSWCModuleItem
-#  - MassSkopeModuleItem
-#  - SpeedBulletModuleItem
-
-#- type: technology
-#  id: ExtraMagazine
-#  name: research-technology-ext-ammo
-#  icon:
-#    sprite: Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_high_capacity_mag.rsi
-#    state: base-icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 10000
-#  recipeUnlocks:
-#  - ADTExtMagazineRifle
-#  - MagazinePistolHighCapacity
-#  - MagazinePistolHighCapacityEmpty
-#  - MagazinePistolHighCapacityPractice
-#  - MagazinePistolSubMachineGunExtended
-#  - MagazinePistolSubMachineGunExtendedPractice
-#  - MagazinePistolSubMachineGunExtendedEmpty
-#  - ADTMagazineShotgunXL
-
-#- type: technology
-#  id: ExtraMagazineTypes
-#  name: research-technology-ext-ammo-types
-#  icon:
-#    sprite: Objects/Weapons/Guns/Ammunition/SpeedLoaders/Magnum/magnum_speed_loader.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 3500
-#  recipeUnlocks:
-#  - MagazinePistolHighCapacityincendiary
-#  - MagazinePistolSubMachineGunExtendedIncendiary
-#  - MagazinePistolHighCapacityUranium
-#  - MagazinePistolSubMachineGunExtendedUranium
-
-#- type: technology
-#  id: StunBola
-#  name: research-technology-bola
-#  icon:
-#    sprite: Objects/Weapons/Throwable/bola.rsi
-#    state: icon
-#  discipline: Arsenal
-#  tier: 2
-#  cost: 15000
-#  recipeUnlocks:
-#  - Bola
-#  - EnergyBola
-
 - type: technology
   id: RIGSecurityAdvanced
+  technologyPrerequisites:
+  - RIGSecurity
+  - SpecialMeans
   name: research-technology-rig-sec-adv
   icon:
     sprite: _DeadSpace/RIGs/Security/Advanced/backpack.rsi
@@ -251,9 +263,17 @@
   - PlastineOfSecurAdvancedityRIG
   - PiercingResistanceModuleSecurityAdvanced
   - SpeedModifierModuleSecurityAdvanced
+  matrix: # DS14
+    fields:
+    - FieldNuclear
+    - FieldCrystallography
 
 - type: technology
   id: MagmiteArsenalTech
+  technologyPrerequisites:
+  - SpecialMeans
+  - KineticModifications
+  - ExplosiveTechnology
   name: research-technology-magmite-weapon
   icon:
     sprite: _DeadSpace/Objects/Weapons/Melee/magmite/magmite-crusher.rsi
@@ -265,9 +285,16 @@
     - WeaponMagmiteCrusher
     - WeaponMagmiteCrusherGlaive
     - WeaponMagmiteAccelerator
+  matrix: # DS14
+    fields:
+    - FieldPlasma
+    - FieldCrystallography
 
 - type: technology
   id: ClothingHandsGlovesArkalyseTech
+  technologyPrerequisites:
+  - RIGSecurity
+  - SpecialMeans
   name: research-technology-arkalyse
   icon:
     sprite: _DeadSpace/Clothing/Hands/gloves_arkalis.rsi
@@ -277,9 +304,17 @@
   cost: 15000
   recipeUnlocks:
     - ClothingHandsGlovesArkalyse
+  matrix: # DS14
+    fields:
+    - FieldElectromagnetism
+    - FieldCybernetics
 
 - type: technology
   id: ShotgunMagnum
+  technologyPrerequisites:
+  - RiflesWeapons
+  - SpecialMeans
+  - UraniumMunitions
   name: research-technology-shotgun-magnum
   icon:
     sprite: Objects/Weapons/Guns/Ammunition/Casings/shotgun_shell.rsi
@@ -289,16 +324,26 @@
   cost: 15000
   recipeUnlocks:
   - BoxLethalshotMagnum
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldNuclear
 
 - type: technology
   id: ClothingEyesGlassesThermalVisorExperimentalTech
+  technologyPrerequisites:
+  - RIGSecurityAdvanced
   name: research-technology-thermal-visor-experimental
   icon:
     sprite: _DeadSpace/Clothing/Eyes/Hud/thermal_experimental.rsi
     state: icon
   discipline: Arsenal
-  tier: 2
+  tier: 3
   cost: 10000
   recipeUnlocks:
   - ClothingEyesGlassesThermalVisorExperimental
   - ClothingEyesPNV
+  matrix: # DS14
+    fields:
+    - FieldThermodynamics
+    - FieldElectromagnetism

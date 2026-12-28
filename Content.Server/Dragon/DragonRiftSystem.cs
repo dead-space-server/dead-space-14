@@ -33,6 +33,7 @@ public sealed partial class DragonRiftSystem : EntitySystem
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private IRobustRandom _random = default!; //DS14
+    [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
 
     public override void Initialize()
     {
@@ -137,7 +138,7 @@ public sealed partial class DragonRiftSystem : EntitySystem
     {
         if (!args.Anchored && component.State == DragonRiftState.Charging)
         {
-            QueueDel(uid);
+            _unanchorEffect.Defer(uid, component, () => QueueDel(uid)); // DS14: a grid split only moves it
         }
     }
 

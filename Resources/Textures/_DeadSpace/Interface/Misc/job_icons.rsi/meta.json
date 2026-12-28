@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "created by andrew_fenriz (discord) for DS14; ertchaplain created by thezuti (discord) for DS14",
+  "copyright": "created by andrew_fenriz (discord) for DS14; ertchaplain created by thezuti (discord) for DS14. Techengineer created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
   "size": {
     "x": 8,
     "y": 8
@@ -42,6 +42,9 @@
     },
     {
       "name": "researcher"
+    },
+    {
+      "name": "techengineer"
     },
     {
       "name": "technicalsupervisor"

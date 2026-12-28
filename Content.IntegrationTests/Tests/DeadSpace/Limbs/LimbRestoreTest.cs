@@ -41,7 +41,7 @@ public sealed class LimbRestoreTest
             limbs.LungWhistle = true;
 
             var site = ents.EnsureComponent<SurgerySiteComponent>(mob);
-            site.SpringBone = 12f;
+            site.BoneRelapses.Add(LimbZone.Torso, new SurgeryBoneRelapse { Damage = 12f });
             site.Zone = LimbZone.Torso;
             site.Layers.Add(new SurgeryLayerState { Integrity = 0.2f, Retracted = true });
 
@@ -66,7 +66,7 @@ public sealed class LimbRestoreTest
             Assert.That(issues.Exists(issue => issue.Kind is LimbIssueKind.RibOpen or LimbIssueKind.RibClosed or LimbIssueKind.RibCrack), Is.False);
 
             var sealedSite = ents.GetComponent<SurgerySiteComponent>(mob);
-            Assert.That(sealedSite.SpringBone, Is.EqualTo(0f));
+            Assert.That(sealedSite.BoneRelapses, Is.Empty);
             Assert.That(sealedSite.Layers[0].Retracted, Is.False);
             Assert.That(sealedSite.Layers[0].Integrity, Is.EqualTo(1f));
         });

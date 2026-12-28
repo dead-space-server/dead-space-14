@@ -11,6 +11,8 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Enums;
+using Robust.Shared.GameObjects.Components.Localization;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -81,7 +83,9 @@ public sealed partial class GasMaskDispatchSystem : EntitySystem
 
         _radio.SendRadioMessage(wearer.Value, message, channel, wearer.Value);
         _actions.StartUseDelay((action, actionComp));
-        PlayDispatchAlert(wearer.Value, channel, comp.Sound);
+
+        var female = TryComp<GrammarComponent>(wearer, out var grammar) && grammar.Gender == Gender.Female;
+        PlayDispatchAlert(wearer.Value, channel, comp.Sound ?? (female ? comp.FemaleSound : comp.MaleSound));
     }
 
     /// <summary>
@@ -91,8 +95,6 @@ public sealed partial class GasMaskDispatchSystem : EntitySystem
     {
         var senderMap = Transform(sender).MapID;
         var notified = new HashSet<EntityUid>();
-
-        var audioParams = sound.Params.WithVolume(-8f);
 
         var query = EntityQueryEnumerator<ActiveRadioComponent, TransformComponent>();
         while (query.MoveNext(out var receiver, out var radio, out var transform))
@@ -113,10 +115,10 @@ public sealed partial class GasMaskDispatchSystem : EntitySystem
             }
 
             if (notified.Add(player))
-                _audio.PlayGlobal(sound, player, audioParams);
+                _audio.PlayGlobal(sound, player);
         }
 
         if (notified.Add(sender))
-            _audio.PlayGlobal(sound, sender, audioParams);
+            _audio.PlayGlobal(sound, sender);
     }
 }

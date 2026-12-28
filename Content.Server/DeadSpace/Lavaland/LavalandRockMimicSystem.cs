@@ -5,6 +5,7 @@ using Content.Server.NameIdentifier;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Systems;
 using Content.Server.Stack;
+using Content.Shared.Body.Part;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Examine;
@@ -208,7 +209,7 @@ public sealed partial class LavalandRockMimicSystem : EntitySystem
         foreach (var session in _players.Sessions)
         {
             if (session.AttachedEntity is not { Valid: true } player ||
-                HasComp<GhostComponent>(player) ||
+                HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 !_mobState.IsAlive(player) ||
                 Transform(player).MapID != mapId ||
                 !_examine.InRangeUnOccluded(player, ent.Owner, ent.Comp.SightRange))

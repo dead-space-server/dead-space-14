@@ -10,6 +10,7 @@ using Content.Shared.Database;
 using Content.Shared.Eui;
 using Content.Shared.Follower;
 using Robust.Server.Player;
+using Robust.Shared.Log; //DS-14
 using Robust.Shared.Player;
 
 namespace Content.Server.Administration;
@@ -30,6 +31,7 @@ public sealed partial class PlayerPanelEui : BaseEui
     private int? _roleBans;
     private int _sharedConnections;
     private bool? _whitelisted;
+    private bool? _linkedBanExempt; //DS-14
     private TimeSpan _playtime;
     private bool _frozen;
     private bool _canFreeze;
@@ -67,7 +69,8 @@ public sealed partial class PlayerPanelEui : BaseEui
             _whitelisted,
             _canFreeze,
             _frozen,
-            _canAhelp);
+            _canAhelp,
+            _linkedBanExempt); //DS-14
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
@@ -86,6 +89,11 @@ public sealed partial class PlayerPanelEui : BaseEui
 
         switch (msg)
         {
+            //DS-14 start
+            case PlayerPanelLinkedBanExemptionMessage exemptionMsg:
+                SetLinkedBanExemption(exemptionMsg.Enabled);
+                break;
+            //DS-14 end
             case PlayerPanelFreezeMessage freezeMsg:
                 if (!_admins.IsAdmin(Player) ||
                     !_entity.TrySystem<AdminFrozenSystem>(out var frozenSystem) ||
@@ -157,6 +165,32 @@ public sealed partial class PlayerPanelEui : BaseEui
         }
     }
 
+    //DS-14 start
+    private async void SetLinkedBanExemption(bool enabled)
+    {
+        if (!_admins.HasAdminFlag(Player, AdminFlags.Ban))
+        {
+            SetPlayerState();
+            return;
+        }
+
+        try
+        {
+            await _db.UpdateBanExemption(_targetPlayer.UserId,
+                enabled ? ServerBanExemptFlags.LinkedBan : ServerBanExemptFlags.None, ServerBanExemptFlags.LinkedBan);
+            _adminLog.Add(LogType.Action,
+                $"{Player:actor} set linked ban exemption for {_targetPlayer.Username:subject} ({_targetPlayer.UserId}) to {enabled}");
+        }
+        catch (Exception ex)
+        {
+            Logger.ErrorS(BanManager.SawmillId, $"Failed to update linked ban exemption for {_targetPlayer.UserId}: {ex}");
+        }
+
+        if (!IsShutDown)
+            SetPlayerState();
+    }
+    //DS-14 end
+
     public async void SetPlayerState()
     {
         if (!_admins.IsAdmin(Player))
@@ -185,6 +219,7 @@ public sealed partial class PlayerPanelEui : BaseEui
     if (_admins.HasAdminFlag(Player, AdminFlags.Ban))
         {
             _whitelisted = await _db.GetWhitelistStatusAsync(_targetPlayer.UserId);
+            _linkedBanExempt = (await _db.GetBanExemption(_targetPlayer.UserId)).HasFlag(ServerBanExemptFlags.LinkedBan); //DS-14
             // This won't get associated ip or hwid bans but they were not placed on this account anyways
             _bans = (await _db.GetBansAsync(null, _targetPlayer.UserId, null, null)).Count;
             _roleBans = (await _db.GetBansAsync(null, _targetPlayer.UserId, null, null, type: BanType.Role)).Count();
@@ -192,6 +227,7 @@ public sealed partial class PlayerPanelEui : BaseEui
         else
         {
             _whitelisted = null;
+            _linkedBanExempt = null; //DS-14
             _bans = null;
             _roleBans = null;
         }

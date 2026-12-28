@@ -2,3 +2,18 @@
   license: "CC-BY-SA-3.0"
   copyright: "Taken from tgstation."
   source: "https://github.com/tgstation/tgstation"
+
+- files: ["chest_mimic_grunt.ogg"]
+  license: "CC-BY-3.0"
+  copyright: "'Wild Boar / Grunting / Squealing' by freesound user TheVeoMammoth11. Converted from MP3 to mono OGG."
+  source: "https://freesound.org/people/theveomammoth11/sounds/492654/"
+
+- files: ["rude_buster_swing.ogg"]
+  license: "Custom"
+  copyright: "Sound of the Rude Buster attack from Deltarune by Toby Fox. Provided for Dead Space 14."
+  source: "https://deltarune.com/"
+
+- files: ["wendigo_slam.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from tgstation (sound/effects/bamf.ogg)."
+  source: "https://github.com/tgstation/tgstation/blob/cc73dcd0399daf08643503bf47fb973b543bbe6c/sound/effects/bamf.ogg"

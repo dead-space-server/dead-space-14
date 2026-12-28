@@ -45,6 +45,7 @@
             #science (3 - 5)
             Scientist: [ 3, 5 ]
             ResearchAssistant: [ 3, 3 ] #intern, not counted
+            TechEngineer: [ 1, 1 ] # DS14
             #security (6 - 8)
             Warden: [ 1, 1 ]
             SecurityOfficer: [ 3, 5 ]

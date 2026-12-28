@@ -321,9 +321,9 @@ namespace Content.Server.Database
                 .HasIndex(migration => migration.OldUserId)
                 .IsUnique();
 
+            // Several external UUIDs (Wizard and Luna) merge into one MK UUID.
             modelBuilder.Entity<UserIdLoginMigration>()
-                .HasIndex(migration => migration.NewUserId)
-                .IsUnique();
+                .HasIndex(migration => migration.NewUserId);
             // DS14-End
         }
 
@@ -725,6 +725,8 @@ namespace Content.Server.Database
         /// Intended for use with residential IP ranges that are often used maliciously.
         /// </remarks>
         BlacklistedRange = 1 << 2,
+
+        LinkedBan = 1 << 3, //DS-14
 
         /// <summary>
         /// Represents having all possible exemption flags.

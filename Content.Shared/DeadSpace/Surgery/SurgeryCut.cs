@@ -81,10 +81,6 @@ public static class SurgeryCut
                 result.Finished = progress > 0.85f;
                 result.Key = result.Finished ? "surgery-appended" : "surgery-seat-short";
                 break;
-            case SurgeryVerbKind.Shock:
-                result.Finished = progress > 0.5f;
-                result.Key = result.Finished ? "surgery-shocked" : string.Empty;
-                break;
             case SurgeryVerbKind.Extract:
                 Extract(request, progress, slips, messy, ref result);
                 break;
@@ -119,7 +115,7 @@ public static class SurgeryCut
                     break;
                 }
 
-                result.ClearSkinBare = !request.Dead;
+                result.ClearSkinBare = true;
                 result.Integrity = 0.4f;
                 result.Retracted = false;
                 result.Finished = true;
@@ -181,7 +177,7 @@ public static class SurgeryCut
             result.Key = "surgery-debrided";
         }
 
-        if (request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
+        if (!request.Dead && request.Atrophied && progress > 0.9f && slips < 4 && request.Kind is SurgeryLayerKind.Skin)
         {
             result.ClearAtrophy = true;
             result.SetHealth = true;

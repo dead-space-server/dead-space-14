@@ -99,7 +99,7 @@ public sealed class LimbAidTest
     }
 
     [Test]
-    public async Task ALostFootTakesNoShoes()
+    public async Task ShoesRequireOneRemainingFoot()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -115,6 +115,9 @@ public sealed class LimbAidTest
 
             Assert.That(entities.System<LimbWoundSystem>().Amputate(human, LimbZone.FootLeft), Is.True);
             var shoes = entities.SpawnEntity("ClothingShoesColorBlack", new MapCoordinates(Vector2.Zero, map.MapId));
+            Assert.That(inventory.TryEquip(human, shoes, "shoes", silent: true, force: false), Is.True);
+            Assert.That(entities.System<LimbWoundSystem>().Amputate(human, LimbZone.FootRight), Is.True);
+            Assert.That(inventory.TryGetSlotEntity(human, "shoes", out _), Is.False);
             Assert.That(inventory.TryEquip(human, shoes, "shoes", silent: true, force: false), Is.False);
             Assert.That(LimbWearSystem.Missing(entities.GetComponent<LimbBodyComponent>(human), SlotFlags.GLOVES), Is.False);
         });

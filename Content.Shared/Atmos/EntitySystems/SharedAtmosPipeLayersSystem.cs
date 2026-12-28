@@ -101,6 +101,7 @@ public abstract partial class SharedAtmosPipeLayersSystem : EntitySystem
                     Category = VerbCategory.Adjust,
                     Text = label,
                     Disabled = index == (int)ent.Comp.CurrentPipeLayer,
+                    Selected = index == (int)ent.Comp.CurrentPipeLayer, // DS14
                     Impact = LogImpact.Low,
                     DoContactInteraction = true,
                     Act = () =>

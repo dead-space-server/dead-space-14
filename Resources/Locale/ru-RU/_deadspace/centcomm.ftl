@@ -29,6 +29,7 @@ centcomm-transfer-weather-Hail = Град
 centcomm-transfer-weather-Rain = Дождь
 centcomm-transfer-weather-Sandstorm = Песчаная буря
 centcomm-transfer-weather-SandstormHeavy = Сильная песчаная буря
+centcomm-transfer-weather-LavalandSnowfallCalm = Редкий снег
 centcomm-transfer-weather-SnowfallLight = Слабый снегопад
 centcomm-transfer-weather-SnowfallMedium = Снегопад
 centcomm-transfer-weather-SnowfallHeavy = Сильный снегопад

@@ -11,7 +11,7 @@ lavaland-jaunter-blocked = The jaunter can't find a single anchor here.
 lavaland-blessing-noslip = Celestial blessing: you no longer slip.
 lavaland-blessing-armor = Celestial blessing: your body has hardened like armor.
 lavaland-blessing-health = Celestial blessing: you have become tougher.
-lavaland-blessing-nobreathing = Celestial blessing: you no longer need to breathe, and the ash storm leaves you be.
+lavaland-blessing-nobreathing = Celestial blessing: you no longer need to breathe, and no pressure harms you.
 lavaland-blessing-regeneration = Celestial blessing: your wounds close on their own.
 
 lavaland-secret-boss-awaken-line-1 = ...

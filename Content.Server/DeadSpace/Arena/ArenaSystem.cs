@@ -98,6 +98,20 @@ public sealed partial class ArenaSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<PrisonerRegisteredEvent>(OnPrisonerRegistered);
         SubscribeLocalEvent<RoundEndMessageEvent>(OnRoundEnd);
+        SubscribeLocalEvent<MindRoleAddAttemptEvent>(OnMindRoleAddAttempt);
+    }
+
+    private void OnMindRoleAddAttempt(MindRoleAddAttemptEvent args)
+    {
+        if (!args.Antagonist)
+            return;
+
+        var isArenaMind = HasComp<ArenaMindComponent>(args.MindId);
+        var isArenaBody = args.Mind.OwnedEntity is { } body && HasComp<ArenaPlayerComponent>(body);
+        if (!isArenaMind && !isArenaBody)
+            return;
+
+        args.Cancel();
     }
 
     private void RefreshPresets()

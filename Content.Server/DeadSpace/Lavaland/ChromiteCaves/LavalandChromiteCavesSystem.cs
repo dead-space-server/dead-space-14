@@ -600,7 +600,7 @@ public sealed partial class LavalandChromiteCavesSystem : EntitySystem
         Random random,
         LavalandChromiteCavesLinkComponent link)
     {
-        if (!_tileDefinition.TryGetDefinition("FloorBasalt", out var basalt) ||
+        if (!_tileDefinition.TryGetDefinition("FloorSnow", out var basalt) ||
             !TryComp<BiomeComponent>(lavalandMap, out var biome))
         {
             return false;

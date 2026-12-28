@@ -1,16 +1,14 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Atmos;
-using Content.Shared.Damage.Prototypes;
 using Robust.Shared.GameStates;
-using Robust.Shared.Prototypes;
 
 namespace Content.Shared.DeadSpace.Lavaland.Components;
 
 /// <summary>
 /// Kinetic weapons are made for the thin lavaland air (Goob-Station PressureDamageChange):
 /// outside of the pressure range their melee hits, projectiles and crusher mark detonations are weaker. On a boss a
-/// detonated mark also takes away a share of its health.
+/// detonated mark also adds the weapon's own blow. Worn clothing gives its speed modifiers only inside the range.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class LavalandPressureDamageComponent : Component
@@ -31,13 +29,23 @@ public sealed partial class LavalandPressureDamageComponent : Component
     [DataField]
     public bool ApplyToProjectiles = true;
 
-    /// <summary>A mark detonated on a lavaland boss also deals this share of its full health.</summary>
+    /// <summary>Worn (boots): speed modifiers given only inside the pressure range.</summary>
     [DataField]
-    public float BossMarkHealthFraction = 0.02f;
+    public float WalkModifier = 1f;
 
-    /// <summary>The damage type of that share.</summary>
     [DataField]
-    public ProtoId<DamageTypePrototype> BossMarkDamageType = "Slash";
+    public float SprintModifier = 1f;
+
+    [DataField]
+    public LocId ExamineText = "lavaland-pressure-damage-examine";
+
+    /// <summary>A mark detonated on megafauna also deals this many of the weapon's blows.</summary>
+    [DataField]
+    public float BossMarkModifier = 1.5f;
+
+    /// <summary>The same for the lesser bosses: the mad miner, the legion and the elites.</summary>
+    [DataField]
+    public float MinibossMarkModifier = 1f;
 
     /// <summary>
     /// Out of the pressure range when the server last looked. The client predicts melee blows with it; the server

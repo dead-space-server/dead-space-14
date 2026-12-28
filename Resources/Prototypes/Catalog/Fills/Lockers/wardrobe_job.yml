@@ -345,6 +345,10 @@
       amount: 2
     - id: ClothingUniformJumpskirtCargoSalvageFormal # DS14
       amount: 2
+    - id: ClothingOuterWinterMiner # DS14
+      amount: 2
+    - id: ClothingShoesBootsWinterCargo # DS14
+      amount: 2
 
 - type: entity
   id: WardrobeAtmosphericsFilled

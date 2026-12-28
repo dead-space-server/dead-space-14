@@ -1,10 +1,13 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Body.Neurology;
 using CVars = Content.Shared.DeadSpace.CCCCVars.CCCCVars;
 using Content.Shared.Alert;
 using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
+using Content.Shared.Radio.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -19,6 +22,7 @@ namespace Content.Shared.DeadSpace.Psychiatry;
 
 public abstract partial class SharedPsychiatrySystem : EntitySystem
 {
+    [Dependency] protected InventorySystem Inventory = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -37,10 +41,37 @@ public abstract partial class SharedPsychiatrySystem : EntitySystem
     public const string PositronicSpecies = "IPC";
     public const string SkeletonSpecies = "Skeleton";
 
+    protected bool HasWorkingHeadset(EntityUid uid, out EntityUid? receiver)
+    {
+        return Inventory.TryGetSlotEntity(uid, "ears", out receiver)
+            && TryComp<HeadsetComponent>(receiver, out var headset)
+            && headset.IsEquipped && headset.Enabled;
+    }
+
     public bool IsPositronic(EntityUid uid)
     {
         return TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
                && humanoid.Species == PositronicSpecies;
+    }
+
+    public VisualResponse GetVisualResponse(EntityUid uid, bool processor)
+    {
+        if (!_cfg.GetCVar(CVars.PsychiatryEnabled) || IsPositronic(uid) != processor ||
+            !TryComp<MobStateComponent>(uid, out var mob) || mob.CurrentState != MobState.Alive)
+            return VisualResponse.Still;
+
+        if (TryComp<SchizophreniaComponent>(uid, out var illness))
+        {
+            if (illness.VisualEpisode)
+                return VisualResponse.Fright;
+
+            if (illness.Stage == SchizophreniaStage.Simple && illness.Affects(BrainFunction.Vision))
+                return VisualResponse.Drift;
+        }
+
+        return TryComp<NeurologicalComponent>(uid, out var loss) && loss.Worst(BrainFunction.Vision) > 0
+            ? VisualResponse.Drift
+            : VisualResponse.Still;
     }
 
     public bool IsSkeleton(EntityUid uid)
@@ -66,14 +97,38 @@ public abstract partial class SharedPsychiatrySystem : EntitySystem
         return !pillForced && !gas;
     }
 
-    public static int CourseTablets(SchizophreniaStage stage) => stage switch
+    public PictureRecall CardPerception(EntityUid patient)
     {
-        SchizophreniaStage.Incipient => 1,
-        SchizophreniaStage.Latent => 1,
-        SchizophreniaStage.Simple => 2,
-        SchizophreniaStage.Acute => 3,
-        _ => 1,
-    };
+        var severity = MemorySeverity(patient);
+        if (severity == 0)
+            return default;
+
+        var seed = GetNetEntity(patient).Id;
+        if (TryComp<SchizophreniaComponent>(patient, out var illness) && illness.Affects(BrainFunction.Memory))
+            seed ^= illness.Seed;
+
+        return new PictureRecall(seed, severity);
+    }
+
+    public int MemorySeverity(EntityUid patient)
+    {
+        if (!_cfg.GetCVar(CVars.PsychiatryEnabled) ||
+            !TryComp<MobStateComponent>(patient, out var mob) || mob.CurrentState != MobState.Alive)
+            return 0;
+
+        var errors = TryComp<NeurologicalComponent>(patient, out var loss)
+            ? Math.Min(2, loss.Worst(BrainFunction.Memory))
+            : 0;
+        if (TryComp<SchizophreniaComponent>(patient, out var illness) && illness.Affects(BrainFunction.Memory))
+        {
+            if (illness.Episode)
+                return 2;
+            if (illness.Stage == SchizophreniaStage.Simple)
+                return Math.Max(1, errors);
+        }
+
+        return errors;
+    }
 
     public static SchizophreniaStage ClampStage(int stage) =>
         (SchizophreniaStage) Math.Clamp(stage, 0, (int) SchizophreniaStage.Acute);

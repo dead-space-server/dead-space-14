@@ -8,7 +8,7 @@
     <BoxContainer Orientation="Vertical">
         <Control>
             <PanelContainer StyleClasses="WindowHeadingBackground" Name="WindowHeader" />
-            <BoxContainer Margin="4 2 4 0" Orientation="Horizontal">
+            <BoxContainer Margin="5 2 4 0" Orientation="Horizontal"> <!-- DS14: the title starts where DefaultWindow has it -->
                 <Label Name="WindowTitle"
                        HorizontalExpand="True" VAlign="Center" StyleClasses="FancyWindowTitle" ClipText="true" />
                 <TextureButton Name="HelpButton" StyleClasses="windowHelpButton" VerticalAlignment="Center" Disabled="True" Visible="False" Access="Public" />

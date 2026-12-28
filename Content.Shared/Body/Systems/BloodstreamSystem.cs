@@ -109,7 +109,8 @@ public sealed partial class BloodstreamSystem : EntitySystem
                 else
                 {
                     // If they're healthy, we'll try and heal some bloodloss instead.
-                    _damageableSystem.TryChangeDamage(uid, bloodstream.BloodlossHealDamage * bloodPercentage, ignoreResistances: true, interruptsDoAfters: false);
+                    if (!bloodstream.BlockNaturalBloodlossRecovery) // DS14
+                        _damageableSystem.TryChangeDamage(uid, bloodstream.BloodlossHealDamage * bloodPercentage, ignoreResistances: true, interruptsDoAfters: false);
 
                     _status.TryRemoveStatusEffect(uid, Bloodloss);
                 }
@@ -341,7 +342,7 @@ public sealed partial class BloodstreamSystem : EntitySystem
     private void OnMetabolismExclusion(Entity<BloodstreamComponent> ent, ref MetabolismExclusionEvent args)
     {
         // Adding all blood reagents for filtering blood in metabolizer
-        foreach (var (reagent, _) in ent.Comp.BloodReferenceSolution)
+        foreach (var (reagent, _) in ent.Comp.BloodReferenceSolution.Contents) //DS-14
         {
             args.Reagents.Add(reagent);
         }
@@ -384,6 +385,17 @@ public sealed partial class BloodstreamSystem : EntitySystem
         ent.Comp.BloodlossThreshold = threshold;
         DirtyField(ent, ent.Comp, nameof(BloodstreamComponent.BloodlossThreshold));
     }
+
+    // DS14-start
+    public void SetNaturalBloodlossRecoveryBlocked(Entity<BloodstreamComponent?> ent, bool blocked)
+    {
+        if (!Resolve(ent, ref ent.Comp, logMissing: false) || ent.Comp.BlockNaturalBloodlossRecovery == blocked)
+            return;
+
+        ent.Comp.BlockNaturalBloodlossRecovery = blocked;
+        DirtyField(ent, ent.Comp, nameof(BloodstreamComponent.BlockNaturalBloodlossRecovery));
+    }
+    // DS14-end
 
     /// <summary>
     /// Attempt to transfer a provided solution to internal solution.

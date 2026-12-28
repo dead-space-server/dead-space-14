@@ -1,5 +1,7 @@
 lavaland-mayhem-start = УБЕЙ, УБЕЙ, УБЕЙ! У ТЕБЯ БОЛЬШЕ НЕТ СОЮЗНИКОВ! УБЕЙ ИХ ВСЕХ!
 lavaland-mayhem-end = Жажда крови отступает, и вы снова владеете собой.
+lavaland-mayhem-demon = демон резни
+objective-issuer-lavaland-mayhem = [color=red]Хаос[/color]
 
 lavaland-crystal-observer-emitter = Этот кристалл выпускает снаряд при касании.
 lavaland-crystal-observer-reprise = Этот кристалл воскрешает мёртвых рядом, превращая их в скелетов.

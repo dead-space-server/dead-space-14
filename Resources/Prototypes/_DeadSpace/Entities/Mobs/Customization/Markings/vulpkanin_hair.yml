@@ -1600,3 +1600,20 @@
   - sprite: Mobs/Customization/human_hair.rsi
     state: long_bedhead2
 
+- type: marking
+  id: VulpkaninHairPhased
+  bodyPart: Hair
+  markingCategory: Hair
+  speciesRestriction: [ Vulpkanin ]
+  sprites:
+  - sprite: _DeadSpace/Mobs/Customization/human_hair.rsi
+    state: phased
+
+- type: marking
+  id: VulpkaninHairMonday2
+  bodyPart: Hair
+  markingCategory: Hair
+  speciesRestriction: [ Vulpkanin ]
+  sprites:
+  - sprite: _DeadSpace/Mobs/Customization/human_hair.rsi
+    state: monday2

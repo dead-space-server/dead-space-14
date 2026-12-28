@@ -7,6 +7,15 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.Surgery;
 
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+public sealed partial class SurgeryHandAppearanceComponent : Component
+{
+    [AutoNetworkedField] public string Species = "";
+    [AutoNetworkedField] public Color Skin = Color.White;
+    [AutoNetworkedField] public Color? Marking;
+    [AutoNetworkedField] public bool Left;
+}
+
 [DataDefinition, Serializable, NetSerializable]
 public partial struct SurgeryLayerState
 {
@@ -40,6 +49,9 @@ public sealed partial class SurgeryToolComponent : Component
 
     [DataField]
     public float Precision = 0.8f;
+
+    [DataField]
+    public bool Improvised;
 
     [DataField]
     public float Slip = 0.15f;
@@ -250,10 +262,12 @@ public sealed partial class SurgerySiteComponent : Component
     public bool Gel;
 
     [DataField]
-    public float SpringBone;
+    public Dictionary<LimbZone, SurgeryBoneRelapse> BoneRelapses = new();
 
-    [DataField]
-    public TimeSpan SpringAt;
+    [AutoNetworkedField]
+    public int Revision;
+
+    public EntityUid? Surgeon;
 
     [DataField]
     public HashSet<LimbOrgan> Examined = new();
@@ -266,19 +280,31 @@ public sealed partial class SurgerySiteComponent : Component
 
     [DataField]
     public bool Clamped;
+    public bool ConsumedOrgan;
 
     public float Cut;
 
     public float Accumulator;
 
-    public bool Done;
+    [AutoNetworkedField] public bool Done;
 
     public int CloseStep;
 
     public bool Sterile = true;
+    public HashSet<string> Treated = new();
 
     [DataField, AutoNetworkedField]
     public Dictionary<string, SurgeryKept> Kept = new();
+}
+
+[DataDefinition]
+public partial struct SurgeryBoneRelapse
+{
+    [DataField]
+    public float Damage;
+
+    [DataField]
+    public TimeSpan At;
 }
 
 [Serializable, NetSerializable, DataDefinition]
@@ -302,10 +328,12 @@ public sealed partial class SurgeryKept
     public int Step;
     public byte Chosen = 255;
     public bool Clamped;
+    public bool ConsumedOrgan;
     public float Germs;
     public bool Gel;
     public float Cut;
     public int CloseStep;
+    public HashSet<string> Treated = new();
     public HashSet<LimbOrgan> Examined = new();
 }
 

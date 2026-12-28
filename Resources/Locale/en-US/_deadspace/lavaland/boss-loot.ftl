@@ -1,5 +1,7 @@
 lavaland-mayhem-start = KILL, KILL, KILL! YOU HAVE NO ALLIES ANYMORE! KILL THEM ALL!
 lavaland-mayhem-end = Your bloodlust seeps back and you regain self control.
+lavaland-mayhem-demon = slaughter demon
+objective-issuer-lavaland-mayhem = [color=red]Mayhem[/color]
 
 lavaland-crystal-observer-emitter = This crystal fires a projectile when touched.
 lavaland-crystal-observer-reprise = This crystal revives the dead nearby, turning them into skeletons.

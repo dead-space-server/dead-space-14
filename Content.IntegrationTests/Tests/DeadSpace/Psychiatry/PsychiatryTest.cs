@@ -11,6 +11,8 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Cargo.Systems;
 using Content.Server.Chat.Systems;
 using Content.Server.DeadSpace.Psychiatry;
+using Content.Shared.Chat;
+using Content.Shared.DeadSpace.Body.Neurology;
 using Content.Shared.Chat.Prototypes;
 using Content.Shared.Changeling.Components;
 using Content.Shared.Sirena.Animations;
@@ -38,7 +40,6 @@ using Content.Shared.MedicalScanner;
 using Content.Shared.Mind;
 using Content.Shared.Mindshield.Components;
 using Content.Shared.Roles;
-using Content.Shared.VendingMachines;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -52,8 +53,6 @@ public sealed class PsychiatryTest : InteractionTest
 {
     private static readonly ProtoId<ReagentPrototype> Synaptizine = "Synaptizine";
     private static readonly ProtoId<ReactionPrototype> NeuroClarityReaction = "NeuroClarity";
-    private static readonly ProtoId<VendingMachineInventoryPrototype> NanoMedInventory = "NanoMedInventory";
-    private static readonly ProtoId<VendingMachineInventoryPrototype> NanoMedPlusInventory = "NanoMedPlusInventory";
     private static readonly ProtoId<CargoProductPrototype> MedicalRestock = "CrateVendingMachineRestockMedical";
     private static readonly ProtoId<EmotePrototype> Polskorovit = "Polskorovit";
     private static readonly ProtoId<ReagentPrototype> NeuroClarity = "NeuroClarity";
@@ -87,27 +86,88 @@ public sealed class PsychiatryTest : InteractionTest
     }
 
     [Test]
-    public async Task NeuroClarityCourseMatchesStage()
+    public async Task NeuroClarityOnlyCuresEarlyStages()
     {
-        await Server.WaitPost(() =>
+        await Server.WaitAssertion(() =>
         {
             var psych = SEntMan.System<PsychiatrySystem>();
-            psych.ApplyNew(SPlayer, SchizophreniaStage.Latent, pillForced: false, reason: "test");
-            psych.ApplyClarityDose(SPlayer, 15f);
-            Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.False);
+            foreach (var stage in new[] { SchizophreniaStage.Incipient, SchizophreniaStage.Latent })
+            {
+                psych.ApplyNew(SPlayer, stage, false, "test");
+                psych.ApplyClarityDose(SPlayer, 14f);
+                Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.True);
+                psych.ApplyClarityDose(SPlayer, 1f);
+                Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.False);
+            }
 
-            psych.ApplyNew(SPlayer, SchizophreniaStage.Simple, pillForced: false, reason: "test");
+            psych.ApplyNew(SPlayer, SchizophreniaStage.Latent, false, "test");
+            psych.ApplyClarityDose(SPlayer, 14f);
+            psych.AdjustStage(SPlayer, 1, "test");
+            psych.ApplyClarityDose(SPlayer, 1f);
+            var illness = SEntMan.GetComponent<SchizophreniaComponent>(SPlayer);
+            var foci = illness.Foci;
+            Assert.That(illness.Relieved, Is.False);
+            illness.Symptoms = BrainMap.Bit((int) BrainFunction.Memory);
+            Assert.That(psych.MemorySeverity(SPlayer), Is.EqualTo(1));
+            psych.ApplyClarityDose(SPlayer, 45f);
+            Assert.That(illness.Foci, Is.EqualTo(foci));
+            Assert.That(illness.Stage, Is.EqualTo(SchizophreniaStage.Simple));
+            Assert.That(illness.Relieved, Is.True);
+            Assert.That(psych.MemorySeverity(SPlayer), Is.Zero);
+            illness.ReliefUntil = System.TimeSpan.Zero;
+        });
+        await RunSeconds(1.5f);
+        await Server.WaitAssertion(() =>
+        {
+            var psych = SEntMan.System<PsychiatrySystem>();
+            var illness = SEntMan.GetComponent<SchizophreniaComponent>(SPlayer);
+            Assert.That(illness.Relieved, Is.False);
+            Assert.That(psych.MemorySeverity(SPlayer), Is.EqualTo(1));
             psych.ApplyClarityDose(SPlayer, 15f);
-            Assert.That(SEntMan.GetComponent<SchizophreniaComponent>(SPlayer).Stage, Is.EqualTo(SchizophreniaStage.Simple));
-            psych.ApplyClarityDose(SPlayer, 15f);
-            Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.False);
-
-            psych.ApplyNew(SPlayer, SchizophreniaStage.Acute, pillForced: false, reason: "test");
-            psych.ApplyClarityDose(SPlayer, 15f);
-            psych.ApplyClarityDose(SPlayer, 15f);
+            psych.AdjustStage(SPlayer, 1, "test");
+            var foci = illness.Foci;
+            psych.ApplyClarityDose(SPlayer, 45f);
             Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.True);
-            psych.ApplyClarityDose(SPlayer, 15f);
-            Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(SPlayer), Is.False);
+            Assert.That(illness.Foci, Is.EqualTo(foci));
+            Assert.That(illness.Stage, Is.EqualTo(SchizophreniaStage.Acute));
+            Assert.That(illness.Relieved, Is.False);
+            Assert.That(illness.CourseMetabolized, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task InterviewTracksLocalSpeechAndCourse()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var psych = SEntMan.System<PsychiatrySystem>();
+            psych.ApplyNew(SPlayer, SchizophreniaStage.Latent, false, "test");
+            var before = new BrainActivityQuery();
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref before);
+            Assert.That(before.Foci, Is.Not.Zero);
+            Assert.That(before.Response, Is.Zero);
+
+            psych.ApplyClarityDose(SPlayer, 7.5f);
+            var during = new BrainActivityQuery();
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref during);
+            Assert.That(during.Foci, Is.EqualTo(before.Foci));
+            Assert.That(during.Response, Is.EqualTo(0.5f).Within(0.001f));
+
+            var subject = SEntMan.EnsureComponent<EncephalographSubjectComponent>(SPlayer);
+            var reply = new EntitySpokeEvent(SPlayer, "test", "test", "test", "GalacticCommon", null, null);
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, reply, true);
+            Assert.That(subject.PatientSpeech, Is.EqualTo(1));
+            Assert.That(subject.OperatorSpeech, Is.Zero);
+            Assert.That(subject.Activity[PsychiatryBrainRegion.Voice], Is.EqualTo(1f));
+            var whisper = new EntitySpokeEvent(SPlayer, "test", "test", "test", "GalacticCommon", null, "...");
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, whisper, true);
+            Assert.That(subject.PatientSpeech, Is.EqualTo(1));
+
+            psych.ApplyClarityDose(SPlayer, 7.5f);
+            var after = new BrainActivityQuery();
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref after);
+            Assert.That(after.Foci, Is.Zero);
+            Assert.That(after.Response, Is.Zero);
         });
     }
 
@@ -121,7 +181,7 @@ public sealed class PsychiatryTest : InteractionTest
             SEntMan.System<SharedEntityEffectsSystem>().ApplyEffect(SPlayer, new PsychiatryClarityDose(), 1f);
             var schizo = SEntMan.GetComponent<SchizophreniaComponent>(SPlayer);
             Assert.That(schizo.Stage, Is.EqualTo(SchizophreniaStage.Latent));
-            Assert.That(schizo.CourseTaken, Is.EqualTo(0));
+            Assert.That(schizo.Relieved, Is.False);
             Assert.That(schizo.CourseMetabolized, Is.EqualTo(0.05f).Within(0.001f));
         });
     }
@@ -259,6 +319,8 @@ public sealed class PsychiatryTest : InteractionTest
         Assert.That(PsychiatryPattern.PickPool(SchizophreniaStage.Latent, 1, 1), Is.EqualTo(PsychiatryRemapPool.Animal));
         Assert.That(PsychiatryPattern.PickPool(SchizophreniaStage.Simple, 1, 1), Is.EqualTo(PsychiatryRemapPool.Animal));
         Assert.That(PsychiatryPattern.ShouldRemapMob(42, 7, SchizophreniaStage.None), Is.False);
+        Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryRemapMobHumanoid), Is.EqualTo(0.001f));
+        Assert.That(PsychiatryPattern.ShouldRemapMob(42, 7, SchizophreniaStage.Acute, acute: 0f), Is.False);
         Assert.That(PsychiatryPattern.ShouldRemapMob(1, 1, SchizophreniaStage.Incipient, 1f, 1f, 1f), Is.False);
         Assert.That(PsychiatryPattern.ShouldRemapMob(1, 1, SchizophreniaStage.Latent, 1f, 1f, 1f), Is.False);
         Assert.That(PsychiatryPattern.ShouldRemapMob(1, 1, SchizophreniaStage.Simple, 0f, 1f, 1f), Is.False);
@@ -315,11 +377,25 @@ public sealed class PsychiatryTest : InteractionTest
     }
 
     [Test]
+    public async Task DefibrillationRiskIncreasesAtSixtyAsphyxiation()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryDefibAsphyxiation), Is.EqualTo(60f));
+            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryDefibLowChance), Is.EqualTo(0.02f));
+            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryDefibHighChance), Is.EqualTo(0.20f));
+            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryDefibStageSplit), Is.EqualTo(0.5f));
+        });
+    }
+
+    [Test]
     public async Task SlipRollCanOnset()
     {
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.System<PsychiatryOnsetSystem>().TrySlipRoll(SPlayer, 0f), Is.True);
+            var onset = SEntMan.System<PsychiatryOnsetSystem>();
+            Assert.That(onset.TrySlipRoll(SPlayer, 0.02f), Is.False);
+            Assert.That(onset.TrySlipRoll(SPlayer, 0.01999f), Is.True);
             Assert.That(SEntMan.GetComponent<SchizophreniaComponent>(SPlayer).Stage, Is.EqualTo(SchizophreniaStage.Latent));
         });
     }
@@ -346,7 +422,8 @@ public sealed class PsychiatryTest : InteractionTest
             Assert.That(illness.Stage, Is.EqualTo(SchizophreniaStage.Simple));
             psych.AdjustStage(ipc, -(int) SchizophreniaStage.Simple, "hard-reset");
             Assert.That(SEntMan.HasComponent<SchizophreniaComponent>(ipc), Is.False);
-            Assert.That(SEntMan.System<PsychiatryOnsetSystem>().TrySlipRoll(ipc, 0f), Is.True);
+            Assert.That(SEntMan.System<PsychiatryOnsetSystem>().TrySlipRoll(ipc, 0.02f), Is.False);
+            Assert.That(SEntMan.System<PsychiatryOnsetSystem>().TrySlipRoll(ipc, 0.01999f), Is.True);
             var slipped = SEntMan.GetComponent<SchizophreniaComponent>(ipc);
             Assert.That(slipped.Kind, Is.EqualTo(PsychiatryIllnessKind.Cyberpsychosis));
             Assert.That(slipped.Stage, Is.EqualTo(SchizophreniaStage.Latent));
@@ -629,24 +706,42 @@ public sealed class PsychiatryTest : InteractionTest
     }
 
     [Test]
-    public async Task AutoEscalateTakesTenMinutes()
+    public async Task TenMinutesPerStageThenContinuousAcute()
     {
         await Server.WaitAssertion(() =>
         {
-            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryAutoEscalateMinSec), Is.EqualTo(600f));
-            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryAutoEscalateMaxSec), Is.EqualTo(600f));
+            var psych = SEntMan.System<PsychiatrySystem>();
+            var clock = Server.ResolveDependency<IGameTiming>();
+            Assert.That(Server.CfgMan.GetCVar(CCCCVars.PsychiatryStageDurationSec), Is.EqualTo(600f));
+            psych.ApplyNew(SPlayer, SchizophreniaStage.Incipient, false, "test");
+            var illness = SEntMan.GetComponent<SchizophreniaComponent>(SPlayer);
+            foreach (var stage in new[] { SchizophreniaStage.Incipient, SchizophreniaStage.Latent, SchizophreniaStage.Simple })
+            {
+                Assert.That(illness.Stage, Is.EqualTo(stage));
+                Assert.That(illness.NextAutoEscalate - clock.CurTime, Is.EqualTo(TimeSpan.FromMinutes(10)));
+                Assert.That(illness.Episode, Is.False);
+                psych.AdjustStage(SPlayer, 1, "test");
+            }
+
+            Assert.That(illness.Stage, Is.EqualTo(SchizophreniaStage.Acute));
+            Assert.That(illness.NextAutoEscalate, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(illness.Episode, Is.True);
+        });
+
+        await RunSeconds(1.5f);
+        await Server.WaitAssertion(() =>
+        {
+            var illness = SEntMan.GetComponent<SchizophreniaComponent>(SPlayer);
+            Assert.That(illness.Episode, Is.True);
+            Assert.That(illness.Stage, Is.EqualTo(SchizophreniaStage.Acute));
         });
     }
 
     [Test]
-    public async Task MedicalGagIsStockedWithoutCargoArbitrage()
+    public async Task MedicalRestockDoesNotAllowArbitrage()
     {
         await Server.WaitAssertion(() =>
         {
-            Assert.That(ProtoMan.TryIndex(NanoMedInventory, out var nano), Is.True);
-            Assert.That(ProtoMan.TryIndex(NanoMedPlusInventory, out var plus), Is.True);
-            Assert.That(nano!.StartingInventory.ContainsKey("ClothingMaskMedicalGag"), Is.True);
-            Assert.That(plus!.StartingInventory.ContainsKey("ClothingMaskMedicalGag"), Is.True);
             Assert.That(ProtoMan.TryIndex(MedicalRestock, out var product), Is.True);
             Assert.That(product!.Cost, Is.EqualTo(1800));
 

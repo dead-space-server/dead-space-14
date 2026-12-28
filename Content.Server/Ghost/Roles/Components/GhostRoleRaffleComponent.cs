@@ -1,5 +1,6 @@
 ﻿using Content.Server.Ghost.Roles.Raffles;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes; //DS-14
 
 namespace Content.Server.Ghost.Roles.Components;
 
@@ -11,18 +12,13 @@ namespace Content.Server.Ghost.Roles.Components;
 [Access(typeof(GhostRoleSystem))]
 public sealed partial class GhostRoleRaffleComponent : Component
 {
-    /// <summary>
-    /// Identifier of the <see cref="GhostRoleComponent">Ghost Role</see> this raffle is for.
-    /// </summary>
-    [ViewVariables(VVAccess.ReadOnly)]
-    [DataField]
-    public uint Identifier { get; set; }
+    public ProtoId<GhostRoleRaffleDeciderPrototype> Decider = "default"; //DS-14
 
     /// <summary>
     /// List of sessions that are currently in the raffle.
     /// </summary>
     [ViewVariables(VVAccess.ReadOnly)]
-    public HashSet<ICommonSession> CurrentMembers = [];
+    public Dictionary<ICommonSession, uint> CurrentMembers = []; //DS-14
 
     /// <summary>
     /// List of sessions that are currently or were previously in the raffle.

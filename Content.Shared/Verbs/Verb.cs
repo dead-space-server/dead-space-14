@@ -90,6 +90,13 @@ namespace Content.Shared.Verbs
         /// </remarks>
         public bool Disabled;
 
+        // DS14-start
+        /// <summary>
+        ///     Whether this is the option in use now, out of several to pick from. The menu marks it.
+        /// </summary>
+        public bool Selected;
+        // DS14-end
+
         /// <summary>
         ///     Optional informative message.
         /// </summary>

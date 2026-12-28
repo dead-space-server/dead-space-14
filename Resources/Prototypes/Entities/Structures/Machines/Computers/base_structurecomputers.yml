@@ -16,6 +16,7 @@
     containers:
       - board
   - type: Computer
+  - type: GizmoInfectable # DS14
   - type: ApcPowerReceiver
     powerLoad: 50
   - type: PowerState

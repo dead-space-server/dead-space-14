@@ -2,7 +2,8 @@
 
 # Entrance: a 3x3 pit near the outpost, shimmering blue and purple.
 - type: entity
-  parent: FloorChasmEntity
+  # The planet is under snow: a snowy chasm, not a bare basalt one.
+  parent: FloorSnowChasm
   id: LavalandChromitePit
   name: переливающаяся яма
   description: Из глубины то голубым, то фиолетовым светом мерцают кристаллы. Обратно отсюда так просто не вылезти.

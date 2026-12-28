@@ -5,10 +5,12 @@ using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC;
+using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
 using Content.Shared.Abilities.Goliath;
 using Content.Shared.Actions;
+using Content.Shared.Chat;
 using Content.Shared.CombatMode;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.DeadSpace.Lavaland.Components;
@@ -77,6 +79,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<LavalandTamerComponent, LavalandTamedOrderActionEvent>(OnOrder);
+        SubscribeLocalEvent<LavalandTamerComponent, EntitySpokeEvent>(OnTamerSpoke);
         SubscribeLocalEvent<LavalandTamerComponent, AfterPointedAtEvent>(OnPointedAt);
         SubscribeLocalEvent<LavalandTamerComponent, ComponentShutdown>(OnTamerShutdown);
         SubscribeLocalEvent<LavalandTamedComponent, GunShotEvent>(OnTamedShot);
@@ -109,6 +112,19 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         tamed.Factions = factions.ToList();
         _faction.ClearFactions(mob, false);
         _faction.AddFactions(mob, tamed.Factions.ToHashSet());
+
+        // Old scores are forgotten: whoever it fought before is no enemy of its new master.
+        if (TryComp<FactionExceptionComponent>(mob, out var exception))
+        {
+            foreach (var enemy in _faction.GetHostiles((mob, exception)).ToList())
+                _faction.DeAggroEntity((mob, exception), enemy);
+        }
+        // Nor does it keep at the fight it was in when it fell.
+        RemComp<NPCMeleeCombatComponent>(mob);
+        RemComp<NPCRangedCombatComponent>(mob);
+
+        var tamedEvent = new LavalandTamedEvent(tamer);
+        RaiseLocalEvent(mob, ref tamedEvent);
 
         // A chromite caves argocyte stops hunting through the chasms on its own: it only obeys now.
         RemComp<LavalandPitJumperAlertComponent>(mob);
@@ -153,8 +169,9 @@ public sealed partial class LavalandTamingSystem : EntitySystem
 
         if (TryComp<HTNComponent>(ent, out var htn))
         {
-            if (htn.Plan != null)
-                _htn.ShutdownPlan(htn);
+            DropPlan(htn);
+            // It walks after its master no more.
+            htn.Blackboard.Remove<EntityCoordinates>(NPCBlackboard.FollowTarget);
             if (ent.Comp.OriginalRoot is { } root)
                 htn.RootTask = new HTNCompoundTask { Task = root };
             _htn.SetHTNEnabled((ent, htn), true);
@@ -247,16 +264,55 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             return;
 
         args.Handled = true;
-        ent.Comp.Order = args.Order;
+        SetOrder(ent, args.Order);
+    }
+
+    /// <summary>Longer speech is talk, not an order, even with an order's words in it.</summary>
+    private const int MaxOrderWords = 4;
+
+    /// <summary>The orders can be said aloud too.</summary>
+    private void OnTamerSpoke(Entity<LavalandTamerComponent> ent, ref EntitySpokeEvent args)
+    {
+        if (args.IsRadioSpeech)
+            return;
+
+        // What was said before an accent mangled it.
+        var words = SplitWords(string.IsNullOrEmpty(args.OriginalMessage) ? args.Message : args.OriginalMessage);
+        if (words.Length is 0 or > MaxOrderWords)
+            return;
+
+        var said = $" {string.Join(' ', words)} ";
+        foreach (var order in Enum.GetValues<LavalandTamedOrder>())
+        {
+            foreach (var phrase in Loc.GetString($"lavaland-tamed-phrases-{order.ToString().ToLowerInvariant()}").Split(','))
+            {
+                if (!said.Contains($" {phrase.Trim()} "))
+                    continue;
+
+                SetOrder(ent, order);
+                return;
+            }
+        }
+    }
+
+    private static string[] SplitWords(string message)
+    {
+        var letters = message.ToLowerInvariant().Select(c => char.IsLetter(c) ? c : ' ').ToArray();
+        return new string(letters).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private void SetOrder(Entity<LavalandTamerComponent> ent, LavalandTamedOrder order)
+    {
+        ent.Comp.Order = order;
         UpdateToggles(ent.Comp);
 
         Prune(ent, ent.Comp);
         foreach (var mob in ent.Comp.Tamed)
         {
-            ApplyOrder(mob, ent, args.Order);
+            ApplyOrder(mob, ent, order);
         }
 
-        _popup.PopupEntity(Loc.GetString($"lavaland-tamed-order-{args.Order.ToString().ToLowerInvariant()}"), ent, ent);
+        _popup.PopupEntity(Loc.GetString($"lavaland-tamed-order-{order.ToString().ToLowerInvariant()}"), ent, ent);
     }
 
     private void ApplyOrder(EntityUid mob, EntityUid tamer, LavalandTamedOrder order)
@@ -269,6 +325,8 @@ public sealed partial class LavalandTamingSystem : EntitySystem
         if (TryComp<LavalandTamedComponent>(mob, out var tamed) && order != LavalandTamedOrder.Attack)
             tamed.Target = null;
 
+        DropPlan(htn);
+
         // Stay: it stands where it is and does nothing until told otherwise.
         if (order == LavalandTamedOrder.Stay)
         {
@@ -276,12 +334,22 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             return;
         }
 
-        if (htn.Plan != null)
-            _htn.ShutdownPlan(htn);
-
         htn.RootTask = new HTNCompoundTask { Task = order == LavalandTamedOrder.Attack ? AttackCompound : FollowCompound };
         _htn.SetHTNEnabled((mob, htn), true);
         _htn.Replan(htn);
+    }
+
+    /// <summary>
+    /// Ends the plan together with the task it is busy with. The plan alone leaves a fight it was in going on: the melee
+    /// task lets go of its target only when the task itself ends, so the creature would go on biting its old enemy.
+    /// </summary>
+    private void DropPlan(HTNComponent htn)
+    {
+        if (htn.Plan == null)
+            return;
+
+        _htn.ShutdownTask(htn.Plan.CurrentOperator, htn.Blackboard, HTNOperatorStatus.Failed);
+        _htn.ShutdownPlan(htn);
     }
 
     /// <summary>Attack order: whatever the tamer points at becomes everyone's target.</summary>
@@ -303,14 +371,31 @@ public sealed partial class LavalandTamingSystem : EntitySystem
                 continue;
 
             _faction.AggroEntity(mob, target);
-            tamed.Target = target;
-
-            // It goes for it by itself (see UpdateAttacks): its AI waits meanwhile, but it must stay awake to move.
-            if (TryComp<HTNComponent>(mob, out var htn))
-                _htn.SetHTNEnabled((mob, htn), false);
-            if (!HasComp<ActiveNPCComponent>(mob))
-                _npc.WakeNPC(mob);
+            SendAt((mob, tamed), target);
         }
+    }
+
+    /// <summary>It goes for the target by itself (see UpdateAttacks): its AI waits meanwhile, but it must stay awake to move.</summary>
+    private void SendAt(Entity<LavalandTamedComponent> ent, EntityUid target)
+    {
+        ent.Comp.Target = target;
+        if (TryComp<HTNComponent>(ent, out var htn))
+            _htn.SetHTNEnabled((ent, htn), false);
+        if (!HasComp<ActiveNPCComponent>(ent))
+            _npc.WakeNPC(ent);
+    }
+
+    /// <summary>While following, it helps its tamer against this one, then goes on following.</summary>
+    public void Defend(Entity<LavalandTamedComponent> ent, EntityUid target)
+    {
+        if (ent.Comp.Target != null || ent.Comp.Tamer is not { } tamer || !TryComp<LavalandTamerComponent>(tamer, out var tamerComp) ||
+            tamerComp.Order == LavalandTamedOrder.Stay || TryComp<LavalandTamedComponent>(target, out var other) && other.Tamer == tamer)
+        {
+            return;
+        }
+
+        _faction.AggroEntity(ent.Owner, target);
+        SendAt(ent, target);
     }
 
     /// <summary>Everyone with a pointed-at target runs at it and attacks; done with it, back to the standing order.</summary>
@@ -327,7 +412,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
                 ? tamerComp.Order
                 : LavalandTamedOrder.Follow;
 
-            if (_mobState.IsDead(uid) || order != LavalandTamedOrder.Attack ||
+            if (_mobState.IsDead(uid) || order == LavalandTamedOrder.Stay ||
                 TerminatingOrDeleted(target) || !_mobState.IsAlive(target) || Transform(target).MapID != xform.MapID)
             {
                 tamed.Target = null;
@@ -381,6 +466,10 @@ public sealed partial class LavalandTamingSystem : EntitySystem
     /// <summary>An EMP scrambles the nanomachines: the creature is wild again.</summary>
     private void OnTamedEmp(Entity<LavalandTamedComponent> ent, ref EmpPulseEvent args)
     {
+        // A leporid serves out of trust: there is nothing in it for an EMP to scramble.
+        if (HasComp<LavalandLeporidComponent>(ent))
+            return;
+
         args.Affected = true;
         if (ent.Comp.Tamer is { } tamer && !TerminatingOrDeleted(tamer))
             _popup.PopupEntity(Loc.GetString("lavaland-tamed-emp", ("target", ent.Owner)), ent, tamer, PopupType.MediumCaution);
@@ -415,3 +504,7 @@ public sealed partial class LavalandTamingSystem : EntitySystem
             comp.NextCheck = TimeSpan.Zero;
     }
 }
+
+/// <summary>Raised on a creature that now serves <see cref="Tamer"/>, for whatever it remembers of its own.</summary>
+[ByRefEvent]
+public readonly record struct LavalandTamedEvent(EntityUid Tamer);

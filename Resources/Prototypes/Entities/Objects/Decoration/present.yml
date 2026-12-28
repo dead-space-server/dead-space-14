@@ -305,6 +305,12 @@
         orGroup: GiftPool
       - id: PlushieFyrmorAlt
         orGroup: GiftPool
+      - id: PlushieLoniVance
+        orGroup: GiftPool
+      - id: PlushieMarkThompson
+        orGroup: GiftPool
+      - id: PlushieDoraHolmes
+        orGroup: GiftPool
       # DS14-start
       - id: Akiplushie1
         orGroup: GiftPool

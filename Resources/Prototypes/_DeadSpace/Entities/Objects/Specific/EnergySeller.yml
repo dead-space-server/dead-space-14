@@ -6,6 +6,8 @@
   - type: Battery
     maxCharge: 150000
     startingCharge: 0
+    # A tenth of the usual price: selling power should not outearn the rest of the station.
+    pricePerJoule: 0.00001
     netsync: false
   - type: Sprite # TODO: add sprite for maintenance panel open
     sprite: _DeadSpace/Objects/Devices/EnergySellerBeacon.rsi

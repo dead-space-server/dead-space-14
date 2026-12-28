@@ -1,0 +1,11 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: shader
+  id: SurgeryHalf
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/surgery_half.swsl"
+
+- type: shader
+  id: SurgeryHand
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/surgery_hand.swsl"

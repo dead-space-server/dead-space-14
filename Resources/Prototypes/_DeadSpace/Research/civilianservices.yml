@@ -2,6 +2,8 @@
 
 - type: technology
   id: RIGEVA
+  technologyPrerequisites:
+  - MediumCore
   name: research-technology-rig-eva
   icon:
     sprite: _DeadSpace/RIGs/EVA/backpack.rsi
@@ -15,9 +17,15 @@
   - BlueprintRIGEVAOneUse
   - ClothingHeadHelmetRIGEVA
   - PlastineOfEVARIG
+  matrix: # DS14
+    fields:
+    - FieldSpace
+    - FieldTech
 
 - type: technology
   id: VehicleJanicartTech
+  technologyPrerequisites:
+  - QuadBikeTech
   name: research-technology-vehicle-janicart
   icon:
     sprite: Objects/Vehicles/janicart.rsi
@@ -28,11 +36,17 @@
   recipeUnlocks:
   - VehicleKeyJanicart
   - VehicleJanicartFlatpack
+  matrix: # DS14
+    fields:
+    - FieldEnergy
+    - FieldMatter
 
 # Tier 2
 
 - type: technology
   id: AppHubSoftwareTech
+  technologyPrerequisites:
+  - AudioVisualCommunication
   name: research-technology-app-hub-software
   icon:
     sprite: Structures/Machines/computers.rsi
@@ -42,9 +56,15 @@
   cost: 7500
   recipeUnlocks:
   - AppHubConsoleCircuitboard
+  matrix: # DS14
+    fields:
+    - FieldInformation
+    - FieldTech
 
 - type: technology
   id: CompactDefibrillatorTechnology
+  technologyPrerequisites:
+  - BiochemicalStasis
   name: research-technology-compact-defibrillator
   icon:
     sprite: Objects/Specific/Medical/defibsmall.rsi
@@ -54,11 +74,18 @@
   cost: 10000
   recipeUnlocks:
   - CompactDefibrillator
+  matrix: # DS14
+    fields:
+    - FieldBiology
+    - FieldElectromagnetism
 
 # Tier 3
 
 - type: technology
   id: PinpointerUniversalTech
+  technologyPrerequisites:
+  - AdvancedEntertainment
+  - AdvancedPowercells
   name: research-technology-pinpointeruniversal
   icon:
     sprite: Objects/Devices/pinpointer.rsi
@@ -68,3 +95,7 @@
   cost: 10000
   recipeUnlocks:
     - PinpointerUniversal
+  matrix: # DS14
+    fields:
+    - FieldSpace
+    - FieldQuantumMechanics

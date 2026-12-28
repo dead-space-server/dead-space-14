@@ -6,6 +6,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Fluids;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
+using Content.Shared.DeadSpace.Body.Limbs; //DS-14
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -315,7 +316,14 @@ public sealed partial class SharedForensicsSystem : EntitySystem
         }
 
         if (TryComp<FingerprintComponent>(user, out var fingerprint) && CanAccessFingerprint(user, out _))
-            component.Fingerprints.Add(fingerprint.Fingerprint ?? "");
+        //DS-14 start
+        {
+            var contact = new ContactPrintEvent(target, fingerprint.Fingerprint);
+            RaiseLocalEvent(user, ref contact);
+            if (!string.IsNullOrEmpty(contact.Print))
+                component.Fingerprints.Add(contact.Print);
+        }
+        //DS-14 end
 
         Dirty(target, component);
     }

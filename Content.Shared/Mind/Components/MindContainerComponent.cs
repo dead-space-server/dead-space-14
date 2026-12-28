@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network; // DS14
 
 namespace Content.Shared.Mind.Components;
 
@@ -141,3 +142,18 @@ public sealed class MindGotAddedEvent : MindEvent
     {
     }
 }
+
+    // DS14-Start
+public sealed class MindUserIdChangedEvent : EntityEventArgs
+{
+    public readonly NetUserId? OldUserId;
+
+    public readonly NetUserId? NewUserId;
+
+    public MindUserIdChangedEvent(NetUserId? oldUserId, NetUserId? newUserId)
+    {
+        OldUserId = oldUserId;
+        NewUserId = newUserId;
+    }
+}
+    // DS14-End

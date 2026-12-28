@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
     xmlns:abt="clr-namespace:Content.Client.Administration.UI.Tabs.AdminbusTab"
-    Margin="4"
+    Margin="0 6 0 0"
     MinSize="50 50">
     <GridContainer Columns="3">
         <Button Name="SpawnEntitiesButton" Text="{Loc 'sandbox-window-spawn-entities-button'}" />

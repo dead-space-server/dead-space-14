@@ -99,6 +99,7 @@ public sealed partial class SurgeryRepairSystem : EntitySystem
                 Health = LimbWoundRules.HealthFor(ent.Comp.Zone, CompOrNull<LimbBodyComponent>(ent)),
                 SetFlesh = true,
                 Flesh = 0f,
+                KeepLedger = true,
             });
             return;
         }
@@ -142,7 +143,7 @@ public sealed partial class SurgeryRepairSystem : EntitySystem
 
         if (zone == LimbZone.Head)
         {
-            limbs.Decay = 0f;
+            limbs.ResetDecay();
             _limbs.ApplyOrganEdit(body, LimbOrgan.Brain, new LimbOrganEdit { SetDamage = true, Damage = 0f });
             return;
         }

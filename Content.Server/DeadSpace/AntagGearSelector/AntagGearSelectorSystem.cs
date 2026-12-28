@@ -35,6 +35,7 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
     [Dependency] private HumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
+    [Dependency] private Content.Server.Ghost.Roles.GhostRoleSystem _ghostRoles = default!; // DS14
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
@@ -193,7 +194,7 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
             !_mind.TryGetMind(controller, out var mindId, out var mind))
             return false;
 
-        var profile = _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile;
+        var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
         profile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
         profile = profile.WithSpecies("Human");
 
@@ -222,7 +223,7 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
             !_prototypes.TryIndex(roleLoadout, out RoleLoadoutPrototype? roleLoadoutPrototype))
             return;
 
-        var profile = _preferences.GetPreferences(session.UserId).SelectedCharacter as HumanoidCharacterProfile;
+        var profile = _ghostRoles.GetRoleLoadoutProfile(session) ?? _preferences.GetPreferences(session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
         if (profile != null && profile.Loadouts.TryGetValue(roleLoadout, out var selectedLoadout))
             _loadout.Equip(target, null, selectedLoadout, roleLoadoutPrototype);
         else

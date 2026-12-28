@@ -89,6 +89,12 @@ public sealed class RuneSpell
     public int MaxActive;
     public float DamageScale = 1f;
 
+    public const float TargetSnapRadius = 0.9f;
+    public const float TouchSnapRadius = 0.5f;
+    public const string TouchFormId = "RuneFormTouch";
+
+    public float SnapRadius => Form == TouchFormId ? TouchSnapRadius : TargetSnapRadius;
+
     public const string LifeElement = "RuneElementLife";
     public const string DeathElement = "RuneElementDeath";
     public const float FusionCooldown = 30f;
@@ -134,11 +140,11 @@ public sealed class RuneSpell
 
     public static float FusedCooldown(RunePrototype form, RuneFusionPrototype fusion)
     {
-        if (form.Ultimate)
-            return fusion.Cooldown ?? form.SpellCooldown;
-
         if (fusion.FormCooldowns.TryGetValue(form.ID, out var own))
             return own;
+
+        if (form.Ultimate)
+            return fusion.Cooldown ?? form.SpellCooldown;
 
         var rule = FusionCooldown;
         if (fusion.First == LifeElement || fusion.Second == LifeElement)
@@ -175,7 +181,7 @@ public sealed class RuneSpell
             DamageScale = form.Ultimate ? 1f : form.FusionDamageScale,
             ID = form.ID + "+" + fusion.ID,
             CooldownKey = form.Ultimate ? null : fusion.ID,
-            Name = fusion.Name,
+            Name = fusion.FormNames.TryGetValue(form.ID, out var formName) ? formName : fusion.Name,
             Form = form.ID,
             Element = fusion.First,
             Targeting = form.Targeting,
@@ -254,6 +260,9 @@ public sealed partial class RuneFusionPrototype : IPrototype
 
     [DataField]
     public Dictionary<ProtoId<RunePrototype>, List<RuneSpellEffect>> FormEffects = new();
+
+    [DataField]
+    public Dictionary<ProtoId<RunePrototype>, LocId> FormNames = new();
 }
 
 [Prototype("wizardRuneSurge")]

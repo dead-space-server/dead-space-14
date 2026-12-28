@@ -56,6 +56,18 @@ public sealed partial class SurgeryGraftSystem : EntitySystem
         origin.Donor = Name(body);
     }
 
+    public void CopyOrigin(EntityUid from, EntityUid to)
+    {
+        if (!TryComp<SurgeryOriginComponent>(from, out var origin))
+            return;
+
+        var target = EnsureComp<SurgeryOriginComponent>(to);
+        target.Species = origin.Species;
+        target.Dna = origin.Dna;
+        target.Donor = origin.Donor;
+        target.Gelatin = origin.Gelatin;
+    }
+
     public void MarkPrinted(EntityUid part, string species)
     {
         if (TerminatingOrDeleted(part) || species.Length == 0 || species.Length > 64)

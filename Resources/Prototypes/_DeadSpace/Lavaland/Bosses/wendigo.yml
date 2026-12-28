@@ -1,0 +1,375 @@
+- type: lavalandBossArena
+  id: LavalandWendigoArena
+  arenaName: Логово вендиго
+  bossPrototype: MobLavalandWendigo
+  # Its lair lies in ash, not snow: the snow of the land is not kept.
+  floorTile: FloorLavalandAshArena
+  naturalFloors: {}
+  # Roofed: the sky does not light it, only the dim light of the lair itself.
+  roofColor: "#000000"
+  wallPrototype: WallWendigoArena
+  lightPrototype: LavalandWendigoArenaLight
+  # Inside the lair it is always the deep night: night vision does not turn on, lights die quickly.
+  # Only the dim light of the lair itself is left.
+  deepNight:
+    chasmHoverTime: 0
+  cave:
+    # The whole ring is the boss's own wall, 3 tiles, no ore; then a thin band of rock over the land.
+    thickness: 3
+    shell: 3
+    shellRock: WallWendigoArena
+    surround: 3
+    roughness: 0
+    passages: 2
+    passageHalfWidth: 1
+    collapseChance: 0
+    rubbleChance: 0
+    exitLength: 30
+    exitWander: 0.35
+    oreVeins: 18
+    oreVeinMin: 3
+    oreVeinMax: 7
+    ores:
+      WallRockSnowTin: 30
+      WallRockSnowCoal: 30
+      WallRockSnowPlasma: 15
+      WallRockSnowQuartz: 15
+      WallRockSnowSalt: 10
+      WallRockSnowSilver: 10
+      WallRockSnowGold: 8
+      WallRockSnowUranium: 6
+      WallRockSnowDiamond: 3
+      WallRockSnowGibtonite: 3
+      WallRockSnowMagmite: 2
+      WallRockSnowBluespaceCrystal: 2
+      WallRockSnowArtifactFragment: 2
+  decorations:
+  # No plasma and no chasms: the wendigo throws people around.
+  # Trees around, like on the land; none in the strip along the walls, where they would hold those thrown out of it.
+  - prototype: FloraTreeSnow
+    count: 5
+    spawnAttempts: 120
+    minDistance: 14
+    maxDistance: 18
+    edgePadding: 5
+    minSeparation: 3
+  # White grass in patches over the snow; lies last, so it keeps off the trees and the rocks.
+  - decals:
+    - grasssnow
+    - grasssnow02
+    - grasssnow03
+    - grasssnow05
+    - grasssnow07
+    - grasssnow08
+    - grasssnow09
+    - grasssnow10
+    count: 370
+    clusterSize: 26
+    clusterRadius: 1
+    edgePadding: 5
+    avoidEntrances: false
+  # Wide enough for the shockwaves to fly out and curve back. People are kept off the walls by the blizzard there.
+  size: 47
+  edgeWidth: 5
+  edgeTile: FloorIceArena
+  spawnAttempts: 200
+  minDistance: 190
+  maxDistance: 335
+  mapEdgePadding: 40
+  landingExclusionRadius: 90
+  outpostExclusionRadius: 100
+  ftlBeaconExclusionRadius: 64
+  gridSeparation: 48
+  resetOnEmpty: true
+  emptyResetDelay: 10
+  emptyResetHealFraction: 5
+  emptyResetMinHeal: 450
+  intro:
+    style: Avalanche
+    titleColor: "#ff4a4a"
+    cameraZoom: 0.5
+    arenaZoom: 0.9
+    roarSound: /Audio/Effects/space_wind.ogg
+    impactSound: /Audio/_DeadSpace/Lavaland/Bubblegum/meteorimpact.ogg
+    landSound: /Audio/Effects/explosionfar.ogg
+    subtitle: lavaland-boss-intro-wendigo
+
+- type: entity
+  id: WallWendigoArena
+  name: вековой лёд
+  description: Глыба льда, которую не берёт ни кирка, ни взрыв. В глубине угадываются чьи-то кости.
+  suffix: Lavaland, Indestructible
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wall
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Clickable
+  - type: Wall
+  - type: IsRoof
+  - type: Icon
+    sprite: Structures/Walls/ice.rsi
+    state: full
+  - type: Sprite
+    drawdepth: Walls
+    sprite: Structures/Walls/ice.rsi
+  - type: IconSmooth
+    key: walls
+    base: ice
+  - type: PlacementReplacement
+    key: walls
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 4000
+  - type: Airtight
+  - type: RadiationBlocker
+    resistance: 2
+  - type: BlockWeather
+  - type: SunShadowCast
+  - type: Occluder
+
+- type: entity
+  id: LavalandWendigoArenaLight
+  name: свет арены вендиго
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+  # Dim: just enough to make out the monster.
+  - type: PointLight
+    radius: 16
+    energy: 0.35
+    softness: 1
+    color: "#b9cbe8"
+    castShadows: false
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: [ BaseMobAsteroid, BaseMobLavalandFauna ]
+  id: MobLavalandWendigo
+  name: вендиго
+  description: Мифическое чудовище-людоед. Пустые глазницы следят за вами с неутолимым голодом.
+  suffix: Lavaland, Boss
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: DestructionResistance
+  - type: LavalandTrophyDrop
+    trophy: CrusherTrophyWendigoHorn
+    chance: 1
+    requiredFraction: 0.6
+    proportional: false
+  - type: IgnoreKudzu
+  - type: Insulated
+  - type: StunImmune
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _DeadSpace/Lavaland/Mobs/Wendigo.rsi
+    layers:
+    - state: wendigo
+      map: [ "enum.DamageStateVisualLayers.Base" ]
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: wendigo
+      Dead:
+        Base: wendigo_dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      3000: Dead
+  # The boss HUD shows its health; no health bar over it through a medical visor.
+  - type: Damageable
+    damageContainer: Biological
+    healthBarThreshold: 1000000
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Blunt
+        damage: 1000000
+      behaviors:
+      - !type:GibBehavior { }
+  # Strikes in melee only at someone who stays within its reach for a second.
+  - type: LavalandMeleeWindup
+    delay: 1
+  - type: ParryableBoss
+  # Dead is dead: no defibrillator brings a boss back.
+  - type: Unrevivable
+    analyzable: false
+  - type: LavalandBoss
+    bossName: вендиго
+    maxHealth: 3000
+    music:
+      path: /Audio/_DeadSpace/Lavaland/Bosses/wendigo_fight.ogg
+      params:
+        volume: 6
+    deathSound: /Audio/_DeadSpace/Lavaland/Bubblegum/meteorimpact.ogg
+    deathRewards:
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
+    - LavalandNecropolisChest
+    # Only one of its unique items drops.
+    uniqueRewards:
+    - LavalandWendigoBlood
+    - LavalandWendigoSkull
+  - type: LavalandWendigo
+    # The second phase: +17% speed instead of +30%.
+    enragedSpeedMultiplier: 1.17
+  - type: NpcFactionMember
+    factions:
+    - SimpleHostile
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+    blackboard:
+      VisionRadius: !type:Single
+        64
+      AggroVisionRadius: !type:Single
+        64
+      NavSmash: !type:Bool
+        false
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Effects/demon_attack1.ogg
+    angle: 0
+    attackRate: 1
+    animation: WeaponArcClaw
+    damage:
+      types:
+        Slash: 40
+        Structural: 40
+  # A step every third of a second: each one shakes the ground around it.
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.9
+    baseSprintSpeed: 3.9
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.65
+        density: 300
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: NoSlip
+  - type: RequireProjectileTarget
+  - type: Tag
+    tags:
+    - CannotSuicide
+
+# No light of its own, unlike the death bolt: up to two hundred of them fly at once.
+- type: entity
+  parent: BaseBullet
+  id: LavalandWendigoShockwave
+  name: ударная волна вендиго
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    noRot: false
+    sprite: _DeadSpace/Lavaland/Effects/Colossus.rsi
+    color: "#ff2d2d"
+    layers:
+    - state: death_bolt
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 30
+        Structural: 100
+    ignoreResistances: true
+    soundHit: null
+  - type: TimedDespawn
+    lifetime: 8
+  - type: LavalandWendigoShockwave
+  # Like a death bolt: hits those lying on the ground too.
+  - type: LavalandColossusProjectile
+  # Hits with its thin glowing core only, not the whole bullet box.
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.04,-0.04,0.04,0.22"
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: False
+
+- type: entity
+  parent: LavalandWendigoShockwave
+  id: LavalandWendigoShockwaveSpiral
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 15
+        Structural: 100
+
+# Red haze thrown up by its steps and slams. The cloud sprite is 3 tiles wide.
+- type: entity
+  id: LavalandWendigoStomp
+  name: взметнувшийся снег
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    noRot: true
+    drawdepth: Effects
+    sprite: Effects/chemsmoke.rsi
+    state: chemsmoke_white
+    scale: 0.8, 0.8
+    color: "#ff2a2aa0"
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: TimedDespawn
+    lifetime: 0.5
+
+# Where the wendigo is about to come out of nowhere: half a second to get out of the line of its shots.
+- type: entity
+  parent: LavalandWendigoStomp
+  id: LavalandWendigoTeleportMarker
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 1.3, 1.3
+    color: "#ff2a2ad8"
+  - type: TimedDespawn
+    lifetime: 0.6
+
+- type: entity
+  parent: LavalandWendigoStomp
+  id: LavalandWendigoSlamDust
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.45, 0.45
+    color: "#ff2a2ae0"

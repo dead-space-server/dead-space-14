@@ -74,7 +74,7 @@ public abstract partial class SharedVendingMachineSystem
             return;
         }
 
-        TryRestockInventory(ent, ent.Comp);
+        RestockFiltered(ent, args.Used.Value); // DS14: boxes ordered without some goods
 
         var userMessage = Loc.GetString("vending-machine-restock-done-self", ("target", ent));
         var othersMessage = Loc.GetString("vending-machine-restock-done-others",

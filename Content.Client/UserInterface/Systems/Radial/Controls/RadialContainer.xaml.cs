@@ -91,8 +91,7 @@ public partial class RadialContainer : Control
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
 
-        var background = Theme.Path.ToString();
-        ItemBackgroundTexturePath = background += "SlotBackground";
+        ItemBackgroundTexturePath = "SlotBackground"; // DS14: relative, so the buttons resolve it in the current HUD theme
     }
 
     /// <summary>

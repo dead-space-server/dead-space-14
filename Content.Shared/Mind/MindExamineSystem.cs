@@ -24,9 +24,18 @@ public sealed partial class MindExamineSystem : EntitySystem
         SubscribeLocalEvent<MindExaminableComponent, MindRemovedMessage>((e, ref _) => RefreshMindStatus(e.AsNullable()));
         SubscribeLocalEvent<MindExaminableComponent, MobStateChangedEvent>((e, ref _) => RefreshMindStatus(e.AsNullable()));
 
+        SubscribeLocalEvent<MindComponent, MindUserIdChangedEvent>(OnMindUserIdChanged); // DS14
         SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
     }
+    
+    // DS14-Start
+    private void OnMindUserIdChanged(Entity<MindComponent> ent, ref MindUserIdChangedEvent args)
+    {
+        if (ent.Comp.OwnedEntity is { } owned)
+            RefreshMindStatus(owned);
+    }
+    // DS14-End
 
     private void OnExamined(Entity<MindExaminableComponent> ent, ref ExaminedEvent args)
     {

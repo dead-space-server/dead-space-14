@@ -323,6 +323,7 @@ public sealed partial class CrewMonitoringConsoleSystem : EntitySystem
                 Priority = SelectablePingModes.Length - i,
                 Icon = GetSpriteByMode(pingMode),
                 Disabled = pingMode == component.CurrentPingMode,
+                Selected = pingMode == component.CurrentPingMode, // DS14
                 Category = VerbCategory.PingSelect,
                 Text = text,
                 Impact = LogImpact.Low,

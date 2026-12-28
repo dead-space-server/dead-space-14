@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.Body.Part;
 using Content.Shared.Camera;
 using Content.Shared.Coordinates.Helpers;
 using Content.Shared.Damage;
@@ -1001,7 +1002,7 @@ public sealed partial class LavalandLegionHandsSystem : EntitySystem
     {
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) ||
+            if (session.AttachedEntity is not { Valid: true } player || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) ||
                 !HasComp<MobStateComponent>(player) || !_mobState.IsAlive(player))
             {
                 continue;

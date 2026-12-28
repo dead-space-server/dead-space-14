@@ -1,0 +1,4 @@
+- type: flavor
+  id: jagermeister
+  flavorType: Complex
+  description: reagent-flavor-jager

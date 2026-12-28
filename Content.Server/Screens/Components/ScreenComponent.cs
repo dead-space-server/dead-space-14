@@ -21,6 +21,7 @@ public sealed class ScreenMasks
 public sealed class ShuttleTimerMasks
 {
     public static readonly string ShuttleTime = Loc.GetString("shuttle-timer-shuttle-time");
+    public const string RoundDeadline = "shuttle-round-deadline"; //DS-14
     public static readonly string DestTime = Loc.GetString("shuttle-timer-dest-time");
     public static readonly string SourceTime = Loc.GetString("shuttle-timer-source-time");
     public static readonly string ShuttleMap = Loc.GetString("shuttle-timer-shuttle-map");

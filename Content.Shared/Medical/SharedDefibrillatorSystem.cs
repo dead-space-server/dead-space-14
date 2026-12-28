@@ -144,7 +144,7 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp))
             return;
 
-        if (!_powerCell.TryUseActivatableCharge(ent.Owner, user: user))
+        if (!CanZap(ent, target, user)) //DS-14
             return;
 
         var selfEvent = new SelfBeforeDefibrillatorZapsEvent(user, ent.Owner, target);
@@ -163,6 +163,11 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
 
         if (targetEvent.Cancelled || !CanZap(ent, target, user))
             return;
+
+        //DS-14 start
+        if (!_powerCell.TryUseActivatableCharge(ent.Owner, user: user))
+            return;
+        //DS-14 end
 
         if (TryComp<UseDelayComponent>(ent, out var useDelay))
         {

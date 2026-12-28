@@ -199,6 +199,60 @@ public sealed class StationJobsTest
         await pair.CleanReturnAsync();
     }
 
+    // DS14-start
+    /// <summary>
+    /// A job somebody has on high never stays open or goes to another's lower preference while he gets a worse one.
+    /// </summary>
+    [Test]
+    public async Task HighPriorityIsRespected()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        var barStationProto = server.ResolveDependency<IPrototypeManager>().Index<GameMapPrototype>(SecondStationMapId);
+        var entSysMan = server.ResolveDependency<IEntityManager>().EntitySysManager;
+        var stationJobs = entSysMan.GetEntitySystem<StationJobsSystem>();
+        var stationSystem = entSysMan.GetEntitySystem<StationSystem>();
+
+        var first = new NetUserId(Guid.Parse("10000000-0000-0000-0000-000000000008"));
+        var second = new NetUserId(Guid.Parse("10000000-0000-0000-0000-000000000009"));
+
+        await server.WaitAssertion(() =>
+        {
+            var station = stationSystem.InitializeNewStation(
+                barStationProto.Stations["First"], null, "First", barStationProto);
+
+            // The captain is required and weighs more, but the chaplain would be left open.
+            var required = new Dictionary<NetUserId, HumanoidCharacterProfile>
+            {
+                [first] = new HumanoidCharacterProfile()
+                    .WithJobPriorities(Array.Empty<KeyValuePair<ProtoId<JobPrototype>, JobPriority>>())
+                    .WithJobPriority("TCaptain", JobPriority.Low)
+                    .WithJobPriority("TChaplain", JobPriority.High),
+            };
+            Assert.That(stationJobs.AssignJobs(required, [station])[first].Item1,
+                Is.EqualTo((ProtoId<JobPrototype>?) "TChaplain"));
+
+            // The only assistant slot is not required: whoever is drawn first, it goes to the one with it on high.
+            var optional = new Dictionary<NetUserId, HumanoidCharacterProfile>
+            {
+                [first] = new HumanoidCharacterProfile()
+                    .WithJobPriorities(Array.Empty<KeyValuePair<ProtoId<JobPrototype>, JobPriority>>())
+                    .WithJobPriority("TAssistant", JobPriority.Medium),
+                [second] = new HumanoidCharacterProfile()
+                    .WithJobPriorities(Array.Empty<KeyValuePair<ProtoId<JobPrototype>, JobPriority>>())
+                    .WithJobPriority("TAssistant", JobPriority.High),
+            };
+            for (var i = 0; i < 20; i++)
+            {
+                var assigned = stationJobs.AssignJobs(optional, [station]);
+                Assert.That(assigned.Keys, Is.EquivalentTo(new[] { second }));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+    // DS14-end
+
     [Test]
     public async Task MinimumJobsUseConfiguredFallback()
     {

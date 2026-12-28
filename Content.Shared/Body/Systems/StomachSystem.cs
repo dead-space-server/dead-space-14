@@ -66,7 +66,7 @@ namespace Content.Shared.Body.Systems
                 if (organ.Body is not { } body || !_solutionContainerSystem.TryGetSolution(body, stomach.BodySolutionName, out var bodySolution))
                     continue;
 
-                var transferSolution = new Solution();
+                Solution? transferSolution = null; //DS-14
 
                 // DS14-start
                 var retainedCount = 0;
@@ -82,7 +82,7 @@ namespace Content.Shared.Body.Systems
                                 reagent = new(reagent.Reagent, delta.ReagentQuantity.Quantity);
 
                             stomachSolution.RemoveReagent(reagent);
-                            transferSolution.AddReagent(reagent);
+                            (transferSolution ??= new Solution()).AddReagent(reagent); //DS-14
                         }
 
                         continue;
@@ -94,6 +94,9 @@ namespace Content.Shared.Body.Systems
                 if (retainedCount < stomach.ReagentDeltas.Count)
                     stomach.ReagentDeltas.RemoveRange(retainedCount, stomach.ReagentDeltas.Count - retainedCount);
                 // DS14-end
+
+                if (transferSolution == null) //DS-14
+                    continue; //DS-14
 
                 _solutionContainerSystem.UpdateChemicals(stomach.Solution.Value);
 

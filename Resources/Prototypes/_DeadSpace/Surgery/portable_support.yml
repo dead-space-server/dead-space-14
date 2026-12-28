@@ -1,0 +1,163 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  parent: BaseItem
+  id: SurgeryPortableVentilator
+  name: pocket ventilator
+  description: Battery-powered ventilation for transport. Requires a 0.66 L oxygen or nitrogen tank and a small power cell.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    layers:
+    - state: portable
+    - state: portable-off
+      map: ["enum.SurgerySupportVisuals.Display"]
+    - state: portable-reserve-1
+      map: ["enum.SurgerySupportVisuals.Reserve"]
+      visible: false
+    - state: portable-secondary-1
+      map: ["enum.SurgerySupportVisuals.Secondary"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SurgerySupportVisuals.Display:
+        enum.SurgerySupportVisuals.Display:
+          Off: { state: portable-off }
+          Idle: { state: portable-idle }
+          Running: { state: portable-running }
+      enum.SurgerySupportVisuals.Reserve:
+        enum.SurgerySupportVisuals.Reserve:
+          0: { visible: false }
+          1: { state: portable-reserve-1, visible: true }
+          2: { state: portable-reserve-2, visible: true }
+          3: { state: portable-reserve-3, visible: true }
+          4: { state: portable-reserve-4, visible: true }
+          5: { state: portable-reserve-5, visible: true }
+      enum.SurgerySupportVisuals.Secondary:
+        enum.SurgerySupportVisuals.Secondary:
+          0: { visible: false }
+          1: { state: portable-secondary-1, visible: true }
+          2: { state: portable-secondary-2, visible: true }
+          3: { state: portable-secondary-3, visible: true }
+          4: { state: portable-secondary-4, visible: true }
+          5: { state: portable-secondary-5, visible: true }
+  - type: Item
+    size: Small
+    sprite: Objects/Specific/Medical/defibsmall.rsi
+  - type: SurgerySupportUnit
+    organ: Lungs
+    cellPerSecond: 2.25
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot
+      oxygenTank: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellSmall
+        whitelist:
+          tags:
+          - PowerCellSmall
+      oxygenTank:
+        priority: 10
+        name: ds-support-small-tank
+        swap: false
+        whitelist:
+          components:
+          - GasTank
+
+- type: entity
+  parent: SurgeryPortableVentilator
+  id: SurgeryPortableVentilatorEmpty
+  suffix: Empty
+  components:
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        whitelist:
+          tags:
+          - PowerCellSmall
+      oxygenTank:
+        priority: 10
+        name: ds-support-small-tank
+        swap: false
+        whitelist:
+          components:
+          - GasTank
+
+- type: entity
+  parent: BaseDefibrillator
+  id: SurgeryPocketDefibrillator
+  name: single-shock defibrillator
+  description: A one-handed defibrillator. A fully charged small power cell delivers one shock.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    layers:
+    - state: defib
+    - state: defib-screen
+      map: ["enum.ToggleableVisuals.Layer"]
+      visible: false
+      shader: unshaded
+    - state: defib-ready
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+      visible: false
+      shader: unshaded
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        enum.ToggleableVisuals.Layer:
+          True: { visible: true }
+          False: { visible: false }
+      enum.BatteryVisuals.State:
+        enum.PowerDeviceVisualLayers.Powered:
+          Full: { visible: true }
+          Neither: { visible: false }
+          Empty: { visible: false }
+  - type: BatteryVisuals
+  - type: Item
+    size: Small
+    sprite: Objects/Specific/Medical/defibsmall.rsi
+  - type: ToggleCellDraw
+  - type: PowerCellDraw
+    drawRate: 0
+    useCharge: 360
+  - type: Defibrillator
+    doAfterDuration: 6
+    zapHeal:
+      types:
+        Asphyxiation: -40
+  - type: Tag
+    tags:
+    - CompactDefibrillator
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+  - type: ContainerContainer
+    containers:
+      cell_slot: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: PowerCellSmall
+        whitelist:
+          tags:
+          - PowerCellSmall
+
+- type: entity
+  parent: SurgeryPocketDefibrillator
+  id: SurgeryPocketDefibrillatorEmpty
+  suffix: Empty
+  components:
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        whitelist:
+          tags:
+          - PowerCellSmall

@@ -133,7 +133,7 @@ public abstract partial class SharedEmpSystem : EntitySystem
             return ev.Affected;
 
         var disabled = EnsureComp<EmpDisabledComponent>(uid);
-        disabled.DisabledUntil = Timing.CurTime + duration * durMultiplier;
+        disabled.DisabledUntil = Timing.CurTime + ev.Duration; // DS14: handlers may override the duration
         Dirty(uid, disabled);
 
         return ev.Affected;

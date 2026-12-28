@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Linq;
+using Content.Server.Antag;
+using Content.Server.Antag.Components;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Rules;
@@ -26,6 +28,7 @@ public sealed partial class SurvivalRampingStationEventSchedulerSystem : GameRul
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private RoundEndSystem _roundEnd = default!;
+    [Dependency] private AntagSelectionSystem _antag = default!;
 
     public float GetChaosModifier(SurvivalRampingStationEventSchedulerComponent component)
     {
@@ -118,8 +121,9 @@ public sealed partial class SurvivalRampingStationEventSchedulerSystem : GameRul
             if (_event.FindEvent(limitedEvents) is not { } randomEvent)
                 continue;
 
-            _gameTicker.AddGameRule(randomEvent);
-            return true;
+            // A rule can cancel itself while it is being added, e.g. when its map fails to load.
+            var rule = _gameTicker.AddGameRule(randomEvent);
+            return Exists(rule) && !HasComp<EndedGameRuleComponent>(rule);
         }
 
         return false;
@@ -165,7 +169,9 @@ public sealed partial class SurvivalRampingStationEventSchedulerSystem : GameRul
     {
         // Survival phase tables are the local timing gate, so ignore only the
         // StationEvent time gates: EarliestStart and ReoccurrenceDelay.
-        if (_gameTicker.IsGameRuleActive(prototype.ID))
+        // Rules without a duration stay active for the whole round, so for those a survival limit is the only gate.
+        var limitedOnlyByCount = stationEvent.Duration == null && component.MaxEventOccurrences.ContainsKey(prototype.ID);
+        if (!limitedOnlyByCount && _gameTicker.IsGameRuleActive(prototype.ID))
             return false;
 
         if (stationEvent.WillNotStartRandomly)
@@ -186,6 +192,13 @@ public sealed partial class SurvivalRampingStationEventSchedulerSystem : GameRul
 
         if (_roundEnd.IsRoundEndRequested() && !stationEvent.OccursDuringRoundEnd)
             return false;
+
+        // Otherwise the event is announced and then gives the role to nobody.
+        if (prototype.TryGetComponent<AntagSelectionComponent>(out var antag, EntityManager.ComponentFactory) &&
+            !_antag.HasMidroundCandidates(antag))
+        {
+            return false;
+        }
 
         return true;
     }

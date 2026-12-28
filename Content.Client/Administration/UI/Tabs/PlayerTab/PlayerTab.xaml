@@ -2,8 +2,8 @@
          xmlns:pt="clr-namespace:Content.Client.Administration.UI.Tabs.PlayerTab"
          xmlns:cc="clr-namespace:Content.Client.Administration.UI.CustomControls"
          xmlns:co="clr-namespace:Content.Client.UserInterface.Controls">
-    <BoxContainer Orientation="Vertical">
-        <BoxContainer Orientation="Horizontal">
+    <BoxContainer Orientation="Vertical" Margin="0 6 0 0">
+        <BoxContainer Orientation="Horizontal" SeparationOverride="4"> <!-- DS14 -->
             <Label Name="PlayerCount" HorizontalExpand="True" Text="{Loc player-tab-player-count}" />
             <LineEdit Name="SearchLineEdit" HorizontalExpand="True"
                       PlaceHolder="{Loc player-tab-filter-line-edit-placeholder}" />

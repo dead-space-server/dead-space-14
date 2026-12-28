@@ -54,6 +54,8 @@
   - type: PowerState
     idlePowerDraw: 150
     workingPowerDraw: 1000
+  - type: Malfunctionable # DS14
+  - type: GizmoInfectable # DS14
 
 # a lathe that can be sped up with space lube / slowed down with glue
 - type: entity
@@ -200,6 +202,7 @@
     staticPacks:
     - ChemistryStatic
     - SurgeryStatic
+    - ResearchToolsStatic # DS14
     dynamicPacks:
     - AdvancedTools
     - ScienceEquipment
@@ -219,6 +222,7 @@
     - LanguageImplanters # DS14
     - MedicalDynamic # DS14
     - Vehicle # DS14
+    - ReverseEngineeredEquipment # DS14
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - SecurityAmmo
@@ -268,6 +272,8 @@
     - MedicalBoardsStatic
     - EngineeringBoardsStatic
     - CraftStationCircuits # DS14
+    - ResearchBoardsStatic # DS14
+    - GizmoMachineBoardsStatic # DS14
     dynamicPacks:
     - EngineeringBoards
     - CargoBoards
@@ -282,6 +288,7 @@
     - BlueprintRIGInfinite # DS14
     - BlueprintRIGThreeUse # DS14
     - BlueprintRIGOneUse # DS14
+    - ReverseEngineeredBoards # DS14
   - type: EmagLatheRecipes
     emagDynamicPacks:
     - SecurityBoards
@@ -471,6 +478,8 @@
     - EmptyMedkitsStatic
     - SurgeryStatic
     - DeadSpaceSurgeryStatic # DS14
+    - DeadSpaceNeurosurgeryStatic # DS14
+    - DeadSpaceBrainJarStatic # DS14
     dynamicPacks:
     - Chemistry
     - MedicalDynamic # DS14

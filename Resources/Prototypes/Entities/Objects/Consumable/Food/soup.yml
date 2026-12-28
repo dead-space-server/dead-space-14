@@ -252,6 +252,7 @@
       - spicy
       - cabbage
       - carrot
+      - garlic
   - type: Sprite
     layers:
     - state: bowl

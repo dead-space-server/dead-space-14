@@ -21,6 +21,7 @@ public sealed partial class PlayerPanel : FancyWindow
     public event Action<string?>? OnCamera;
     public event Action<NetUserId?>? OnOpenBanPanel;
     public event Action<NetUserId?, bool>? OnWhitelistToggle;
+    public event Action<bool>? OnLinkedBanExemptionToggle; //DS-14
     public event Action? OnFollow;
     public event Action? OnFreezeAndMuteToggle;
     public event Action? OnFreeze;
@@ -50,6 +51,13 @@ public sealed partial class PlayerPanel : FancyWindow
             SetWhitelisted(!_isWhitelisted);
         };
         FollowButton.OnPressed += _ => OnFollow?.Invoke();
+        //DS-14 start
+        LinkedBanExemption.OnToggled += args =>
+        {
+            LinkedBanExemption.Disabled = true;
+            OnLinkedBanExemptionToggle?.Invoke(args.Pressed);
+        };
+        //DS-14 end
         FreezeButton.OnPressed += _ => OnFreeze?.Invoke();
         FreezeAndMuteToggleButton.OnPressed += _ => OnFreezeAndMuteToggle?.Invoke();
         LogsButton.OnPressed += _ => OnLogs?.Invoke();
@@ -78,6 +86,15 @@ public sealed partial class PlayerPanel : FancyWindow
             _isWhitelisted = whitelisted.Value;
         }
     }
+
+    //DS-14 start
+    public void SetLinkedBanExemption(bool? exempt)
+    {
+        LinkedBanExemption.Visible = exempt.HasValue;
+        LinkedBanExemption.Pressed = exempt.GetValueOrDefault();
+        LinkedBanExemption.Disabled = false;
+    }
+    //DS-14 end
 
     public void SetBans(int? totalBans, int? totalRoleBans)
     {

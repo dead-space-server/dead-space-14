@@ -29,6 +29,7 @@ centcomm-transfer-weather-Hail = Hail
 centcomm-transfer-weather-Rain = Rain
 centcomm-transfer-weather-Sandstorm = Sandstorm
 centcomm-transfer-weather-SandstormHeavy = Heavy sandstorm
+centcomm-transfer-weather-LavalandSnowfallCalm = Sparse snow
 centcomm-transfer-weather-SnowfallLight = Light snowfall
 centcomm-transfer-weather-SnowfallMedium = Snowfall
 centcomm-transfer-weather-SnowfallHeavy = Heavy snowfall

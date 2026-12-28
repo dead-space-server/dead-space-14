@@ -112,6 +112,8 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
 
     public bool CreditsStarted => _phase == Phase.Credits;
 
+    public bool KeepEvacuationInFlight => _phase != Phase.None || (_ticker.RunLevel == GameRunLevel.InRound && Enabled);
+
     public TimeSpan GetShuttleRoundEndDelay(TimeSpan fallback)
     {
         return Enabled
@@ -291,7 +293,8 @@ public sealed partial class RoundEndCreditsSystem : EntitySystem
         var query = AllEntityQuery<MapComponent>();
         while (query.MoveNext(out var uid, out var map))
         {
-            _map.SetPaused((uid, map), true);
+            if (!HasComp<RoundEndCreditsFlightMapComponent>(uid))
+                _map.SetPaused((uid, map), true);
         }
     }
 

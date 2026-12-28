@@ -91,6 +91,7 @@
   - type: Vehicle
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: MovementSpeedModifier
     weightlessModifier: 0
     baseAcceleration: 1.7
@@ -138,6 +139,7 @@
     movementSoundDistance: 1.5
     breakOnCollideWith:
       - FloorLavaEntity
+      - FloorLiquidPlasmaEntity
   - type: MovementSpeedModifier
     weightlessModifier: 0
     baseAcceleration: 1.7

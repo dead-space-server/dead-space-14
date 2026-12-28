@@ -4,6 +4,7 @@ using Content.Server.Cargo.Components;
 using Content.Server.DeadSpace.Taipan.Components;
 using Content.Server.NameIdentifier;
 using Content.Shared.Access.Components;
+using Content.Shared.Body.Systems; //DS-14
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Prototypes;
@@ -333,6 +334,11 @@ public sealed partial class CargoSystem
         if (entry.Blacklist != null && _whitelistSys.IsValid(entry.Blacklist, entity))
             return false;
 
+        // DS14-start
+        if (!IsBountyPrototype(entity, entry) || entry.Reagent != null && BountyReagentUnits(entity, entry) <= 0)
+            return false;
+        // DS14-end
+
         return true;
     }
 
@@ -352,7 +358,7 @@ public sealed partial class CargoSystem
                 if (!IsValidBountyEntry(entity, entry))
                     continue;
 
-                count += _stackQuery.CompOrNull(entity)?.Count ?? 1;
+                count += entry.Reagent != null ? BountyReagentUnits(entity, entry) : _stackQuery.CompOrNull(entity)?.Count ?? 1; // DS14
                 temp.Add(entity);
 
                 if (count >= entry.Amount)
@@ -381,8 +387,13 @@ public sealed partial class CargoSystem
         if (!TryComp<ContainerManagerComponent>(uid, out var containers))
             return entities;
 
-        foreach (var container in containers.Containers.Values)
+        //DS-14 start
+        foreach (var (id, container) in containers.Containers)
         {
+            if (id.StartsWith(SharedBodySystem.OrganSlotContainerIdPrefix, StringComparison.Ordinal))
+                continue;
+            //DS-14 end
+
             foreach (var ent in container.ContainedEntities)
             {
                 if (_bountyLabelQuery.HasComponent(ent))

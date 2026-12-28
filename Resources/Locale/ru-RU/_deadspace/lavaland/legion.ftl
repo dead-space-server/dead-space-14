@@ -10,14 +10,16 @@ lavaland-storm-staff-no-storm = Здесь нечего разгонять.
 lavaland-storm-staff-dispel-start = Вы поднимаете посох к небу...
 lavaland-storm-staff-dispelled = { CAPITALIZE(THE($user)) } поднимает посох к небу, и буря стихает!
 
-lavaland-stabilizer-invalid = Сыворотка подходит только для души легиона.
-lavaland-stabilizer-already = Эта душа уже стабилизирована.
-lavaland-stabilizer-success = Душа легиона стабилизирована и больше не угаснет.
-lavaland-stabilizer-examine-stable = [color=lightblue]Душа стабилизирована и не угаснет.[/color]
-lavaland-stabilizer-examine-decaying = [color=orange]Душа нестабильна и скоро угаснет. Стабилизирующая сыворотка это предотвратит.[/color]
-lavaland-regenerative-core-self = Сила души легиона разом затягивает ваши раны!
-lavaland-regenerative-core-other = Сила души легиона разом затягивает раны { THE($target) }!
-lavaland-regenerative-core-dead = Мёртвых душа легиона не поднимает.
+lavaland-stabilizer-invalid = Сыворотка подходит только для ядра легиона.
+lavaland-stabilizer-already = Это ядро уже стабилизировано.
+lavaland-stabilizer-success = Ядро легиона стабилизировано и больше не угаснет.
+lavaland-stabilizer-examine-stable = [color=lightblue]Ядро стабилизировано и не угаснет.[/color]
+lavaland-stabilizer-examine-decaying = [color=orange]Ядро нестабильно и скоро угаснет. Стабилизирующая сыворотка это предотвратит.[/color]
+lavaland-regenerative-core-self = Сила ядра легиона разом затягивает ваши раны!
+lavaland-regenerative-core-other = Сила ядра легиона разом затягивает раны { THE($target) }!
+lavaland-regenerative-core-dead = Мёртвых ядро легиона не поднимает.
+lavaland-implant-core-already = Внутри вас уже бьётся ядро легиона.
+lavaland-implant-core-done = Ядро врастает в вашу ладонь и уходит глубоко в тело.
 
 lavaland-lava-staff-point = { CAPITALIZE(THE($user)) } направляет посох лавы на землю!
 lavaland-lava-staff-created = Земля под посохом { THE($user) } превращается в лаву!

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics; // DS14
 using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Shared.CCVar;
@@ -43,7 +44,10 @@ namespace Content.Server.NPC.Systems
         private static readonly TimeSpan ProximitySleepGrace = TimeSpan.FromSeconds(15);
 
         private EntityQuery<GhostComponent> _ghostQuery;
-        private readonly List<EntityCoordinates> _playerCoordinates = new();
+        // DS14-start
+        [Dependency] private SharedTransformSystem _transform = default!;
+        private readonly List<(EntityCoordinates Local, MapCoordinates Map)> _playerCoordinates = new();
+        // DS14-end
         private readonly Dictionary<EntityUid, TimeSpan> _lastPlayerNearby = new();
         private readonly HashSet<EntityUid> _proximitySleeping = new();
         private TimeSpan _nextProximitySleepScan;
@@ -272,20 +276,38 @@ namespace Content.Server.NPC.Systems
                 if (_ghostQuery.HasComp(uid))
                     continue;
 
-                _playerCoordinates.Add(xform.Coordinates);
+                // DS14-start
+                var local = xform.Coordinates;
+                if (local.IsValid(EntityManager))
+                    _playerCoordinates.Add((local, _transform.ToMapCoordinates(local)));
+                // DS14-end
             }
         }
 
         private bool HasNearbyPlayer(TransformComponent xform, float range)
         {
-            foreach (var coordinates in _playerCoordinates)
+            // DS14-start
+            var local = xform.Coordinates;
+            if (_playerCoordinates.Count == 0 || !local.IsValid(EntityManager))
+                return false;
+
+            MapCoordinates? map = null;
+            foreach (var player in _playerCoordinates)
             {
-                if (xform.Coordinates.TryDistance(EntityManager, coordinates, out var distance) &&
-                    distance <= range)
+                if (local.EntityId == player.Local.EntityId)
                 {
-                    return true;
+                    if (Vector2.Distance(local.Position, player.Local.Position) <= range)
+                        return true;
+
+                    continue;
                 }
+
+                map ??= _transform.ToMapCoordinates(local);
+                if (map.Value.MapId == player.Map.MapId &&
+                    Vector2.Distance(map.Value.Position, player.Map.Position) <= range)
+                    return true;
             }
+            // DS14-end
 
             return false;
         }

@@ -2,12 +2,14 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Client.Parallax;
 using Content.Client.Resources;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.DeadSpace.Arena;
 using Content.Shared.DeadSpace.RoundEnd.Credits;
 using Content.Shared.GameTicking;
 using Robust.Client.Graphics;
+using Robust.Client.Input;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -29,6 +31,7 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
     private const float ChatHeight = 230f;
     private const float ScreenPadding = 16f;
     private const int StarCount = 180;
+    private const int FastForwardSpeed = 4;
 
     private const string RegularFont = "/Fonts/NotoSans/NotoSans-Regular.ttf";
     private const string ItalicFont = "/Fonts/NotoSans/NotoSans-Italic.ttf";
@@ -48,12 +51,15 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
     private readonly IEntityManager _entMan;
     private readonly IResourceCache _cache;
     private readonly IRobustRandom _random;
+    private readonly IInputManager _input;
+    private readonly string _style;
     private readonly ILocalizationManager _loc = IoCManager.Resolve<ILocalizationManager>();
     private readonly RoundEndDollPreviewSystem _dollPreviews;
     private readonly RoundEndMessageEvent _round;
     private readonly int _dollOwner;
     private readonly List<RoundEndCreditsDollView> _dolls = new();
     private readonly Star[] _stars = new Star[StarCount];
+    private readonly ParallaxControl? _spotlightBackdrop;
 
     private readonly TimeSpan _openTime;
     private readonly float _fadeInSeconds;
@@ -64,6 +70,10 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
 
     private RoundEndCreditsStartEvent? _credits;
     private TimeSpan _creditsStart;
+    private TimeSpan _lastFrameTime;
+    private float _fastForwardTime;
+    private bool _leftWasDown;
+    private bool _holdingFastForward;
     private ArenaManifestEvent? _arena;
 
     private readonly PanelContainer _chatPanel;
@@ -74,6 +84,7 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
     private BoxContainer? _content;
 
     private readonly Button _skipButton;
+    private readonly Label _fastForwardHint;
     private bool _skipped;
 
     private ArchitectMvpShowcase? _architectShowcase;
@@ -91,13 +102,18 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         IGameTiming timing,
         IResourceCache cache,
         IRobustRandom random,
-        ChatBox chat)
+        ChatBox chat,
+        IInputManager input,
+        string style,
+        string? galleryParallax)
     {
         _round = round;
         _entMan = entMan;
         _timing = timing;
         _cache = cache;
         _random = random;
+        _input = input;
+        _style = style;
         _dollPreviews = entMan.System<RoundEndDollPreviewSystem>();
         _dollOwner = _dollPreviews.CreateOwner();
 
@@ -105,16 +121,32 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         RectClipContent = true;
 
         _openTime = timing.CurTime;
+        _lastFrameTime = _openTime;
+        _leftWasDown = input.IsKeyDown(Keyboard.Key.MouseLeft);
         _fadeInSeconds = Math.Max(0.01f, (float) (fadeEnd - _openTime).TotalSeconds);
 
-        for (var i = 0; i < _stars.Length; i++)
+        if (galleryParallax != null)
         {
-            _stars[i] = new Star(
-                random.NextFloat(),
-                random.NextFloat(),
-                random.NextFloat(0.6f, 2.4f),
-                random.NextFloat(0f, MathF.Tau),
-                random.NextFloat(0.2f, 1f));
+            _spotlightBackdrop = new ParallaxControl
+            {
+                ParallaxPrototype = galleryParallax,
+                MouseFilter = MouseFilterMode.Ignore,
+                Modulate = Color.Transparent,
+            };
+            AddChild(_spotlightBackdrop);
+            SetAnchorPreset(_spotlightBackdrop, LayoutPreset.Wide);
+        }
+        else
+        {
+            for (var i = 0; i < _stars.Length; i++)
+            {
+                _stars[i] = new Star(
+                    random.NextFloat(),
+                    random.NextFloat(),
+                    random.NextFloat(0.6f, 2.4f),
+                    random.NextFloat(0f, MathF.Tau),
+                    random.NextFloat(0.2f, 1f));
+            }
         }
 
         _scrollHost = new CreditsScrollHost { MouseFilter = MouseFilterMode.Ignore };
@@ -123,7 +155,7 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
 
         _chatPanel = new PanelContainer
         {
-            SetSize = new Vector2(ChatWidth, ChatHeight),
+            SetSize = IsSpotlight ? new Vector2(322, 184) : new Vector2(ChatWidth, ChatHeight),
             PanelOverride = new StyleBoxFlat
             {
                 BackgroundColor = Color.Black.WithAlpha(0.65f),
@@ -154,7 +186,6 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         _skipButton = new Button
         {
             Text = Loc.GetString("round-end-credits-skip"),
-            Visible = false,
         };
         _skipButton.OnPressed += _ => Skip();
         AddChild(_skipButton);
@@ -162,6 +193,14 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         SetMarginRight(_skipButton, -ScreenPadding);
         SetMarginTop(_skipButton, ScreenPadding);
         SetGrowHorizontal(_skipButton, GrowDirection.Begin);
+
+        _fastForwardHint = MakeLabel(Loc.GetString("round-end-credits-hold-to-speed-up"), 13, TextColor);
+        _fastForwardHint.Visible = false;
+        AddChild(_fastForwardHint);
+        SetAnchorPreset(_fastForwardHint, LayoutPreset.TopRight);
+        SetMarginRight(_fastForwardHint, -ScreenPadding);
+        SetMarginTop(_fastForwardHint, 54f);
+        SetGrowHorizontal(_fastForwardHint, GrowDirection.Begin);
     }
 
     private void Skip()
@@ -198,6 +237,12 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
 
         _credits = credits;
         _creditsStart = startTime;
+        if (IsSpotlight)
+        {
+            BuildPresentation(credits);
+            return;
+        }
+
         BuildIntro();
 
         _content = BuildContent();
@@ -208,6 +253,8 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
     public void BeginClose()
     {
         _closeStart ??= _timing.CurTime;
+        _skipButton.Visible = false;
+        _fastForwardHint.Visible = false;
     }
 
     private void AddLayer(Control layer)
@@ -277,16 +324,60 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
 
         _chatPanel.Modulate = Color.White.WithAlpha(_blackAlpha);
 
-        UpdateStars(args.DeltaSeconds);
+        var playbackSpeed = UpdateFastForward(now);
+        var playbackDelta = args.DeltaSeconds * playbackSpeed;
+        if (_spotlightBackdrop != null)
+        {
+            _spotlightBackdrop.Modulate = SpotlightBackgroundTint.WithAlpha(_blackAlpha);
+            _spotlightBackdrop.Offset += new Vector2(26f, 8f) * playbackDelta;
+        }
+        else
+        {
+            UpdateStars(playbackDelta);
+        }
         UpdateVote(now);
-        UpdateCredits(now, args.DeltaSeconds);
+        UpdateCredits(now, playbackDelta);
 
         foreach (var doll in _dolls)
         {
-            doll.Animate(time);
+            doll.Animate(time + _fastForwardTime);
         }
 
+        if (_architectShowcase != null)
+            _architectShowcase.PlaybackSpeed = playbackSpeed;
         UpdateArchitectShowcase();
+    }
+
+    private int UpdateFastForward(TimeSpan now)
+    {
+        var leftDown = _input.IsKeyDown(Keyboard.Key.MouseLeft);
+        var target = UserInterfaceManager.ControlFocused ?? UserInterfaceManager.CurrentlyHovered;
+        var overCredits = target == this
+            || (_wallScroll != null && target == _wallScroll)
+            || (_presentationScroll != null && target == _presentationScroll)
+            || (_architectShowcase != null && target == _architectShowcase);
+        var canFastForward = !_skipped && _closeStart == null && _credits != null && now >= _creditsStart;
+        var wasAccelerating = _holdingFastForward && _fastForwardHint.Visible;
+        _holdingFastForward = leftDown && (_holdingFastForward || (!_leftWasDown && overCredits));
+        var accelerating = canFastForward && _holdingFastForward;
+
+        if (accelerating != wasAccelerating)
+        {
+            _fastForwardHint.Text = accelerating
+                ? Loc.GetString("round-end-credits-speed-up-active", ("speed", FastForwardSpeed))
+                : Loc.GetString("round-end-credits-hold-to-speed-up");
+        }
+
+        if (accelerating)
+        {
+            var frameStart = _lastFrameTime < _creditsStart ? _creditsStart : _lastFrameTime;
+            _fastForwardTime += Math.Max(0f, (float) (now - frameStart).TotalSeconds) * (FastForwardSpeed - 1);
+        }
+
+        _fastForwardHint.Visible = canFastForward;
+        _leftWasDown = leftDown;
+        _lastFrameTime = now;
+        return accelerating ? FastForwardSpeed : 1;
     }
 
     private void UpdateCredits(TimeSpan now, float frameTime)
@@ -294,13 +385,16 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         if (_credits == null)
             return;
 
-        var time = (float) (now - _creditsStart).TotalSeconds;
-        var skippable = !_skipped && _closeStart == null && time >= 0f;
-        if (_skipButton.Visible != skippable)
-            _skipButton.Visible = skippable;
+        var time = (float) (now - _creditsStart).TotalSeconds + _fastForwardTime;
 
         if (time < 0f)
             return;
+
+        if (_presentation != null)
+        {
+            UpdatePresentation(time);
+            return;
+        }
 
         UpdateIntro(time);
 
@@ -369,7 +463,7 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         var size = PixelSize;
         handle.DrawRect(new UIBox2(0, 0, size.X, size.Y), Color.Black.WithAlpha(_blackAlpha));
 
-        if (_blackAlpha <= 0.5f)
+        if (IsSpotlight || _blackAlpha <= 0.5f)
             return;
 
         var starAlpha = (_blackAlpha - 0.5f) * 2f;

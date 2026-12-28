@@ -60,7 +60,7 @@ public sealed partial class LavalandLegionHandsComponent : Component
 
     /// <summary>What a missed rock leaves on the ground: basalt rock to be torn out and thrown later.</summary>
     [DataField]
-    public EntProtoId Boulder = "WallRockBasalt";
+    public EntProtoId Boulder = "WallRockSnowyard";
 
     /// <summary>A missed rock this close to the Legion just breaks: it must not wall itself in.</summary>
     [DataField]

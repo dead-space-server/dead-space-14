@@ -1,7 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.DeadSpace.Body.Neurology;
 using Robust.Shared.Audio;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -171,6 +173,9 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
     public bool Painless;
 
     [DataField]
+    public Gas BreathingGas = Gas.Oxygen;
+
+    [DataField]
     public bool Soft;
 
     [DataField]
@@ -188,6 +193,14 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
     [DataField]
     public string OrganSprite = "";
 
+    /// <summary>Surrounding tissue or housing belongs to the patient, even after a transplant.</summary>
+    [DataField]
+    public string BrainFrame = "skull";
+
+    /// <summary>Wider cavity for a differently shaped graft, keeping the organ and hit map at full scale.</summary>
+    [DataField]
+    public string? GraftBrainFrame;
+
     [DataField]
     public Dictionary<string, string> OrganStates = new();
 
@@ -202,6 +215,14 @@ public sealed partial class SurgerySpeciesPrototype : IPrototype
 
     [DataField]
     public Dictionary<string, ComponentRegistry> Lacking = new();
+
+    public string BrainFrameFor(IPrototypeManager prototypes, BrainShape shape)
+    {
+        if (GraftBrainFrame != null && prototypes.TryIndex<BrainLayoutPrototype>(ID, out var native) && native.Shape != shape)
+            return GraftBrainFrame;
+
+        return BrainFrame;
+    }
 
     public static SurgeryInk InkOf(IPrototypeManager prototypes, string species)
     {
@@ -446,6 +467,9 @@ public sealed partial class SurgeryOperationPrototype : IPrototype
     public bool CloseRetract = true;
 
     [DataField]
+    public bool InheritClose = true;
+
+    [DataField]
     public bool Across;
 
     [DataField]
@@ -462,6 +486,9 @@ public sealed partial class SurgeryOperationPrototype : IPrototype
 
     [DataField]
     public SurgeryHintIcon? Icon;
+
+    [DataField]
+    public Color? Color;
 
     [DataField]
     public bool Limb;
@@ -574,7 +601,22 @@ public sealed partial class SurgerySterilePrototype : IPrototype
     public float Puddle = 3f;
 
     [DataField]
-    public float PuddleRange = 2f;
+    public float Trash = 3f;
+
+    [DataField]
+    public float Clutter = 1.5f;
+
+    [DataField]
+    public float Animal = 5f;
+
+    [DataField]
+    public float BioWaste = 6f;
+
+    [DataField]
+    public float Bystander = 0.5f;
+
+    [DataField]
+    public float Improvised = 4f;
 
     [DataField]
     public float OffTable = 6f;

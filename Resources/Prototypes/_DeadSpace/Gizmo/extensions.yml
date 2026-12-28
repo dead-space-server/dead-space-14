@@ -1,0 +1,1479 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: gizmoPart
+  id: Illuminance
+  name: gizmo-part-illuminance
+  prefix: lux
+  item: GizmoPartIlluminance
+  role: Illuminance
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Acoustic
+  name: gizmo-part-acoustic
+  prefix: noise
+  item: GizmoPartAcoustic
+  role: Acoustic
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Accelerometer
+  name: gizmo-part-accelerometer
+  prefix: accel
+  item: GizmoPartAccelerometer
+  role: Accelerometer
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Gyroscope
+  name: gizmo-part-gyroscope
+  prefix: gyro
+  item: GizmoPartGyroscope
+  role: Gyroscope
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Dosimeter
+  name: gizmo-part-dosimeter
+  prefix: rad
+  item: GizmoPartDosimeter
+  role: Dosimeter
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: LiquidSensor
+  name: gizmo-part-liquidsensor
+  prefix: wet
+  item: GizmoPartLiquidSensor
+  role: LiquidSensor
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: EmpSensor
+  name: gizmo-part-empsensor
+  prefix: emp
+  item: GizmoPartEmpSensor
+  role: EmpSensor
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Energy
+  name: gizmo-part-energy
+  prefix: meter
+  item: GizmoPartEnergy
+  role: Energy
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: FloorSensor
+  name: gizmo-part-floorsensor
+  prefix: floorprobe
+  item: GizmoPartFloorSensor
+  role: FloorSensor
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: MetalDetector
+  name: gizmo-part-metaldetector
+  prefix: detector
+  item: GizmoPartMetalDetector
+  role: MetalDetector
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: ItemScanner
+  name: gizmo-part-itemscanner
+  prefix: probe
+  item: GizmoPartItemScanner
+  role: ItemScanner
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Touch
+  name: gizmo-part-touch
+  prefix: pad
+  item: GizmoPartTouch
+  role: Touch
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Rangefinder
+  name: gizmo-part-rangefinder
+  prefix: range
+  item: GizmoPartRangefinder
+  role: Rangefinder
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Diagnostics
+  name: gizmo-part-diagnostics
+  prefix: diag
+  item: GizmoPartDiagnostics
+  role: Diagnostics
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: PressurePlate
+  name: gizmo-part-pressureplate
+  prefix: plate
+  item: GizmoPartPressurePlate
+  role: PressurePlate
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Contents
+  name: gizmo-part-contents
+  prefix: inventory
+  item: GizmoPartContents
+  role: Contents
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Presence
+  name: gizmo-part-presence
+  prefix: detect
+  item: GizmoPartPresence
+  role: Presence
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Magnet
+  name: gizmo-part-magnet
+  prefix: magnet
+  item: GizmoPartMagnet
+  role: Magnet
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Arm
+  name: gizmo-part-arm
+  prefix: arm
+  item: GizmoPartArm
+  role: Arm
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Pump
+  name: gizmo-part-pump
+  prefix: pump
+  item: GizmoPartPump
+  role: Pump
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Sprinkler
+  name: gizmo-part-sprinkler
+  prefix: spray
+  item: GizmoPartSprinkler
+  role: Sprinkler
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Doser
+  name: gizmo-part-doser
+  prefix: dose
+  item: GizmoPartDoser
+  role: Doser
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Vacuum
+  name: gizmo-part-vacuum
+  prefix: vacuum
+  item: GizmoPartVacuum
+  role: Vacuum
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Pusher
+  name: gizmo-part-pusher
+  prefix: piston
+  item: GizmoPartPusher
+  role: Pusher
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Latch
+  name: gizmo-part-latch
+  prefix: lock
+  item: GizmoPartLatch
+  role: Latch
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Relay
+  name: gizmo-part-relay
+  prefix: relay
+  item: GizmoPartRelay
+  role: Relay
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Rotor
+  name: gizmo-part-rotor
+  prefix: turn
+  item: GizmoPartRotor
+  role: Rotor
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Printer
+  name: gizmo-part-printer
+  prefix: print
+  item: GizmoPartPrinter
+  role: Printer
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Projector
+  name: gizmo-part-projector
+  prefix: holo
+  item: GizmoPartProjector
+  role: Projector
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Collector
+  name: gizmo-part-collector
+  prefix: scoop
+  item: GizmoPartCollector
+  role: Collector
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Fuse
+  name: gizmo-part-fuse
+  prefix: fuse
+  item: GizmoPartFuse
+  role: Fuse
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Intake
+  name: gizmo-part-intake
+  prefix: port
+  item: GizmoPartIntake
+  role: Intake
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Ejector
+  name: gizmo-part-ejector
+  prefix: eject
+  item: GizmoPartEjector
+  role: Ejector
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Sorter
+  name: gizmo-part-sorter
+  prefix: sort
+  item: GizmoPartSorter
+  role: Sorter
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Counter
+  name: gizmo-part-counter
+  prefix: stock
+  item: GizmoPartCounter
+  role: Counter
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Barcode
+  name: gizmo-part-barcode
+  prefix: reader
+  item: GizmoPartBarcode
+  role: Barcode
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Marker
+  name: gizmo-part-marker
+  prefix: mark
+  item: GizmoPartMarker
+  role: Marker
+  width: 3
+  height: 1
+  color: "#68536b"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Eeprom
+  name: gizmo-part-eeprom
+  prefix: mem
+  item: GizmoPartEeprom
+  role: Eeprom
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Ram
+  name: gizmo-part-ram
+  prefix: ram
+  item: GizmoPartRam
+  role: Ram
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Clock
+  name: gizmo-part-clock
+  prefix: clock
+  item: GizmoPartClock
+  role: Clock
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Logger
+  name: gizmo-part-logger
+  prefix: log
+  item: GizmoPartLogger
+  role: Logger
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Disk
+  name: gizmo-part-disk
+  prefix: drivecard
+  item: GizmoPartDisk
+  role: Disk
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Oscillator
+  name: gizmo-part-oscillator
+  prefix: osc
+  item: GizmoPartOscillator
+  role: Oscillator
+  width: 3
+  height: 1
+  color: "#915e38"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Mux
+  name: gizmo-part-mux
+  prefix: mux
+  item: GizmoPartMux
+  role: Mux
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "sel", kind: Signal, x: 1, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: Adc
+  name: gizmo-part-adc
+  prefix: adc
+  item: GizmoPartAdc
+  role: Adc
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: AndGate
+  name: gizmo-part-andgate
+  prefix: gateand
+  item: GizmoPartAndGate
+  role: AndGate
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: OrGate
+  name: gizmo-part-orgate
+  prefix: gateor
+  item: GizmoPartOrGate
+  role: OrGate
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: NotGate
+  name: gizmo-part-notgate
+  prefix: gatenot
+  item: GizmoPartNotGate
+  role: NotGate
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: XorGate
+  name: gizmo-part-xorgate
+  prefix: gatexor
+  item: GizmoPartXorGate
+  role: XorGate
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: NandGate
+  name: gizmo-part-nandgate
+  prefix: gatenand
+  item: GizmoPartNandGate
+  role: NandGate
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: FlipFlop
+  name: gizmo-part-flipflop
+  prefix: flip
+  item: GizmoPartFlipFlop
+  role: FlipFlop
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: PulseCounter
+  name: gizmo-part-pulsecounter
+  prefix: countpulse
+  item: GizmoPartPulseCounter
+  role: PulseCounter
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: Delay
+  name: gizmo-part-delay
+  prefix: delay
+  item: GizmoPartDelay
+  role: Delay
+  width: 3
+  height: 3
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "a", kind: Signal, x: 0, y: 1 }
+  - { name: "b", kind: Signal, x: 0, y: 2 }
+  - { name: "q", kind: Signal, x: 2, y: 1 }
+
+- type: gizmoPart
+  id: DoorControl
+  name: gizmo-part-doorcontrol
+  prefix: doorctl
+  item: GizmoPartDoorControl
+  role: DoorControl
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Conveyor
+  name: gizmo-part-conveyor
+  prefix: belt
+  item: GizmoPartConveyor
+  role: Conveyor
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Machine
+  name: gizmo-part-machine
+  prefix: machine
+  item: GizmoPartMachine
+  role: Machine
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: StackControl
+  name: gizmo-part-stackcontrol
+  prefix: splitstack
+  item: GizmoPartStackControl
+  role: StackControl
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Hud
+  name: gizmo-part-hud
+  prefix: hud
+  item: GizmoPartHud
+  role: Hud
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Peripheral
+  name: gizmo-part-peripheral
+  prefix: bus
+  item: GizmoPartPeripheral
+  role: Peripheral
+  width: 3
+  height: 1
+  color: "#384f89"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Pointer
+  name: gizmo-part-pointer
+  prefix: pointer
+  item: GizmoPartPointer
+  role: Pointer
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: StationRadio
+  name: gizmo-part-stationradio
+  prefix: com
+  item: GizmoPartStationRadio
+  role: StationRadio
+  width: 3
+  height: 1
+  color: "#447389"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: SpeechSynthesizer
+  name: gizmo-part-speechsynthesizer
+  prefix: tts
+  item: GizmoPartSpeechSynthesizer
+  role: SpeechSynthesizer
+  width: 2
+  height: 2
+  color: "#326467"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 0, y: 1 }
+  - { name: s, kind: Signal, x: 1, y: 1 }
+- type: gizmoPart
+  id: Charger
+  name: gizmo-part-charger
+  prefix: charger
+  item: GizmoPartCharger
+  role: Charger
+  width: 3
+  height: 1
+  color: "#306373"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: CompactCpu
+  name: gizmo-part-compactcpu
+  prefix: mini
+  item: GizmoPartCompactCpu
+  role: Processor
+  width: 2
+  height: 2
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "io1", kind: Signal, x: 0, y: 1 }
+  - { name: "io2", kind: Signal, x: 1, y: 1 }
+
+- type: gizmoPart
+  id: IndustrialCpu
+  name: gizmo-part-industrialcpu
+  prefix: pro
+  item: GizmoPartIndustrialCpu
+  role: Processor
+  width: 3
+  height: 3
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 2, y: 0 }
+  - { name: "io1", kind: Signal, x: 0, y: 1 }
+  - { name: "io2", kind: Signal, x: 2, y: 1 }
+  - { name: "io3", kind: Signal, x: 0, y: 2 }
+  - { name: "io4", kind: Signal, x: 1, y: 2 }
+  - { name: "io5", kind: Signal, x: 2, y: 2 }
+
+- type: gizmoPart
+  id: EcoCpu
+  name: gizmo-part-ecocpu
+  prefix: eco
+  item: GizmoPartEcoCpu
+  role: Processor
+  width: 3
+  height: 3
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 2, y: 0 }
+  - { name: "io1", kind: Signal, x: 0, y: 1 }
+  - { name: "io2", kind: Signal, x: 2, y: 1 }
+  - { name: "io3", kind: Signal, x: 0, y: 2 }
+  - { name: "io4", kind: Signal, x: 1, y: 2 }
+  - { name: "io5", kind: Signal, x: 2, y: 2 }
+
+- type: gizmoPart
+  id: ChannelCpu
+  name: gizmo-part-channelcpu
+  prefix: multi
+  item: GizmoPartChannelCpu
+  role: Processor
+  width: 4
+  height: 3
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 3, y: 0 }
+  - { name: "io1", kind: Signal, x: 0, y: 1 }
+  - { name: "io2", kind: Signal, x: 1, y: 1 }
+  - { name: "io3", kind: Signal, x: 2, y: 1 }
+  - { name: "io4", kind: Signal, x: 3, y: 1 }
+  - { name: "io5", kind: Signal, x: 0, y: 2 }
+  - { name: "io6", kind: Signal, x: 1, y: 2 }
+  - { name: "io7", kind: Signal, x: 2, y: 2 }
+  - { name: "io8", kind: Signal, x: 3, y: 2 }
+
+- type: gizmoPart
+  id: MathCpu
+  name: gizmo-part-mathcpu
+  prefix: math
+  item: GizmoPartMathCpu
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: GraphicsCpu
+  name: gizmo-part-graphicscpu
+  prefix: gfx
+  item: GizmoPartGraphicsCpu
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Lidar
+  name: gizmo-part-lidar
+  prefix: lidar
+  item: GizmoPartLidar
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Mapper
+  name: gizmo-part-mapper
+  prefix: atlas
+  item: GizmoPartMapper
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Scales
+  name: gizmo-part-scales
+  prefix: scales
+  item: GizmoPartScales
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Proximity
+  name: gizmo-part-proximity
+  prefix: approach
+  item: GizmoPartProximity
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Randomizer
+  name: gizmo-part-randomizer
+  prefix: random
+  item: GizmoPartRandomizer
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Watchdog
+  name: gizmo-part-watchdog
+  prefix: watchdog
+  item: GizmoPartWatchdog
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: EnergyLink
+  name: gizmo-part-energylink
+  prefix: transfer
+  item: GizmoPartEnergyLink
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: BackupCell
+  name: gizmo-part-backupcell
+  prefix: reserve
+  item: GizmoPartBackupCell
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: NetworkScanner
+  name: gizmo-part-networkscanner
+  prefix: peers
+  item: GizmoPartNetworkScanner
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Photo
+  name: gizmo-part-photo
+  prefix: photo
+  item: GizmoPartPhoto
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Clip
+  name: gizmo-part-clip
+  prefix: clip
+  item: GizmoPartClip
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Priority
+  name: gizmo-part-priority
+  prefix: priority
+  item: GizmoPartPriority
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: ToolDrive
+  name: gizmo-part-tooldrive
+  prefix: tool
+  item: GizmoPartToolDrive
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: PdaLink
+  name: gizmo-part-pdalink
+  prefix: pda
+  item: GizmoPartPdaLink
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: TagWriter
+  name: gizmo-part-tagwriter
+  prefix: labeler
+  item: GizmoPartTagWriter
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Animator
+  name: gizmo-part-animator
+  prefix: pose
+  item: GizmoPartAnimator
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: MagBoot
+  name: gizmo-part-magboot
+  prefix: feet
+  item: GizmoPartMagBoot
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Guard
+  name: gizmo-part-guard
+  prefix: guard
+  item: GizmoPartGuard
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: ImpactLog
+  name: gizmo-part-impactlog
+  prefix: hit
+  item: GizmoPartImpactLog
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Distress
+  name: gizmo-part-distress
+  prefix: sos
+  item: GizmoPartDistress
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Companion
+  name: gizmo-part-companion
+  prefix: petbox
+  item: GizmoPartCompanion
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Bumper
+  name: gizmo-part-bumper
+  prefix: bumper
+  item: GizmoPartBumper
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Pigment
+  name: gizmo-part-pigment
+  prefix: pigment
+  item: GizmoPartPigment
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Synth
+  name: gizmo-part-synth
+  prefix: synth
+  item: GizmoPartSynth
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: RaceClock
+  name: gizmo-part-raceclock
+  prefix: race
+  item: GizmoPartRaceClock
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: HoloStage
+  name: gizmo-part-holostage
+  prefix: scene
+  item: GizmoPartHoloStage
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: SubBoard
+  name: gizmo-part-subboard
+  prefix: sub
+  item: GizmoPartSubBoard
+  role: Automation
+  width: 3
+  height: 1
+  color: "#346576"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: PowerFeed
+  name: gizmo-part-powerfeed
+  prefix: grid
+  item: GizmoPartPowerFeed
+  role: PowerFeed
+  width: 3
+  height: 1
+  color: "#dfa338"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: AirFeed
+  name: gizmo-part-airfeed
+  prefix: air
+  item: GizmoPartAirFeed
+  role: AirFeed
+  width: 3
+  height: 1
+  color: "#5abece"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: SecurityFeed
+  name: gizmo-part-securityfeed
+  prefix: sec
+  item: GizmoPartSecurityFeed
+  role: SecurityFeed
+  width: 3
+  height: 1
+  color: "#db5858"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: ScienceFeed
+  name: gizmo-part-sciencefeed
+  prefix: sci
+  item: GizmoPartScienceFeed
+  role: ScienceFeed
+  width: 3
+  height: 1
+  color: "#b980df"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: CrewFeed
+  name: gizmo-part-crewfeed
+  prefix: crew
+  item: GizmoPartCrewFeed
+  role: CrewFeed
+  width: 3
+  height: 1
+  color: "#669bdc"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: ShiftClock
+  name: gizmo-part-shiftclock
+  prefix: shift
+  item: GizmoPartShiftClock
+  role: ShiftClock
+  width: 3
+  height: 1
+  color: "#92c47a"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Siren
+  name: gizmo-part-siren
+  prefix: siren
+  item: GizmoPartSiren
+  role: Automation
+  width: 3
+  height: 1
+  color: "#31589e"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }

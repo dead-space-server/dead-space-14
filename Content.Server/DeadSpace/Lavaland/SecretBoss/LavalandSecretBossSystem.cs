@@ -40,6 +40,8 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Parallax;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Popups;
+using Content.Shared.PowerCell;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Throwing;
 using Content.Shared.Slippery;
 using Content.Shared.StatusEffectNew;
@@ -96,6 +98,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
     [Dependency] private Content.Shared.Camera.SharedCameraRecoilSystem _camera = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private PowerCellSystem _powerCell = default!;
+    [Dependency] private Content.Shared.Item.ItemToggle.ItemToggleSystem _toggle = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private SleepingSystem _sleeping = default!;
@@ -417,7 +421,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
                 reserved, biome, grid);
         }
 
-        if (!_tileDefinition.TryGetDefinition("FloorBasalt", out var basalt))
+        if (!_tileDefinition.TryGetDefinition("FloorSnow", out var basalt))
             return false;
 
         var tiles = new List<(Vector2i, Tile)>();
@@ -1062,6 +1066,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         // The fight is a dream: the real bodies sleep by the pit, untouchable, and an exact copy of each player
         // (looks, clothes, what is in the hands, the wounds) fights on the arena - the player in it.
         comp.DreamOriginals.Clear();
+        comp.Dreamers.Clear();
         comp.Participants.Clear();
         var radius = Math.Max(3f, config.ArenaSize / 2f - 3f);
         for (var i = 0; i < fighters.Count; i++)
@@ -1069,7 +1074,11 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
             var angle = MathF.Tau * i / fighters.Count;
             var position = comp.ArenaCenter.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
             var original = fighters[i];
+            if (_players.TryGetSessionByEntity(original, out var dreamer))
+                comp.Dreamers.Add(dreamer.UserId);
             var copy = MakeDreamCopy(original, new MapCoordinates(position, comp.ArenaCenter.MapId));
+            if (config.DreamReagent is { } dreamReagent && config.DreamReagentAmount > 0)
+                _bloodstream.TryAddToBloodstream(copy, new Content.Shared.Chemistry.Components.Solution(dreamReagent, config.DreamReagentAmount));
 
             comp.DreamOriginals[copy] = original;
             comp.Participants.Add(copy);
@@ -1086,7 +1095,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         // Spawned after the players are there: its intro cutscene goes to everyone on the arena map.
         var boss = Spawn(config.BossPrototype, comp.ArenaCenter);
         EnsureComp<LavalandSecretBossMobComponent>(boss).LavalandMap = ent.Owner;
-        var health = config.BossHealth + config.BossHealthPerExtraPlayer * Math.Max(0, fighters.Count - 1);
+        var health = config.BossHealth * MathF.Pow(config.BossHealthMultiplierPerExtraPlayer, Math.Max(0, fighters.Count - 1));
         _thresholds.SetMobStateThreshold(boss, FixedPoint2.New(health), MobState.Dead);
         if (TryComp<CelestialComponent>(boss, out var celestial))
         {
@@ -1231,6 +1240,22 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         if (HasComp<HumanoidAppearanceComponent>(original) && HasComp<HumanoidAppearanceComponent>(copy))
             _humanoid.CloneAppearance(original, copy);
 
+        // Some bodies (the ash walkers) are spawned with starting gear: it took the slots of the original's own things.
+        var starting = _hands.EnumerateHeld(copy).ToList();
+        if (_inventory.TryGetSlots(copy, out var copySlots))
+        {
+            foreach (var slot in copySlots)
+            {
+                if (_inventory.TryGetSlotEntity(copy, slot.Name, out var worn))
+                    starting.Add(worn.Value);
+            }
+        }
+
+        foreach (var item in starting)
+        {
+            Del(item);
+        }
+
         if (_inventory.TryGetSlots(original, out var slots))
         {
             foreach (var slot in slots)
@@ -1243,7 +1268,20 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
                 var clone = CloneItem(item.Value, at, 0);
                 if (!_inventory.TryEquip(copy, clone, slot.Name, silent: true, force: true))
+                {
                     QueueDel(clone);
+                    continue;
+                }
+
+                // Speed boots and the like: a dream needs no power cell, the real ones do not run flat on the
+                // sleeper's feet meanwhile, and those that were on are on.
+                if (HasComp<ToggleCellDrawComponent>(clone))
+                {
+                    RemComp<ToggleCellDrawComponent>(clone);
+                    _powerCell.SetDrawEnabled(clone, false);
+                    if (_toggle.IsActivated(item.Value) && _toggle.TryActivate(clone, predicted: false, showPopup: false))
+                        _toggle.TryDeactivate(item.Value, predicted: false, showPopup: false);
+                }
             }
         }
 
@@ -1423,6 +1461,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
     /// <summary>Everyone fell: bring the bodies back to the pit and let them try again.</summary>
     private void Fail(Entity<LavalandSecretBossComponent> ent, LavalandSecretBossConfig config)
     {
+        // Testers report a stall here: the log tells whether it is the server's work or the clients' loading.
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var comp = ent.Comp;
         StopHud(comp);
         RaiseNetworkEvent(new CelestialCutsceneEndEvent(), FightersFilter(comp));
@@ -1432,6 +1472,12 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         var now = _timing.CurTime;
         EndDream(comp);
+        var dreamMs = watch.ElapsedMilliseconds;
+        // The way down moves first, so whoever is carried to the pit wakes by the new one.
+        if (config.RelocatePitOnLoss)
+            RelocatePit(ent, config);
+        var pitMs = watch.ElapsedMilliseconds - dreamMs;
+
         foreach (var fighter in comp.Participants)
         {
             if (TerminatingOrDeleted(fighter))
@@ -1439,7 +1485,8 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
             FinishDescent(fighter);
             Wake(fighter);
-            MoveNearPit(comp, fighter);
+            if (config.MoveToPitOnLoss)
+                MoveNearPit(comp, fighter);
             RemComp<LavalandCelestialDreamerComponent>(fighter);
             if (comp.Snapshots.TryGetValue(fighter, out var snapshot))
                 RestoreFighter(fighter, snapshot);
@@ -1454,9 +1501,19 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
         comp.Participants.Clear();
         comp.Snapshots.Clear();
-        if (config.RelocatePitOnLoss)
-            RelocatePit(ent, config);
-        BuildZone(ent, config);
+        // The maze stays as it is: rebuilding its hundreds of walls after every loss is a long stall.
+        if (comp.MazeMap is { } maze && !TerminatingOrDeleted(maze) && comp.Flower is { } flower && !TerminatingOrDeleted(flower))
+        {
+            if (comp.ArenaMap is { } arena && !TerminatingOrDeleted(arena))
+                QueueDel(arena);
+            BuildArena(comp, config);
+        }
+        else
+        {
+            BuildZone(ent, config);
+        }
+
+        Log.Info($"Celestial loss handled in {watch.ElapsedMilliseconds} ms (dream end {dreamMs} ms, new pit {pitMs} ms).");
         comp.Stage = LavalandSecretBossStage.PitOpen;
         comp.NextCheck = now + config.PromptCooldown;
     }
@@ -1567,7 +1624,15 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
             return;
 
         StopHud(comp);
-        var length = _celestial.PlayDeathCutscene(FightersFilter(comp));
+        // Those killed in the dream see it too: awake by the pit, or ghosts since.
+        var viewers = FightersFilter(comp);
+        foreach (var dreamer in comp.Dreamers)
+        {
+            if (_players.TryGetSessionById(dreamer, out var session) && session.AttachedEntity != null)
+                viewers.AddPlayer(session);
+        }
+
+        var length = _celestial.PlayDeathCutscene(viewers);
         // While its death plays, the whole lavaland shimmers pink and white, as the chromite caves' pit does.
         _dayNight.Pulse(ent.Owner, CelestialPulsePink, CelestialPulseWhite,
             TimeSpan.FromSeconds(Math.Max(length.TotalSeconds, config.RewardSleep.TotalSeconds)));
@@ -1576,22 +1641,13 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
         comp.Boss = null;
 
         var sleepFor = TimeSpan.FromSeconds(Math.Max(length.TotalSeconds, config.RewardSleep.TotalSeconds));
-        // Those killed in the dream are already awake by the pit: they do not see the cutscene, so they are not put
-        // to sleep for it either (they would only stand frozen).
-        var alreadyAwake = new HashSet<EntityUid>();
-        foreach (var copy in comp.WokenFromDream)
-        {
-            if (comp.DreamOriginals.TryGetValue(copy, out var original))
-                alreadyAwake.Add(original);
-        }
-
         EndDream(comp);
         foreach (var fighter in comp.Participants)
         {
             if (TerminatingOrDeleted(fighter))
                 continue;
 
-            if (_mobState.IsAlive(fighter) && !alreadyAwake.Contains(fighter))
+            if (_mobState.IsAlive(fighter))
                 Sleep(fighter, sleepFor + TimeSpan.FromSeconds(5));
             MoveNearPit(comp, fighter);
             // Nothing harms them by the pit until the cutscene is over and they are up again.
@@ -1675,7 +1731,7 @@ public sealed partial class LavalandSecretBossSystem : EntitySystem
 
             case LavalandBlessing.NoBreathing:
                 EnsureComp<RespiratorImmunityComponent>(mob);
-                EnsureComp<LavalandWeatherImmuneComponent>(mob);
+                _statusEffects.TrySetStatusEffectDuration(mob, PressureImmunityStatusEffectSystem.PressureImmunityEffect);
                 break;
 
             case LavalandBlessing.Regeneration:

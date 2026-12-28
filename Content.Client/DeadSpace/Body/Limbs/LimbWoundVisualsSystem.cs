@@ -6,6 +6,9 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.DeadSpace.Body.Limbs;
 
+[ByRefEvent]
+public readonly record struct LimbVisualsUpdatedEvent(LimbBodyComponent Body);
+
 public sealed partial class LimbWoundVisualsSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _sprite = default!;
@@ -58,7 +61,12 @@ public sealed partial class LimbWoundVisualsSystem : EntitySystem
         Refresh(ent);
     }
 
-    private void OnBodyState(Entity<LimbBodyComponent> ent, ref AfterAutoHandleStateEvent args) => Refresh(ent);
+    private void OnBodyState(Entity<LimbBodyComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        Refresh(ent);
+        var updated = new LimbVisualsUpdatedEvent(ent.Comp);
+        RaiseLocalEvent(ent.Owner, ref updated);
+    }
 
     private void OnPartState(Entity<LimbPartWoundComponent> ent, ref AfterAutoHandleStateEvent args) => Refresh(ent);
 

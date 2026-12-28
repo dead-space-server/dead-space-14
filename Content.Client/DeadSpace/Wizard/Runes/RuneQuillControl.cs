@@ -17,6 +17,10 @@ public sealed class RuneQuillControl : LayoutContainer
 {
     public event Action<List<Vector2>>? StrokeFinished;
     public event Action? CloseRequested;
+    public event Action? CommitRequested;
+
+    public bool Extended;
+    public bool CanCommit;
 
     public readonly List<RunePrototype> Drawn = new();
     public readonly List<RunePrototype> Hints = new();
@@ -84,8 +88,21 @@ public sealed class RuneQuillControl : LayoutContainer
     {
         var sheet = Sheet;
         var scale = UIScale;
-        var top = sheet.Top + (SlotTop + index * (SlotHeight + SlotGap)) * scale;
-        return new UIBox2(sheet.Left + 40f * scale, top, sheet.Right - 40f * scale, top + SlotHeight * scale);
+        var height = Extended ? 46f : SlotHeight;
+        var gap = Extended ? 6f : SlotGap;
+        var top = sheet.Top + (SlotTop + index * (height + gap)) * scale;
+        return new UIBox2(sheet.Left + 40f * scale, top, sheet.Right - 40f * scale, top + height * scale);
+    }
+
+    private UIBox2 CommitBox
+    {
+        get
+        {
+            var sheet = Sheet;
+            var scale = UIScale;
+            var size = new Vector2(128f, 24f) * scale;
+            return UIBox2.FromDimensions(new Vector2(sheet.Center.X - size.X / 2f, sheet.Bottom - 36f * scale), size);
+        }
     }
 
     private UIBox2 CloseBox
@@ -161,6 +178,12 @@ public sealed class RuneQuillControl : LayoutContainer
         if (CloseBox.Contains(args.RelativePixelPosition))
         {
             CloseRequested?.Invoke();
+            return;
+        }
+
+        if (CanCommit && CommitBox.Contains(args.RelativePixelPosition))
+        {
+            CommitRequested?.Invoke();
             return;
         }
 
@@ -241,6 +264,7 @@ public sealed class RuneQuillControl : LayoutContainer
             {
                 RuneKind.Form => Loc.GetString("rune-quill-hint-form"),
                 RuneKind.Element => Loc.GetString("rune-quill-hint-element"),
+                RuneKind.Modifier when Extended => Loc.GetString("rune-quill-hint-modifier"),
                 _ => Loc.GetString("rune-quill-done"),
             };
         Centered(handle, _small, hint, new Vector2(sheet.Center.X, sheet.Top + 40f * scale), Ink.WithAlpha(0.6f * fade));
@@ -250,8 +274,18 @@ public sealed class RuneQuillControl : LayoutContainer
         Line(handle, close.TopLeft + new Vector2(5f * scale), close.BottomRight - new Vector2(5f * scale), 2f * scale, closeColor.WithAlpha(closeColor.A * fade));
         Line(handle, new Vector2(close.Right - 5f * scale, close.Top + 5f * scale), new Vector2(close.Left + 5f * scale, close.Bottom - 5f * scale), 2f * scale, closeColor.WithAlpha(closeColor.A * fade));
 
-        for (var i = 0; i < 2; i++)
+        var slots = Extended ? Math.Min(5, Math.Max(2, Drawn.Count + (Expected == null ? 0 : 1))) : 2;
+        for (var i = 0; i < slots; i++)
             DrawSlot(handle, i, scale, fade);
+
+        if (CanCommit)
+        {
+            var commit = CommitBox;
+            var hot = commit.Contains(_mouse);
+            handle.DrawRect(commit, Ink.WithAlpha((hot ? 0.16f : 0.08f) * fade));
+            Frame(handle, commit, Ink.WithAlpha((hot ? 0.7f : 0.35f) * fade), 1.2f * scale);
+            Centered(handle, _small, Loc.GetString("rune-quill-commit"), commit.Center, Ink.WithAlpha(0.85f * fade));
+        }
 
         DrawHints(handle, sheet, scale, fade);
 
@@ -265,8 +299,12 @@ public sealed class RuneQuillControl : LayoutContainer
     private void DrawSlot(DrawingHandleScreen handle, int index, float scale, float fade)
     {
         var box = Slot(index);
-        var kind = index == 0 ? RuneKind.Form : RuneKind.Element;
-        var label = Loc.GetString(index == 0 ? "rune-circle-part-form" : "rune-circle-part-element");
+        var kind = index == 0 ? RuneKind.Form : index == 1 ? RuneKind.Element : Expected ?? RuneKind.Modifier;
+        var label = Loc.GetString(index == 0
+            ? "rune-circle-part-form"
+            : index == 1
+                ? "rune-circle-part-element"
+                : kind == RuneKind.Element ? "rune-circle-part-second" : "rune-circle-part-modifier");
 
         if (index < Drawn.Count)
         {

@@ -1,0 +1,36 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: BrainJar
+  parent: BaseItem
+  name: brain preservation jar
+  description: A sealed glass vessel that stops a brain or sentient slime core from decaying until it is removed.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Specific/Medical/brain_jar.rsi
+    layers:
+    - state: icon
+    - state: brain
+      map: [brain]
+      visible: false
+  - type: Item
+    size: Small
+  - type: Appearance
+  - type: LimbFreshLock
+  - type: ItemSlots
+    slots:
+      brain:
+        whitelist:
+          components: [Brain]
+  - type: ContainerContainer
+    containers:
+      brain: !type:ContainerSlot
+  - type: ItemMapper
+    containerWhitelist: [brain]
+    mapLayers:
+      brain:
+        whitelist:
+          components: [Brain]
+  - type: PhysicalComposition
+    materialComposition:
+      Glass: 100

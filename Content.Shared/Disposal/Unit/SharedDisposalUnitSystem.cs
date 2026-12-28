@@ -293,6 +293,16 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         }
     }
 
+    // DS14-start
+    /// <summary>
+    /// The server overrides this to leave alone what a grid split only moves to another grid.
+    /// </summary>
+    protected virtual void OnUnanchored(EntityUid uid, DisposalUnitComponent component)
+    {
+        TryEjectContents(uid, component);
+    }
+    // DS14-end
+
     private void OnAnchorChanged(EntityUid uid, DisposalUnitComponent component, ref AnchorStateChangedEvent args)
     {
         if (Terminating(uid))
@@ -300,7 +310,7 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
 
         UpdateVisualState(uid, component);
         if (!args.Anchored)
-            TryEjectContents(uid, component);
+            OnUnanchored(uid, component); // DS14
     }
 
     private void OnDragDropOn(EntityUid uid, DisposalUnitComponent component, ref DragDropTargetEvent args)

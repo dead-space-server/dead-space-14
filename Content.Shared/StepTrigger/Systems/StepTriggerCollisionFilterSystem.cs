@@ -19,7 +19,7 @@ public sealed class StepTriggerCollisionFilterSystem : EntitySystem
         // DS14-Start: avoid persistent step-trigger sensor contacts with entities that cannot trigger them.
         if ((ent.Comp.IgnoreCanMoveInAir && HasComp<CanMoveInAirComponent>(args.OtherEntity)) ||
             (ent.Comp.IgnoreLavalandChasmImmune && HasComp<LavalandChasmImmuneComponent>(args.OtherEntity)) ||
-            (ent.Comp.IgnoreLavalandFauna && HasComp<LavalandFaunaComponent>(args.OtherEntity)))
+            (ent.Comp.IgnoreLavalandFauna && TryComp<LavalandFaunaComponent>(args.OtherEntity, out var fauna) && fauna.LavaImmune))
         {
             args.Cancelled = true;
         }

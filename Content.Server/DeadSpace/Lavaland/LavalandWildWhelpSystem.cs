@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.DeadSpace.Lavaland;
 using Content.Shared.Ghost;
 using Content.Shared.Maps;
@@ -66,7 +67,7 @@ public sealed partial class LavalandWildWhelpSystem : EntitySystem
         var players = EntityQueryEnumerator<ActorComponent, MobStateComponent, TransformComponent>();
         while (players.MoveNext(out var player, out _, out var mobState, out var xform))
         {
-            if (xform.MapID != origin.MapID || HasComp<GhostComponent>(player) || !_mobState.IsAlive(player, mobState))
+            if (xform.MapID != origin.MapID || HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !_mobState.IsAlive(player, mobState))
                 continue;
 
             var distance = (_transform.GetWorldPosition(xform) - position).Length();
@@ -177,7 +178,7 @@ public sealed partial class LavalandWildWhelpSystem : EntitySystem
     /// <summary>Alive, out in the open on the surface (not at the outpost, in an arena or with the Celestial), not visited lately.</summary>
     private bool IsEligible(EntityUid player, MobStateComponent mobState, TransformComponent xform, TimeSpan now)
     {
-        if (HasComp<GhostComponent>(player) || !_mobState.IsAlive(player, mobState) ||
+        if (HasComp<GhostComponent>(player) || HasComp<BodyPartComponent>(player) || !_mobState.IsAlive(player, mobState) ||
             _playerCooldown.TryGetValue(player, out var until) && now < until)
         {
             return false;

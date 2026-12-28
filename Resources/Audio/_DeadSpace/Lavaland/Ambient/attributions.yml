@@ -1,0 +1,24 @@
+- files: ["mount_fay.ogg"]
+  license: "Custom"
+  copyright: "Mount Fay from the Hollow Knight: Silksong soundtrack by Christopher Larkin (Team Cherry). Converted to mono."
+  source: "https://www.hollowknightsilksong.com/"
+
+- files: ["buckell_down.ogg"]
+  license: "Custom"
+  copyright: "Buckell Down from the Dead Space 3 soundtrack by James Hannigan (Electronic Arts). Converted to mono."
+  source: "https://www.ea.com/games/dead-space/dead-space-3"
+
+- files: ["ice_dungeon.ogg"]
+  license: "Custom"
+  copyright: "Ice Dungeon from the FNaF World soundtrack by Leon Riskin (Scott Cawthon). Converted to mono."
+  source: "https://store.steampowered.com/app/427920/FNaF_World/"
+
+- files: ["silent_footsteps.ogg"]
+  license: "Custom"
+  copyright: "Silent Footsteps. Provided for Dead Space 14. Converted to mono."
+  source: "https://discord.gg/ds14"
+
+- files: ["frostfall.ogg"]
+  license: "Custom"
+  copyright: "Frostfall. Provided for Dead Space 14. Converted to mono."
+  source: "https://discord.gg/ds14"

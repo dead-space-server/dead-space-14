@@ -7,3 +7,6 @@
       part: TorsoAnimal
       organs:
         stomach: OrganMothStomach
+        liver: OrganAnimalLiver
+        heart: OrganAnimalHeart
+        kidneys: OrganAnimalKidneys

@@ -5,6 +5,7 @@ using Content.Client.Eui;
 using Content.Shared.Eui;
 using Content.Shared.VotingNew;
 using Robust.Client.Input;
+using Robust.Client.UserInterface; // DS14
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Utility;
 
@@ -53,6 +54,22 @@ public sealed class VoteCallNewEui : BaseEui
     {
         _presetButtons.Populate(presets);
         _menu.PresetsContainer.AddChild(_presetButtons);
+
+        // DS14-start: the start button and the preset picker take a row of the grid
+        if (_menu.VoteStartButton.Parent == _presetButtons)
+            return;
+
+        var columns = _presetButtons.Columns;
+        for (var i = presets.Count % columns; i != 0 && i < columns; i++)
+        {
+            _presetButtons.AddChild(new Control());
+        }
+
+        _menu.VoteStartButton.Orphan();
+        _menu.PresetsButton.Orphan();
+        _presetButtons.AddChild(_menu.VoteStartButton);
+        _presetButtons.AddChild(_menu.PresetsButton);
+        // DS14-end
     }
 
     private void SetGameRulesPresets()

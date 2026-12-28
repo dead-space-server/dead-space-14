@@ -232,6 +232,16 @@ namespace Content.Client.Gameplay
             {
                 var mousePosWorld = vp.PixelToMap(kArgs.PointerLocation.Position);
 
+                //DS-14 start
+                if (kArgs.State == BoundKeyState.Down &&
+                    (func == EngineKeyFunctions.Use || func == EngineKeyFunctions.UseSecondary) &&
+                    _entitySystemManager.GetEntitySystem<DeadSpace.Psychiatry.PsychiatryClientSystem>().TryStrikePursuer(mousePosWorld, func))
+                {
+                    kArgs.Handle();
+                    return;
+                }
+                //DS-14 end
+
                 if (vp is ScalingViewport svp)
                 {
                     entityToClick = GetClickedEntity(mousePosWorld, svp.Eye);

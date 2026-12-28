@@ -4,6 +4,9 @@ using Content.Shared.Actions;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
+using Content.Shared.Interaction;
+using Content.Shared.Popups;
+using Content.Shared.Whitelist;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
@@ -27,6 +30,8 @@ public abstract partial class SharedAttachmentSystem : EntitySystem
     [Dependency] protected IGameTiming Timing = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedGunSystem _gun = default!;
 
     public override void Initialize()
@@ -36,6 +41,7 @@ public abstract partial class SharedAttachmentSystem : EntitySystem
         SubscribeLocalEvent<AttachmentHolderComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<AttachmentHolderComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<AttachmentHolderComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
+        SubscribeLocalEvent<AttachmentHolderComponent, InteractUsingEvent>(OnBlockedInteractUsing, before: [typeof(ItemSlotsSystem)]);
         SubscribeLocalEvent<AttachmentHolderComponent, GetMeleeDamageEvent>(OnGetMeleeDamage);
         SubscribeLocalEvent<AttachmentHolderComponent, GetMeleeAttackRateEvent>(OnGetAttackRate);
         SubscribeLocalEvent<AttachmentHolderComponent, GunRefreshModifiersEvent>(OnGunRefresh);
@@ -165,8 +171,40 @@ public abstract partial class SharedAttachmentSystem : EntitySystem
             _gun.RefreshModifiers(holder.Owner);
     }
 
+    /// <summary>Something fit only for a blocked slot: say it does not go in, instead of silently doing nothing.</summary>
+    private void OnBlockedInteractUsing(Entity<AttachmentHolderComponent> ent, ref InteractUsingEvent args)
+    {
+        if (args.Handled || ent.Comp.BlockedSlots.Count == 0)
+            return;
+
+        var blocked = false;
+        foreach (var slotId in ent.Comp.BlockedSlots)
+        {
+            if (_itemSlots.TryGetSlot(ent, slotId, out var slot) && _whitelist.IsWhitelistPassOrNull(slot.Whitelist, args.Used))
+                blocked = true;
+        }
+
+        if (!blocked)
+            return;
+
+        foreach (var slotId in ent.Comp.Slots)
+        {
+            if (_itemSlots.TryGetSlot(ent, slotId, out var slot) && _whitelist.IsWhitelistPassOrNull(slot.Whitelist, args.Used))
+                return;
+        }
+
+        _popup.PopupClient(Loc.GetString(ent.Comp.BlockedMessage), ent, args.User);
+        args.Handled = true;
+    }
+
     private void OnInsertAttempt(Entity<AttachmentHolderComponent> ent, ref ContainerIsInsertingAttemptEvent args)
     {
+        if (!args.Cancelled && ent.Comp.BlockedSlots.Contains(args.Container.ID))
+        {
+            args.Cancel();
+            return;
+        }
+
         if (args.Cancelled ||
             !IsAttachmentSlot(ent.Comp, args.Container) ||
             !TryComp<AttachmentComponent>(args.EntityUid, out var inserting) ||

@@ -128,13 +128,6 @@
       volume: -4
 
 - type: surgerySound
-  id: Shock
-  sound:
-    path: /Audio/Items/Defib/defib_zap.ogg
-    params:
-      volume: -4
-
-- type: surgerySound
   id: Miss
   sound:
     path: /Audio/Effects/Fluids/blood2.ogg

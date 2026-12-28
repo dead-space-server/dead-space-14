@@ -42,6 +42,7 @@ public sealed partial class BonusDamageOnMetabolismSystem : EntitySystem // DS14
                 Priority = currIndex,
                 Category = VerbCategory.Metabolizers,
                 Disabled = ent.Comp.SelectedMetabolizer == metabolizer,
+                Selected = ent.Comp.SelectedMetabolizer == metabolizer, // DS14
                 Act = () =>
                 {
                     ent.Comp.SelectedMetabolizer = metabolizer;

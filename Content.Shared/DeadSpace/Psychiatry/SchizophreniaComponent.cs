@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Body.Neurology;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
@@ -37,11 +38,8 @@ public sealed partial class SchizophreniaComponent : Component
     [AutoNetworkedField, AutoPausedField]
     public TimeSpan NextWhisper;
 
-    [DataField]
-    public int CourseNeeded;
-
-    [DataField]
-    public int CourseTaken;
+    [AutoNetworkedField] public bool Relieved;
+    [AutoPausedField] public TimeSpan ReliefUntil;
 
     [DataField]
     public float CourseMetabolized;
@@ -52,6 +50,12 @@ public sealed partial class SchizophreniaComponent : Component
     [DataField]
     public TimeSpan NextUnrealSound;
 
+    [AutoPausedField]
+    public TimeSpan NextInkblotSpeech;
+
+    public EntityUid? SpeakingCard;
+    public readonly Dictionary<EntityUid, InkblotExposure> Inkblots = new();
+
     [DataField, AutoNetworkedField]
     public float PhantomAmount;
 
@@ -61,6 +65,16 @@ public sealed partial class SchizophreniaComponent : Component
     public TimeSpan NextPhantom;
 
     public TimeSpan PhantomUntil;
+    public int Foci;
+
+    [AutoNetworkedField] public int Symptoms;
+    public bool Episode => Stage == SchizophreniaStage.Acute;
+
+    public bool Affects(BrainFunction function) => !Relieved && (Symptoms & BrainMap.Bit((int) function)) != 0;
+    public bool VisualEpisode => Episode && (Affects(BrainFunction.Vision) || Affects(BrainFunction.Fear));
+    public bool Auditory => Affects(BrainFunction.Hearing) || Affects(BrainFunction.Memory) || Affects(BrainFunction.Voice);
+    public bool Garble => Stage >= SchizophreniaStage.Simple && (Affects(BrainFunction.Hearing) || Affects(BrainFunction.Voice));
+    public int GarblePeriod => Episode ? 2 : 5;
 }
 
 [RegisterComponent]

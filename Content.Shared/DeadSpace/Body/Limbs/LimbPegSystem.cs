@@ -108,6 +108,7 @@ public sealed partial class LimbPegSystem : EntitySystem
         {
             _limbs.ApplyEdit(target, fitted, new LimbEdit
             {
+                ClearSevered = true,
                 SetHealth = true,
                 Health = LimbWoundRules.HealthFor(fitted, limbs),
                 SetFlesh = true,

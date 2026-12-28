@@ -59,36 +59,26 @@ public sealed partial class UserIdAutoMigrationManager
             if (!TryBuildRequestUri(mkUserId.UserId, out var requestUri))
                 return denyOnFailure ? AuthUnavailableMessage : null;
 
-            var oldUserId = await QueryLinkedWizDenUserId(mkUserId.UserId, requestUri, cancel);
-            if (oldUserId == null)
+            var linkedIds = await QueryLinkedUserIds(mkUserId.UserId, requestUri, cancel);
+            var wizdenDeny = await TryMigrateLinkedUserId(mkUserId, linkedIds.WizdenUserId, "WizDen", denyOnFailure, cancel);
+            if (wizdenDeny != null)
+                return wizdenDeny;
+
+            if (linkedIds.LunaUserId != null &&
+                linkedIds.WizdenUserId != null &&
+                linkedIds.LunaUserId == linkedIds.WizdenUserId)
+            {
                 return null;
-
-            if (oldUserId == mkUserId.UserId)
-            {
-                _sawmill.Error("Auth returned the same linked WizDen UUID and MK UUID for {UserId}; refusing automatic migration.", mkUserId);
-                return denyOnFailure ? AuthUnavailableMessage : null;
             }
 
-            if (TryFindBlockingOnlineSession(oldUserId.Value, mkUserId.UserId, out var blockingSession))
+            if (linkedIds.LunaUserId == null)
             {
-                _sawmill.Warning(
-                    "Skipping user ID migration {OldUserId} -> {NewUserId} because {PlayerName} ({BlockingUserId}) is online.",
-                    oldUserId,
-                    mkUserId.UserId,
-                    blockingSession.Name,
-                    blockingSession.UserId);
-                return denyOnFailure ? MigrationBusyMessage : null;
+                _sawmill.Debug(
+                    "Auth returned no linked Luna UUID for MK UUID {UserId}; Luna card migration skipped.",
+                    mkUserId);
             }
 
-            await _playTimeTracking.WaitPendingSaves(new NetUserId(oldUserId.Value), cancel);
-            await _playTimeTracking.WaitPendingSaves(mkUserId, cancel);
-
-            var report = await _db.ApplyUserIdLoginMigrationAsync(oldUserId.Value, mkUserId.UserId, cancel);
-            LogReport(report);
-            if (!report.CanApply)
-                return denyOnFailure ? AuthUnavailableMessage : null;
-
-            return null;
+            return await TryMigrateLinkedUserId(mkUserId, linkedIds.LunaUserId, "Luna", denyOnFailure, cancel);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
@@ -116,7 +106,48 @@ public sealed partial class UserIdAutoMigrationManager
         }
     }
 
-    private async Task<Guid?> QueryLinkedWizDenUserId(Guid mkUserId, string requestUri, CancellationToken cancel)
+    private async Task<string?> TryMigrateLinkedUserId(
+        NetUserId mkUserId,
+        Guid? oldUserId,
+        string providerName,
+        bool denyOnFailure,
+        CancellationToken cancel)
+    {
+        if (oldUserId == null)
+            return null;
+
+        if (oldUserId == mkUserId.UserId)
+        {
+            _sawmill.Error(
+                "Auth returned the same linked {Provider} UUID and MK UUID for {UserId}; refusing automatic migration.",
+                providerName,
+                mkUserId);
+            return denyOnFailure ? AuthUnavailableMessage : null;
+        }
+
+        if (TryFindBlockingOnlineSession(oldUserId.Value, mkUserId.UserId, out var blockingSession))
+        {
+            _sawmill.Warning(
+                "Skipping user ID migration {OldUserId} -> {NewUserId} because {PlayerName} ({BlockingUserId}) is online.",
+                oldUserId,
+                mkUserId.UserId,
+                blockingSession.Name,
+                blockingSession.UserId);
+            return denyOnFailure ? MigrationBusyMessage : null;
+        }
+
+        await _playTimeTracking.WaitPendingSaves(new NetUserId(oldUserId.Value), cancel);
+        await _playTimeTracking.WaitPendingSaves(mkUserId, cancel);
+
+        var report = await _db.ApplyUserIdLoginMigrationAsync(oldUserId.Value, mkUserId.UserId, cancel);
+        LogReport(report);
+        if (!report.CanApply)
+            return denyOnFailure ? AuthUnavailableMessage : null;
+
+        return null;
+    }
+
+    private async Task<(Guid? WizdenUserId, Guid? LunaUserId)> QueryLinkedUserIds(Guid mkUserId, string requestUri, CancellationToken cancel)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_cfg.GetCVar(CCVars.UserIdMigrationAuthTimeoutSeconds), 1, 60)));
@@ -124,7 +155,7 @@ public sealed partial class UserIdAutoMigrationManager
         using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
         using var response = await _http.Client.SendAsync(request, timeout.Token);
         if (response.StatusCode is HttpStatusCode.NoContent)
-            return null;
+            return (null, null);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -175,7 +206,23 @@ public sealed partial class UserIdAutoMigrationManager
             throw new JsonException($"Auth returned an invalid linked WizDen UUID for MK UUID {mkUserId}.");
         }
 
-        return wizDenUserId;
+        Guid? lunaUserId = null;
+        if (TryReadGuid(
+                document.RootElement,
+                out var parsedLunaUserId,
+                out var invalidLunaUserId,
+                "lunaUserId",
+                "luna_user_id",
+                "lunaUuid",
+                "luna_uuid"))
+        {
+            if (invalidLunaUserId)
+                throw new JsonException($"Auth returned an invalid linked Luna UUID for MK UUID {mkUserId}.");
+
+            lunaUserId = parsedLunaUserId;
+        }
+
+        return (wizDenUserId, lunaUserId);
     }
 
     private bool TryBuildRequestUri(Guid mkUserId, out string requestUri)

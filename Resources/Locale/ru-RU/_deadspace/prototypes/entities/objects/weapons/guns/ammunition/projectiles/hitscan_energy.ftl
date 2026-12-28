@@ -14,3 +14,6 @@ ent-LaserRifleBulletTrace = плазменный заряд
 ent-LaserRifleBulletSpreadTrace = лазерный залп
 ent-LaserImpulseSMGBulletTrace = импульс малой мощности
 ent-MegaPulse = максимальный заряд
+ent-BulletPulseSpreadTrace = широконаправленный залп
+ent-BulletPulseSpreadNarrowTrace = узконаправленный залп
+ent-BulletDisablerPulseSpreadTrace = оглушающий залп

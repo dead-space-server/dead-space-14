@@ -1593,8 +1593,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.HasKey("OldUserId", "NewUserId")
                         .HasName("PK_user_id_login_migrations");
 
-                    b.HasIndex("NewUserId")
-                        .IsUnique();
+                    b.HasIndex("NewUserId");
 
                     b.HasIndex("OldUserId")
                         .IsUnique();

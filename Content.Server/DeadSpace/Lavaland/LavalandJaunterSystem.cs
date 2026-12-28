@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Server.DeadSpace.Lavaland.Components;
@@ -192,6 +193,9 @@ public sealed partial class LavalandJaunterSystem : EntitySystem
             return false;
         }
 
+        if (TryFindOutpostDestination(mapUid, planet.JaunterDestinationOffset, user, out destination))
+            return true;
+
         if (TryFindSafeDestination(mapUid, planet.JaunterDestinationOffset, component, user, out destination) ||
             TryFindSafeDestination(mapUid, planet.FtlBeaconOffset, component, user, out destination))
         {
@@ -249,6 +253,27 @@ public sealed partial class LavalandJaunterSystem : EntitySystem
 
         mapUid = default;
         lavalandMap = default!;
+        return false;
+    }
+
+    /// <summary>The free place of the outpost nearest to the usual landing spot.</summary>
+    private bool TryFindOutpostDestination(EntityUid mapUid, Vector2 anchor, EntityUid user, out EntityCoordinates destination)
+    {
+        var outposts = EntityQueryEnumerator<LavalandOutpostComponent, MapGridComponent>();
+        while (outposts.MoveNext(out var gridUid, out var outpost, out var grid))
+        {
+            if (outpost.Map != mapUid)
+                continue;
+
+            var landing = _map.LocalToTile(gridUid, grid, new EntityCoordinates(mapUid, anchor));
+            foreach (var tile in _map.GetAllTiles(gridUid, grid).OrderBy(tile => (tile.GridIndices - landing).LengthSquared))
+            {
+                if (TryGetSafeTileCoordinates(_map.GridTileToLocal(gridUid, grid, tile.GridIndices), user, out destination))
+                    return true;
+            }
+        }
+
+        destination = default;
         return false;
     }
 

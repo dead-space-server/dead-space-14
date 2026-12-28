@@ -13,6 +13,12 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Wizard.Runes;
 
+public sealed class UltimateHover
+{
+    public float Lift;
+    public Color Color;
+}
+
 public sealed class RuneImpact
 {
     public MapCoordinates At;
@@ -69,6 +75,11 @@ public sealed partial class RuneVisualsSystem : EntitySystem
     private const float FlashLength = 0.5f;
 
     public readonly List<RuneImpact> Impacts = new();
+    public readonly Dictionary<EntityUid, UltimateHover> UltimateHovers = new();
+    private readonly Dictionary<EntityUid, Vector2> _hoverBase = new();
+    private readonly Dictionary<EntityUid, float> _hoverLift = new();
+    private const float UltimateRise = 0.42f;
+    private static readonly Color TimeStopGold = Color.FromHex("#ffd76a");
     public RuneAim? Aim;
     public readonly Dictionary<EntityUid, RuneSigilTrack> Tracks = new();
     private readonly List<(EntityUid Light, float Start, float Energy)> _flashes = new();
@@ -290,6 +301,7 @@ public sealed partial class RuneVisualsSystem : EntitySystem
 
         Impacts.RemoveAll(i => now - i.Start > ImpactLength);
         KeepStones();
+        UpdateUltimateHover(frameTime, now);
 
         for (var i = _flashes.Count - 1; i >= 0; i--)
         {
@@ -374,6 +386,106 @@ public sealed partial class RuneVisualsSystem : EntitySystem
         _lights.SetColor(light, color);
         _lights.SetEnergy(light, energy);
         _lights.SetRadius(light, 1.6f + 0.3f * sigil.Chain.Count);
+    }
+
+    private void UpdateUltimateHover(float frameTime, float now)
+    {
+        var keep = new HashSet<EntityUid>();
+        var rise = 1f - MathF.Exp(-7f * frameTime);
+        var query = EntityQueryEnumerator<RuneSigilComponent, SpriteComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var sigil, out var sprite, out var xform))
+        {
+            if (!TryUltimateAura(sigil, out var color))
+                continue;
+
+            keep.Add(uid);
+            if (!_hoverBase.ContainsKey(uid))
+                _hoverBase[uid] = sprite.Offset;
+
+            var lift = _hoverLift.GetValueOrDefault(uid);
+            var bob = 0.035f * MathF.Sin(now * 3f + uid.Id * 0.2f);
+            lift += (UltimateRise + bob - lift) * rise;
+            _hoverLift[uid] = lift;
+            _sprite.SetOffset((uid, sprite), _hoverBase[uid] + Raised(sprite, xform, lift));
+            if (!UltimateHovers.TryGetValue(uid, out var hover))
+                UltimateHovers[uid] = hover = new UltimateHover();
+
+            hover.Lift = lift;
+            hover.Color = color;
+        }
+
+        var land = new List<EntityUid>();
+        foreach (var (uid, lift) in _hoverLift)
+        {
+            if (keep.Contains(uid))
+                continue;
+
+            if (TerminatingOrDeleted(uid) || !TryComp<SpriteComponent>(uid, out var sprite))
+            {
+                land.Add(uid);
+                continue;
+            }
+
+            var next = lift * MathF.Exp(-8f * frameTime);
+            if (next < 0.01f)
+            {
+                if (_hoverBase.TryGetValue(uid, out var basis))
+                    _sprite.SetOffset((uid, sprite), basis);
+
+                land.Add(uid);
+                continue;
+            }
+
+            _hoverLift[uid] = next;
+            if (TryComp(uid, out TransformComponent? xform))
+                _sprite.SetOffset((uid, sprite), _hoverBase.GetValueOrDefault(uid) + Raised(sprite, xform, next));
+
+            if (UltimateHovers.TryGetValue(uid, out var hover))
+                hover.Lift = next;
+        }
+
+        foreach (var uid in land)
+        {
+            _hoverLift.Remove(uid);
+            _hoverBase.Remove(uid);
+            UltimateHovers.Remove(uid);
+        }
+    }
+
+    private bool TryUltimateAura(RuneSigilComponent sigil, out Color color)
+    {
+        color = default;
+        if (sigil.State != RuneSigilState.Drawing || sigil.Chain.Count < 2)
+            return false;
+
+        if (!_proto.TryIndex<RunePrototype>(sigil.Chain[0], out var form) || !form.Ultimate)
+            return false;
+
+        if (!_proto.TryIndex<RunePrototype>(sigil.Chain[1], out var element) || element.Kind != RuneKind.Element)
+            return false;
+
+        if (sigil.Chain.Count >= 4 &&
+            sigil.Chain[2] == "RuneModifierFusion" &&
+            _proto.TryIndex<RunePrototype>(sigil.Chain[3], out var second) &&
+            second.Kind == RuneKind.Element &&
+            (element.ID == "RuneElementLife" && second.ID == "RuneElementDeath" ||
+             element.ID == "RuneElementDeath" && second.ID == "RuneElementLife"))
+        {
+            color = TimeStopGold;
+            return true;
+        }
+
+        color = element.Color;
+        return true;
+    }
+
+    private Vector2 Raised(SpriteComponent sprite, TransformComponent xform, float lift)
+    {
+        var up = new Vector2(0f, lift);
+        if (sprite.NoRotation)
+            return up;
+
+        return (-_transform.GetWorldRotation(xform)).RotateVec(up);
     }
 
     public Color SigilColor(RuneSigilComponent sigil)

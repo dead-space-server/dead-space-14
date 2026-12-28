@@ -77,8 +77,10 @@ public sealed class PvsDetailTest
 
                 locker = uid;
                 item = storage.Contents.ContainedEntities[0];
-                near = xform.Coordinates.Offset(new Vector2(1f, 0f));
                 var chunk = new Vector2(MathF.Floor(xform.LocalPosition.X / 8f) + 0.5f, MathF.Floor(xform.LocalPosition.Y / 8f) + 0.5f) * 8f;
+                // Keep the nearby fixtures in the locker's chunk, even when it is on the chunk edge.
+                var nearOffset = MathF.CopySign(1f, chunk.X - xform.LocalPosition.X);
+                near = xform.Coordinates.Offset(new Vector2(nearOffset, 0f));
                 far = new EntityCoordinates(grid, chunk + new Vector2(12f, 0f));
                 break;
             }
@@ -142,10 +144,21 @@ public sealed class PvsDetailTest
 
         await server.WaitPost(() => xforms.SetCoordinates(mob, far));
         await pair.RunTicksSync(90);
+        // The client drops what it no longer sees a part at a time, a crowded place takes it longer.
+        for (var i = 0; i < 10 && Seen(cEntMan, netItem); i++)
+        {
+            await pair.RunTicksSync(30);
+        }
+
+        var details = string.Empty;
+        await server.WaitPost(() => details =
+            $"Item {sEntMan.ToPrettyString(item)}, flags {sEntMan.GetComponent<MetaDataComponent>(item).Flags}, " +
+            $"storage {sEntMan.ToPrettyString(locker)} at {sEntMan.GetComponent<TransformComponent>(locker).Coordinates}, " +
+            $"viewer at {sEntMan.GetComponent<TransformComponent>(mob).Coordinates}, sent to {far}.");
         Assert.That(Seen(cEntMan, netLocker), Is.True, "The storage itself left PVS.");
         Assert.That(Seen(cEntMan, netPawn), Is.True, "The other player left PVS.");
         Assert.That(Seen(cEntMan, netGun), Is.True, "The pistol left PVS.");
-        Assert.That(Seen(cEntMan, netItem), Is.False, "Contents were sent from far away.");
+        Assert.That(Seen(cEntMan, netItem), Is.False, $"Contents were sent from far away. {details}");
         Assert.That(Seen(cEntMan, netTool), Is.False, "Belt tools were sent from far away.");
         Assert.That(Seen(cEntMan, netPart), Is.False, "Body parts were sent from far away.");
         Assert.That(Seen(cEntMan, netMagazine), Is.False, "The magazine was sent from far away.");
@@ -168,6 +181,44 @@ public sealed class PvsDetailTest
 
         await pair.RunTicksSync(90);
         Assert.That(Seen(cEntMan, netItem), Is.True, "Items from an opened storage are hidden from far away.");
+
+        // Stop state replication before the pool restores the server's original PVS settings.
+        await pair.Disconnect();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The clients must first learn that the item has been put away, and only then lose it from view.</summary>
+    [Test]
+    public async Task PutAwayItemHiddenWithDelay()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var sEntMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid bag = default;
+        EntityUid item = default;
+        await server.WaitPost(() =>
+        {
+            bag = sEntMan.SpawnEntity("ClothingBackpack", map.GridCoords);
+            item = sEntMan.SpawnEntity("Crowbar", map.GridCoords);
+        });
+        await pair.RunTicksSync(5);
+
+        bool Hidden() => (sEntMan.GetComponent<MetaDataComponent>(item).Flags & MetaDataFlags.PvsDetail) != 0;
+        await server.WaitAssertion(() =>
+        {
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(containers.Insert(item, containers.GetContainer(bag, StorageComponent.ContainerId)));
+            Assert.That(Hidden(), Is.False);
+        });
+
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Hidden());
+            sEntMan.DeleteEntity(bag);
+        });
 
         await pair.CleanReturnAsync();
     }

@@ -457,6 +457,11 @@ namespace Content.IntegrationTests.Tests.Preferences
 
             Assert.That(await db.GetPlayerRecordByUserId(oldUser, CancellationToken.None), Is.Not.Null);
             Assert.That(await db.GetPlayerRecordByUserId(newUser, CancellationToken.None), Is.Not.Null);
+            Assert.That(
+                (await db.GetPlayerRecordByUserId(oldUser, CancellationToken.None))!.LastSeenUserName,
+                Is.EqualTo("migrated-" + oldUser.UserId.ToString("N")));
+            Assert.That(await db.GetPlayerRecordByUserName("OldLoginUser", CancellationToken.None), Is.Null);
+            Assert.That(await db.GetUserIdLoginMigrationTargetAsync(oldUser.UserId, CancellationToken.None), Is.EqualTo(newUser.UserId));
             Assert.That(await db.GetPlayerPreferencesAsync(oldUser), Is.Null);
             Assert.That(await db.GetPlayerPreferencesAsync(newUser), Is.Not.Null);
             Assert.That(await db.GetWhitelistStatusAsync(oldUser), Is.False);
@@ -479,6 +484,9 @@ namespace Content.IntegrationTests.Tests.Preferences
             Assert.That(secondApply.AlreadyProcessed, Is.True);
             Assert.That(secondApply.HasOldData, Is.False);
             Assert.That(secondApply.Tables, Is.Empty);
+            Assert.That(
+                (await db.GetPlayerRecordByUserId(oldUser, CancellationToken.None))!.LastSeenUserName,
+                Is.EqualTo("migrated-" + oldUser.UserId.ToString("N")));
 
             var playerOnlyOldUser = new NetUserId(new Guid("6fb15a31-ae1c-4219-a831-67397a5c4589"));
             var playerOnlyNewUser = new NetUserId(new Guid("45e3f75d-baca-47c6-96fa-e1635bb46b6f"));
@@ -488,6 +496,12 @@ namespace Content.IntegrationTests.Tests.Preferences
             Assert.That(playerOnlyApply.Applied, Is.True);
             Assert.That(await db.GetPlayerRecordByUserId(playerOnlyOldUser, CancellationToken.None), Is.Not.Null);
             Assert.That(await db.GetPlayerRecordByUserId(playerOnlyNewUser, CancellationToken.None), Is.Not.Null);
+            Assert.That(
+                (await db.GetPlayerRecordByUserId(playerOnlyOldUser, CancellationToken.None))!.LastSeenUserName,
+                Is.EqualTo("migrated-" + playerOnlyOldUser.UserId.ToString("N")));
+            Assert.That(
+                (await db.GetPlayerRecordByUserName("PlayerOnlyOld", CancellationToken.None))!.UserId,
+                Is.EqualTo(playerOnlyNewUser));
 
             var secondPlayerOnlyApply = await db.ApplyUserIdLoginMigrationAsync(playerOnlyOldUser.UserId, playerOnlyNewUser.UserId);
             Assert.That(secondPlayerOnlyApply.AlreadyProcessed, Is.True);
@@ -563,10 +577,14 @@ namespace Content.IntegrationTests.Tests.Preferences
             await db.UpdatePlayerRecord(conflictOldUser, "ConflictOld", IPAddress.Loopback, null);
             await db.InitPrefsAsync(conflictOldUser, CharlieCharlieson());
 
-            var conflictApply = await db.ApplyUserIdLoginMigrationAsync(conflictOldUser.UserId, concurrentNewUser.UserId);
-            Assert.That(conflictApply.CanApply, Is.False);
-            Assert.That(conflictApply.Errors.Single(), Does.Contain("conflicts with already processed migration"));
-            Assert.That(await db.GetPlayerPreferencesAsync(conflictOldUser), Is.Not.Null);
+            var secondSourceApply = await db.ApplyUserIdLoginMigrationAsync(conflictOldUser.UserId, concurrentNewUser.UserId);
+            Assert.That(secondSourceApply.CanApply, Is.True);
+            Assert.That(secondSourceApply.Applied, Is.True);
+            Assert.That(await db.GetPlayerPreferencesAsync(conflictOldUser), Is.Null);
+            Assert.That(await db.GetPlayerPreferencesAsync(concurrentNewUser), Is.Not.Null);
+            Assert.That(
+                (await db.GetPlayerRecordByUserId(conflictOldUser, CancellationToken.None))!.LastSeenUserName,
+                Is.EqualTo("migrated-" + conflictOldUser.UserId.ToString("N")));
 
             var reverseConflictApply = await db.ApplyUserIdLoginMigrationAsync(concurrentNewUser.UserId, concurrentOldUser.UserId);
             Assert.That(reverseConflictApply.CanApply, Is.False);

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.DeadSpace.Traps;
+using Content.Shared.Body.Part;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Chasm;
 using Content.Shared.DeadSpace.Lavaland;
@@ -166,7 +167,7 @@ public sealed partial class LavalandGeistSystem : EntitySystem
         _players2.Clear();
         foreach (var session in _players.Sessions)
         {
-            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) ||
+            if (session.AttachedEntity is not { Valid: true } mob || HasComp<GhostComponent>(mob) || HasComp<BodyPartComponent>(mob) ||
                 !HasComp<MobStateComponent>(mob) || !_mobState.IsAlive(mob))
             {
                 continue;

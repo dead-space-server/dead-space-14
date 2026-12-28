@@ -62,6 +62,7 @@ public sealed partial class CargoSystem : SharedCargoSystem
         InitializeTelepad();
         InitializeBounty();
         InitializeFunds();
+        InitializeCrateContents(); // DS14
     }
 
     public override void Update(float frameTime)

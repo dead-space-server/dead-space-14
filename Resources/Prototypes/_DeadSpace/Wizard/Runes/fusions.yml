@@ -1032,6 +1032,12 @@
     radius: 3
     template: RuneBlindTemplate
     duration: 5
+  formNames:
+    RuneFormSelf: rune-spell-ether-floor
+  formEffects:
+    RuneFormSelf:
+    - !type:RuneEtherFloorEffect
+      duration: 30
 
 - type: wizardRuneFusion
   id: RuneFusionSandstorm

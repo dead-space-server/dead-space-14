@@ -14,6 +14,7 @@ public sealed class SurgeryUsesExamineSystem : EntitySystem
         SubscribeLocalEvent<SurgerySlimeGelComponent, ExaminedEvent>((_, comp, args) => Show(args, comp.Uses));
         SubscribeLocalEvent<SurgeryDionaSapComponent, ExaminedEvent>((_, comp, args) => Show(args, comp.Uses));
         SubscribeLocalEvent<SurgeryBoneGelComponent, ExaminedEvent>((_, comp, args) => Show(args, comp.Uses));
+        SubscribeLocalEvent<SurgeryNeuroGelComponent, ExaminedEvent>((_, comp, args) => Show(args, comp.Uses));
     }
 
     private void Show(ExaminedEvent args, int uses)

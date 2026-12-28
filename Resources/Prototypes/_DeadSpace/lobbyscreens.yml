@@ -1,6 +1,14 @@
 ﻿# Fobos и его друзья
 
 - type: lobbyBackground
+  id: AmalizTau
+  background: /Textures/LobbyScreens/Fobos/amaliz-tau.webp
+
+- type: lobbyBackground
+  id: AmalizDragon
+  background: /Textures/LobbyScreens/Fobos/amaliz-dragon.webp
+
+- type: lobbyBackground
   id: Oblomok
   background: /Textures/LobbyScreens/Fobos/anomaly_il_cargo.webp
 

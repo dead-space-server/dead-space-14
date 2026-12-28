@@ -156,14 +156,15 @@ public sealed partial class RuneCasterSystem
         if (!TryGetCaster(args, out var caster) || !TryGetQuillScroll(caster, msg.Scroll, out var scroll))
             return;
 
-        if (msg.Runes.Count != ScrollRunes || !ValidChain(caster.Comp, msg.Runes) ||
+        var limit = scroll.Comp.Debug ? caster.Comp.MaxRunes : ScrollRunes;
+        if (msg.Runes.Count < 2 || msg.Runes.Count > limit || !ValidChain(caster.Comp, msg.Runes) ||
             !TryCompose(msg.Runes, out var composition) || composition.Spell == null)
         {
             _popup.PopupEntity(Loc.GetString("rune-cast-mismatch"), caster, caster, PopupType.SmallCaution);
             return;
         }
 
-        if (composition.Form.Ultimate)
+        if (composition.Form.Ultimate && !scroll.Comp.Debug)
         {
             _popup.PopupEntity(Loc.GetString("rune-inscribe-no-ultimate"), caster, caster, PopupType.SmallCaution);
             return;
@@ -239,7 +240,7 @@ public sealed partial class RuneCasterSystem
 
     private void ReadScroll(Entity<RuneScrollComponent> scroll, Entity<RuneCasterComponent> caster, RuneComposition composition, EntityCoordinates target)
     {
-        if (composition.Form.Ultimate)
+        if (composition.Form.Ultimate && !scroll.Comp.Debug)
         {
             _popup.PopupEntity(Loc.GetString("rune-inscribe-no-ultimate"), caster, caster, PopupType.SmallCaution);
             return;

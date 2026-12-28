@@ -116,7 +116,8 @@ public sealed partial class DeviceLinkVisSystem : EntitySystem
             return links;
 
         var seen = new HashSet<(NetEntity Source, NetEntity Sink)>();
-        var sources = EntityQueryEnumerator<DeviceLinkSourceComponent, TransformComponent>();
+        // Paused maps must be shown too, so the plain query does not fit.
+        var sources = AllEntityQuery<DeviceLinkSourceComponent, TransformComponent>();
         while (sources.MoveNext(out var uid, out var source, out var xform))
         {
             if (!DeviceLinkVisMap.IsOnMap(EntityManager, uid, xform, map))
@@ -155,7 +156,7 @@ public sealed partial class DeviceLinkVisSystem : EntitySystem
     private void AddPanels<TComp>(MapId map, List<DeviceLinkVisLink> links, HashSet<(NetEntity Source, NetEntity Sink)> seen)
         where TComp : IComponent
     {
-        var query = EntityQueryEnumerator<TComp, DeviceListComponent, TransformComponent>();
+        var query = AllEntityQuery<TComp, DeviceListComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var list, out var xform))
         {
             if (!DeviceLinkVisMap.IsOnMap(EntityManager, uid, xform, map))

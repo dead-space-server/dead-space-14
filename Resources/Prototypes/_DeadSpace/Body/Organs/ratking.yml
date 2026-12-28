@@ -1,0 +1,40 @@
+- type: entity
+  id: OrganRatKingStomach
+  parent: OrganRatStomach
+  suffix: "rat king"
+  components:
+  - type: Metabolizer
+    metabolizerTypes: [ Rat ]
+
+- type: entity
+  id: OrganRatKingLiver
+  parent: OrganAnimalLiver
+  suffix: "rat king"
+  components:
+  - type: Metabolizer
+    metabolizerTypes: [ Rat ]
+    groups:
+    - id: Alcohol
+
+- type: entity
+  id: OrganRatKingHeart
+  parent: OrganAnimalHeart
+  suffix: "rat king"
+  components:
+  - type: Metabolizer
+    maxReagents: 2
+    metabolizerTypes: [ Rat ]
+    groups:
+    - id: Medicine
+    - id: Poison
+    - id: Narcotic
+
+- type: entity
+  id: OrganRatKingKidneys
+  parent: OrganAnimalKidneys
+  suffix: "rat king"
+  components:
+  - type: Metabolizer
+    maxReagents: 5
+    metabolizerTypes: [ Rat ]
+    removeEmpty: true

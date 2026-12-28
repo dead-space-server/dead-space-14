@@ -143,6 +143,11 @@ public abstract partial class SharedConveyorController : VirtualController
             _job.Conveyed.Add(((uid, comp, fixtures, physics, xform), Vector2.Zero, false));
         }
 
+        // DS14-start
+        if (_job.Conveyed.Count == 0)
+            return;
+        // DS14-end
+
         _parallel.ProcessNow(_job, _job.Conveyed.Count);
 
         foreach (var ent in _job.Conveyed)
@@ -206,8 +211,10 @@ public abstract partial class SharedConveyorController : VirtualController
                 _mover.Friction(0f, frameTime: frameTime, friction: 40f, ref angularVelocity);
             }
 
-            PhysicsSystem.SetAngularVelocity(ent.Entity.Owner, angularVelocity);
-            PhysicsSystem.SetLinearVelocity(ent.Entity.Owner, velocity, wakeBody: false);
+            // DS14-start
+            PhysicsSystem.SetAngularVelocity(ent.Entity.Owner, angularVelocity, body: physics);
+            PhysicsSystem.SetLinearVelocity(ent.Entity.Owner, velocity, wakeBody: false, body: physics);
+            // DS14-end
 
             if (!IsConveyed((ent.Entity.Owner, ent.Entity.Comp2)))
             {

@@ -1,5 +1,8 @@
 using Content.Server.DeadSpace.Barks; // DS14-barks
 using Content.Shared.Chat;
+using Content.Shared.Clothing.Components; // DS14
+using Content.Shared.DeadSpace.GasMaskDispatch.Components; // DS14
+using Content.Shared.Inventory; // DS14
 using Content.Shared.Speech;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -17,6 +20,7 @@ namespace Content.Server.Speech
         [Dependency] private IRobustRandom _random = default!;
         [Dependency] private SharedAudioSystem _audio = default!;
         [Dependency] private BarkSystem _bark = default!; // DS14-barks
+        [Dependency] private InventorySystem _inventory = default!; // DS14
 
         public override void Initialize()
         {
@@ -32,7 +36,7 @@ namespace Content.Server.Speech
 
             // Play speech sound
             SoundSpecifier? contextSound;
-            var prototype = _protoManager.Index<SpeechSoundsPrototype>(ent.Comp.SpeechSounds);
+            var prototype = _protoManager.Index<SpeechSoundsPrototype>(GetMaskSpeechSounds(ent) ?? ent.Comp.SpeechSounds); // DS14: gas mask voice
 
             // Different sounds for ask/exclaim based on last character
             contextSound = message[^1] switch
@@ -59,6 +63,20 @@ namespace Content.Server.Speech
             return contextSound;
         }
 
+        // DS14-start: the radio hiss of security gas masks.
+        private ProtoId<SpeechSoundsPrototype>? GetMaskSpeechSounds(EntityUid uid)
+        {
+            if (!_inventory.TryGetSlotEntity(uid, "mask", out var mask) ||
+                !TryComp<GasMaskDispatchComponent>(mask, out var dispatch) ||
+                TryComp<MaskComponent>(mask, out var toggle) && toggle.IsToggled)
+            {
+                return null;
+            }
+
+            return dispatch.SpeechSounds;
+        }
+        // DS14-end
+
         private void OnEntitySpoke(EntityUid uid, SpeechComponent component, EntitySpokeEvent args)
         {
             if (component.SpeechSounds == null)
@@ -75,7 +93,8 @@ namespace Content.Server.Speech
             component.LastTimeSoundPlayed = currentTime;
 
             // DS14-barks-start: those who hear the babble do not also get the one speech sound.
-            if (_bark.Barks(uid))
+            // The hiss of a gas mask is heard by everyone.
+            if (_bark.Barks(uid) && GetMaskSpeechSounds(uid) == null)
             {
                 _audio.PlayEntity(sound, Filter.Pvs(uid).RemoveWhere(_bark.HearsBarks), uid, true);
                 return;

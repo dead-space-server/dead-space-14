@@ -3,6 +3,7 @@
 using System.Numerics;
 using Content.Server.Beam;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Shared.Ghost;
@@ -129,7 +130,7 @@ public sealed partial class LavalandLegionSentinelSystem : EntitySystem
         // Lavaland creatures (Legion itself, its skulls, fauna) are spared, like the mining faction in tg.
         return !HasComp<LavalandFaunaComponent>(mob) &&
                !HasComp<LavalandLegionMegafaunaComponent>(mob) &&
-               !HasComp<GhostComponent>(mob) &&
+               !HasComp<GhostComponent>(mob) && !HasComp<BodyPartComponent>(mob) &&
                _mobState.IsAlive(mob, mob.Comp);
     }
 

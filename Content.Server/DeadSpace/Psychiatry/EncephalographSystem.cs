@@ -1,5 +1,10 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Surgery;
+using System.Linq;
+using Content.Server.DeadSpace.Surgery;
+using Content.Shared.DeadSpace.Body.Neurology;
+using Content.Server.DeadSpace.Body.Neurology;
 using System.Numerics;
 using Content.Server.Popups;
 using Content.Shared.Chat;
@@ -8,6 +13,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.Psychiatry;
 using Content.Shared.Ghost;
+using Content.Shared.Hands;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
@@ -31,12 +37,14 @@ public sealed partial class EncephalographSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private PsychiatrySystem _psychiatry = default!;
+    [Dependency] private SurgerySystem _surgery = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+
+    [Dependency] private NeurologySystem _neurology = default!;
 
     private const float HearRange = 6f;
     private const float ScanRange = 4f;
@@ -44,8 +52,12 @@ public sealed partial class EncephalographSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<EncephalographSubjectComponent, BrainStimulusEvent>(OnStimulus);
         SubscribeLocalEvent<EncephalographComponent, AfterInteractEvent>(OnAfterInteract);
         SubscribeLocalEvent<EncephalographComponent, BoundUIClosedEvent>(OnUiClosed);
+        SubscribeLocalEvent<EncephalographComponent, StartSignalMessage>(OnStartSignal);
+        SubscribeLocalEvent<EncephalographComponent, PrintEncephalographMessage>(OnPrint);
+        SubscribeLocalEvent<EncephalographComponent, SignalReactionMessage>(OnSignalReaction);
         SubscribeNetworkEvent<PsychiatryUnrealSoundEvent>(OnUnrealSound);
         SubscribeLocalEvent<EncephalographSubjectComponent, MoveEvent>(OnMove);
         SubscribeLocalEvent<EncephalographSubjectComponent, DamageChangedEvent>(OnDamaged);
@@ -54,7 +66,8 @@ public sealed partial class EncephalographSystem : EntitySystem
         SubscribeLocalEvent<EncephalographSubjectComponent, UserInteractUsingEvent>(OnUse);
         SubscribeLocalEvent<EncephalographSubjectComponent, PsychiatryBrainActivityEvent>(OnBrainActivity);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
-        SubscribeNetworkEvent<PsychiatryTypingRequestEvent>(OnTyping);
+        SubscribeLocalEvent<MemoryCardComponent, BoundUIOpenedEvent>(OnCardOpened);
+        SubscribeLocalEvent<MemoryCardComponent, GotEquippedHandEvent>(OnCardPickedUp);
         _xform.OnGlobalMoveEvent += OnAnyMove;
     }
 
@@ -70,42 +83,21 @@ public sealed partial class EncephalographSystem : EntitySystem
         var query = EntityQueryEnumerator<EncephalographSubjectComponent>();
         while (query.MoveNext(out var uid, out var subject))
         {
-            if (!HasMesh(uid))
-            {
-                CloseScanners(subject, null);
-                continue;
-            }
-
             if (DropIfFar(uid, subject))
                 continue;
 
-            var changed = Decay(subject, frameTime);
-            if (_timing.CurTime < subject.TypingUntil)
-            {
-                subject.Activity[PsychiatryBrainRegion.Memory] = 1f;
-                changed = true;
-            }
+            Decay(subject, frameTime);
+            UpdateSignal(uid, subject);
 
+            var fear = _psychiatry.InkblotFear(uid);
             if (FearHeld(uid))
-            {
-                subject.Activity.TryGetValue(PsychiatryBrainRegion.Fear, out var fear);
-                if (fear < 0.9f)
-                {
-                    subject.Activity[PsychiatryBrainRegion.Fear] = 0.9f;
-                    changed = true;
-                }
-            }
-
+                fear = Math.Max(fear, 0.9f);
             if (IsSick(uid) && GhostNearby(uid))
-            {
-                subject.Activity.TryGetValue(PsychiatryBrainRegion.Fear, out var fear);
-                if (fear < 0.85f)
-                {
-                    subject.Activity[PsychiatryBrainRegion.Fear] = 0.85f;
-                    changed = true;
-                }
-            }
-            if (!changed || _timing.CurTime < subject.NextUiPush)
+                fear = Math.Max(fear, 0.85f);
+            if (fear > subject.Activity.GetValueOrDefault(PsychiatryBrainRegion.Fear))
+                subject.Activity[PsychiatryBrainRegion.Fear] = fear;
+
+            if (_timing.CurTime < subject.NextUiPush)
                 continue;
 
             subject.NextUiPush = _timing.CurTime + TimeSpan.FromSeconds(0.1);
@@ -118,9 +110,9 @@ public sealed partial class EncephalographSystem : EntitySystem
         if (args.Handled || !args.CanReach || args.Target is not { } target)
             return;
 
-        if (!_inventory.TryGetSlotEntity(target, "head", out var head) || !HasComp<NeuroMeshComponent>(head.Value))
+        if (ConnectionError(target, ent.Comp) is { } error)
         {
-            _popup.PopupEntity(Loc.GetString("psychiatry-enceph-no-mesh"), args.User, args.User);
+            _popup.PopupEntity(Loc.GetString(error), args.User, args.User);
             args.Handled = true;
             return;
         }
@@ -158,8 +150,12 @@ public sealed partial class EncephalographSystem : EntitySystem
     private void Detach(Entity<EncephalographComponent> scanner, EntityUid target)
     {
         scanner.Comp.ScanTarget = null;
+        scanner.Comp.Readings.Clear();
         if (!TryComp<EncephalographSubjectComponent>(target, out var subject))
             return;
+
+        if (subject.SignalSource == scanner.Owner)
+            StopSignal(target, subject);
 
         subject.Scanners.Remove(scanner.Owner);
         if (subject.Scanners.Count == 0)
@@ -204,19 +200,31 @@ public sealed partial class EncephalographSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
+        var localSpeech = !args.IsRadioSpeech && args.ObfuscatedMessage == null;
+        if (localSpeech && TryComp<EncephalographSubjectComponent>(args.Source, out var speaker))
+            speaker.PatientSpeech++;
         Pulse(args.Source, PsychiatryBrainRegion.Voice, 1f);
         Pulse(args.Source, PsychiatryBrainRegion.Hearing, 0.9f);
 
         var origin = _xform.GetWorldPosition(args.Source);
         var map = Transform(args.Source).MapID;
         var query = EntityQueryEnumerator<EncephalographSubjectComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        while (query.MoveNext(out var uid, out var subject, out var xform))
         {
             if (uid == args.Source || xform.MapID != map)
                 continue;
             if ((_xform.GetWorldPosition(xform) - origin).LengthSquared() > HearRange * HearRange)
                 continue;
             Pulse(uid, PsychiatryBrainRegion.Hearing, 0.85f);
+            if (!localSpeech)
+                continue;
+            foreach (var scanner in subject.Scanners)
+            {
+                if (TerminatingOrDeleted(scanner) || !_ui.IsUiOpen(scanner, EncephalographUiKey.Key, args.Source))
+                    continue;
+                subject.OperatorSpeech++;
+                break;
+            }
         }
     }
 
@@ -234,9 +242,8 @@ public sealed partial class EncephalographSystem : EntitySystem
         subject.NextUiPush = TimeSpan.Zero;
     }
 
-    private static bool Decay(EncephalographSubjectComponent subject, float frameTime)
+    private static void Decay(EncephalographSubjectComponent subject, float frameTime)
     {
-        var changed = false;
         foreach (var region in Enum.GetValues<PsychiatryBrainRegion>())
         {
             subject.Activity.TryGetValue(region, out var value);
@@ -246,40 +253,147 @@ public sealed partial class EncephalographSystem : EntitySystem
             var next = value * MathF.Exp(-2.4f * frameTime);
             if (next < 0.04f)
                 next = 0f;
-            if (MathF.Abs(next - value) > 0.001f)
-                changed = true;
             subject.Activity[region] = next;
         }
+    }
 
-        return changed;
+    private void OnStimulus(Entity<EncephalographSubjectComponent> ent, ref BrainStimulusEvent args)
+    {
+        Pulse(ent.Owner, (PsychiatryBrainRegion) args.Function, 1f);
+    }
+
+    internal void Sample(EntityUid uid, EncephalographBoundUserInterfaceState state)
+    {
+        if (_neurology.Tissue(uid) is not { } brain)
+            return;
+
+        state.Shape = brain.Shape;
+        state.Positronic = brain.Shape == BrainShape.Processor;
+        state.Coverage = 0;
+        Array.Clear(state.Signals);
+        state.Palette = brain.Palette;
+        var head = CompOrNull<CranialComponent>(uid);
+        state.Pressure = head?.Pressure ?? 0;
+        state.Heat = 0;
+        var contacts = CompOrNull<CorticalContactsComponent>(uid);
+        state.Contacts = contacts?.Items.Values.ToArray() ?? [];
+        var covered = BrainCovered(uid);
+        state.Mesh = covered && !state.Positronic && WearsMesh(uid);
+        state.Direct = covered && state.Positronic;
+        var full = state.Mesh || state.Direct;
+        var query = new BrainActivityQuery();
+        RaiseLocalEvent(uid, ref query);
+        var activity = state.Activity;
+        state.Activity = new();
+        var memoryPeak = TryComp<EncephalographSubjectComponent>(uid, out var subject) &&
+                         _timing.CurTime < subject.MemoryPeakUntil;
+        var now = _timing.CurTime.TotalSeconds;
+        for (var i = 0; i < BrainMap.Count; i++)
+        {
+            var region = (PsychiatryBrainRegion) brain.Functions[i % BrainMap.Half];
+            if (!full && !state.Contacts.Any(p => BrainMap.Locate(p, brain.Shape) == i))
+                continue;
+            state.Coverage |= BrainMap.Bit(i);
+            if (state.Positronic)
+                state.Heat = Math.Max(state.Heat, brain.Heat[i]);
+            var level = activity.GetValueOrDefault(region);
+            if ((query.Foci & BrainMap.Bit(i)) != 0 && (now + i * 0.6) % 7 < 1.15)
+                level = Math.Max(level, full ? 0.58f * (1f - 0.65f * query.Response) : 0.98f);
+            if (memoryPeak && region == PsychiatryBrainRegion.Memory && (query.Foci & BrainMap.Bit(i)) != 0)
+                level = 1f;
+            if (head != null && head.Probe >= 0 && head.Probe != i
+                && brain.Functions[head.Probe % BrainMap.Half] == (BrainFunction) region)
+                level *= 0.15f;
+            var strength = 1f - brain.Damage[i] / (float) BrainMap.Destroyed;
+            if ((brain.Hot & BrainMap.Bit(i)) != 0)
+                strength *= 0.5f;
+            state.Signals[i] = level * strength;
+            state.Activity[region] = Math.Max(state.Activity.GetValueOrDefault(region), state.Signals[i]);
+        }
     }
 
     private void Push(EntityUid target, EncephalographSubjectComponent subject)
     {
         var activity = new Dictionary<PsychiatryBrainRegion, float>(subject.Activity);
-        var state = new EncephalographBoundUserInterfaceState(GetNetEntity(target), activity, _psychiatry.IsPositronic(target));
-        foreach (var scanner in subject.Scanners)
+        var state = new EncephalographBoundUserInterfaceState(GetNetEntity(target), activity, false);
+        state.OperatorSpeech = subject.OperatorSpeech;
+        state.PatientSpeech = subject.PatientSpeech;
+        Sample(target, state);
+        if (state.Direct)
         {
-            if (TerminatingOrDeleted(scanner))
+            state.CanTransmit = subject.Signal == null && _timing.CurTime >= subject.NextSignal && CanReceive(target, subject);
+            state.Signal = subject.Signal;
+        }
+        foreach (var scanner in subject.Scanners.ToArray())
+        {
+            if (TerminatingOrDeleted(scanner) || !TryComp<EncephalographComponent>(scanner, out var device))
+            {
+                subject.Scanners.Remove(scanner);
                 continue;
-            _ui.SetUiState(scanner, EncephalographUiKey.Key, state);
+            }
+
+            if (state.Coverage == 0 || device.Oscilloscope != state.Positronic)
+            {
+                _ui.CloseUi(scanner, EncephalographUiKey.Key);
+                continue;
+            }
+
+            if (!_ui.TryGetUiState<EncephalographBoundUserInterfaceState>(scanner, EncephalographUiKey.Key, out var current) ||
+                !SameReadout(current, state))
+            {
+                current = state;
+                _ui.SetUiState(scanner, EncephalographUiKey.Key, current);
+            }
+
+            Record(device, current, _timing.CurTime);
         }
+        if (subject.Scanners.Count == 0)
+            RemComp<EncephalographSubjectComponent>(target);
     }
 
-    private bool HasMesh(EntityUid uid)
+    private static bool SameReadout(EncephalographBoundUserInterfaceState a, EncephalographBoundUserInterfaceState b)
     {
-        return _inventory.TryGetSlotEntity(uid, "head", out var head) && HasComp<NeuroMeshComponent>(head.Value);
-    }
+        if (a.Target != b.Target || a.Positronic != b.Positronic || a.Shape != b.Shape || a.Palette != b.Palette ||
+            a.Pressure != b.Pressure || a.Heat != b.Heat || a.Coverage != b.Coverage || a.Mesh != b.Mesh ||
+            a.Direct != b.Direct || a.Signal != b.Signal || a.CanTransmit != b.CanTransmit ||
+            a.OperatorSpeech != b.OperatorSpeech || a.PatientSpeech != b.PatientSpeech ||
+            !a.Signals.AsSpan().SequenceEqual(b.Signals) || !a.Contacts.AsSpan().SequenceEqual(b.Contacts) ||
+            a.Activity.Count != b.Activity.Count)
+            return false;
 
-    private void CloseScanners(EncephalographSubjectComponent subject, string? popup)
-    {
-        var scanners = new List<EntityUid>(subject.Scanners);
-        foreach (var scanner in scanners)
+        foreach (var (region, level) in a.Activity)
         {
-            if (popup != null)
-                _popup.PopupEntity(Loc.GetString(popup), scanner);
-            _ui.CloseUi(scanner, EncephalographUiKey.Key);
+            if (!b.Activity.TryGetValue(region, out var other) || level != other)
+                return false;
         }
+
+        return true;
+    }
+
+    private bool BrainCovered(EntityUid uid)
+    {
+        return !TryComp<SurgerySiteComponent>(uid, out var site) || !_surgery.BrainUncovered(uid, site);
+    }
+
+    private bool WearsMesh(EntityUid uid)
+    {
+        return _inventory.TryGetSlotEntity(uid, "head", out var head) && HasComp<NeuroMeshComponent>(head);
+    }
+
+    internal string? ConnectionError(EntityUid target, EncephalographComponent device)
+    {
+        var shape = _neurology.Tissue(target)?.Shape;
+        var cpu = shape == BrainShape.Processor;
+        if (cpu != device.Oscilloscope)
+            return cpu ? "neuro-needs-scope" : "neuro-no-port";
+        if (shape == null)
+            return "neuro-no-signal";
+        if (BrainCovered(target))
+            return cpu || WearsMesh(target) ? null : "psychiatry-enceph-no-mesh";
+        if (TryComp<CorticalContactsComponent>(target, out var contacts) && contacts.Items.Count > 0)
+            return null;
+
+        return cpu ? "neuro-needs-clip" : "neuro-needs-electrode";
     }
 
     private bool DropIfFar(EntityUid patient, EncephalographSubjectComponent subject)
@@ -348,23 +462,6 @@ public sealed partial class EncephalographSystem : EntitySystem
         return _thresholds.TryGetIncapPercentage(uid, damage.TotalDamage, out var percent)
                && percent != null
                && percent.Value >= 0.5f;
-    }
-
-    private void OnTyping(PsychiatryTypingRequestEvent ev, EntitySessionEventArgs args)
-    {
-        if (args.SenderSession.AttachedEntity is not { } uid)
-            return;
-        if (!TryComp<EncephalographSubjectComponent>(uid, out var subject))
-            return;
-
-        if (!ev.Typing)
-        {
-            subject.TypingUntil = TimeSpan.Zero;
-            return;
-        }
-
-        subject.TypingUntil = _timing.CurTime + TimeSpan.FromSeconds(0.6);
-        Pulse(uid, PsychiatryBrainRegion.Memory, 1f);
     }
 
     private void OnAnyMove(ref MoveEvent args)

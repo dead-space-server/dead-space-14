@@ -40,6 +40,7 @@ public sealed partial class PlayerPanelEui : BaseEui
         PlayerPanel.OnRejuvenate += () => SendMessage(new PlayerPanelRejuvenationMessage());
         PlayerPanel.OnDelete += () => SendMessage(new PlayerPanelDeleteMessage());
         PlayerPanel.OnFollow += () => SendMessage(new PlayerPanelFollowMessage());
+        PlayerPanel.OnLinkedBanExemptionToggle += enabled => SendMessage(new PlayerPanelLinkedBanExemptionMessage(enabled)); //DS-14
 
         PlayerPanel.OnClose += () => SendMessage(new CloseEuiMessage());
     }
@@ -66,6 +67,7 @@ public sealed partial class PlayerPanelEui : BaseEui
         PlayerPanel.SetBans(s.TotalBans, s.TotalRoleBans);
         PlayerPanel.SetNotes(s.TotalNotes);
         PlayerPanel.SetWhitelisted(s.Whitelisted);
+        PlayerPanel.SetLinkedBanExemption(s.LinkedBanExempt); //DS-14
         PlayerPanel.SetSharedConnections(s.SharedConnections);
         PlayerPanel.SetFrozen(s.CanFreeze, s.Frozen);
         PlayerPanel.SetAhelp(s.CanAhelp);

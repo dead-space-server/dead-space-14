@@ -7,6 +7,7 @@ using Content.Server.Guardian;
 using Content.Server.NPC.HTN;
 using Content.Server.Parallax;
 using Content.Server.Tiles;
+using Content.Shared.Body.Part;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -84,6 +85,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     [Dependency] private Robust.Shared.EntitySerialization.Systems.MapLoaderSystem _mapLoader = default!;
     [Dependency] private Content.Server.Decals.DecalSystem _decals = default!;
     [Dependency] private BiomeSystem _biome = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -107,6 +109,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     private readonly List<(Vector2i Index, Tile Tile)> _reservedTiles = new();
     private readonly List<(Vector2i Index, Tile Tile)> _terrainTiles = new();
     private readonly HashSet<Vector2i> _decorationTiles = new();
+    private readonly HashSet<Vector2i> _decalTiles = new();
     private readonly HashSet<Entity<MobStateComponent>> _sealMobs = new();
     private int _nextArenaId = 1;
 
@@ -217,6 +220,9 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var width = NormalizeArenaSize(arenaPrototype.Size <= 0
             ? DefaultArenaSize
             : arenaPrototype.Size);
+        // A mini-boss clears just its own patch of land: as large as the prototype says, without the arena minimum.
+        if (arenaPrototype.MiniBoss)
+            width = Math.Max(1, arenaPrototype.Size);
         var height = width;
 
         // A ready-made grid: loaded on a scratch map first to measure it, moved onto lavaland once placed.
@@ -243,15 +249,18 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             height = layout.Count | 1;
         }
 
-        // A cave arena takes the fight square plus its rock ring. If there is no room for the full cave,
-        // try a thinner rock ring and at last a plain arena, so the boss is never left out.
+        // A cave arena takes the fight square plus its rock ring. If there is no room for the full cave, try a thinner
+        // ring down to the boss's own wall, a few times over. Never a thicker one: the rock inside the wall is mined
+        // out and the arena grows past its fight square. Never the plain arena with four entrances either.
         var cave = layout == null && loadedGrid == null ? arenaPrototype.Cave : null;
         var caveThickness = 0;
         var footprint = width;
         Vector2i center = default;
         var placed = false;
+        var fullRing = cave != null ? Math.Max(3, cave.Thickness) : 0;
+        var thinRing = cave != null ? Math.Clamp(cave.Shell, 3, fullRing) : 0;
         var tries = cave != null
-            ? new[] { Math.Max(3, cave.Thickness), Math.Max(5, cave.Thickness * 2 / 3), Math.Max(4, cave.Shell + 2), 0 }
+            ? new[] { fullRing, thinRing, thinRing, thinRing }
             : new[] { 0 };
         foreach (var thickness in tries)
         {
@@ -284,6 +293,14 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         PrepareArenaTerrain(mapUid, terrainGrid, biome, floorTile, arenaPrototype.NaturalFloors, naturalFloor, center, footprint, footprint);
         await Timer.Delay(1, cancellation);
 
+        // A mini-boss needs no arena: it stands on the cleared land, outside the arena bookkeeping.
+        if (arenaPrototype.MiniBoss)
+        {
+            Spawn(arenaPrototype.BossPrototype, _map.GridTileToLocal(mapUid, terrainGrid, center));
+            Log.Info($"Lavaland mini-boss {arenaPrototype.ID} spawned at {center}.");
+            return true;
+        }
+
         var mapId = Transform(mapUid).MapID;
         Entity<MapGridComponent> grid;
         if (loadedGrid is { } loaded)
@@ -301,8 +318,19 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         }
 
         _metadata.SetEntityName(grid.Owner, arenaPrototype.ArenaName);
-        // New grids are drawn as if roofed; the arena is open sky like the land around it.
-        RemComp<ImplicitRoofComponent>(grid.Owner);
+        if (arenaPrototype.DeepNight is { } arenaDeepNight)
+            EnsureComp<LavalandArenaDeepNightComponent>(grid.Owner).Config = arenaDeepNight;
+        // New grids are drawn as if roofed; the arena is open sky like the land around it, unless it has a roof.
+        if (arenaPrototype.RoofColor is { } roofColor)
+        {
+            var roof = EnsureComp<ImplicitRoofComponent>(grid.Owner);
+            roof.Color = roofColor;
+            Dirty(grid.Owner, roof);
+        }
+        else
+        {
+            RemComp<ImplicitRoofComponent>(grid.Owner);
+        }
 
         CaveLayout? caveLayout = null;
         var layoutSealTiles = new List<(Vector2i Tile, Vector2i Inward)>();
@@ -346,6 +374,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
                 random,
                 cancellation);
             DigCaveExits(mapUid, terrainGrid, biome, center, cave, caveLayout, random);
+            PaintArenaEdge(grid, width, arenaPrototype);
         }
         else
         {
@@ -388,6 +417,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         arena.Origin = origin;
         arena.Width = width;
         arena.Height = height;
+        arena.EdgeWidth = arenaPrototype.EdgeWidth;
+        arena.HealthMultiplierPerExtraPlayer = Math.Max(1f, arenaPrototype.HealthMultiplierPerExtraPlayer);
         arena.FightStartDistance = arenaPrototype.FightStartDistance > 0f
             ? arenaPrototype.FightStartDistance
             : GetDefaultFightStartDistance(width, height);
@@ -523,6 +554,13 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         _terrainTiles.Clear();
 
         ClearClearableTerrainEntities(mapUid, terrainGrid, bounds);
+
+        // The biome may have laid its grass here before the arena was cut out; the reserved tiles keep it from
+        // coming back.
+        foreach (var (decal, _) in _decals.GetDecalsIntersecting(mapUid, reserveBounds))
+        {
+            _decals.RemoveDecal(mapUid, decal);
+        }
     }
 
     /// <summary>The arena floor at a tile of the arena grid: the land's look where known, else the arena floor.</summary>
@@ -531,6 +569,28 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         return naturalFloor != null && naturalFloor.TryGetValue(center + local, out var tile)
             ? tile
             : CreateTile(floorTile);
+    }
+
+    private void PaintArenaEdge(Entity<MapGridComponent> grid, int width, LavalandBossArenaPrototype arenaPrototype)
+    {
+        if (arenaPrototype.EdgeWidth <= 0 || arenaPrototype.EdgeTile is not { } tileId ||
+            !_tileDefinition.TryGetDefinition(tileId, out var definition))
+        {
+            return;
+        }
+
+        var half = width / 2;
+        var tiles = new List<(Vector2i Index, Tile Tile)>();
+        for (var x = -half; x <= half; x++)
+        {
+            for (var y = -half; y <= half; y++)
+            {
+                if (IsEdgeOffset(new Vector2i(x, y), half, arenaPrototype.EdgeWidth))
+                    tiles.Add((new Vector2i(x, y), CreateTile(definition)));
+            }
+        }
+
+        _map.SetTiles(grid, grid, tiles);
     }
 
     private async Task FillArenaFloor(
@@ -1120,6 +1180,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             return;
 
         _decorationTiles.Clear();
+        _decalTiles.Clear();
 
         foreach (var decoration in decorations)
         {
@@ -1152,6 +1213,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         }
 
         _decorationTiles.Clear();
+        _decalTiles.Clear();
     }
 
     private int SpawnDecorationCluster(
@@ -1187,6 +1249,9 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             if (decoration.Decals.Count > 0)
             {
                 // Decals lie on the floor: they do not take the tile from other decorations.
+                if (!_decalTiles.Add(tile))
+                    continue;
+
                 var decal = decoration.Decals[random.Next(decoration.Decals.Count)];
                 _decals.TryAddDecal(decal.Id, new EntityCoordinates(gridUid, tile), out _, decoration.DecalColor,
                     Angle.FromDegrees(random.Next(4) * 90), cleanable: true);
@@ -1527,6 +1592,45 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
                (arena.Sealed || arena.SealedByConstruction) && !arena.Ended;
     }
 
+    /// <summary>
+    /// The strip along the walls throws back those who walk into it, but a jump would fly over it into the passages:
+    /// nobody fighting in such an arena jumps into the strip or past it. Tells the jumper why.
+    /// </summary>
+    public bool IsJumpBlockedByEdge(EntityUid user, MapCoordinates target)
+    {
+        if (!TryComp(user, out TransformComponent? xform) ||
+            !TryComp<LavalandBossArenaComponent>(xform.GridUid, out var arena) ||
+            arena.EdgeWidth <= 0 || !arena.FightStarted || arena.Ended ||
+            !TryComp<MapGridComponent>(arena.Grid, out var grid) ||
+            // Those still in a passage are not held.
+            !IsCombatParticipant(user, arena) ||
+            !IsAtEdge(arena, _map.TileIndicesFor(arena.Grid, grid, target)))
+        {
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("lavaland-arena-edge-jump"), user, user, PopupType.MediumCaution);
+        return true;
+    }
+
+    /// <summary>In the strip along the walls or beyond it.</summary>
+    internal static bool IsAtEdge(LavalandBossArenaComponent arena, Vector2i tile)
+    {
+        return IsEdgeOffset(tile - arena.Origin, arena.Width / 2, arena.EdgeWidth);
+    }
+
+    /// <summary>
+    /// The strip runs along the walls and rounds off the corners: what is left free is no farther from the middle than
+    /// from the middle to a side. The corners lie farther than curving shots from the middle reach, so nobody
+    /// waits out the fight standing in one.
+    /// </summary>
+    private static bool IsEdgeOffset(Vector2i offset, int half, int edgeWidth)
+    {
+        var inner = half - edgeWidth;
+        return Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) > inner ||
+               offset.X * offset.X + offset.Y * offset.Y > inner * inner;
+    }
+
     private void TrySealArena(Entity<LavalandBossArenaComponent> arena, bool force = false)
     {
         var comp = arena.Comp;
@@ -1745,7 +1849,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             foreach (var reward in rewards)
             {
                 if (_prototype.HasIndex<EntityPrototype>(reward.Id))
-                    Spawn(reward.Id, fallbackXform.Coordinates);
+                    _mimics.SpawnReward(reward, fallbackXform.Coordinates);
             }
 
             return;
@@ -1764,7 +1868,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
             var offset = RewardOffsets[Math.Min(i, RewardOffsets.Length - 1)];
             var tile = FindRewardTile(gridUid, grid, center + offset, center);
 
-            Spawn(reward.Id, _map.GridTileToLocal(gridUid, grid, tile));
+            _mimics.SpawnReward(reward, _map.GridTileToLocal(gridUid, grid, tile));
         }
     }
 
@@ -2076,7 +2180,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
     internal bool IsCombatParticipant(EntityUid uid, LavalandBossArenaComponent arena)
     {
         return Exists(uid) &&
-               !HasComp<GhostComponent>(uid) &&
+               !HasComp<GhostComponent>(uid) && !HasComp<BodyPartComponent>(uid) &&
                // A skeleton's dropped skull holds its player but is no creature to fight.
                HasComp<MobStateComponent>(uid) &&
                !_container.IsEntityOrParentInContainer(uid) && // DS14
@@ -2278,6 +2382,7 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
         var prototypeId = MetaData(uid).EntityPrototype?.ID;
         return prototypeId is not null &&
                (prototypeId.StartsWith("WallRockBasalt", StringComparison.Ordinal) ||
+                prototypeId.StartsWith("WallRockSnow", StringComparison.Ordinal) ||
                 prototypeId is "FloorLavaEntity" or "FloorChasmEntity");
     }
 
@@ -2496,6 +2601,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
 
         return Math.Min(value, MaxArenaSize);
     }
+
+
     private void TryScaleBossHpForParticipants(Entity<LavalandBossArenaComponent> arena)
     {
         var count = arena.Comp.Participants.Count;
@@ -2504,11 +2611,8 @@ public sealed partial class LavalandBossArenaSystem : EntitySystem
 
         arena.Comp.PeakParticipantCount = count;
 
-        float newMax;
-        if (!arena.Comp.FightStarted)
-            newMax = arena.Comp.MaxHealth * (1f + 0.20f * (count - 1));
-        else
-            newMax = arena.Comp.ScaledMaxHealth * 1.30f;
+        // Each fighter after the first multiplies its health; the attacks stay as they are.
+        var newMax = arena.Comp.MaxHealth * MathF.Pow(arena.Comp.HealthMultiplierPerExtraPlayer, count - 1);
 
         if (newMax <= arena.Comp.ScaledMaxHealth)
             return;

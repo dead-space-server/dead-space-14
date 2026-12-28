@@ -25,6 +25,7 @@ public sealed partial class LavalandNecropolisTendrilSystem : EntitySystem
 {
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private LavalandFaunaRaidSystem _raid = default!;
+    [Dependency] private LavalandChestMimicSystem _mimics = default!;
     [Dependency] private BiomeSystem _biome = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -121,7 +122,7 @@ public sealed partial class LavalandNecropolisTendrilSystem : EntitySystem
         ent.Comp.Destroyed = true;
         var coords = Transform(ent.Owner).Coordinates;
 
-        Spawn(ent.Comp.ChestPrototype.Id, coords);
+        _mimics.SpawnReward(ent.Comp.ChestPrototype, coords);
         Spawn(ent.Comp.CollapsePrototype.Id, coords);
     }
 

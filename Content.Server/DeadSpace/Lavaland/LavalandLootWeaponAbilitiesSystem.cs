@@ -54,6 +54,7 @@ public sealed partial class LavalandLootWeaponAbilitiesSystem : EntitySystem
     [Dependency] private GatherableSystem _gatherable = default!;
     [Dependency] private GunSystem _gun = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private LavalandBossArenaSystem _arenas = default!;
     [Dependency] private LavalandLootWeaponsSystem _weapons = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -268,6 +269,9 @@ public sealed partial class LavalandLootWeaponAbilitiesSystem : EntitySystem
         {
             var target = _transform.ToMapCoordinates(coordinates);
             var thrower = ent.Comp.Thrower;
+            if (_arenas.IsJumpBlockedByEdge(thrower, target))
+                return;
+
             var distance = Vector2.Distance(_transform.GetMapCoordinates(thrower).Position, target.Position);
             // A plain rush to the dagger, without the blink's trail of blood.
             _blink.TryStartDash(thrower, target, Math.Max(20f, distance / 0.4f), TimeSpan.FromSeconds(0.6),

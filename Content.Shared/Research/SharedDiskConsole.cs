@@ -14,6 +14,7 @@ public sealed class DiskConsoleBoundUserInterfaceState : BoundUserInterfaceState
     public bool CanPrint;
     public int PointCost;
     public int ServerPoints;
+    public bool UsesData; // DS14
 
     public DiskConsoleBoundUserInterfaceState(int serverPoints, int pointCost, bool canPrint)
     {
@@ -28,3 +29,16 @@ public sealed class DiskConsolePrintDiskMessage : BoundUserInterfaceMessage
 {
 
 }
+
+//DS14-start
+[Serializable, NetSerializable]
+public sealed class DiskConsolePrintResearchDiskMessage : BoundUserInterfaceMessage
+{
+    public int Amount;
+
+    public DiskConsolePrintResearchDiskMessage(int amount)
+    {
+        Amount = amount;
+    }
+}
+//DS14-end

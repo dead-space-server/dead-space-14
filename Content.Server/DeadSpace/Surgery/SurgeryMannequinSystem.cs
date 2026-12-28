@@ -94,6 +94,15 @@ public sealed partial class SurgeryMannequinSystem : EntitySystem
             return;
 
         var target = ent.Owner;
+        if (ent.Comp.Examiner is { } examiner && TerminatingOrDeleted(examiner))
+            ent.Comp.Examiner = null;
+        if (ent.Comp.Examiner != null && ent.Comp.Examiner != args.User)
+            return;
+
+        Training(ent, look.Species.Id, args);
+        if (ent.Comp.Examiner != null)
+            return;
+
         var speciesCategory = new VerbCategory("surgery-mannequin-verb-species", null);
         foreach (var species in _prototype.EnumeratePrototypes<SpeciesPrototype>())
         {
@@ -106,6 +115,7 @@ public sealed partial class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString(species.Name),
                 Category = speciesCategory,
                 Disabled = look.Species == id,
+                Selected = look.Species == id,
                 Act = () => Swap(target, id),
             });
         }
@@ -122,6 +132,7 @@ public sealed partial class SurgeryMannequinSystem : EntitySystem
                 Text = Loc.GetString($"humanoid-profile-editor-sex-{picked.ToString().ToLowerInvariant()}-text"),
                 Category = sexCategory,
                 Disabled = look.Sex == picked,
+                Selected = look.Sex == picked,
                 Act = () => _humanoid.SetSex(target, picked),
             });
         }

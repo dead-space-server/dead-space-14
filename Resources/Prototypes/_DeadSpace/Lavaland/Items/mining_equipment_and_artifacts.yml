@@ -310,7 +310,7 @@
   parent: BaseItem
   id: LavalandWarpCubeRed
   name: красный куб
-  description: Загадочный красный куб. Использование переносит вас к его синему близнецу. Работает только на Лаваленде и в пещерах.
+  description: Загадочный красный куб. Использование переносит вас к его синему близнецу. Работает только на Тау Волантис и в пещерах.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/warp_cube.rsi
@@ -327,7 +327,7 @@
   parent: BaseItem
   id: LavalandWarpCubeBlue
   name: синий куб
-  description: Загадочный синий куб. Использование переносит вас к его красному близнецу. Работает только на Лаваленде и в пещерах.
+  description: Загадочный синий куб. Использование переносит вас к его красному близнецу. Работает только на Тау Волантис и в пещерах.
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
@@ -356,7 +356,7 @@
   parent: BaseItem
   id: LavalandImmortalityTalisman
   name: талисман бессмертия
-  description: Жуткий талисман. Использование вырывает вас из реальности на 10 секунд — вы неуязвимы, но ничего не можете сделать.
+  description: Жуткий талисман. Использование вырывает вас из реальности на 10 секунд — вы неуязвимы, раны затягиваются, но сделать вы ничего не можете.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/immortality_talisman.rsi
@@ -365,10 +365,10 @@
     size: Small
   - type: LavalandImmortalityTalisman
     duration: 10
-    cooldown: 60
-  # Shows the recharge on the icon, like any item with a use delay; the same 60 seconds.
+    cooldown: 240
+  # Shows the recharge on the icon, like any item with a use delay; the same 240 seconds.
   - type: UseDelay
-    delay: 60
+    delay: 240
   - type: StaticPrice
     price: 3000
 
@@ -394,7 +394,7 @@
   parent: BaseItem
   id: LavalandShipInBottle
   name: корабль в бутылке
-  description: В бутылке плещется крошечная лодка для плавания по лаве. Используйте, чтобы выпустить её; ударьте бутылкой по лодке, чтобы убрать обратно.
+  description: В бутылке плещется крошечная лодка для плавания по жидкой плазме. Используйте, чтобы выпустить её; ударьте бутылкой по лодке, чтобы убрать обратно.
   components:
   - type: Sprite
     sprite: _DeadSpace/Lavaland/Objects/Specific/ship_in_a_bottle.rsi
@@ -532,68 +532,32 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Action
-    icon: { sprite: _DeadSpace/Lavaland/Clothing/berserker_suit.rsi, state: icon }
+    icon: { sprite: _DeadSpace/Lavaland/Clothing/OuterClothing/Outer/marinne.rsi, state: icon }
     useDelay: 1
   - type: InstantAction
     event: !type:LavalandBerserkActionEvent
 
-- type: entity
-  parent: ClothingOuterBaseToggleable
-  id: ClothingOuterLavalandBerserker
-  name: доспех берсерка
-  description: Громоздкий доспех, одержимый тёмной силой. Получая урон, он копит ярость; на полном заряде можно впасть в берсерк — урон по вам режется, вы быстрее, но стрелять не сможете.
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Lavaland/Clothing/berserker_suit.rsi
-  - type: Clothing
-    sprite: _DeadSpace/Lavaland/Clothing/berserker_suit.rsi
-  - type: Item
-    size: Huge
-  - type: ToggleableClothing
-    clothingPrototype: ClothingHeadLavalandBerserkerHood
-    slot: head
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.7
-        Slash: 0.7
-        Piercing: 0.7
-        Heat: 0.8
-        Cold: 0.8
-  - type: FireProtection
-    reduction: 0.5
-  - type: LavalandBerserkerSuit
-    maxCharge: 100
-    damageToCharge: 0.75
-    drainPerSecond: 5
-    speedMultiplier: 1.25
-    activeModifiers:
-      coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.5
-    activateSound: /Audio/Effects/demon_attack1.ogg
-  - type: StaticPrice
-    price: 4000
-
-- type: entity
-  parent: ClothingHeadBase
-  id: ClothingHeadLavalandBerserkerHood
-  categories: [ HideSpawnMenu ]
-  name: шлем берсерка
-  description: Тяжёлый шлем, одержимый тёмной силой.
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Lavaland/Clothing/berserker_hood.rsi
-  - type: Clothing
-    sprite: _DeadSpace/Lavaland/Clothing/berserker_hood.rsi
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.7
-        Slash: 0.7
-        Piercing: 0.7
-        Heat: 0.7
+- type: alert
+  id: LavalandBerserkerCharge
+  icons:
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power0
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power1
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power2
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power3
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power5
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power6
+  - sprite: /Textures/Interface/Alerts/ninja_power.rsi
+    state: power7
+  name: alerts-lavaland-berserker-name
+  description: alerts-lavaland-berserker-desc
+  minSeverity: 0
+  maxSeverity: 6
 
 - type: entity
   parent: ClothingBeltStorageBase

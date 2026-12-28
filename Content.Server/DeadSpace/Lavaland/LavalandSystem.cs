@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.DeadSpace.Lavaland.ChromiteCaves;
 using Content.Server.DeadSpace.Lavaland.Components;
+using Content.Shared.DeadSpace.Lavaland.Components;
 using Content.Server.Parallax;
 using Content.Server.Procedural;
 using Content.Server.Shuttles.Components;
@@ -193,6 +194,8 @@ public sealed partial class LavalandSystem : EntitySystem
         var marker = AddComp<LavalandMapComponent>(mapUid);
         marker.Station = station;
         marker.Planet = planetId;
+        if (planet.AmbientMusic is { } ambientMusic)
+            AddComp<LavalandAmbientMusicComponent>(mapUid).Collection = ambientMusic;
         marker.Seed = seed;
 
         _map.InitializeMap(mapId);
@@ -218,8 +221,9 @@ public sealed partial class LavalandSystem : EntitySystem
         // The custom grids (the ash walkers' base) first: the tendrils keep away from them.
         LoadCustomGrids(mapId, mapUid, grid, biome, planet, random, placedStructures, cancellation);
         await _tendrilPlacement.SetupMap(mapUid, planet, cancellation);
-        await _guaranteedSpawn.SetupMap(mapUid, planet, cancellation);
         await _bossArena.SpawnConfiguredArenas(mapUid, grid, biome, planet, random, cancellation);
+        // After the arenas: the mini-bosses keep away from their grids.
+        await _guaranteedSpawn.SetupMap(mapUid, planet, cancellation);
         await _faunaPopulation.SetupMap(mapUid, planet, cancellation);
         await _chromiteCaves.SetupCaves(mapUid, grid, planet, random, cancellation);
 
@@ -235,7 +239,7 @@ public sealed partial class LavalandSystem : EntitySystem
     {
         var warpUid = Spawn("GhostWarpPoint", new EntityCoordinates(mapUid, planet.JaunterDestinationOffset));
         var warp = EnsureComp<WarpPointComponent>(warpUid);
-        warp.Location = "Лаваленд";
+        warp.Location = "Тау Волантис";
         Dirty(warpUid, warp);
     }
 
@@ -261,7 +265,7 @@ public sealed partial class LavalandSystem : EntitySystem
             return;
 
         var exclusionUid = Spawn(null, new EntityCoordinates(mapUid, position));
-        _metadata.SetEntityName(exclusionUid, "Lavaland FTL exclusion");
+        _metadata.SetEntityName(exclusionUid, "Snowyard FTL exclusion");
 
         var exclusion = EnsureComp<LavalandFtlExclusionComponent>(exclusionUid);
         exclusion.Range = range;
@@ -1055,6 +1059,7 @@ public sealed partial class LavalandSystem : EntitySystem
         var prototypeId = MetaData(uid).EntityPrototype?.ID;
         return prototypeId is not null &&
                (prototypeId.StartsWith("WallRockBasalt", StringComparison.Ordinal) ||
+                prototypeId.StartsWith("WallRockSnow", StringComparison.Ordinal) ||
                 prototypeId is "FloorLavaEntity" or "FloorChasmEntity");
     }
 

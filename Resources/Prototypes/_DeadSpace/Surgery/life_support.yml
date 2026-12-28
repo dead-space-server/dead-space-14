@@ -1,0 +1,273 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  parent: BaseItem
+  id: SurgerySupportNeedle
+  name: extracorporeal line
+  description: Connect to a nearby patient. The bypass machine requires an operating table. Dropping the needle retracts the line.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Medical/iv_drip.rsi
+    state: needle
+    scale: 0.7, 0.7
+  - type: Item
+    size: Tiny
+    sprite: _DeadSpace/Medical/iv_drip.rsi
+    heldPrefix: needle-inhand
+  - type: SurgerySupportLine
+
+- type: entity
+  parent: ClothingMaskBreathMedical
+  id: SurgerySupportMask
+  name: ventilator mask
+  description: Fit to a nearby patient. Removing the mask disconnects the ventilator.
+  components:
+  - type: SurgerySupportLine
+
+- type: entity
+  parent: BaseMachinePowered
+  id: SurgerySupportHeart
+  name: circulatory bypass machine
+  description: Prime with a blood pack and connect a strapped patient on an operating table. Add an oxygenator and a suitable gas tank for lung support.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    layers:
+    - state: heart
+    - state: heart-off
+      map: ["enum.SurgerySupportVisuals.Display"]
+    - state: heart-reserve-1
+      map: ["enum.SurgerySupportVisuals.Reserve"]
+      visible: false
+    - state: heart-secondary-1
+      map: ["enum.SurgerySupportVisuals.Secondary"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SurgerySupportVisuals.Display:
+        enum.SurgerySupportVisuals.Display:
+          Off: { state: heart-off }
+          Idle: { state: heart-idle }
+          Running: { state: heart-running }
+      enum.SurgerySupportVisuals.Reserve:
+        enum.SurgerySupportVisuals.Reserve:
+          0: { visible: false }
+          1: { state: heart-reserve-1, visible: true }
+          2: { state: heart-reserve-2, visible: true }
+          3: { state: heart-reserve-3, visible: true }
+          4: { state: heart-reserve-4, visible: true }
+          5: { state: heart-reserve-5, visible: true }
+      enum.SurgerySupportVisuals.Secondary:
+        enum.SurgerySupportVisuals.Secondary:
+          0: { visible: false }
+          1: { state: heart-secondary-1, visible: true }
+          2: { state: heart-secondary-2, visible: true }
+          3: { state: heart-secondary-3, visible: true }
+          4: { state: heart-secondary-4, visible: true }
+          5: { state: heart-secondary-5, visible: true }
+  - type: SurgerySupportUnit
+    organ: Heart
+  - type: SolutionContainerManager
+    solutions:
+      tank:
+        maxVol: 100
+  - type: RefillableSolution
+    solution: tank
+  - type: DrainableSolution
+    solution: tank
+  - type: InjectableSolution
+    solution: tank
+  - type: DrawableSolution
+    solution: tank
+  - type: ExaminableSolution
+    solution: tank
+    exactVolume: true
+  - type: ContainerContainer
+    containers:
+      oxygenator: !type:ContainerSlot
+      oxygenTank: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      oxygenator:
+        name: ds-support-oxygenator
+        swap: false
+        whitelist:
+          tags:
+          - SurgeryOxygenator
+      oxygenTank:
+        name: ds-support-oxygen-tank
+        swap: false
+        whitelist:
+          components:
+          - GasTank
+
+- type: entity
+  parent: BaseFlatpack
+  id: SurgerySupportHeartFlatpack
+  name: circulatory bypass machine flatpack
+  components:
+  - type: Flatpack
+    entity: SurgerySupportHeart
+
+- type: cargoProduct
+  id: MedicalSurgerySupportHeart
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: heart
+  product: SurgerySupportHeartFlatpack
+  cost: 1500
+  category: cargoproduct-category-name-medical
+  group: medical
+
+- type: entity
+  parent: BaseMachinePowered
+  id: SurgerySupportLungs
+  name: ventilator
+  description: Anchor and power the ventilator. Fit an oxygen or nitrogen tank appropriate for the patient and put on the mask.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    layers:
+    - state: lungs
+    - state: lungs-off
+      map: ["enum.SurgerySupportVisuals.Display"]
+    - state: lungs-reserve-1
+      map: ["enum.SurgerySupportVisuals.Reserve"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SurgerySupportVisuals.Display:
+        enum.SurgerySupportVisuals.Display:
+          Off: { state: lungs-off }
+          Idle: { state: lungs-idle }
+          Running: { state: lungs-running }
+      enum.SurgerySupportVisuals.Reserve:
+        enum.SurgerySupportVisuals.Reserve:
+          0: { visible: false }
+          1: { state: lungs-reserve-1, visible: true }
+          2: { state: lungs-reserve-2, visible: true }
+          3: { state: lungs-reserve-3, visible: true }
+          4: { state: lungs-reserve-4, visible: true }
+          5: { state: lungs-reserve-5, visible: true }
+  - type: SurgerySupportUnit
+    organ: Lungs
+  - type: ContainerContainer
+    containers:
+      oxygenTank: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      oxygenTank:
+        name: ds-support-oxygen-tank
+        swap: false
+        whitelist:
+          components:
+          - GasTank
+
+- type: entity
+  parent: BaseFlatpack
+  id: SurgerySupportLungsFlatpack
+  name: ventilator flatpack
+  components:
+  - type: Flatpack
+    entity: SurgerySupportLungs
+
+- type: cargoProduct
+  id: MedicalSurgerySupportLungs
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: lungs
+  product: SurgerySupportLungsFlatpack
+  cost: 1500
+  category: cargoproduct-category-name-medical
+  group: medical
+
+- type: entity
+  parent: BaseMachinePowered
+  id: SurgerySupportKidneys
+  name: dialysis machine
+  description: Install a filter and fill with dialysate. Removes dissolved drugs as well as poisons. Requires anchoring and power.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    layers:
+    - state: kidneys
+    - state: kidneys-off
+      map: ["enum.SurgerySupportVisuals.Display"]
+    - state: kidneys-reserve-1
+      map: ["enum.SurgerySupportVisuals.Reserve"]
+      visible: false
+    - state: kidneys-secondary-1
+      map: ["enum.SurgerySupportVisuals.Secondary"]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SurgerySupportVisuals.Display:
+        enum.SurgerySupportVisuals.Display:
+          Off: { state: kidneys-off }
+          Idle: { state: kidneys-idle }
+          Running: { state: kidneys-running }
+      enum.SurgerySupportVisuals.Reserve:
+        enum.SurgerySupportVisuals.Reserve:
+          0: { visible: false }
+          1: { state: kidneys-reserve-1, visible: true }
+          2: { state: kidneys-reserve-2, visible: true }
+          3: { state: kidneys-reserve-3, visible: true }
+          4: { state: kidneys-reserve-4, visible: true }
+          5: { state: kidneys-reserve-5, visible: true }
+      enum.SurgerySupportVisuals.Secondary:
+        enum.SurgerySupportVisuals.Secondary:
+          0: { visible: false }
+          1: { state: kidneys-secondary-1, visible: true }
+          2: { state: kidneys-secondary-2, visible: true }
+          3: { state: kidneys-secondary-3, visible: true }
+          4: { state: kidneys-secondary-4, visible: true }
+          5: { state: kidneys-secondary-5, visible: true }
+  - type: SurgerySupportUnit
+    organ: Kidneys
+  - type: SolutionContainerManager
+    solutions:
+      tank:
+        maxVol: 100
+  - type: RefillableSolution
+    solution: tank
+  - type: DrainableSolution
+    solution: tank
+  - type: InjectableSolution
+    solution: tank
+  - type: DrawableSolution
+    solution: tank
+  - type: ExaminableSolution
+    solution: tank
+    exactVolume: true
+  - type: ContainerContainer
+    containers:
+      dialysisFilter: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      dialysisFilter:
+        name: ds-support-filter
+        swap: false
+        whitelist:
+          tags:
+          - SurgeryDialysisFilter
+
+- type: entity
+  parent: BaseFlatpack
+  id: SurgerySupportKidneysFlatpack
+  name: dialysis machine flatpack
+  components:
+  - type: Flatpack
+    entity: SurgerySupportKidneys
+
+- type: cargoProduct
+  id: MedicalSurgerySupportKidneys
+  icon:
+    sprite: _DeadSpace/Objects/Medical/life_support.rsi
+    state: kidneys
+  product: SurgerySupportKidneysFlatpack
+  cost: 1500
+  category: cargoproduct-category-name-medical
+  group: medical

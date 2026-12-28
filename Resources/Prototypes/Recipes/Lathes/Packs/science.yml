@@ -45,6 +45,7 @@
   - ClothingBackpackDuffelHolding
   - ClothingShoesBootsMagSuper # DS14
   - JetBoots # DS14
+  - ClothingOuterReactiveArmor # DS14
 
 - type: latheRecipePack
   id: PowerCells

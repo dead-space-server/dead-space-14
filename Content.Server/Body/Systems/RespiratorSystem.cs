@@ -155,6 +155,11 @@ public sealed partial class RespiratorSystem : EntitySystem
         };
         RaiseLocalEvent(entity, ref ev);
 
+        //DS-14 start
+        if (ev.ExternallyVentilated)
+            return;
+        //DS-14 end
+
         ev.Gas ??= _atmosSys.GetContainingMixture(entity.Owner, excite: true);
 
         if (ev.Gas is null)
@@ -162,6 +167,14 @@ public sealed partial class RespiratorSystem : EntitySystem
 
         var gas = ev.Gas.RemoveVolume(entity.Comp.BreathVolume);
 
+        //DS-14 start
+        if (!InhaleGas((entity.Owner, entity.Comp), gas))
+            _atmosSys.Merge(ev.Gas, gas);
+    }
+
+    public bool InhaleGas(Entity<RespiratorComponent> entity, GasMixture gas)
+    {
+        //DS-14 end
         var inhaleEv = new InhaledGasEvent(gas);
         RaiseLocalEvent(entity, ref inhaleEv);
 
@@ -173,11 +186,10 @@ public sealed partial class RespiratorSystem : EntitySystem
             if (breath.Saturation > 0f)
                 UpdateSaturation(entity, breath.Saturation, entity.Comp);
             //DS-14 end
-            return;
+            return true; //DS-14
         }
 
-        // If nothing could inhale the gas give it back.
-        _atmosSys.Merge(ev.Gas, gas);
+        return false; //DS-14
     }
 
     public void Exhale(Entity<RespiratorComponent> entity)
@@ -509,7 +521,7 @@ public sealed partial class RespiratorSystem : EntitySystem
 /// <param name="Gas">The gas that gets returned, null if there is none.</param>
 /// <param name="Respirator">The Respirator component of the entity attempting to inhale</param>
 [ByRefEvent]
-public record struct InhaleLocationEvent(GasMixture? Gas, RespiratorComponent Respirator);
+public record struct InhaleLocationEvent(GasMixture? Gas, RespiratorComponent Respirator, bool ExternallyVentilated = false); //DS-14
 
 /// <summary>
 /// Event raised when an entity first tries to exhale a gas, determines where the gas they're exhaling will be sent.

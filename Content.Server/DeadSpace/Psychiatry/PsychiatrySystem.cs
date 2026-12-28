@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Server.DeadSpace.Body.Neurology;
+using Content.Shared.DeadSpace.Body.Neurology;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Server.Access.Components;
 using Content.Server.Administration.Logs;
 using Content.Server.Body.Systems;
@@ -8,6 +11,7 @@ using Content.Server.Traits.Assorted;
 using Content.Shared.Access.Components;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Components;
+using Content.Shared.Rejuvenate;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
@@ -27,6 +31,7 @@ using Content.Shared.Medical;
 using Content.Shared.Mind;
 using Content.Shared.PDA;
 using Content.Shared.Popups;
+using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Roles;
 using Content.Shared.Roles.Jobs;
@@ -53,24 +58,38 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
     [Dependency] private VomitSystem _vomit = default!;
     [Dependency] private ParacusiaSystem _paracusia = default!;
     [Dependency] private InternalsSystem _internals = default!;
-    [Dependency] private InventorySystem _inventory = default!;
 
     private static readonly SoundSpecifier HallucinationSounds = new SoundCollectionSpecifier("Paracusia");
 
+    private static readonly ProtoId<RadioChannelPrototype> Common = "Common";
     private static readonly ProtoId<PsychiatryPhrasesPrototype> DefaultPhrases = "PsychiatryDefault";
     private static readonly ProtoId<ReagentPrototype> Schizotoxin = SpecialPillReagentId;
     private static readonly ProtoId<ReagentPrototype> PsychogenLatent = "PsychogenLatent";
     private static readonly ProtoId<ReagentPrototype> PsychiatryRemedy = "PsychiatryRemedy";
     private static readonly ProtoId<ReagentPrototype> PsychiatryStageStep = "PsychiatryStageStep";
 
+    [Dependency] private NeurologySystem _neurology = default!;
     private float _accum;
 
     public override void Initialize()
     {
         base.Initialize();
+        InitializeAdminSamples();
+        SubscribeLocalEvent<SchizophreniaComponent, RejuvenateEvent>(OnRejuvenate);
+        SubscribeLocalEvent<PsychogenDoseComponent, RejuvenateEvent>((uid, _, _) => RemComp<PsychogenDoseComponent>(uid));
+        SubscribeLocalEvent<SchizophreniaOnsetTrackerComponent, RejuvenateEvent>((uid, _, _) => RemComp<SchizophreniaOnsetTrackerComponent>(uid));
+        SubscribeLocalEvent<PsychiatryHeadTraumaComponent, RejuvenateEvent>((_, trait, _) => trait.Suppressed = false);
+        SubscribeLocalEvent<EncephalographSubjectComponent, RejuvenateEvent>(OnResetSignals);
+        SubscribeLocalEvent<InkblotCardComponent, BoundUIClosedEvent>(OnInkblotClosed);
+        SubscribeLocalEvent<InkblotCardComponent, InkblotSpeechRequest>(OnInkblotSpeech);
+        SubscribeLocalEvent<InkblotCardComponent, InkblotReactionMessage>(OnInkblotReaction);
         SubscribeLocalEvent<SchizophreniaComponent, ComponentStartup>(OnIllnessStartup);
         SubscribeLocalEvent<SchizophreniaComponent, ComponentShutdown>(OnIllnessShutdown);
         SubscribeLocalEvent<SchizophreniaComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<SchizophreniaComponent, BrainActivityQuery>(OnActivity);
+        SubscribeLocalEvent<SchizophreniaComponent, BrainTreatmentEvent>(OnTreatment);
+        SubscribeLocalEvent<BodyComponent, LimbConcussionEvent>(OnConcussion);
+        SubscribeLocalEvent<LimbBodyComponent, LimbBrainRuptureEvent>(OnRupture);
         SubscribeLocalEvent<PsychiatryHeadTraumaComponent, ComponentStartup>(OnHeadTrauma);
         SubscribeLocalEvent<RoleAddedEvent>(OnRoleAdded);
     }
@@ -134,11 +153,65 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         }
     }
 
+    private void OnActivity(Entity<SchizophreniaComponent> ent, ref BrainActivityQuery args)
+    {
+        args.Foci |= ent.Comp.Foci;
+        var illness = ent.Comp;
+        if (illness.CourseSpoiled || illness.Stage == SchizophreniaStage.Acute)
+            return;
+
+        var pill = _cfg.GetCVar(CCCCVars.PsychiatryCoursePillUnits);
+        if (pill > 0)
+            args.Response = Math.Clamp(illness.CourseMetabolized / pill, 0f, 1f);
+    }
+
+    private void OnTreatment(Entity<SchizophreniaComponent> ent, ref BrainTreatmentEvent args)
+    {
+        var bit = BrainMap.Bit(args.Index);
+        if ((ent.Comp.Foci & bit) == 0)
+            return;
+
+        args.Treated = true;
+        ent.Comp.Foci &= ~bit;
+        if (ent.Comp.Foci == 0)
+        {
+            ClearIllness(ent.Owner, "neurosurgery");
+            HoldOnset(ent.Owner);
+            return;
+        }
+        Localize(ent.Owner, ent.Comp, false);
+        SyncHallucinations(ent.Owner, ent.Comp.Stage);
+        Dirty(ent);
+    }
+
+    private void Localize(EntityUid uid, SchizophreniaComponent illness, bool spread)
+    {
+        var tissue = _neurology.Tissue(uid);
+        var region = _random.Next(BrainMap.Count);
+        if (illness.Foci == 0 || spread && _random.Prob(0.55f))
+            illness.Foci |= BrainMap.Bit(region);
+        illness.Symptoms = 0;
+        for (var i = 0; i < BrainMap.Count; i++)
+        {
+            if ((illness.Foci & BrainMap.Bit(i)) == 0)
+                continue;
+            var function = tissue?.Functions[i % BrainMap.Half] ?? (BrainFunction) (i % BrainMap.Half);
+            illness.Symptoms |= BrainMap.Bit((int) function);
+        }
+    }
+
     private void TickAutoEscalateAndWhispers()
     {
         var q = EntityQueryEnumerator<SchizophreniaComponent>();
         while (q.MoveNext(out var uid, out var schizo))
         {
+            if (schizo.Stage == SchizophreniaStage.Simple && schizo.CourseMetabolized > 0 &&
+                Timing.CurTime >= schizo.ReliefUntil)
+            {
+                ResetClarity(schizo);
+                Dirty(uid, schizo);
+            }
+
             if (schizo.CourseSpoiled)
             {
                 if (!TryComp<BloodstreamComponent>(uid, out var blood)
@@ -157,7 +230,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
                 continue;
             }
 
-            if (schizo.Stage >= SchizophreniaStage.Latent)
+            if (schizo.Stage >= SchizophreniaStage.Latent && !schizo.Relieved)
                 TryWhisper(uid, schizo);
 
             TickPhantom(uid, schizo);
@@ -169,7 +242,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (_internals.AreInternalsWorking(uid))
             return true;
 
-        if (!_inventory.TryGetContainerSlotEnumerator(uid, out var slots, SlotFlags.HEAD | SlotFlags.MASK))
+        if (!Inventory.TryGetContainerSlotEnumerator(uid, out var slots, SlotFlags.HEAD | SlotFlags.MASK))
             return false;
 
         while (slots.NextItem(out var item))
@@ -189,7 +262,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (!_cfg.GetCVar(CCCCVars.PsychiatryEnabled))
             return false;
 
-        if (IsPositronic(uid) || IsSkeleton(uid) || IsMindShielded(uid) || IsAntagImmune(uid, pillForced: false, gas: true))
+        if (!CanDevelopHeadTrauma(uid) || IsMindShielded(uid) || IsAntagImmune(uid, pillForced: false, gas: true))
             return false;
 
         if (IsPsychogenBlocked(uid))
@@ -238,7 +311,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (OnTreatmentHold(uid))
             return false;
 
-        if (IsPositronic(uid) || IsSkeleton(uid) || IsMindShielded(uid))
+        if (!CanDevelopHeadTrauma(uid) || IsMindShielded(uid))
             return false;
 
         if (IsAntagImmune(uid, pillForced))
@@ -329,7 +402,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (stage <= SchizophreniaStage.None)
             return;
 
-        if (kind == PsychiatryIllnessKind.Schizophrenia && (IsPositronic(uid) || IsSkeleton(uid) || IsMindShielded(uid)))
+        if (kind == PsychiatryIllnessKind.Schizophrenia && (!CanDevelopHeadTrauma(uid) || IsMindShielded(uid)))
             return;
 
         if (kind == PsychiatryIllnessKind.Cyberpsychosis && !IsPositronic(uid))
@@ -338,11 +411,10 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         var comp = EnsureComp<SchizophreniaComponent>(uid);
         comp.Kind = kind;
         comp.Stage = ClampStage((int) stage);
+        Localize(uid, comp, false);
         comp.StageHealth = 1f;
         comp.PillForced = pillForced || comp.PillForced;
-        comp.CourseNeeded = 0;
-        comp.CourseTaken = 0;
-        comp.CourseMetabolized = 0f;
+        ResetClarity(comp);
         comp.CourseSpoiled = false;
         if (comp.Seed == 0)
             comp.Seed = _random.Next();
@@ -374,32 +446,44 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
             if (!comp.CourseSpoiled)
                 _vomit.Vomit(uid);
             comp.CourseSpoiled = true;
-            comp.CourseMetabolized = 0f;
+            ResetClarity(comp);
+            Dirty(uid, comp);
             return;
         }
 
-        if (comp.CourseSpoiled)
+        if (comp.CourseSpoiled || comp.Stage == SchizophreniaStage.Acute)
             return;
 
-        if (comp.CourseNeeded <= 0)
-            comp.CourseNeeded = CourseTablets(comp.Stage);
-
-        comp.CourseMetabolized += units;
-        while (comp.CourseMetabolized + 0.001f >= pill)
+        comp.CourseMetabolized = Math.Min(pill, comp.CourseMetabolized + units);
+        if (comp.Stage is SchizophreniaStage.Incipient or SchizophreniaStage.Latent)
         {
-            comp.CourseMetabolized = Math.Max(0f, comp.CourseMetabolized - pill);
-            comp.CourseTaken++;
-            if (comp.CourseTaken >= comp.CourseNeeded)
-            {
+            if (comp.CourseMetabolized + 0.001f >= pill)
                 ClearIllness(uid, "NeuroClarity");
-                return;
-            }
+            return;
         }
+
+        if (comp.Stage != SchizophreniaStage.Simple)
+            return;
+
+        comp.ReliefUntil = Timing.CurTime + TimeSpan.FromSeconds(90);
+        if (comp.Relieved || comp.CourseMetabolized + 0.001f < pill * 0.2f)
+            return;
+
+        comp.Relieved = true;
+        ClearPhantom((uid, comp));
+        Dirty(uid, comp);
+    }
+
+    private static void ResetClarity(SchizophreniaComponent comp)
+    {
+        comp.CourseMetabolized = 0f;
+        comp.Relieved = false;
+        comp.ReliefUntil = TimeSpan.Zero;
     }
 
     public bool TryStepStage(EntityUid uid)
     {
-        if (IsPositronic(uid) || IsSkeleton(uid) || IsMindShielded(uid))
+        if (!CanDevelopHeadTrauma(uid) || IsMindShielded(uid))
             return false;
 
         if (!TryComp<SchizophreniaComponent>(uid, out var schizo))
@@ -417,7 +501,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
     public void ApplyPsychogenDose(EntityUid uid, float units)
     {
-        if (units <= 0f || IsPositronic(uid) || IsSkeleton(uid) || IsMindShielded(uid) || OnTreatmentHold(uid))
+        if (units <= 0f || !CanDevelopHeadTrauma(uid) || IsMindShielded(uid) || OnTreatmentHold(uid))
             return;
 
         if (TryComp<SchizophreniaComponent>(uid, out var existing) && existing.Stage >= SchizophreniaStage.Acute)
@@ -457,9 +541,39 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         tracker.NextHarmStage = Timing.CurTime + TimeSpan.FromSeconds(_cfg.GetCVar(CCCCVars.PsychiatryHarmStageCooldownSec));
     }
 
+    private bool CanDevelopHeadTrauma(EntityUid uid)
+    {
+        return !IsPositronic(uid) && _neurology.HasBrainAnatomy(uid);
+    }
+
+    private void OnConcussion(Entity<BodyComponent> ent, ref LimbConcussionEvent args)
+    {
+        if (CanDevelopHeadTrauma(ent.Owner))
+            TryOnsetOrEscalate(ent.Owner, SchizophreniaStage.Latent, "blunt-head", harm: true);
+    }
+
+    private void OnRupture(Entity<LimbBodyComponent> ent, ref LimbBrainRuptureEvent args)
+    {
+        if (CanDevelopHeadTrauma(ent.Owner))
+            ApplyNew(ent.Owner, SchizophreniaStage.Acute, pillForced: true, reason: "brain-rupture");
+    }
+
+    private void OnRejuvenate(EntityUid uid, SchizophreniaComponent illness, RejuvenateEvent args)
+    {
+        ClearPhantom((uid, illness));
+        ClearIllness(uid, "rejuvenate");
+    }
+
+    private void OnResetSignals(EntityUid uid, EncephalographSubjectComponent subject, RejuvenateEvent args)
+    {
+        subject.MemoryPeakUntil = TimeSpan.Zero;
+        subject.Activity.Clear();
+        subject.NextUiPush = TimeSpan.Zero;
+    }
+
     private void OnHeadTrauma(Entity<PsychiatryHeadTraumaComponent> ent, ref ComponentStartup args)
     {
-        if (IsPositronic(ent.Owner) || IsSkeleton(ent.Owner) || HasComp<SchizophreniaComponent>(ent.Owner))
+        if (!CanDevelopHeadTrauma(ent.Owner) || HasComp<SchizophreniaComponent>(ent.Owner))
             return;
 
         if (IsMindShielded(ent.Owner))
@@ -492,7 +606,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         var traumaQuery = EntityQueryEnumerator<PsychiatryHeadTraumaComponent>();
         while (traumaQuery.MoveNext(out var uid, out var trauma))
         {
-            if (!trauma.Suppressed || HasComp<MindShieldComponent>(uid) || HasComp<SchizophreniaComponent>(uid) || IsPositronic(uid) || IsSkeleton(uid))
+            if (!trauma.Suppressed || HasComp<MindShieldComponent>(uid) || HasComp<SchizophreniaComponent>(uid) || !CanDevelopHeadTrauma(uid))
                 continue;
             restore.Add(uid);
         }
@@ -559,15 +673,12 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (next == from && delta > 0)
             return;
 
-        if (delta < 0)
-        {
-            comp.CourseNeeded = 0;
-            comp.CourseTaken = 0;
-            comp.CourseMetabolized = 0f;
-            comp.CourseSpoiled = false;
-        }
+        if (delta < 0 || next >= SchizophreniaStage.Simple)
+            ResetClarity(comp);
 
         comp.Stage = next;
+        Localize(uid, comp, delta > 0 && next >= SchizophreniaStage.Simple);
+        ScheduleWhisper(comp, uid);
         comp.StageHealth = 1f;
         ScheduleAutoEscalate(comp, uid);
         SyncHallucinations(uid, comp.Stage);
@@ -578,9 +689,9 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
     private void ScheduleAutoEscalate(SchizophreniaComponent comp, EntityUid uid)
     {
-        var min = _cfg.GetCVar(CCCCVars.PsychiatryAutoEscalateMinSec);
-        var max = _cfg.GetCVar(CCCCVars.PsychiatryAutoEscalateMaxSec);
-        comp.NextAutoEscalate = Timing.CurTime + TimeSpan.FromSeconds(_random.NextFloat(min, max));
+        comp.NextAutoEscalate = comp.Stage == SchizophreniaStage.Acute
+            ? TimeSpan.Zero
+            : Timing.CurTime + TimeSpan.FromSeconds(_cfg.GetCVar(CCCCVars.PsychiatryStageDurationSec));
         Dirty(uid, comp);
     }
 
@@ -588,7 +699,12 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
     {
         var min = _cfg.GetCVar(CCCCVars.PsychiatryWhisperMinSec);
         var max = _cfg.GetCVar(CCCCVars.PsychiatryWhisperMaxSec);
-        if (comp.Stage >= SchizophreniaStage.Acute)
+        if (comp.Stage == SchizophreniaStage.Latent)
+        {
+            min *= 3f;
+            max *= 3f;
+        }
+        else if (comp.Episode)
         {
             min *= _cfg.GetCVar(CCCCVars.PsychiatryWhisperAcuteMinScale);
             max *= _cfg.GetCVar(CCCCVars.PsychiatryWhisperAcuteMaxScale);
@@ -596,6 +712,13 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
         comp.NextWhisper = Timing.CurTime + TimeSpan.FromSeconds(_random.NextFloat(min, max));
         Dirty(uid, comp);
+    }
+
+    internal bool CanHearRadioWhisper(EntityUid uid)
+    {
+        return HasWorkingHeadset(uid, out var receiver)
+            && TryComp<ActiveRadioComponent>(receiver, out var radio)
+            && (radio.ReceiveAllChannels || radio.Channels.Contains(Common));
     }
 
     private void TryWhisper(EntityUid uid, SchizophreniaComponent schizo)
@@ -612,8 +735,20 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (!_proto.TryIndex(DefaultPhrases, out PsychiatryPhrasesPrototype? phrases))
             return;
 
+        var radioAvailable = CanHearRadioWhisper(uid);
+        if (!schizo.Auditory || schizo.Stage == SchizophreniaStage.Latent && (!radioAvailable || _random.Prob(0.55f)))
+        {
+            RaiseNetworkEvent(new PsychiatryPerceptionEvent(GetNetEntity(uid)), Filter.SinglePlayer(actor.PlayerSession));
+            var activity = new PsychiatryBrainActivityEvent(schizo.Affects(BrainFunction.Vision)
+                ? PsychiatryBrainRegion.Vision : PsychiatryBrainRegion.Hearing, 0.75f);
+            RaiseLocalEvent(uid, ref activity);
+            return;
+        }
+        var subtle = schizo.Stage == SchizophreniaStage.Latent;
         List<string> pool;
-        if (schizo.Stage >= SchizophreniaStage.Acute && phrases.Crime.Count > 0)
+        if (subtle)
+            pool = phrases.Neutral;
+        else if (schizo.Episode && phrases.Crime.Count > 0)
             pool = phrases.Crime;
         else if (_random.Prob(_cfg.GetCVar(CCCCVars.PsychiatryWhisperCrimeChance)) && phrases.Crime.Count > 0)
             pool = phrases.Crime;
@@ -623,11 +758,11 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
             pool = phrases.Neutral;
 
         var victim = Identity.Name(uid, EntityManager);
-        var asRadio = schizo.Stage >= SchizophreniaStage.Simple
+        var asRadio = radioAvailable && (subtle || schizo.Stage >= SchizophreniaStage.Simple
                       && phrases.Radio.Count > 0
                       && _random.Prob(schizo.Stage >= SchizophreniaStage.Acute
                           ? _cfg.GetCVar(CCCCVars.PsychiatryWhisperRadioAcute)
-                          : _cfg.GetCVar(CCCCVars.PsychiatryWhisperRadioSimple));
+                          : _cfg.GetCVar(CCCCVars.PsychiatryWhisperRadioSimple)));
 
         string speaker;
         string message;
@@ -635,10 +770,15 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         var jobColor = "#32cd32";
         if (asRadio && TryPickCrew(uid, out speaker, out job, out jobColor))
         {
-            message = Loc.GetString(_random.Pick(phrases.Radio), ("name", victim));
+            var radio = subtle ? phrases.Routine : phrases.Radio;
+            if (radio.Count == 0)
+                return;
+            message = Loc.GetString(_random.Pick(radio), ("name", victim));
         }
         else
         {
+            if (subtle)
+                return;
             asRadio = false;
             pool = new List<string>(pool);
             if (phrases.Addressed.Count > 0)
@@ -648,7 +788,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
             var locId = _random.Pick(pool);
             message = Loc.GetString(locId, ("name", victim));
-            if ((phrases.Crime.Contains(locId) || phrases.Mockery.Contains(locId))
+            if (radioAvailable && (phrases.Crime.Contains(locId) || phrases.Mockery.Contains(locId))
                 && TryPickCrew(uid, out speaker, out job, out jobColor))
             {
                 asRadio = true;
@@ -686,7 +826,8 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         var query = EntityQueryEnumerator<ActorComponent, HumanoidAppearanceComponent>();
         while (query.MoveNext(out var crewUid, out _, out _))
         {
-            if (crewUid == victim)
+            if (crewUid == victim || !TryComp<MobStateComponent>(crewUid, out var state)
+                || state.CurrentState != MobState.Alive)
                 continue;
 
             crew.Add(crewUid);
@@ -697,7 +838,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
         var pick = _random.Pick(crew);
         speaker = Identity.Name(pick, EntityManager);
-        if (!_inventory.TryGetSlotEntity(pick, "id", out var idUid))
+        if (!Inventory.TryGetSlotEntity(pick, "id", out var idUid))
             return true;
 
         if (TryComp<PdaComponent>(idUid, out var pda) && pda.ContainedId is { } card)
@@ -711,7 +852,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
         if (TryDepartmentColor(id, idUid.Value, out var hex))
             jobColor = hex;
-        else if (_inventory.TryGetSlotEntity(pick, "ears", out var ears)
+        else if (Inventory.TryGetSlotEntity(pick, "ears", out var ears)
                  && TryComp<HeadsetComponent>(ears, out var headset))
             jobColor = headset.Color.ToHexNoAlpha();
 
@@ -789,7 +930,8 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
     private void TickPhantom(EntityUid uid, SchizophreniaComponent schizo)
     {
-        if (schizo.Stage < SchizophreniaStage.Simple || IsDead(uid))
+        if (schizo.Stage < SchizophreniaStage.Simple || IsDead(uid)
+            || !(schizo.Affects(BrainFunction.Movement) || schizo.Affects(BrainFunction.Arousal)))
         {
             if (schizo.PhantomAmount > 0f)
                 ClearPhantom((uid, schizo));
@@ -808,7 +950,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
         if (Timing.CurTime < schizo.NextPhantom || schizo.PhantomAmount > 0f)
             return;
 
-        schizo.NextPhantom = Timing.CurTime + TimeSpan.FromSeconds(_random.NextFloat(18f, 36f));
+        schizo.NextPhantom = Timing.CurTime + TimeSpan.FromSeconds(schizo.Episode ? _random.NextFloat(18f, 36f) : _random.NextFloat(65f, 125f));
         if (!TryComp<DamageableComponent>(uid, out var damage))
             return;
         if (!Thresholds.TryGetIncapThreshold(uid, out var incap) || incap <= 0)
@@ -846,19 +988,19 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
     {
         heard = message;
         heardWrapped = wrapped;
-        if (!TryComp<SchizophreniaComponent>(listener, out var schizo) || schizo.Stage < SchizophreniaStage.Simple)
+        if (!TryComp<SchizophreniaComponent>(listener, out var schizo) || !schizo.Garble)
             return false;
         if (IsDead(listener) || HasComp<GhostComponent>(listener))
             return false;
 
-        heard = GarbleWords(message);
+        heard = GarbleWords(message, schizo.GarblePeriod);
         var from = FormattedMessage.EscapeText(message);
         var to = FormattedMessage.EscapeText(heard);
         heardWrapped = from.Length > 0 && wrapped.Contains(from) ? wrapped.Replace(from, to) : wrapped;
         return true;
     }
 
-    private string GarbleWords(string text)
+    private string GarbleWords(string text, int period)
     {
         if (string.IsNullOrWhiteSpace(text))
             return text;
@@ -873,7 +1015,7 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
                     letters++;
             }
 
-            if (letters == 0)
+            if (letters == 0 || (i + parts.Length) % period != 0)
                 continue;
 
             parts[i] = FitSyllables(Math.Max(2, letters));
@@ -915,7 +1057,8 @@ public sealed partial class PsychiatrySystem : SharedPsychiatrySystem
 
     private void SyncHallucinations(EntityUid uid, SchizophreniaStage stage)
     {
-        if (stage < SchizophreniaStage.Acute || IsDead(uid))
+        if (stage < SchizophreniaStage.Acute || IsDead(uid)
+            || !TryComp<SchizophreniaComponent>(uid, out var illness) || !illness.Auditory || !illness.Episode)
         {
             if (!HasComp<PsychiatryParacusiaComponent>(uid))
                 return;

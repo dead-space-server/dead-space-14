@@ -276,6 +276,9 @@ public sealed partial class LavalandCaveLeaperComponent : Component;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class LavalandCloudWalkerComponent : Component
 {
+    /// <summary>In open space, with no ground to walk on, the cloud carries its owner this much faster.</summary>
+    [DataField]
+    public float SpaceSpeed = 2.5f;
 }
 
 /// <summary>

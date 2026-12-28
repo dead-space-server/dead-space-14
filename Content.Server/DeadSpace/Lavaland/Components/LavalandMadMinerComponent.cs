@@ -1,7 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Damage;
-using System.Numerics;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -48,6 +47,9 @@ public sealed partial class LavalandMadMinerComponent : Component
 
     [DataField] public TimeSpan CatchUpCooldown = TimeSpan.FromSeconds(4);
 
+    /// <summary>After a blink he holds his fire this long once landed: no point-blank shot on arrival.</summary>
+    [DataField] public TimeSpan PostBlinkShotDelay = TimeSpan.FromSeconds(0.9);
+
     public TimeSpan NextCatchUp;
     [DataField] public TimeSpan BlinkCooldown = TimeSpan.FromSeconds(1.25);
     [DataField] public TimeSpan BlinkDuration = TimeSpan.FromSeconds(0.45);
@@ -60,17 +62,12 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField] public float HookForce = 5f;
     [DataField] public float HookMaxLength = 10f;
     [DataField] public float HookStretchForce = 0.5f;
-    [DataField] public float HookRetreatDistance = 9f;
+    [DataField] public float HookRetreatDistance = 6f;
     [DataField] public float HookSplashRadius = 3.5f;
     [DataField] public TimeSpan HookRemoveTime = TimeSpan.FromSeconds(1);
     [DataField] public float HookImpactRange = 1.35f;
     [DataField] public float HookKnockback = 9f;
     [DataField] public float HookRetaliationSpeed = 1.3f;
-    [DataField] public float SplitPursuitNearRadius = 8f;
-    [DataField] public float SplitPursuitFarDistance = 14f;
-    [DataField] public float SplitPursuitDistanceGap = 8f;
-    [DataField] public float SplitPursuitVeryFarDistance = 25f;
-    [DataField] public TimeSpan SplitPursuitCooldown = TimeSpan.FromSeconds(10);
     [DataField] public DamageSpecifier HookImpactDamage = new();
     [DataField] public EntProtoId Projectile = "LavalandMadMinerKineticBolt";
     /// <summary>Its shotgun spread: weak pellets, as all of them hit point blank.</summary>
@@ -86,6 +83,8 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField] public float ExplosivePkaChance = 0.85f;
     /// <summary>Rewards that always drop on death.</summary>
     [DataField] public List<EntProtoId> ExtraRewards = new();
+    /// <summary>Rewards that always drop once it is killed as a necromorph.</summary>
+    [DataField] public List<EntProtoId> RisenRewards = new();
     [DataField] public float SpeechRadius = 12f;
     [DataField] public Color SpeechColor = Color.FromHex("#ff3030");
     [DataField] public TimeSpan SpeechCooldownMin = TimeSpan.FromSeconds(6);
@@ -121,9 +120,8 @@ public sealed partial class LavalandMadMinerComponent : Component
     [ViewVariables] public EntityUid? Target;
     [ViewVariables] public readonly Dictionary<EntityUid, EntityUid> HookTargets = new();
     [ViewVariables] public EntityUid? HookAttacker;
-    public readonly Dictionary<EntityUid, Vector2> SplitDragOffsets = new();
-    public TimeSpan SplitDragUntil;
-    public TimeSpan NextSplitPursuit;
+    /// <summary>Who took part in this fight: only they are chased across the planet.</summary>
+    public readonly HashSet<EntityUid> Hunted = new();
     [ViewVariables] public bool Active;
     [ViewVariables] public bool RewardsSpawned;
     [ViewVariables] public TimeSpan NextThink;
@@ -135,6 +133,11 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))] public TimeSpan HookPullStarts;
     public TimeSpan NextSpeech;
     public TimeSpan NextHud;
+
+    /// <summary>Tip under the health bar while the miner still hooks: how to get its hand off.</summary>
+    [DataField]
+    public LocId HudHint = "lavaland-mad-miner-hud-hint";
+
     public readonly HashSet<ICommonSession> HudRecipients = new();
     public int AttackPattern;
     public int HudId;

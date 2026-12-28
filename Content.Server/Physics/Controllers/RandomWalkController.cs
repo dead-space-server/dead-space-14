@@ -40,18 +40,20 @@ internal sealed partial class RandomWalkController : VirtualController
     {
         base.UpdateBeforeSolve(prediction, frameTime);
 
+        // DS14-start
+        var curTime = _timing.CurTime;
         var query = EntityQueryEnumerator<RandomWalkComponent, PhysicsComponent>();
         while (query.MoveNext(out var uid, out var randomWalk, out var physics))
         {
-            if (HasComp<ActorComponent>(uid)
-            || HasComp<ThrownItemComponent>(uid)
-            || HasComp<FollowerComponent>(uid))
+            if (randomWalk.NextStepTime > curTime ||
+                HasComp<ActorComponent>(uid) ||
+                HasComp<ThrownItemComponent>(uid) ||
+                HasComp<FollowerComponent>(uid))
                 continue;
 
-            var curTime = _timing.CurTime;
-            if (randomWalk.NextStepTime <= curTime)
-                Update(uid, randomWalk, physics);
+            Update(uid, randomWalk, physics);
         }
+        // DS14-end
     }
 
     /// <summary>
