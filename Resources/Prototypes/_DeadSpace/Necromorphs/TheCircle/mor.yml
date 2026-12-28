@@ -247,3 +247,96 @@
     itemIconStyle: BigAction
   - type: InstantAction
     event: !type:MorChargeActionEvent
+
+# Десантная капсула Мора. Срабатывает один раз.
+- type: entity
+  parent: BaseStructure
+  id: StructureMorDropPod
+  name: капсула Мора
+  description: Тяжёлая капсула с узким нутром, вылепленным под одну-единственную рогатую тушу.
+  suffix: Круг
+  components:
+  - type: MorDropPod
+  - type: Sprite
+    noRot: true
+    drawdepth: Objects
+    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
+    layers:
+    - state: open
+      map: [ "enum.MorDropPodVisuals.State" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.MorDropPodVisuals.State:
+        enum.MorDropPodVisuals.State:
+          Open: { state: open, visible: true }
+          Closed: { state: closed, visible: true }
+          Flying: { visible: false }
+          Falling: { state: fall, visible: true }
+          Landed: { state: closed, visible: true }
+          Empty: { state: open, visible: true }
+  - type: ContainerContainer
+    containers:
+      mor_pod: !type:ContainerSlot
+        showEnts: False
+        occludes: True
+
+- type: entity
+  parent: StationAiHolo
+  id: MorDropPodEye
+  name: взор Мора
+  description: Им Мор выбирает, куда упасть.
+  categories: [ HideSpawnMenu, DoNotMap ]
+  components:
+  - type: MorDropPodEye
+  # Видит только сам Мор, слой VisibilityFlags.MorDropPod.
+  - type: Visibility
+    layer: 512
+  - type: Sprite
+    sprite: _DeadSpace/Lavaland/Effects/TargetCircle.rsi
+    layers:
+    - state: target_circle
+      shader: unshaded
+      map: [ "base" ]
+
+- type: entity
+  parent: LavalandStormStaffTelegraph
+  id: MorDropPodMark
+  name: метка падения
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 5
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorDropPodLand
+  name: Рухнуть сюда
+  description: Направить капсулу на место под взором. Через 5 секунд она упадёт туда со взрывом, а станция узнает о вас.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 1
+    checkCanInteract: false
+    itemIconStyle: BigAction
+    icon:
+      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
+      state: fall
+  - type: InstantAction
+    event: !type:MorDropPodLandActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorDropPodLeave
+  name: Вылезти
+  description: Покинуть капсулу и вернуться на базу.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    checkCanInteract: false
+    itemIconStyle: BigAction
+    icon:
+      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
+      state: open
+  - type: InstantAction
+    event: !type:MorDropPodLeaveActionEvent

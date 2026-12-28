@@ -183,6 +183,10 @@ public sealed partial class ChatUIController : UIController
     public event Action<ChatSelectChannel>? SelectableChannelsChanged;
     public event Action<ChatChannel, int?>? UnreadMessageCountsUpdated;
     public event Action<ChatMessage>? MessageAdded;
+    // DS14-start
+    /// <summary>A line already in the chat has changed. The second argument is what it was.</summary>
+    public event Action<ChatMessage, string>? MessageRewritten;
+    // DS14-end
 
     public override void Initialize()
     {
@@ -1064,6 +1068,16 @@ public sealed partial class ChatUIController : UIController
                 break;
         }
     }
+
+    // DS14-start
+    /// <summary>Changes a message already in <see cref="History"/>, in place, in every chat box.</summary>
+    public void RewriteMessage(ChatMessage msg, string wrappedMessage)
+    {
+        var old = msg.WrappedMessage;
+        msg.WrappedMessage = wrappedMessage;
+        MessageRewritten?.Invoke(msg, old);
+    }
+    // DS14-end
 
     public void OnDeleteChatMessagesBy(MsgDeleteChatMessagesBy msg)
     {

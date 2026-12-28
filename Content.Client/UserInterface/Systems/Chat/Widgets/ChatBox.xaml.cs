@@ -62,6 +62,7 @@ public partial class ChatBox : UIWidget
         _controller.HighlightsUpdated += OnHighlightsUpdated;
         _controller.RegisterChat(this);
         // DS14-start
+        _controller.MessageRewritten += OnMessageRewritten;
         ChatWindowPanel.FramedChanged += OnHologramFramedChanged;
         HologramHeader.CloseRequested += OnHologramCloseRequested;
         // DS14-end
@@ -99,6 +100,33 @@ public partial class ChatBox : UIWidget
         AddLine(wrappedMessage, color, commandLinkPrefix);
         // DS14-end
     }
+
+    // DS14-start
+    private void OnMessageRewritten(ChatMessage msg, string old)
+    {
+        var color = msg.MessageColorOverride ?? msg.Channel.TextColor();
+        var oldText = Format(old).ToString();
+
+        // From the end: the line is a recent one. A box that filters the channel out does not have it at all.
+        for (var i = Contents.EntryCount - 1; i >= 0; i--)
+        {
+            if (Contents.GetMessage(i).ToString() != oldText)
+                continue;
+
+            Contents.SetMessage(i, Format(msg.WrappedMessage));
+            return;
+        }
+
+        FormattedMessage Format(string markup)
+        {
+            var formatted = new FormattedMessage(3);
+            formatted.PushColor(color);
+            formatted.AddMarkupPermissive(markup);
+            formatted.Pop();
+            return formatted;
+        }
+    }
+    // DS14-end
 
     private void OnHighlightsUpdated(string highlights)
     {
@@ -331,6 +359,7 @@ public partial class ChatBox : UIWidget
         ChatInput.Input.OnTextChanged -= OnTextChanged;
         ChatInput.ChannelSelector.OnChannelSelect -= OnChannelSelect;
         // DS14-start
+        _controller.MessageRewritten -= OnMessageRewritten;
         ChatWindowPanel.FramedChanged -= OnHologramFramedChanged;
         HologramHeader.CloseRequested -= OnHologramCloseRequested;
         // DS14-end
