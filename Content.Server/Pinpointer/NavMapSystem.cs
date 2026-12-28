@@ -2,12 +2,14 @@ using Content.Server.Administration.Logs;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Station.Systems;
+using Content.Shared.CCVar; //DS-14
 using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Localizations;
 using Content.Shared.Maps;
 using Content.Shared.Pinpointer;
 using JetBrains.Annotations;
+using Robust.Shared.Configuration; //DS-14
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -22,6 +24,7 @@ namespace Content.Server.Pinpointer;
 public sealed partial class NavMapSystem : SharedNavMapSystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IConfigurationManager _cfg = default!; //DS-14
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedMapSystem _mapSystem = default!;
     [Dependency] private SharedTransformSystem _transformSystem = default!;
@@ -188,6 +191,16 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
     {
         if (!TryComp<NavMapBeaconComponent>(ent, out var beacon))
             return;
+
+        //DS-14 start
+        var limit = Math.Max(0, _cfg.GetCVar(CCVars.MaxNameLength));
+        if (args.Text is { } text && text.Length > limit)
+        {
+            if (limit > 0 && char.IsHighSurrogate(text[limit - 1]))
+                limit--;
+            args.Text = text[..limit];
+        }
+        //DS-14 end
 
         if (beacon.Text == args.Text &&
             beacon.Color == args.Color &&

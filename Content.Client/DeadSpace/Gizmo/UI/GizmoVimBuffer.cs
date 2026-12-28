@@ -9,8 +9,9 @@ namespace Content.Client.DeadSpace.Gizmo.UI;
 /// <summary>Local editing only. Terminal commands and file transfers belong to the window.</summary>
 public sealed class GizmoVimBuffer
 {
-    private const int MaxText = GizmoGameCartridgeComponent.MaxSource;
-    private const int MaxCount = 400;
+    public bool Panel;
+    private int MaxText => Panel ? GizmoLayout.Limit : GizmoGameCartridgeComponent.MaxSource;
+    private const int MaxCount = 500;
     private const int HistoryLimit = 64;
     private readonly record struct Snapshot(string Text, int Cursor);
 
@@ -81,7 +82,7 @@ public sealed class GizmoVimBuffer
         }
         if (source.Length > MaxText || rows > MaxCount || width > 200)
         {
-            Message?.Invoke("Limit: 6000 chars, 400 lines, 200 chars per line");
+            Message?.Invoke($"Limit: {MaxText} chars, 500 lines, 200 chars per line");
             return false;
         }
         if (!CombatUnlocked && GizmoSafety.Restricted(source))
@@ -152,6 +153,16 @@ public sealed class GizmoVimBuffer
         Restore(new Snapshot(result, cursor));
         if (!InsertMode)
             Remember(before);
+        return true;
+    }
+
+    public bool Rewrite(string text)
+    {
+        var row = Row;
+        var col = Column;
+        if (!Replace(0, Text.Length, text, 0))
+            return false;
+        Place(Math.Min(row, Lines.Length - 1), col);
         return true;
     }
 

@@ -269,10 +269,20 @@
   - type: CollisionWake
     enabled: false
   - type: Physics
-    bodyType: Static
+    bodyType: Dynamic
+    fixedRotation: true
     canCollide: true
   - type: Fixtures
     fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.43,-0.43,0.43,0.43"
+        density: 45
+        hard: true
+        mask:
+        - FullTileMask
+        restitution: 0
       gate:
         shape:
           !type:PhysShapeAabb
@@ -353,6 +363,34 @@
   - type: GizmoCase
     kind: Server
     maxBoard: 32
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_a:
+        name: gizmo-server-a
+        whitelist:
+          components:
+          - GizmoCase
+      gizmo_b:
+        name: gizmo-server-b
+        whitelist:
+          components:
+          - GizmoCase
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_a: !type:ContainerSlot
+      gizmo_b: !type:ContainerSlot
   - type: Item
     heldPrefix: server
     size: Huge
@@ -376,8 +414,10 @@
   parent: GizmoRobotChassis
   id: GizmoDroneChassis
   name: шасси дрона
-  description: Среднее шасси. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  description: Дрон со встроенным двигателем. Перелетает через перила и держит курс в космосе. Три грузовых места. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
+  - type: StaticPrice
+    price: 75
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/robot.rsi
     state: drone-shell
@@ -392,8 +432,10 @@
   parent: GizmoRobot
   id: GizmoDrone
   name: дрон-гизмос
-  description: Самодельный дрон. В невесомости летит сам, как карп. На станции ходит по полу.
+  description: Дрон со встроенным двигателем. Перелетает через перила и держит курс в космосе. Три грузовых места.
   components:
+  - type: Inventory
+    templateId: gizmoDrone
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/robot.rsi
     layers:
@@ -406,16 +448,13 @@
     noMovementLayers:
       movement:
         state: drone
-  - type: CanMoveInAir
-  - type: MovementAlwaysTouching
   - type: MovementSpeedModifier
     baseWalkSpeed: 3
     baseSprintSpeed: 4
-    weightlessAcceleration: 1.5
-    weightlessFriction: 1
-    baseWeightlessModifier: 1
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 3
+    flightEngine: true
     maxBoard: 16
     foldsTo: GizmoDroneChassis
 
@@ -423,7 +462,7 @@
   parent: GizmoRobotChassis
   id: GizmoRobotChassisWalker
   name: шасси робота-шагохода
-  description: Среднее шасси на двух ногах. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  description: Грузовой шагоход. Вмещает десять предметов, но идёт медленнее обычного робота. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
   - type: Sprite
     state: walker-chassis
@@ -438,8 +477,10 @@
   parent: GizmoRobot
   id: GizmoRobotWalker
   name: робот-шагоход
-  description: Самодельный робот на двух ногах. Топает, но делает то, что написал его инженер.
+  description: Грузовой шагоход. Вмещает десять предметов, но идёт медленнее обычного робота.
   components:
+  - type: Inventory
+    templateId: gizmoRobotWalker
   - type: Sprite
     layers:
     - map: [ "movement" ]
@@ -451,8 +492,12 @@
     noMovementLayers:
       movement:
         state: walker
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2
+    baseSprintSpeed: 2.7
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 10
     maxBoard: 16
     foldsTo: GizmoRobotChassisWalker
 
@@ -460,7 +505,7 @@
   parent: GizmoRobotChassis
   id: GizmoRobotChassisSpider
   name: шасси робота-паука
-  description: Низкое шасси на шести лапах. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  description: Паук с точным приводом. Работает рукой вдвое быстрее обычного робота. Четыре грузовых места. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
   - type: Sprite
     state: spider-chassis
@@ -475,8 +520,10 @@
   parent: GizmoRobot
   id: GizmoRobotSpider
   name: робот-паук
-  description: Самодельный робот на шести лапах. Красные глаза не означают ничего плохого. Наверное.
+  description: Паук с точным приводом. Работает рукой вдвое быстрее обычного робота. Четыре грузовых места.
   components:
+  - type: Inventory
+    templateId: gizmoRobotSpider
   - type: Sprite
     layers:
     - map: [ "movement" ]
@@ -488,8 +535,13 @@
     noMovementLayers:
       movement:
         state: spider
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 3.5
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 4
+    armSeconds: 0.175
     maxBoard: 16
     foldsTo: GizmoRobotChassisSpider
 
@@ -497,7 +549,7 @@
   parent: GizmoRobotChassis
   id: GizmoRobotChassisWheel
   name: шасси робота на колесе
-  description: Шарообразное шасси на одном колесе. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке.
+  description: Скоростной курьер на одном колесе. Вмещает три предмета. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
   - type: Sprite
     state: wheel-chassis
@@ -512,8 +564,10 @@
   parent: GizmoRobot
   id: GizmoRobotWheel
   name: робот на колесе
-  description: Самодельный робот, который держит равновесие на одном колесе.
+  description: Скоростной курьер на одном колесе. Вмещает три предмета.
   components:
+  - type: Inventory
+    templateId: gizmoRobotWheel
   - type: Sprite
     layers:
     - map: [ "movement" ]
@@ -525,8 +579,12 @@
     noMovementLayers:
       movement:
         state: wheel
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4
+    baseSprintSpeed: 5.5
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 3
     maxBoard: 16
     foldsTo: GizmoRobotChassisWheel
 
@@ -534,7 +592,7 @@
   parent: GizmoDroneChassis
   id: GizmoDroneChassisOrb
   name: шасси дрона-сферы
-  description: Шар с кольцом стабилизатора. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  description: Патрульная сфера. Увеличенный аккумулятор для долгих вылетов. Два грузовых места. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
   - type: Sprite
     state: orb-shell
@@ -549,8 +607,10 @@
   parent: GizmoDrone
   id: GizmoDroneOrb
   name: дрон-сфера
-  description: Самодельный дрон-шар. В невесомости летит сам, на станции катится по полу.
+  description: Патрульная сфера. Увеличенный аккумулятор для долгих вылетов. Два грузовых места.
   components:
+  - type: Inventory
+    templateId: gizmoDroneOrb
   - type: Sprite
     layers:
     - map: [ "movement" ]
@@ -562,8 +622,13 @@
     noMovementLayers:
       movement:
         state: orb
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.6
+    baseSprintSpeed: 3.4
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 2
+    chargeCapacity: 1500
     maxBoard: 16
     foldsTo: GizmoDroneChassisOrb
 
@@ -571,7 +636,7 @@
   parent: GizmoDroneChassis
   id: GizmoDroneChassisManta
   name: шасси дрона-ската
-  description: Плоское крыло с двумя соплами. Плата на восемь или шестнадцать. Вставьте плату с сервоприводом и разверните в руке. В невесомости дрон летит.
+  description: Лёгкий разведчик. Самый быстрый дрон, в трюме одно место. Нужна плата на 8 или 16 деталей с сервоприводом.
   components:
   - type: Sprite
     state: manta-shell
@@ -586,8 +651,10 @@
   parent: GizmoDrone
   id: GizmoDroneManta
   name: дрон-скат
-  description: Самодельный дрон-крыло. В невесомости скользит как скат, на станции ползёт по полу.
+  description: Лёгкий разведчик. Самый быстрый дрон, в трюме одно место.
   components:
+  - type: Inventory
+    templateId: gizmoDroneManta
   - type: Sprite
     layers:
     - map: [ "movement" ]
@@ -599,8 +666,12 @@
     noMovementLayers:
       movement:
         state: manta
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4.5
+    baseSprintSpeed: 6
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 1
     maxBoard: 16
     foldsTo: GizmoDroneChassisManta
 
@@ -611,6 +682,9 @@
   name: имплант-гизмос
   description: Корпус гизмоса размером с зерно риса. Вставьте плату, затем имплантируйте.
   components:
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [ GeneralLanguage ]
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/misc.rsi
     state: implant

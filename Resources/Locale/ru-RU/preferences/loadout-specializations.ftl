@@ -49,7 +49,6 @@ job-title-service-actor = Актёр
 job-title-scientist-anomalist = Аномалист
 job-title-scientist-xenoarchaeologist = Ксеноархеолог
 job-title-scientist-toxicologist = Токсиколог
-job-title-scientist-roboticist = Робототехник
 
 # Инженер
 job-title-engineer-electrician = Электрик

@@ -4,7 +4,7 @@
   id: BoxGizmoBooks
   parent: BoxCardboard
   name: коробка «Гизмосы для чайников»
-  description: Четыре книги для мастерской НИО. Если вы впервые держите паяльник, откройте зелёный том.
+  description: Четыре учебника и пять справочников для мастерской НИО. Если вы впервые держите паяльник, откройте зелёный том.
   components:
   - type: StaticPrice
     price: 0
@@ -14,7 +14,7 @@
     - state: circuit
   - type: Storage
     grid:
-    - 0,0,3,3
+    - 0,0,7,3
   - type: EntityTableContainerFill
     containers:
       storagebase: !type:AllSelector
@@ -23,12 +23,17 @@
         - id: BookGizmoLanguage
         - id: BookGizmoReference
         - id: BookGizmoViruses
+        - id: BookGizmoParts
+        - id: BookGizmoSensors
+        - id: BookGizmoFunctions
+        - id: BookGizmoRobots
+        - id: BookGizmoUI
 
 - type: entity
   id: BookGizmoCircuits
   parent: BookBase
   name: «Гизмосы для чайников. Том 1. Интегральные схемы»
-  description: Как развести дорожки, вытравить плату и припаять детали для карманного фонарика.
+  description: Как развести дорожки, сохранить схему и спаять первый фонарик.
   components:
   - type: Sprite
     layers:
@@ -44,6 +49,7 @@
   - type: Paper
     content: gizmo-book-circuits
     editingDisabled: true
+    contentSize: 16000
 
 - type: entity
   id: BookGizmoLanguage
@@ -65,11 +71,12 @@
   - type: Paper
     content: gizmo-book-language
     editingDisabled: true
+    contentSize: 16000
 
 - type: entity
   id: BookGizmoReference
   parent: BookBase
-  name: «Гизмосы для чайников. Том 3. Справочник техника»
+  name: «Гизмосы для чайников. Том 3. Справочник робототехника»
   description: Команды терминала, показания датчиков и два проекта для рамки.
   components:
   - type: Sprite
@@ -86,6 +93,7 @@
   - type: Paper
     content: gizmo-book-reference
     editingDisabled: true
+    contentSize: 16000
 
 - type: entity
   id: BookGizmoViruses
@@ -107,3 +115,114 @@
   - type: Paper
     content: gizmo-book-viruses
     editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoParts
+  parent: BookBase
+  name: «Справочник робототехника. Том 5. Каталог деталей»
+  description: Размеры, выводы и назначение всех деталей.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#775737"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_magnifier
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-parts
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoSensors
+  parent: BookBase
+  name: «Справочник робототехника. Том 6. Показания датчиков»
+  description: Какие поля можно читать, в каких единицах и у какой цели.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#15777d"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_magnifier
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-sensors
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoFunctions
+  parent: BookBase
+  name: «Справочник робототехника. Том 7. Функции ГизмоСкрипта»
+  description: Аргументы, результаты и примеры вызовов.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#643b91"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_magnifier
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-functions
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoRobots
+  parent: BookBase
+  name: «Справочник робототехника. Том 8. Роботы и дроны»
+  description: Шасси, маршруты, работа рукой и поиск неисправностей.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#355b42"
+    - state: decor_spine
+      color: "#e5bf74"
+    - state: icon_magnifier
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#e5bf74"
+  - type: Paper
+    content: gizmo-book-robots
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoUI
+  parent: BookBase
+  name: «Справочник робототехника. Том 9. Панели и стили GizmoUI»
+  description: Справочник по 29 тегам GizmoUI и их атрибутам. Условные блоки, пульты, показания приборов, связь плат и пять готовых примеров.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#194867"
+    - state: decor_spine
+      color: "#78dcca"
+    - state: icon_text
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#f6bb69"
+  - type: Paper
+    content: gizmo-book-ui
+    editingDisabled: true
+    contentSize: 16000

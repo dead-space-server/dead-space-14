@@ -80,6 +80,18 @@ public sealed partial class NPCSteeringSystem
             var isAccessRequired = (poly.Data.Flags & PathfindingBreadcrumbFlag.Access) != 0x0;
             var isClimbable = (poly.Data.Flags & PathfindingBreadcrumbFlag.Climb) != 0x0;
 
+            //DS-14 start
+            if (isDoor && TryComp<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>(uid, out var robot) &&
+                robot.Doors != null)
+            {
+                if (!robot.Doors.TryGetValue((poly.GraphUid, poly.Box.Center.Floored()), out var selected) ||
+                    !obstacleEnts.Contains(selected))
+                    return SteeringObstacleStatus.Failed;
+                robot.WaitingDoor = selected;
+                return SteeringObstacleStatus.Continuing;
+            }
+            //DS-14 end
+
             // Just walk into it stupid
             if (isDoor && !isAccessRequired)
             {
