@@ -1,3 +1,5 @@
+using Content.Shared.Administration;
+using Content.Shared.CCVar.CVarAccess;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared.DeadSpace.CCCCVars;
@@ -537,6 +539,31 @@ public sealed class CCCCVars
 
     public static readonly CVarDef<bool> RoundEndCreditsPauseMaps =
         CVarDef.Create("deadspace.round_end_credits.pause_maps", true, CVar.SERVERONLY);
+
+    /*
+     * Captcha
+     */
+
+    /// <summary>
+    ///     Ask new connections to solve a picture before they are let into the game.
+    /// </summary>
+    [CVarControl(AdminFlags.Server)]
+    public static readonly CVarDef<bool> CaptchaEnabled =
+        CVarDef.Create("captcha.enabled", false, CVar.SERVERONLY);
+
+    /// <summary>
+    ///     Seconds to solve the captcha before the player is kicked.
+    /// </summary>
+    [CVarControl(AdminFlags.Server, min: 5, max: 300)]
+    public static readonly CVarDef<int> CaptchaTime =
+        CVarDef.Create("captcha.time", 15, CVar.SERVERONLY);
+
+    /// <summary>
+    ///     Seconds to link Discord, when the server requires it, before the player is kicked. 0 turns the limit off.
+    /// </summary>
+    [CVarControl(AdminFlags.Server, min: 0, max: 3600)]
+    public static readonly CVarDef<int> DiscordAuthTime =
+        CVarDef.Create("discord_auth.time", 300, CVar.SERVERONLY);
 
     /// <summary>
     /// The new hitscan mode: bullets are drawn from the muzzle, and players' shots are checked against mobs where the

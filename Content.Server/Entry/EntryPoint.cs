@@ -10,6 +10,7 @@ using Content.Server.Connection;
 using Content.Server.Corvax.GuideGenerator;
 using Content.Server.Corvax.DiscordAuth;
 using Content.Server.Corvax.JoinQueue;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Server.Corvax.TTS;
 using Content.Server.Database;
 using Content.Server.Discord.DiscordLink;
@@ -142,6 +143,7 @@ namespace Content.Server.Entry
             _ghostKick.Initialize();
             // Corvax-DiscordAuth
             IoCManager.Resolve<DiscordAuthManager>().Initialize();
+            IoCManager.Resolve<CaptchaManager>().Initialize(); // DS14
             // Corvax-Queue
             IoCManager.Resolve<JoinQueueManager>().Initialize();
             // Corvax-TTS
