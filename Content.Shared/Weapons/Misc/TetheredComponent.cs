@@ -5,7 +5,7 @@ namespace Content.Shared.Weapons.Misc;
 /// <summary>
 /// Added to entities tethered by a tethergun.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)] //DS14
 public sealed partial class TetheredComponent : Component
 {
     [DataField("tetherer"), AutoNetworkedField]
