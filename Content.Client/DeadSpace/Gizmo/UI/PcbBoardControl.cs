@@ -44,6 +44,8 @@ public sealed partial class PcbBoardControl : Control
     private readonly Texture _iron;
     private readonly Font _small;
     private readonly List<GizmoBoardLayout> _undo = new();
+    private readonly Stack<GizmoBoardLayout> _redo = new();
+    public bool LockParts;
     private readonly Random _sparkRandom = new();
 
     public int BoardWidth = 14;
@@ -75,9 +77,6 @@ public sealed partial class PcbBoardControl : Control
     public event Action? Lift;
     public Dictionary<string, int> Stock = new();
     public event Action<string>? JointPicked;
-    public float EtchProgress = -1f;
-    public float EtchLow = 0.8f;
-    public float EtchHigh = 0.94f;
     public Dictionary<string, float>? Joints;
     public string? HighlightJoint;
 
@@ -85,7 +84,20 @@ public sealed partial class PcbBoardControl : Control
     public GizmoNetlist? Net { get; private set; }
     public string? RotatedWiredPart { get; private set; }
 
+    public int FocusNet = -1;
     public event Action? LayoutChanged;
+
+    public void LabelContact(string pin, string text)
+    {
+        if (!Editable || text.Length > 20 || Layout.Contacts.Count >= 64 && !Layout.Contacts.ContainsKey(pin))
+            return;
+        Snapshot();
+        if (text == "")
+            Layout.Contacts.Remove(pin);
+        else
+            Layout.Contacts[pin] = text;
+        Changed();
+    }
 
     private Vector2i? _hover;
     private Vector2i? _last;
@@ -129,15 +141,18 @@ public sealed partial class PcbBoardControl : Control
         Copper = copper;
         MaxParts = maxParts;
         if (resetUndo)
+        {
             _undo.Clear();
+            _redo.Clear();
+        }
         Rebuild();
     }
 
-    public bool BathView { get; init; }
 
     public void Rebuild()
     {
-        Net = BathView ? null : new GizmoNetlist(Layout, BoardWidth, BoardHeight, _proto, Joints);
+        FocusNet = -1;
+        Net = new GizmoNetlist(Layout, BoardWidth, BoardHeight, _proto, Joints);
     }
 
     public int CopperUsed => GizmoNetlist.CopperCost(Layout);
@@ -148,13 +163,25 @@ public sealed partial class PcbBoardControl : Control
     {
         if (_undo.Count == 0)
             return;
+        _redo.Push(Layout.Clone());
         Layout = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
         Changed();
     }
 
+    public void Redo()
+    {
+        if (!_redo.TryPop(out var previous))
+            return;
+        _undo.Add(Layout.Clone());
+        Layout = previous;
+        Changed();
+    }
+
     public void Clear()
     {
+        if (LockParts)
+            return;
         Snapshot();
         Layout = new GizmoBoardLayout();
         Changed();
@@ -164,6 +191,7 @@ public sealed partial class PcbBoardControl : Control
 
     private void RememberLayout(GizmoBoardLayout layout)
     {
+        _redo.Clear();
         _undo.Add(layout);
         if (_undo.Count > 60)
             _undo.RemoveAt(0);
@@ -324,7 +352,7 @@ public sealed partial class PcbBoardControl : Control
 
     private void RotatePart(int index)
     {
-        if (index < 0 || Net is not { } net || net.Protos[index] is not { } proto)
+        if (LockParts || index < 0 || Net is not { } net || net.Protos[index] is not { } proto)
             return;
 
         var original = Layout.Parts[index];
@@ -404,6 +432,8 @@ public sealed partial class PcbBoardControl : Control
         {
             args.Handle();
             var part = PartAt(node);
+            if (LockParts && part >= 0)
+                return;
             Snapshot();
             if (part >= 0)
             {
@@ -456,6 +486,8 @@ public sealed partial class PcbBoardControl : Control
                 RotatePart(PartAt(node));
                 break;
             case PcbTool.Move:
+                if (LockParts)
+                    break;
                 _moving = PartAt(node);
                 if (_moving >= 0)
                 {
@@ -623,14 +655,7 @@ public sealed partial class PcbBoardControl : Control
         var origin = Origin;
         var board = new UIBox2(origin, origin + new Vector2(cell * BoardWidth, cell * BoardHeight));
         handle.DrawRect(new UIBox2(board.TopLeft - new Vector2(6), board.BottomRight + new Vector2(6)), SubstrateEdge);
-        var substrate = Substrate;
-        if (EtchProgress >= 0)
-        {
-            var exposed = Math.Clamp(1f - EtchProgress / EtchLow, 0f, 1f);
-            substrate = Mix(Substrate, TopCopper, exposed * 0.8f);
-        }
-
-        handle.DrawRect(board, substrate);
+        handle.DrawRect(board, Substrate);
 
         for (var x = 0; x < BoardWidth; x++)
         {
@@ -645,8 +670,7 @@ public sealed partial class PcbBoardControl : Control
 
         if (!Soldering)
             DrawLayer(handle, ActiveLayer == 0 ? (byte) 1 : (byte) 0, 0.35f);
-        if (!BathView)
-            DrawParts(handle);
+        DrawParts(handle);
         DrawLayer(handle, Soldering ? SolderSide : ActiveLayer, 1f);
         DrawVias(handle);
         DrawPins(handle);
@@ -672,22 +696,20 @@ public sealed partial class PcbBoardControl : Control
     private void DrawLayer(DrawingHandleScreen handle, byte layer, float alpha)
     {
         var width = PixelStep * 2f;
-        var eaten = EtchProgress > EtchHigh ? Math.Clamp((EtchProgress - EtchHigh) * 2.5f, 0f, 0.9f) : 0f;
-        var index = 0;
+        var highlight = FocusNet >= 0 && !Soldering ? FocusNet : !Soldering && Net != null && _hover is { } hover && hover.X < BoardWidth && hover.Y < BoardHeight
+            ? Net.NetOfNode(ActiveLayer, hover.X, hover.Y) : -1;
         foreach (var trace in Layout.Traces)
         {
-            index++;
             if (trace.Layer != layer)
                 continue;
 
             var a = NodePos(trace.AX, trace.AY);
             var b = NodePos(trace.BX, trace.BY);
-            var color = Net == null || EtchProgress >= 0
+            var color = Net == null
                 ? (layer == 0 ? TopCopper : BottomCopper)
                 : NetColor(Net.NetOfNode(layer, trace.AX, trace.AY), layer);
-            if (eaten > 0 && (index * 37 % 100) / 100f < eaten)
-                continue;
-
+            if (highlight >= 0 && Net?.NetOfNode(layer, trace.AX, trace.AY) == highlight)
+                Thick(handle, a, b, width + 2, Color.White.WithAlpha(0.9f));
             Thick(handle, a, b, width, color.WithAlpha(alpha));
         }
     }
@@ -711,7 +733,7 @@ public sealed partial class PcbBoardControl : Control
 
             var box = PartBox(part, proto);
             var face = !Flipped && (Soldering || ActiveLayer == 0);
-            if (face && EtchProgress < 0)
+            if (face)
             {
                 handle.DrawRect(new UIBox2(box.TopLeft + new Vector2(2, 3), box.BottomRight + new Vector2(2, 3)), Color.Black.WithAlpha(0.4f));
                 handle.DrawRect(box, proto.Color);
@@ -787,7 +809,7 @@ public sealed partial class PcbBoardControl : Control
                     handle.DrawRect(new UIBox2(pos - size, pos + size), Silk.WithAlpha(0.4f), false);
                     continue;
                 }
-                var stamp = BathView ? "via" : Pad(pin.Kind);
+                var stamp = Pad(pin.Kind);
                 if (key != null && Joints != null &&
                     (Joints.TryGetValue(key, out var quality) ||
                      !Soldering && Joints.TryGetValue(GizmoSolderPlan.Back(key), out quality)))
@@ -831,7 +853,7 @@ public sealed partial class PcbBoardControl : Control
 
     private void DrawShorts(DrawingHandleScreen handle)
     {
-        if (Net == null || !Net.HasShort || EtchProgress >= 0)
+        if (Net == null || !Net.HasShort)
             return;
 
         var cell = Cell;
@@ -851,10 +873,6 @@ public sealed partial class PcbBoardControl : Control
         }
     }
 
-    private static Color Mix(Color a, Color b, float t)
-    {
-        return new Color(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
-    }
 
     #endregion
 }

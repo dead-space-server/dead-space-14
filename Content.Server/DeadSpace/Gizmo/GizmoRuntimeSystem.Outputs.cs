@@ -77,8 +77,14 @@ public sealed partial class GizmoRuntimeSystem
         r.Settings[id] = value;
         switch (proto.Role)
         {
+            case Role.DoorControl when key == "auto":
+                r.AutoDoors = value.Truthy;
+                r.NextDoorScan = TimeSpan.Zero;
+                r.Doors = null;
+                _steering.Unregister(ent);
+                break;
             case Role.Arm:
-                StartArm(ent, part, key == "rotate" ? text : key);
+                StartArm(ent, part, key == "rotate" ? text : key, (int) value.AsNumber());
                 break;
             case Role.Light when key == "color":
                 if (Color.TryFromHex(text, out var color))
@@ -317,7 +323,7 @@ public sealed partial class GizmoRuntimeSystem
                 break;
             case Role.Sorter:
             case Role.Ejector:
-                if (role == Role.Ejector && !value.Truthy || body.Locked || !ClearFront(ent) || !_container.TryGetContainer(ent, "gizmo_bin", out var storage))
+                if (role == Role.Ejector && !value.Truthy || body.Locked || !ClearFront(ent) || !_container.TryGetContainer(ent, ActiveBin(ent), out var storage))
                     break;
                 foreach (var candidate in storage.ContainedEntities)
                 {

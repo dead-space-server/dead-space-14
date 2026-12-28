@@ -27,7 +27,7 @@ public sealed partial class GizmoRuntimeSystem
     private bool Mounted(Device ent) => ent.Comp.Unlocked &&
         (Kind(ent) is KindId.Gun or KindId.Turret || Has(ent, Role.WeaponMount, out _));
 
-    private bool CanEngage(Device ent) => ent.Comp.Unlocked && !ent.Comp.Tripped && !ent.Comp.Discharged &&
+    private bool CanEngage(Device ent) => !Restricted(ent, "weapons") && !Restricted(ent, "people") && ent.Comp.Unlocked && !ent.Comp.Tripped && !ent.Comp.Discharged &&
         (!ent.Comp.Roles.ContainsKey(Role.Safety) || ent.Comp.SafetyReleased && Has(ent, Role.Safety, out _));
 
     private bool Protected(Device ent, EntityUid target) =>

@@ -481,7 +481,12 @@ namespace Content.Server.NPC.Pathfinding
                 (layer, mask) = _physics.GetHardCollision(entity, fixtures);
             }
 
-            return new AStarPathRequest(start, end, flags, range, layer, mask, cancelToken);
+            //DS-14 start
+            var request = new AStarPathRequest(start, end, flags, range, layer, mask, cancelToken);
+            if (TryComp<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>(entity, out var gizmo))
+                request.GizmoDoors = gizmo.Doors;
+            return request;
+            //DS-14 end
         }
 
         public PathFlags GetFlags(EntityUid uid)

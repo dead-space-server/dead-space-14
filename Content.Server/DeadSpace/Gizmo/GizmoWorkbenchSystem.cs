@@ -37,6 +37,7 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         SubscribeLocalEvent<GizmoWorkbenchComponent, EntInsertedIntoContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<GizmoWorkbenchComponent, EntRemovedFromContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<GizmoWorkbenchComponent, BoundUIOpenedEvent>(OnOpened);
+        SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoBenchMessage>(OnBenchAction);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoWorkbenchSaveLayoutMessage>(OnSave);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoWorkbenchWipeMessage>(OnWipe);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoWorkbenchSolderMessage>(OnSolder);
@@ -79,6 +80,7 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
 
     private void OnOpened(Entity<GizmoWorkbenchComponent> ent, ref BoundUIOpenedEvent args)
     {
+        Schematics(ent, args.Actor);
         UpdateUi(ent);
     }
 
@@ -108,7 +110,7 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         var board = Board(ent);
         var state = board is { } b
             ? new GizmoWorkbenchBoundUserInterfaceState(true, b.Comp.Width, b.Comp.Height, b.Comp.Copper, b.Comp.MaxParts,
-                b.Comp.Stage, b.Comp.Layout.Clone(), new Dictionary<string, float>(b.Comp.Joints), stored, hasIron, solder)
+                b.Comp.Stage, b.Comp.Layout.Clone(), new Dictionary<string, float>(b.Comp.Joints), stored, hasIron, solder) { Installed = b.Comp.Installed.ToArray() }
             : new GizmoWorkbenchBoundUserInterfaceState(false, 0, 0, 0, 0, GizmoBoardStage.Blank, new GizmoBoardLayout(),
                 new Dictionary<string, float>(), stored, hasIron, solder);
 
@@ -121,6 +123,8 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
             return;
 
         var layout = args.Layout;
+        if (!LayoutPresent(layout))
+            return;
         var error = GizmoNetlist.Validate(layout, board.Comp.Width, board.Comp.Height, board.Comp.Copper, board.Comp.MaxParts, _proto);
         if (error != GizmoLayoutError.None)
         {
@@ -149,7 +153,7 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
 
     private void OnSolder(Entity<GizmoWorkbenchComponent> ent, ref GizmoWorkbenchSolderMessage args)
     {
-        if (Board(ent) is not { } board || board.Comp.Stage != GizmoBoardStage.Etched)
+        if (Board(ent) is not { } board || board.Comp.Stage != GizmoBoardStage.Soldering)
             return;
 
         if (_itemSlots.GetItemOrNull(ent, ent.Comp.IronSlot) == null)
@@ -206,6 +210,8 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         var used = new List<EntityUid>();
         foreach (var placed in board.Comp.Layout.Parts)
         {
+            if (board.Comp.Installed.Contains(placed.Name))
+                continue;
             var match = pool.FirstOrDefault(e => TryComp<GizmoPartComponent>(e, out var p) && p.Part == placed.Part);
             if (match == default)
             {
@@ -218,7 +224,7 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
             used.Add(match);
         }
 
-        var need = board.Comp.Layout.Parts.Count;
+        var need = Math.Max(1, used.Count);
         var solders = pool.Where(HasComp<GizmoSolderComponent>).ToList();
         if (solders.Sum(s => _stack.GetCount(s)) < need)
         {
@@ -249,7 +255,14 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         foreach (var item in used)
             Del(item);
 
+        board.Comp.Installed.Clear();
         board.Comp.Joints = joints;
+        foreach (var part in board.Comp.Layout.Parts)
+        {
+            if (board.Comp.Condition.ContainsKey(part.Name) && _proto.TryIndex<GizmoPartPrototype>(part.Part, out var type) &&
+                type.Pins.All(pin => joints.GetValueOrDefault(GizmoNetlist.JointKey(part, pin)) >= GizmoNetlist.FlakyJoint))
+                board.Comp.Condition.Remove(part.Name);
+        }
         board.Comp.Stage = GizmoBoardStage.Soldered;
         Dirty(board);
 

@@ -20,15 +20,29 @@ gizmo-book-circuits =
 
     Check the warnings before saving your layout. If a part has no power, follow its power traces back to the battery. If it has no link, inspect its signal trace. Rotating a part moves its pins but leaves the traces where they were.
 
-    { "[" }bold]3. Etch[/bold]
-    Save the layout and transfer the board to the etching bath. You need at least 20 units of sulfuric or fluorosulfuric acid. One cycle uses 10 units. Lower the board into the bath. Pull it out when the indicator enters the green zone, then eject it.
+    { "[" }bold]3. Save and solder[/bold]
+    Save the layout to the board. To reuse it, enter a name and choose Save schematic. On another blank choose My schematics and Load. The workbench lists any missing parts.
 
-    Early removal leaves copper bridges. Waiting too long eats away traces. Watch the gauge because the two acids work at different speeds.
-
-    { "[" }bold]4. Solder[/bold]
-    Return the board to the workbench and add the iron and solder. Start soldering. Hold the left mouse button on a pin. Right-click in the first green zone while still holding the left button. Release the left button in the second green zone.
+    Keep the board in place. Insert the iron and solder, then choose Start soldering. Hold the left mouse button on a pin. Right-click in the first green zone while holding the left button. Release the left button in the second green zone.
 
     Check the back of the board for missed joints before you finish. Each part uses one unit of solder regardless of its pin count. Examine the board to confirm it is soldered. Take it to the programming terminal with volume two.
+
+    Alt-click the bench to take the board first. For repairs choose Reheat joints or desolder a single part and replace it. Desolder all to edit the layout again. Load spare parts into the bench and select one for recycling to recover 70% of its materials. The bench keeps smaller amounts until it can dispense a whole sheet.
+
+    Find a part by name or prefix. Use Lock parts to keep the layout in place and hover over a node to highlight its circuit.
+    Hold a data disk in your active hand and click To disk. This replaces the previous schematic on that disk. The program stays on the board. Insert a suitable blank board and click From disk. Supply the components and solder for the copy.
+
+    Switch to Nets / checks and select a pin. Its traces light up. Type a label of up to 20 characters and press Enter. A layout keeps 64 labels. Use port("button1","s") to read one. A severe impact can damage a joint. The fault event carries the part name in value. Use port("arm1") for status and repair the joint at the bench.
+
+    { "[" }bold]Connecting a station instrument[/bold]
+    Print an air alarm interface. Wire + and - to the battery and s to a free processor input. Check that the input and s appear on the same net. Flash the board and insert it into a case. With Atmospherics access, hold the case and click the air alarm. Wait for confirmation before mounting a display nearby. For remote displays see volume six.
+
+    Select a saved schematic and use Preview and compare, even without a blank board. With a board inserted, + means added, - removed and ~ moved or rotated. The preview uses the smallest matching board. Parts cost totals the printer recipes. Add the blank and solder separately. Search for button1 to locate a mounted part. If diagnostics shows a broken part, use Repair, resolder all its pins and finish soldering.
+
+    { "[" }bold]Building a second copy[/bold]
+    Open My schematics and pick a design. You can inspect it even with no board on the bench. Insert an editable board and compare the two layouts before clicking Load. Check that you have the parts and copper before you start soldering.
+
+    A schematic stores parts and traces. Transfer the program and panel separately at a terminal. You have 16 slots and up to 40 characters for a name. Save a variation under a fresh name to keep both versions.
 
 gizmo-book-language =
     { "[" }bold]Gizmos for Beginners · 2[/bold]
@@ -91,6 +105,33 @@ gizmo-book-language =
 
     The gate supplies the scan event and the name in scanned. The plus sign joins two strings. The speaker needs two seconds between lines. Volume three shows how to count visits without waiting for the speaker.
 
+    Leave the board in the terminal to resume your draft after closing the editor. Save with :w lamp or flash with :flash before ejecting it. Volume seven covers user functions.
+
+    Store function high(x) return x>1 end in helpers_v2. Start the caller with import helpers v2. Save your source before flashing. The board keeps a linked copy. A handler such as on event deliver(label, number) priority 2 can receive emit deliver("bread",3). Declare struct order title amount end to group the values. Use enum phase idle ready end for named constants.
+
+    { "[" }bold]Wall clock[/bold]
+    Connect shift1 to the processor. Bind two GizmoUI text rows to data and note. The second row switches from elapsed shift time to seconds left on the evacuation countdown.
+    { "[" }mono]on tick
+      data = read(shift1,"time")
+      note = read(shift1,"duration")
+      if read(shift1,"evac") then
+        note = str(read(shift1,"shuttle")) + " s"
+      end
+    end[/mono]
+
+    Use :help editor and :help functions. Tab after read(button1," lists button fields. Hover over variables after a step. :rename old new changes identifiers throughout the file, skipping strings and comments. Try :format, :unused, :fold, :fold all and :unfold. Check whether unused names are bound to your panel.
+    :sim reset clears the scene. Add props with :sim add item 3 2, :sim add target 5 2 and :sim add wall 4 2. Run :sim, :sim press button1 and :sim tick. Escape closes the map. :sim remove 4 2 clears one cell. The simulator models simple movement and object handling. Test machinery in the world.
+    Use on change gps1.x delta 1 cooldown 2 for a one-unit threshold with a two-second delay. listen("backup") enables watchdog fallback.
+
+    { "[" }bold]Two files for one board[/bold]
+    Press Esc in the editor. Enter each command separately and press Enter after each one.
+    :board
+    :w patrol
+    :ui
+    :w patrol_ui
+
+    Wait for Saved after each write. Reusing the name replaces the file even when the file type changes. At another terminal use :e patrol, then :e patrol_ui. Check :preview, return to :board, run :make and use :flash to write both to the board. Save your files before removing the board.
+
 gizmo-book-reference =
     { "[" }bold]Gizmos for Beginners · 3[/bold]
     { "[" }bold]Technician's pocket reference[/bold]
@@ -107,7 +148,7 @@ gizmo-book-reference =
     Open the terminal first, then ask a colleague to open it too. Your title bar will say live. Theirs will say view. They can see your commands and edits before you save. Close your window to hand over control.
 
     { "[" }bold]Shell commands[/bold]
-    help   Show a quick guide.
+    help   List commands. Use help parts to find installed names, then try help button1.
     pins   List part names and connections.
     trace   Review recent board events.
     edit   Open the editor.
@@ -232,10 +273,26 @@ gizmo-book-reference =
 
     { "[" }bold]Operation and service[/bold]
     Remove the door card and choose a nearby crew member in the robot menu to transfer control. Only the operator or research staff can fold the robot. Research access allows emergency stop and restart. Use a multitool to see status and errors. 0V marks missing power and a minus sign marks a missing CPU link.
-    With charger1 installed, dock at a cyborg recharger. read(charger1) returns charge in percent and read(charger1, "docked") checks docking. Without this module, driving does not consume charge.
+    With charger1 installed, dock at a cyborg recharger. read(charger1) returns charge in percent and read(charger1, "docked") checks docking. Ground robots without this module do not drain charge. Drones have a built-in battery and charging port. Check their charge with read(motor1, "charge").
     Run cam in sh to list your robot cameras, then cam 1 to view the first. Close the window or run cam off to disconnect. The camera disconnects if the robot moves more than 15 tiles from the terminal.
     Use read(id1, "access:Research") to check a person's access. For doors, install a door controller, hold a loose ID and insert it through the robot menu. Use target pointed inside on point pointer1, then door open within reach of the door. The ID must have access.
     Label the remote buttons with write button1 "label" "Start" and give each its own on press handler. To share coordinates, fit GPS and a radio on both devices. Use write radio1 "gps" 1 and send radio1 "here". In on signal radio1 on the other device check the message and sender, then write gps1 "receive" 2. If read(gps1, "result") returns 1, use drive motor1 beacon.
+
+    Fit a door controller and a valid ID for automatic door use. Turn it off with write doorctl1 "auto" 0. Use a handheld oscilloscope to see executed lines and variables.
+
+    Check the ID card and multitool restrictions when a robot cannot use a machine. The robotics guide covers the arm, patient chair, trailer and tools. The sensor guide lists station calls.
+
+    { "[" }bold]Station instruments and gates[/bold]
+    The shift clock needs no pairing. Use read(sec1,"code") on the station for the public alert level. Other readings require pairing. Volumes five, six and seven cover parts, readings and connection errors.
+    Pull the scanner gate onto a clear tile and wrench it down. Walls, tables and solid machines block installation. Walk through both ways to check the counter.
+
+    Run :example to list the six built-in panel programs. Try :example grid, air, sec, sci, crew or shift. Compare inputs with :help parts and use :preview. :example! grid replaces both drafts. Only :flash writes to the board.
+    GizmoUI styles support color, size, gap and align. For example, <style id="title" size="22" color="gold" align="center"/> and <text style="title">Power</text>. GraphicsCpu allows 192 nodes, 96 labels and 80 inputs within the same 24000 characters.
+
+    { "[" }bold]Looking up a particular part[/bold]
+    Enter help parts in the shell or press Esc and enter :help parts in the editor. Use the exact name you see. Try :help button1 for its connection, dimensions, pins and commands. Substitute the current part name if you renamed it. Use :help siren for the function and :help siren1 for the installed module.
+
+    The shell splits long answers into pages. Enter help functions 2 to read the second page. In the editor, scroll through :help functions. Try :help save for files, :help bench for schematics and :help beacon-demo for both a program and a panel.
 
 gizmo-book-viruses =
     { "[" }bold]Gizmos for Beginners · 4[/bold]
@@ -263,8 +320,734 @@ gizmo-book-viruses =
     Winning writes the cure automatically. Look for spider cure, glitch cure or adware cure on the disk page. Click eject disk and take it. Examine it up close if you forget which one it is.
 
     { "[" }bold]5. Apply the cure[/bold]
-    Use the disk on the affected machine. Keep it in hand and stand still for four seconds. Moving interrupts the process. A successful cure gives ten minutes of protection. You can reuse the disk on nearby machines.
+    Use the disk on the affected machine. Keep it in hand and stand still for four seconds. Moving interrupts the process. A successful cure gives fifteen minutes of protection. You can reuse the disk on nearby machines.
 
     A wrong cure leaves the infection in place. Check the symptoms and try the matching disk. A clean machine also gets protection.
 
     To cure an infected programming terminal, use the matching antivirus disk on it and stand still until treatment finishes. A healthy terminal accepts the disk for writing as usual.
+
+    Check powered equipment within ten tiles, even across walls. A newly infected machine waits at least three minutes. Each three-minute check gives each powered carrier a 20% chance to spread. Only one new machine per grid can be infected automatically on each check. Treatment protects a machine for fifteen minutes.
+
+    Use deny=radio,station in the multitool menu while troubleshooting. This limits the current board. Nearby machines still need a separate virus scan. Check which events network("export",name) exposes and validate incoming values before using them.
+
+    { "[" }bold]Who authorizes a display[/bold]
+    The board checks the card of the person who paired the instrument. Losing the card or its access stops new readings. Your variables can still contain old values. Clear them on failure so a disconnected air alarm cannot keep displaying an all-clear.
+    Set deny=station on the multitool to block all six readers. The people restriction blocks the manifest. The radio restriction blocks remote readings. Everyone passing a shared display can see its output.
+
+    To update another safe board, use the same operator, grid, server and channel. Set firmware=senderAddress with a multitool on the receiving device. Within 30 seconds call network("flash","receiverAddress") from the sender. This is a one-use grant. Revoke it with firmware=off. An empty layout keeps the previous panel.
+    network("watch","address") requests on event "offline". Check power, channel and server, then subscribe again. Read delivered and skipped. Confirm execution with a reply.
+
+    { "[" }bold]Before inspecting another board[/bold]
+    Save your working code and panel under separate names. An empty view on a locked terminal tells you nothing about the board. Obtain access, compare your code with the firmware using :cmp and check :preview before writing.
+
+    Use a multitool to restrict actions, for example deny=audio,radio. Flashing preserves the restrictions. If the beacons light up without sound, check volume and sirensound too. See :help multitool for the available controls.
+
+gizmo-book-parts =
+    { "[" }bold]Robotics handbook · 5. Parts catalogue[/bold]
+    Each entry gives a sample ID, part name, footprint and pin labels before rotation. Use pins to check the actual ID. Signal pins carry data. Connect power terminals separately.
+
+    { "[" }bold]Power and controls[/bold]
+    bat1 · Battery · 2×1 · + -
+    cpu1 · Microcontroller · 3×3 · + - io1 io2 io3 io4 io5
+    button1 · Button · 2×2 · + s
+    sensor1 · Motion sensor · 3×1 · + - s
+    mic1 · Microphone · 2×2 · + - s
+    light1 · LED · 3×1 · s + -
+    speaker1 · Speaker · 2×2 · + - s
+    display1 · Display · 4×2 · + - s
+    motor1 · Servo · 3×2 · + - s
+
+    { "[" }bold]Restricted parts[/bold]
+    shock1 · Shocker · 2×2 · + s -
+    heat1 · Heater · 3×1 · + - s
+    flash1 · Flasher · 2×2 · + - s
+    charge1 · Charge · 2×2 · + s -
+
+    { "[" }bold]Scanners, links and controls[/bold]
+    gps1 · GPS · 2×2 · + - s
+    health1 · Health analyzer · 3×1 · s + -
+    atmos1 · Atmos sensor · 3×1 · + s -
+    chem1 · Reagent scanner · 2×2 · + s -
+    mat1 · Material scanner · 3×1 · + - s
+    species1 · Biometrics · 2×2 · + - s
+    id1 · ID reader · 3×2 · + - s
+    dir1 · Direction finder · 2×2 · + s -
+    eye1 · Optical sensor · 3×1 · s - +
+    radio1 · Radio · 3×2 · + - s
+    wifi1 · Wireless module · 2×2 · + - s
+    kb1 · Keyboard · 4×1 · + - s
+    link1 · Station port · 3×1 · + s -
+    laser1 · Laser pointer · 3×1 · + - s
+    snd1 · Sound synth · 2×2 · + s -
+    rec1 · Sound recorder · 2×2 · + - s
+    grab1 · Grabber · 3×2 · + - s
+    cam1 · Camera · 2×2 · + - s
+    mmi1 · MMI interface · 3×3 · + - s
+    usb1 · USB port · 3×1 · s + -
+
+    { "[" }bold]Sensors[/bold]
+    lux1 · light meter · 3×1 · + - s
+    noise1 · acoustic sensor · 3×1 · + - s
+    accel1 · accelerometer · 3×1 · + - s
+    gyro1 · gyroscope · 3×1 · + - s
+    rad1 · dosimeter · 3×1 · + - s
+    wet1 · liquid sensor · 3×1 · + - s
+    emp1 · EMP sensor · 3×1 · + - s
+    meter1 · power monitor · 3×1 · + - s
+    floorprobe1 · surface sensor · 3×1 · + - s
+    detector1 · metal detector · 3×1 · + - s
+    probe1 · item scanner · 3×1 · + - s
+    pad1 · touch pad · 3×1 · + - s
+    range1 · rangefinder · 3×1 · + - s
+    diag1 · machine diagnostics · 3×1 · + - s
+    plate1 · pressure pad · 3×1 · + - s
+    inventory1 · inventory scanner · 3×1 · + - s
+    detect1 · presence detector · 3×1 · + - s
+
+    { "[" }bold]Actuators and cargo[/bold]
+    magnet1 · electromagnet · 3×1 · + - s
+    arm1 · manipulator controller · 3×1 · + - s
+    pump1 · peristaltic pump · 3×1 · + - s
+    spray1 · sprayer · 3×1 · + - s
+    dose1 · dispenser pump · 3×1 · + - s
+    vacuum1 · vacuum collector · 3×1 · + - s
+    piston1 · pusher · 3×1 · + - s
+    lock1 · electronic lock · 3×1 · + - s
+    relay1 · power relay · 3×1 · + - s
+    turn1 · rotary servo · 3×1 · + - s
+    print1 · thermal printer · 3×1 · + - s
+    holo1 · hologram projector · 3×1 · + - s
+    scoop1 · liquid collector · 3×1 · + - s
+    fuse1 · circuit breaker · 3×1 · + - s
+    port1 · item inlet · 3×1 · + - s
+    eject1 · item outlet · 3×1 · + - s
+    sort1 · item sorter · 3×1 · + - s
+    stock1 · item counter · 3×1 · + - s
+    reader1 · barcode reader · 3×1 · + - s
+    mark1 · item labeller · 3×1 · + - s
+
+    { "[" }bold]Memory and logic[/bold]
+    mem1 · EEPROM · 3×1 · + - s
+    ram1 · RAM · 3×1 · + - s
+    clock1 · station clock · 3×1 · + - s
+    log1 · event log · 3×1 · + - s
+    drivecard1 · disk drive · 3×1 · + - s
+    osc1 · pulse generator · 3×1 · + - s
+    mux1 · multiplexer · 3×3 · + - a b sel q
+    adc1 · threshold converter · 3×3 · + - a b q
+    gateand1 · AND gate · 3×3 · + - a b q
+    gateor1 · OR gate · 3×3 · + - a b q
+    gatenot1 · NOT gate · 3×3 · + - a b q
+    gatexor1 · XOR gate · 3×3 · + - a b q
+    gatenand1 · NAND gate · 3×3 · + - a b q
+    flip1 · flip-flop · 3×3 · + - a b q
+    countpulse1 · pulse counter · 3×3 · + - a b q
+    delay1 · delay line · 3×3 · + - a b q
+
+    { "[" }bold]Equipment and links[/bold]
+    doorctl1 · door controller · 3×1 · + - s
+    belt1 · belt controller · 3×1 · + - s
+    machine1 · machine interface · 3×1 · + - s
+    splitstack1 · stack divider · 3×1 · + - s
+    hud1 · HUD controller · 3×1 · + - s
+    bus1 · peripheral controller · 3×1 · + - s
+    pointer1 · Pointing sensor · 3×1 · + - s
+    com1 · Station radio · 3×1 · + - s
+    tts1 · Speech synthesizer · 2×2 · + - s
+    charger1 · charging module · 3×1 · + - s
+
+    { "[" }bold]Combat modules[/bold]
+    mount1 · weapon mount · 3×1 · + - s
+    trigger1 · trigger · 3×1 · + - s
+    ammo1 · ammo · 3×1 · + - s
+    servo1 · servo · 3×1 · + - s
+    iff1 · iff · 3×1 · + - s
+    safety1 · safety · 3×1 · + - s
+    fancharge1 · fan charge · 3×1 · + - s
+
+    mini1 · Compact processor · 2×2 · + - io1 io2
+    pro1 · Industrial processor · 3×3 · + - io1 io2 io3 io4 io5
+    eco1 · Low-power processor · 3×3 · + - io1 io2 io3 io4 io5
+    multi1 · Multi-channel processor · 4×3 · + - io1 io2 io3 io4 io5 io6 io7 io8
+    math1 · Math coprocessor · 3×1 · + - s
+    gfx1 · Display coprocessor · 3×1 · + - s
+    lidar1 · Lidar · 3×1 · + - s
+    atlas1 · Mapping unit · 3×1 · + - s
+    scales1 · Scales · 3×1 · + - s
+    approach1 · Approach sensor · 3×1 · + - s
+    random1 · Random number generator · 3×1 · + - s
+    watchdog1 · Watchdog timer · 3×1 · + - s
+    transfer1 · Power transmitter · 3×1 · + - s
+    reserve1 · Backup cell · 3×1 · + - s
+    peers1 · Network scanner · 3×1 · + - s
+    photo1 · Scene recorder · 3×1 · + - s
+    siren1 · Beacons · 3×1 · + - s   Call siren("security","medical",6) for security lights and medical sound. Call siren("off") to stop.
+    clip1 · Item mount · 3×1 · + - s
+    priority1 · Priority controller · 3×1 · + - s
+    tool1 · Tool drive · 3×1 · + - s
+    pda1 · PDA interface · 3×1 · + - s
+    labeler1 · Tag programmer · 3×1 · + - s
+
+    Connect positive, negative and signal pins. First device names follow.
+    pose1 · gesture drive
+    feet1 · magnetic feet
+    guard1 · robot shield
+    hit1 · impact recorder
+    sos1 · distress beacon
+    petbox1 · personality core
+    bumper1 · contact bumper
+    pigment1 · color probe
+    synth1 · tone generator
+    race1 · lap timer
+    scene1 · scene projector
+    sub1 · daughterboard socket
+
+    { "[" }bold]Station interfaces[/bold]
+    All six parts are available in the gizmo printer. Each takes 3×1 cells with +, - and s from left to right.
+    grid1 · Power monitor console or APC.
+    air1 · Air alarm or gas sensor.
+    sec1 · Public alert level, door or fire alarm.
+    sci1 · Research server, console or lab instrument.
+    crew1 · Console with a crew manifest.
+    shift1 · Station clock and evacuation countdown.
+
+    The safe holds eight items. Fit a latch and control it with out. Mount the alarm on a wall and call alarm(1) or alarm(0). Power the sorter at a belt exit and enable its intake. On enter use divert("east"). Other directions are south, west and north. Retry blocked transfers later.
+    Print a dock circuit board and assemble the charger. The operator can inspect or unload a docked robot and copy firmware from a safe board in hand. A board swap changes the mounted parts as well.
+
+    { "[" }bold]Choosing a signal[/bold]
+    A navigation beacon guides your robot. Flashing beacons warn people nearby. Wire +, - and s on siren1. The module works on all eight chassis, the scanner gate, cargo cart and alarm. Other cases cannot produce light or sound with this module.
+
+    For a quiet cart, try siren("amber","silent",5). To set defaults without editing code, use a multitool to enter sirenlight=security and sirensound=medical separately. Call siren(1) from the program.
+
+gizmo-book-sensors =
+    { "[" }bold]Robotics handbook · 6. Sensor readings[/bold]
+
+    Use pins to check the part name. Pass it to read without quotes. Put the field in quotes. A flag is 1 for yes or 0 for no. Check the target before you interpret a zero.
+
+    { "[" }bold]Finding a target[/bold]
+    eye1 counts living and critical creatures. Try names, selected, name:1, distance:1 and crit:1. The objects field counts up to twelve nearby items, machines and doors within seven tiles. For the first object use object:name:1, object:id:1, object:kind:1, object:dx:1, object:dy:1 or object:distance:1.
+    pointer1 remembers the operator's last point. Check tile for a floor location or name, id, distance, storage and pullable for an entity.
+    dir1 reports the angle to a target. Use relative for the angle from the case and distance for the range. range1 checks up to eight tiles in front.
+    gps1 gives map coordinates x and y, gridx and gridy, and the nearest enabled map label in room. For saved waypoints read count, beacon, distance and angle.
+
+    { "[" }bold]Equipment[/bold]
+    probe1 checks a held item first, then cargo, a nearby target or the item ahead. Use id, size, weight, tool, anchored, count, material, damage, charge and text. Weight is the item size category weight. Text reads paper.
+    diag1 reports broken, damage, infected and virus for a linked machine. Without a machine it checks the device itself. doorctl1 reads state, bolted, powered, welded and access.
+    machine1 reports name, busy, powered and full. Check power before moving material.
+
+    { "[" }bold]People and atmosphere[/bold]
+    health1 reads present, alive, crit, dead, blood, bleeding, temp, organs and damagedorgans. Temperatures are in kelvins. chem1 reads list, capacity, count, temp:1 and volume:1. mat1 reports material amounts for the entire stack.
+    atmos1 reads pressure in kPa, temp in kelvins and delta since the previous sample. For gas percentages use oxygen, nitrogen, co2, plasma or another gas name such as WaterVapor.
+
+    { "[" }mono]on tick
+      if read(atmos1, "delta") < -5 then
+        show display1 "Pressure falling"
+      end
+    end[/mono]
+
+    { "[" }bold]New sensors[/bold]
+    Use lidar("left") or lidar("forward") for up to eight free tiles. The mapper counts tiles visited on the current grid. read(atlas1, "tile") shows the latest tile. weigh() uses the held item first, then the selected object. The scales check up to 32 items inside a container. A positive approach1 reading means the target is getting closer. Use bearing for its angle in degrees.
+    Call picture() to save the locations of up to 12 visible objects on the board. The scope shows their icons. Use read(photo1, "last") to read the caption. The next picture replaces it. Use picture("clear") to erase it. read(random1, "value") returns a number from 0 to 99. With the operator nearby, pda1 reads station, alert and light from the PDA in their ID slot. Use labeler1 to mark("repair") a loose item and tag() to read the mark. A mark proves no access rights.
+
+    { "[" }bold]Boards on a server[/bold]
+    An anchored server accepts two handheld units from the same operator. bus("a","check",1) sends 1 to on event "check" on the first unit. Read payload inside the handler. Use "b" for the second unit and "main" for the server board.
+    For wireless communication set network("channel","cargo") on both boards. On the receiver set network("name","loader") and network("export","check"). A board from the same operator on the server grid can now call("loader","check",1). Read peers1 for device names. Use publish("shift","night") and fetch("shift") to share text on the same channel under one operator. Keep secrets out of shared messages.
+
+    Read hit1 for damage before shielding and use "from" and "type" for direction and cause. The bump event comes from bumper1. Read pigment1 to check a bulb, crayon or robot paint.
+    With a machine interface and a nearby target, use machine("queue"), machine("recipes",offset) or machine("print",id). For a mailing unit request "destinations" and use "mail" with the chosen address. Use "flush" on disposal units. For atmos devices use "pressure", "ratio", "gas", "rate", "open" or "enabled" with an atmos ID.
+    With station link use station("shuttle") to read the countdown. At the matching console use station("orders") with cargo access or station("crew") with medical access. Engineers can use station("alarm") or lightgroup("on"). Select a door and call station("cycle","open",other) twice if the other door needs closing first. Check pressure separately.
+
+    Two players on a wall display
+    Mount the display by clicking a wall with it. Write a game with :game, flash it with :flashcart and insert the cartridge in the display. Player one uses left, right, up, down and act. Player two uses p2left, p2right, p2up, p2down and p2act. Six more viewers can watch. Finish with win or lose to store the top score. The display allows 20 sprites and 8 labels. Remove the cartridge to return to the panel.
+
+    { "[" }bold]Station readings[/bold]
+    Hold the assembled gizmo and click an anchored instrument. You need your own ID, permission to use the instrument and department access. Pairing again replaces the source for that type of module. For remote readings connect wifi1 and anchor a gizmo server with a board on the same grid.
+    grid1 requires Engineering. A power console returns generation, load, balance and discharge in watts. apcs counts APCs, overload counts overloaded APCs and charge is their mean charge percentage. A single APC offers load, limit, charge, breaker, overload and tripped.
+    air1 requires Engineering or Atmospherics. Read pressure in kPa, temperature in Celsius, oxygen and co2 in percent. sensors counts sensors. Alarms average pressure and temperature. alarm can be normal, warning, danger or unknown.
+    sec1 reads code without pairing. With Security access, pair a door for state, open, bolted, welded and power or a fire alarm for alarm and danger.
+    sci1 requires Research. Read mode, unlocked, recipes, last and tech:ID at a server or console. Data servers offer data, data:FieldEnergy and experiments. Point servers offer points.
+    crew1 requires Command or Head of Personnel. total counts manifest entries. Use count:Science, vacant:Science, fill:Science and unlimited:Science. Ignore fill if recruitment is unlimited. Substitute Medical for Science to check medical staffing.
+    shift1 gives time and duration as HH:MM:SS, plus hour, minute and second. shift and shuttle are seconds. When there is no countdown, evac is 0 and shuttle is -1.
+
+    Read room, rooms, history and route from the mapper. The scope shows nearby tiles and up to 12 icons from the last photograph. The text lists up to eight names. Pigment samples liquids, spills, lights, crayons and painted pipes. Read side and impact from the bumper.
+    Use machine("watch") on a mail tube. On arrival check recipient before forward. Fabricators expose jobs and materials. Use station("watch") on a cargo console to receive order updates. Crew data requires medical access.
+
+    { "[" }bold]Reading beacon settings[/bold]
+    Check read(siren1) first to see whether the module is active. Put read(siren1,"light") and read(siren1,"sound") on separate lines on the panel. You can combine medical lights with a security siren.
+
+    If the lights are on but you hear nothing, check for silent mode, audio restrictions and a busy sound channel. Wait three seconds after stopping before you start again. See :help beacon-demo for panel markup.
+
+gizmo-book-functions =
+    { "[" }bold]Robotics handbook · 7. GizmoScript functions[/bold]
+
+    Define a function outside event handlers. Give it up to four arguments. The return statement ends the call and supplies its value. A function without a return value yields zero. Variables assigned inside a function stay local to that call. You can read globals by name.
+
+    { "[" }mono]function average(a, b)
+      total = a + b
+      return total / 2
+    end
+    on start
+      show display1 str(average(90, 100))
+    end[/mono]
+
+    Expect 95. In the block editor use Function, Call and Return. Separate arguments with commas.
+
+    { "[" }bold]Numbers and input[/bold]
+    in(button1) reads a signal. read(gps1, "x") asks for a field. time() gives elapsed seconds. rand() gives a number between zero and one. rand(a, b) sets the limits.
+    abs(x) gives magnitude. round(x), floor(x) and ceil(x) round to the nearest integer, down and up. sqrt(x) gives a square root. min(a, b) and max(a, b) select the smaller and larger values.
+    sin(a) and cos(a) take degrees. atan2(y, x) returns degrees. bin(10) gives "1010", hex(255) gives "FF" and fromhex("FF") returns 255.
+
+    { "[" }bold]Text and arrays[/bold]
+    str(x) makes text and num(s) reads a number. upper(s) and lower(s) change case. contains(s, part) ignores case. replace(s, old, new) changes exact matches. sub(s, start, length) takes a substring. Start counting at zero.
+    split(s, separator, index) selects a piece of text. For comma-separated lists use count(s), item(s, index), push(s, value) and find(s, value). Save the result of push. A failed search returns -1.
+    array(n) allocates a row, array(n, m) creates a table. len(a), rows(a), cols(a) and rank(a) report length, rows, columns and dimensions. resize(a, n, m) changes the shape.
+
+    The editor accepts 8000 characters across 500 lines, up to 200 per line. A board has 80 variables. RAM adds 32. Calls share the 5000-operation budget. Nest at most 12 calls and run at most 64 iterations per loop.
+
+    { "[" }bold]Keeping a working version[/bold]
+    Type the start of a name in insert mode and press Tab. Type :help parts to find the names on your board. If you see button1, try :help button1. Check the connection and read the example. With a working light on the board, it turns the light on. Without one, it counts presses. Try :help arm1 for the arm and :help throw to find out which parts can throw an item. Press Esc to close help.
+
+    Use :goto 35 to jump to a line. :include name prepends a saved file. Save your draft first. :version 1, :version 2 and :version 3 load earlier programs, newest first. Editing a version does not change the board until you run :flash.
+
+    { "[" }bold]Parameters and events[/bold]
+    Declare config number limit = 3 before your handlers. Use a multitool on the device and enter limit=5. The operator or a researcher can change settings. Use config text for a label or config bool for true, false, 1 or 0. Flashing restores defaults. Use const for a fixed value.
+    The first state runs on every tick until goto selects another state. Use switch and case to branch on values. emit "ready" runs on event "ready" after the handler. after "ready" 2 schedules it two seconds later. Scheduling the same name replaces the previous timer.
+    Follow grab arm1 with await grabbed. The next line runs when the hand has the item. Use await arrived for motion. Only one handler may wait at a time. Waits time out after 30 seconds. Handle failed and lost separately.
+
+    { "[" }bold]Working with sets[/bold]
+    The second 2 is a duplicate. The loop skips 3, so total ends up at 3.
+    { "[" }mono]on start
+      total = 0
+      for n in set(1,2,2,3)
+        if n == 3 then
+          continue
+        end
+        total = total + n
+      end
+    end[/mono]
+    Use union for all values, intersection for shared values and difference to exclude the second set from the first. Use dict() for a dictionary. Write stock["wire"] = 2 to store a count. Each collection holds up to 64 values. Collections cannot be nested.
+
+    { "[" }bold]A wall display in GizmoUI[/bold]
+    Click a wall with a display in hand. Type :ui to see the sample, :preview to try the controls and :board to return to the program. The sample has a button called check and shows the value of status. Add this handler, then run :flash to write both tabs.
+    { "[" }mono]on click "check"
+      status = "OK"
+    end[/mono]
+    Check access(actor(), "Research") inside the handler before operating restricted equipment. Hiding a button is insufficient. Use row or column to arrange controls. Try text, progress, select, slider and input. Read the user entry with input(). Use theme and named GizmoUI styles. The icon widget uses built-in symbols such as alert and power.
+    Set mode="personal" for independent pages. shared keeps everyone on the same page. exclusive admits one user. observe lets others watch. Set tiles="2x1", "2x2", "3x2" or "4x2" on the top left panel. Mount panels without boards to the right and below it.
+    Look at the wall with the window closed. In shared mode, the display shows the current heading, icon and first value. Large panels have room for another line. Use progress for a bar or chart for recent changes while you are nearby. Open the window to use buttons and input fields.
+    Add marquee="on" to screen to scroll a long heading. Set background to blue, green, red, gold or black. Set glow="off" to disable backlighting or wall="off" to keep the contents in the window. The personal, exclusive and observe modes do not show pages on the wall. Never display passwords on a shared page.
+    Insert a game cartridge into the top left panel to show the playfield and score while someone plays. A board in that panel sets the screen size. If a section is removed, the display fits on the main panel.
+
+    Use try, raise("reason"), catch and end to recover from errors. Read error in catch. Group state nav.idle and state nav.work separately from state sensor.watch. They share the same operation budget. Use filter(values,keep) and sort(values,score) with a single argument function. For vectors use length, normalize, rotate, localpos and worldpos. GPS is required for coordinate transforms.
+    On the same server and channel with the same operator, atomic("ticket",1) increments and returns the counter. compare("busy",0,1) claims a free slot. With sub1 fitted, connect a handheld gizmo via the context menu. child("ping",42) sends an event with payload. Nested sockets are not allowed.
+
+    { "[" }bold]When readings stop[/bold]
+    Check ready first. Replace old readings with status and clear the gauge on failure.
+    { "[" }mono]on tick
+      if read(air1,"ready") then
+        level = round(read(air1,"oxygen"))
+        data = str(round(read(air1,"pressure"))) + " kPa"
+      else
+        data = read(air1,"status")
+        level = 0
+      end
+    end[/mono]
+    ok means the source is ready. source returns its name. For unlinked, pair again. For denied, check the ID and multitool. For range, move closer or check wifi1 and the server. For offline, check power and the research link. For no_sensors, check alarm sensors. For busy, wait until the next tick. Reading a summary every two seconds is enough.
+    Pair sci1 to an artifact analyzer for loaded and report, an anomaly generator for busy and cooldown in seconds, a vessel for linked, a point source for active and rate, or a reverse engineering machine for busy.
+
+    Watch offline, order, fire and evac events. For a one-cell chamber select one door, call station("cycle","out",other,vent) and monitor cycleState. Use cancelCycle to abort.
+    machine("cook",10) starts a loaded microwave. Check busy and count. For tool use, grab the tool, select the target and apply.
+    note(0,"ding",0.3,60) takes semitones from -12 to 12, a sound, seconds and volume. Choose ding, beep, boop, chime or click. Set the hardware cap with volume=0 to 100.
+
+    { "[" }bold]One button to start and stop[/bold]
+    Connect a button and a beacon module. Press once for six seconds of medical lights with a security siren. Press again while active to stop. The tick handler updates two panel variables.
+    { "[" }mono]on press button1
+      if read(siren1) then
+        ok = siren("off")
+      else
+        ok = siren("medical","security",6)
+      end
+    end
+
+    on tick
+      lamps = read(siren1,"light")
+      sound = read(siren1,"sound")
+    end[/mono]
+    See :help beacon-demo for a panel using lamps and sound. Replace button1 and siren1 throughout if you renamed them.
+
+gizmo-book-robots =
+    { "[" }bold]Robotics handbook · 8. Robots and drones[/bold]
+
+    A standard robot carries six items. The walker carries ten at a slower pace. The spider carries four and moves its arm twice as fast. The wheel is a fast courier with three slots.
+    A drone carries three items. The orb carries two and has a larger battery. The manta is fastest with one cargo slot. A held item is separate from cargo. Flight uses charge even while hovering. A powered motor lets the drone fly over tables and rails and steer in space.
+
+    { "[" }bold]Navigation[/bold]
+    Use drive motor1 follow, selected, home, beacon, patrol or stop. Read speed, arrived, charge, flying, capacity and error from motor1. Install a door controller and insert an ID with access. Use write doorctl1 "auto" 0 for manual control.
+
+    { "[" }bold]Handling an item[/bold]
+    Connect arm1, pointer1 and a display. Point at an item next to the robot.
+
+    { "[" }mono]on point pointer1
+      target pointed
+      grab arm1
+    end
+    on grabbed arm1
+      store arm1
+    end
+    on failed arm1
+      show display1 read(arm1, "error")
+    end[/mono]
+
+    Wait for on grabbed before storing. Check busy, item, id, count, result and error. Remove this handler before using take arm1 1 or the robot will put the item back. drop arm1 drops it. give arm1 hands it to a person with a free hand.
+    use arm1 uses the held item, apply arm1 uses it on a target and activate arm1 activates the target. throw arm1 throws the held item toward the selected target. throw grab1 throws a pulled object forward.
+    Read inventory1 with count, free, capacity, list, slot:1 or find:Multitool. Slots start at one and shift after removal. With eye1 use target item, door, machine, object or nextobject.
+
+    Use a multitool to check power and links. Attach the oscilloscope to see executed lines, variables and pin signals. Pause execution and choose Next event, then press a button or wait for a tick. Disconnecting resumes the program.
+
+    { "[" }bold]Processors and batteries[/bold]
+    Choose mini1 for small boards or multi1 for eight signal pins. The pro1 handles 7500 operations per cycle. math1 adds another 1000. eco1 uses 65 percent of normal power. gfx1 refreshes the display twice as often.
+    reserve1 provides emergency power. Charge the robot at a station to replenish it. With transfer1, charge() sends up to 30 energy units to a nearby selected battery. dock(1) sends a robot to an available cyborg charger at 18 percent charge.
+    Call listen("stop") at least once every 15 seconds to keep watchdog1 from stopping a stalled robot. listen("restart") runs the start handler again.
+
+    { "[" }bold]Making deliveries[/bold]
+    With GPS use beacon("base") to save a point and seek("base") to return. Try turn("right"), move forward 2 and speed(0.5). The vision sensor returns sets from scan("item"), scan("tool") and scan("mob"). Check valid(obj) before select(obj). Read property(obj,"name") for a label.
+    Add up to 16 stops with queue(obj,5). With priority1 higher numbers go first. Ties use insertion order. Use reserve(obj) for a 20 second claim on the server and unreserve(obj) to release it.
+    tool1 speeds up the hand when using a tool. openbox() opens an accessible locker, retrieve() takes an item from it and stow() places a held item in a closed unlocked locker.
+    Use a handheld device fitted with clip1 on a loose item. Handlers on carrier "pickup", "drop" and "move" track the item. Detach it from the item menu.
+    Click a deployed robot with a hat. Take it back from the robot menu. Hats leave the hand free. Try face("happy") for a smile or task("Delivery") for a job label.
+
+    Select a knife and grab arm1. Select bread and apply arm1. Check "busy" and "error". Use cancel() to stop a long action. Try touch(), alternate(), actions() or verb(name). A recipient has ten seconds to accept offer(). bay("tools") selects a shared cargo compartment. equip("Wrench") exchanges the item in hand. Call hitch() or unhitch() with a puller. Select an incapacitated patient and use strap() to secure them in the medic chair. Select them again and call unstrap() to release them. pilot() identifies a pAI or MMI. magnet(1) anchors a ground robot. shield(1) halves speed and absorbs 60 percent of frontal damage up to 40 points.
+    Hold a multitool to configure deny=arm,weapons or allow=arm. Other keys include move, people, station, radio and audio. Set zone=mark at two corners and zone=on to enable bounds. Use zone=off to clear enforcement.
+    Try eyes("happy"), emote("wave"), paint("science"), stage("heart") or pet("feed"). Use mood() and react to pet, hug, hit, hat or pickup. Match clocks with rhythm(120) and sound a short note with note(0). For races select a nearby racer on a fixed judge and call finish("start"). At each checkpoint call finish("check",number). At the same starting post call finish("end",count) or finish("top").
+
+    { "[" }bold]Guard post patrol[/bold]
+    For the public alert code, fit sec1. To monitor a specific door, pair the case with a Security ID. Check wifi1 coverage when moving away. If ready is zero the door state is unknown. A zero in open alone is insufficient reason to issue an open command.
+    Test the route through an anchored scanner gate. Leave a free tile beyond the gate for the robot to stop.
+
+    The medic seat carries one patient. The arm can secure a critical or dead patient. Conscious passengers sit upright. If a patient is critical or dead, the seat folds flat across the centre of the chassis. The straps hold the patient in place. The seat comes back up when the patient recovers. The medic's hat is visible only with the seat empty.
+
+    Beacons and sirens
+    The eight robot and drone chassis, scanner gate, cargo cart and alarm support beacons. Other cases cannot turn on either the light or the sound. Connect the module to power and signal. Try siren("medical","security",6) for medical lights and the security helmet sound. The arguments select the lights, sound and duration in seconds.
+    Use medical, security or amber for lights. For sound, use medical, security or silent. Try siren("amber","silent",5) for lights only. Call siren("off") to stop immediately.
+    Enter sirenlight=security and sirensound=medical separately with a multitool. Then siren(1) uses those defaults for six seconds. Read the current modes with read(siren1,"light") and read(siren1,"sound"). Type :help siren1 for details.
+    Duration is limited to 1 to 10 seconds. Wait three seconds after stopping. Repeated calls cannot keep a beacon running for over ten seconds. Setting volume=0 or deny=audio leaves the lights on without sound.
+    dock(1,"unload") enables low-power docking and cargo unloading at a gizmo station. dock("now","unload") orders a visit. Tools stay aboard. The robot resumes a valid destination after charging. Listen for docked and undocked.
+    Wear your PDA in the ID slot within ten tiles. Use pda("Arrived") for notifications. Reply through the PDA menu and read value in on event "pda".
+    Use normal, left, right, happy, surprise, squint, alert, love, sad, angry, sleep, blink or off. eyes("blink") restores the previous expression. Try paint("panel","blue"), paint("number",42) and paint("badge","medical"). Use stage with an icon, slot, coordinates and angle.
+
+    { "[" }bold]The medic in motion[/bold]
+    The near light is visible from the side. The two colors swap sides when the medic turns around. Gates, carts and alarms have a single view. See :help siren and :help multitool for configuration.
+
+    The hat stays hidden while the chair is occupied and returns when the rider gets off. If the patient enters critical condition or dies in transit, the chair reclines over the center of the chassis. Leave the patient strapped in. The backrest comes up when the patient recovers. Try :help robots and :help dock.
+
+gizmo-book-ui =
+    { "[" }bold]Robotics handbook · 9. GizmoUI panels and styles[/bold]
+
+    Type edit, press Esc, run :ui and press i to enter one layout. Write the program in :board. Press Esc before commands. For examples use :help ui name or help ui name in the shell.
+
+    1. Layout   2. Readings   3. Controls   4. Data   5. Dimensions   6. Wall   7. Examples
+
+    Use lowercase tags. Separate attributes by spaces, as in size="16". Do not repeat attributes. Close each pair or use />.
+
+    { "[" }bold]1. Screen and layout[/bold]
+    • [bold]screen[/bold]   One root per file. Children stack vertically. Groups control layout. Screen attributes control the theme, viewers and wall output.
+    • [bold]page[/bold]   Place directly in screen. The first page opens first. Items outside pages stay visible. In on click use ok = page("main"). Success returns 1.
+    • [bold]row[/bold]   Places children left to right.
+    • [bold]column[/bold]   Stacks children vertically.
+    • [bold]grid[/bold]   Fills columns from left to right, then starts the next row. Put a group inside a cell to combine items.
+    • [bold]table[/bold]   Use rows of 1 to 8 cells with equal cell counts and no row background or weights.
+    • [bold]scroll[/bold]   Scrolls a tall group independently.
+    • [bold]when[/bold]   Shows children while value matches equals. The server checks all parent conditions on input. Hidden content is not private.
+
+    { "[" }bold]2. Appearance and readings[/bold]
+    • [bold]style[/bold]   Declare before use and close with />. Set size, color, align, gap and background. A style attribute selects one preset. Explicit attributes always win. Children do not inherit the style.
+    • [bold]heading[/bold]   Shows a caption or bound value.
+    • [bold]text[/bold]   Put a fixed caption between tags.
+    • [bold]icon[/bold]   Use name.
+    • [bold]lamp[/bold]   A match lights the colored dot.
+    • [bold]readout[/bold]   Adds a space and unit after a value.
+    • [bold]progress[/bold]   Shows the fraction from zero to max. With used = 6 the bar fills to 60%. Values are clamped. Non-numeric text gives an empty bar in the window.
+    • [bold]meter[/bold]   Works like progress. Supply a number without a percent sign. Add a text element with the same binding to show the exact reading.
+    • [bold]chart[/bold]   Shows a bar and the last 48 samples.
+    • [bold]log[/bold]   Keeps recent changes in the open window. Skips empty values and consecutive repeats. History resets on page changes or close. Changes between refreshes may be missed.
+
+    { "[" }bold]3. Controls[/bold]
+    • [bold]button[/bold]   A press runs on click "go". The input() result is "1". Bind the caption with value. The id stays the same when the caption changes.
+    • [bold]switch[/bold]   In on click "lamp" save lit = input(). "1" means on and "0" off. Bind value to restore the state. The caption stays fixed.
+    • [bold]input[/bold]   Type up to 80 characters and press Enter.
+    • [bold]slider[/bold]   Sends a rounded integer from 0 to max as text. Use level = num(input()) in on click "setpoint". Show the accepted value nearby. The slider does not read value.
+    • [bold]select[/bold]   In on click "where" save the selected text with dest = input(). Initialize the variable in on start. Opening the list does not submit a choice.
+    • [bold]number[/bold]   Enter an integer between min and max and press Enter.
+    • [bold]stepper[/bold]   Minus and plus adjust by step from min. In on click "set" save rate = num(input()) to share the new value with viewers.
+    • [bold]tabs[/bold]   Provide 2 to 6 distinct options. In on click "pick" save mode = input(). The active option is disabled. Change the content with when or page().
+    • [bold]list[/bold]   Set jobs = "A|B|C".
+    • [bold]dpad[/bold]   Each press sends one of up, left, stop, right, down. Read input() in on click "drive". The program handles movement or sends the order.
+    • [bold]keypad[/bold]   Each on click "key" sends one digit, clear for C or enter for OK. Build the number and limit its length in code. Do not enter secrets.
+
+    { "[" }bold]4. Data and input limits[/bold]
+    • [bold]id[/bold]   Required for styles, pages and controls. Start with a lowercase ASCII letter, then use lowercase letters, digits or _. Maximum 24 characters. Control IDs must be unique across pages.
+    • [bold]value[/bold]   Use one name in braces. The window reads count. An explicit field set by ok = screen("count", 6) takes precedence. Used by text, heading, button, switch, progress, meter, chart, when, stepper, tabs, list, lamp, readout and log. Compute expressions in the program.
+    • [bold]options[/bold]   Up to 10 choices separated by |. The entire attribute has room for 96 characters. Keep each choice within 80 for submission. Spaces around items are significant.
+    • [bold]name[/bold]   Only for icon. Choose ok, alert, power, robot, lock, heart or arrow. Use lowercase.
+    • [bold]min[/bold]   For number and stepper the default min is 0. Use an integer between -1000000 and 1000000 strictly below max.
+    • [bold]max[/bold]   Integer from 1 to 1000000, default 100. Limits slider, number and stepper. Scales progress, meter and chart without changing the source variable.
+    • [bold]step[/bold]   Use 1 to 1000000 up to the difference between max and min. Default 1. This example allows only 1, 4 and 7.
+    • [bold]equals[/bold]   For when and lamp a case-sensitive match with a nonempty string. Default "1".
+    • [bold]unit[/bold]   Only for readout. Use up to 12 characters. A space before the unit is automatic. Omit unit for a plain value.
+    • [bold]lines[/bold]   Keep 2 to 12 entries in log. Default 5. The oldest entry leaves first.
+
+    { "[" }bold]5. Colors and dimensions[/bold]
+    • [bold]theme[/bold]   The default station accent is mint. medical uses sky blue, mono white, engineering and industrial gold. Override individual labels with color.
+    • [bold]color[/bold]   Text, icons and bars support white, green, red, blue and gold. Only green highlights buttons and switches. Use background for groups.
+    • [bold]background[/bold]   Colors a row or column. Can be stored in a style. On screen this sets the wall background. Use black, blue, green, gold or red. Groups have no colored surface by default.
+    • [bold]size[/bold]   Choose an integer from 10 to 32 for text and heading. Default 14. Does not resize buttons or wall lettering.
+    • [bold]align[/bold]   For text, heading and icon. Use left, center or right. Default left. Aligns content inside its area without reordering columns.
+    • [bold]gap[/bold]   From 0 to 24, default 8.
+    • [bold]cols[/bold]   Use 1 to 6 columns in grid. Default 2. For aligned columns you can also use a table of matching rows.
+    • [bold]weights[/bold]   One integer per row child separated by commas.
+    • [bold]height[/bold]   The scroll viewport height ranges from 48 to 480.
+
+    { "[" }bold]6. Viewers, wall and network[/bold]
+    • [bold]mode[/bold]   The default shared mode shares the page. In personal each viewer turns pages independently but shares data. exclusive admits one operator. In observe the first controls and the rest watch. Up to 8 viewers.
+    • [bold]wall[/bold]   Defaults to on. Wall output requires shared. With off the window remains available. The wall shows a heading, main reading, detail, icon and bar. Use controls in the window.
+    • [bold]tiles[/bold]   The default size is 1x1. Also accepts 2x1, 2x2, 3x2 and 4x2. Mount adjacent panels. Put a board in the top left and leave the rest empty. An incomplete array falls back to one tile.
+    • [bold]glow[/bold]   Controls the glow of the wall image. Default on. Set off to disable. The board still needs power.
+    • [bold]marquee[/bold]   Defaults to off.
+    • [bold]mount[/bold]   Hold the display and click an empty wall section. Remove it with a wrench. Place a multi-tile board at top left.
+    • [bold]network[/bold]   Connect wifi1 on both boards. Set the same channel, different address fields and the destination to. Receive with on signal wifi1. Range 10 tiles or the whole grid with a powered anchored server. An address does not verify permissions.
+    • [bold]limits[/bold]   Layout up to 24000 characters. Nodes, labels and controls up to 128, 64 and 64 or 192, 96 and 80 with graphics. Depth 8, pages 16. Captions and bound values up to 96 characters. Input up to 80. Leave 0.15 seconds between presses.
+
+    Read input() during on click. A keypad costs 12 controls, dpad 5, list 8, stepper 2 and tabs one per option. Avoid double spaces, controls and block graphics.
+
+    { "[" }bold]7. Worked examples[/bold]
+    Save :board with :w cargo and :ui with :w cargo_ui. Use :e cargo and :e cargo_ui to load them. Check :preview. In :board use :make and :flash.
+
+    { "[" }bold]Medical sign   :ui[/bold]
+    { "[" }mono]<screen theme="medical" gap="12">
+      <style id="title" size="24" color="white"/>
+      <style id="line" size="16" color="green"/>
+      <style id="room" background="black" gap="6"/>
+      <row background="blue">
+        <heading style="title">Medical</heading>
+        <text style="line" align="right">Reception open</text>
+      </row>
+      <row gap="10">
+        <column style="room">
+          <text>DESK 01</text>
+          <text style="line">Check-in</text>
+          <text color="white">At the entrance</text>
+        </column>
+        <column style="room">
+          <text>DESK 02</text>
+          <text style="line" color="gold">Examination</text>
+          <text color="white">On the right</text>
+        </column>
+      </row>
+      <column background="red">
+        <heading color="red" size="18">Urgent care</heading>
+        <text color="white">Keep the medic lane clear.</text>
+      </column>
+      <text align="center">Routine care in order of arrival</text>
+    </screen>[/mono]
+
+    { "[" }bold]Crate counter   :ui[/bold]
+    { "[" }mono]<screen theme="engineering" gap="12">
+      <style id="big" color="white" size="27"/>
+      <style id="tile" gap="4" background="black"/>
+      <row background="gold">
+        <heading size="21">Cargo bay</heading>
+        <text align="right" color="white">STORE 04</text>
+      </row>
+      <row gap="10">
+        <column style="tile">
+          <text>CRATES</text>
+          <text style="big" value="{ "{" }count{ "}" }"/>
+        </column>
+        <column style="tile" background="green">
+          <text color="green">AVAILABLE</text>
+          <text style="big" value="{ "{" }free{ "}" }"/>
+        </column>
+        <column style="tile" background="blue">
+          <text color="blue">CAPACITY</text>
+          <text style="big">10</text>
+        </column>
+      </row>
+      <progress color="gold" value="{ "{" }count{ "}" }" max="10"/>
+      <text size="16" color="white" value="{ "{" }status{ "}" }"/>
+      <row>
+        <button id="take">Taken</button>
+        <button id="add" color="green">Received</button>
+      </row>
+    </screen>[/mono]
+
+    { "[" }bold]:board[/bold]
+    { "[" }mono]on start
+      count = 0
+      free = 10
+      status = "Shift start"
+    end
+
+    on click "add"
+      count = min(10, count + 1)
+      free = 10 - count
+      status = "Receiving"
+    end
+
+    on click "take"
+      count = max(0, count - 1)
+      free = 10 - count
+      status = "Dispatch"
+    end[/mono]
+
+    { "[" }bold]Delivery draft   :ui[/bold]
+    { "[" }mono]<screen theme="station" gap="12">
+      <style id="answer" color="white" size="18"/>
+      <row background="green">
+        <heading size="21">Delivery</heading>
+        <text align="right">REQUEST / DRAFT</text>
+      </row>
+      <row>
+        <column gap="6">
+          <text>DESTINATION</text>
+          <select id="where" options="Bar|Medical|Cargo"/>
+        </column>
+        <column gap="6">
+          <text>CONTENTS</text>
+          <input id="note"/>
+        </column>
+      </row>
+      <column background="blue">
+        <text color="blue">RECIPIENT</text>
+        <text style="answer" value="{ "{" }dest{ "}" }"/>
+        <text color="blue">GOODS</text>
+        <text style="answer" value="{ "{" }message{ "}" }"/>
+      </column>
+      <text color="gold">Press Enter to confirm the note</text>
+    </screen>[/mono]
+
+    { "[" }bold]:board[/bold]
+    { "[" }mono]on start
+      dest = "Choose a department"
+      message = "Add a note"
+    end
+
+    on click "where"
+      dest = input()
+    end
+
+    on click "note"
+      message = input()
+    end[/mono]
+
+    { "[" }bold]Two pages   :ui[/bold]
+    { "[" }mono]<screen mode="personal" theme="mono">
+      <style id="title" color="gold" size="21"/>
+      <style id="step" background="black" gap="4"/>
+      <page id="main" gap="12">
+        <heading style="title">Shift guide</heading>
+        <column background="blue">
+          <text color="blue">CARGO / RECEIVING</text>
+          <text>Check labels before unloading.</text>
+        </column>
+        <button id="more" color="green">Delivering cargo</button>
+      </page>
+      <page id="cargo" gap="12">
+        <row background="gold">
+          <heading style="title">Receiving cargo</heading>
+          <text align="right">02 / 02</text>
+        </row>
+        <column style="step">
+          <text color="blue">01 / UNLOADING</text>
+          <text size="17">Leave the crates by the desk.</text>
+        </column>
+        <column style="step" background="green">
+          <text color="green">02 / SIGNATURE</text>
+          <text size="17">Give the form to a cargo technician.</text>
+        </column>
+        <button id="back">Back</button>
+      </page>
+    </screen>[/mono]
+
+    { "[" }bold]:board[/bold]
+    { "[" }mono]on click "more"
+      ok = page("cargo")
+    end
+
+    on click "back"
+      ok = page("main")
+    end[/mono]
+
+    { "[" }bold]Store. Keep the counter layout   :board[/bold]
+    { "[" }mono]on start
+      write wifi1 "channel" "cargo"
+      write wifi1 "address" "store"
+      write wifi1 "to" "hall"
+      count = 0
+      free = 10
+      status = "Shift start"
+    end
+
+    on click "add"
+      count = min(10, count + 1)
+      free = 10 - count
+      status = "Receiving"
+    end
+
+    on click "take"
+      count = max(0, count - 1)
+      free = 10 - count
+      status = "Dispatch"
+    end
+
+    on signal wifi1
+      if signal == "check" then
+        send wifi1 str(count)
+      end
+    end[/mono]
+
+    { "[" }bold]Hall. Two adjacent panels   :ui[/bold]
+    { "[" }mono]<screen mode="shared" tiles="2x1" wall="on" gap="12">
+      <style id="value" size="28" color="white"/>
+      <row background="blue">
+        <heading size="21" color="white">Cargo</heading>
+        <text align="right" color="blue">CHANNEL / cargo</text>
+      </row>
+      <row>
+        <column background="green">
+          <text>CRATES IN STOCK</text>
+          <text style="value" value="{ "{" }count{ "}" }"/>
+        </column>
+        <column background="black">
+          <text color="gold">SOURCE</text>
+          <text style="value">store</text>
+        </column>
+      </row>
+      <meter color="green" max="10" value="{ "{" }count{ "}" }"/>
+      <text color="gold" value="{ "{" }status{ "}" }"/>
+      <button id="refresh" color="green">Request count</button>
+    </screen>[/mono]
+
+    { "[" }bold]:board[/bold]
+    { "[" }mono]on start
+      write wifi1 "channel" "cargo"
+      write wifi1 "address" "hall"
+      write wifi1 "to" "store"
+      count = "?"
+      status = "No data"
+    end
+
+    on click "refresh"
+      status = "Waiting for reply"
+      send wifi1 "check"
+    end
+
+    on signal wifi1
+      if read(wifi1,"sender") == "store" then
+        count = min(10, max(0, num(signal)))
+        status = "Warehouse replied"
+      end
+    end[/mono]
+
+    Connect wifi1 on both boards. Press Received six times at the warehouse. Press Request count in the hallway to see 6. Repeat to refresh.
+
+    Try :example dispatch for jobs, :example batch for quantities or :example pilot to send commands via wifi1. Save both files first.

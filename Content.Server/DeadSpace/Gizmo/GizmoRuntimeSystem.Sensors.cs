@@ -55,6 +55,12 @@ public sealed partial class GizmoRuntimeSystem
             if (removed > 0)
                 NotifyPlateLeave(ent, removed);
         }
+        if (r.Roles.ContainsKey(Role.AtmosSensor))
+        {
+            var pressure = _atmos.GetContainingMixture(ent.Owner)?.Pressure ?? 0;
+            r.PressureDelta = pressure - (r.Pressure ?? pressure);
+            r.Pressure = pressure;
+        }
         if (r.Roles.ContainsKey(Role.Dosimeter) && TryComp<RadiationReceiverComponent>(ent, out var receiver))
             r.Dose += receiver.CurrentRadiation * 0.5f;
         if (r.Roles.ContainsKey(Role.Accelerometer))
@@ -119,12 +125,13 @@ public sealed partial class GizmoRuntimeSystem
         switch (role)
         {
             case Role.Arm:
-                var item = Cargo(ent);
+                var item = body.Kind == KindId.Robot ? Held(ent) : Cargo(ent);
                 return field switch
                 {
+                    "id" => new V(item is { } held ? MetaData(held).EntityPrototype?.ID ?? "" : ""),
                     "item" => new V(item is { } id ? Name(id) : ""),
                     "count" => new V(item is { } uid ? TryComp<StackComponent>(uid, out var stack) ? stack.Count : 1 : 0),
-                    "busy" => Flag(r.ArmAction != ""),
+                    "busy" => Flag(r.ArmAction != "" || r.ArmWork != null),
                     "error" => new V(r.Error),
                     "direction" => new V(Directions[body.Facing]),
                     _ => Flag(item != null),
@@ -209,12 +216,14 @@ public sealed partial class GizmoRuntimeSystem
                     "charge" => new V(TryComp<BatteryComponent>(device, out var cell) ? _battery.GetCharge((device, cell)) : 0),
                     "load" => new V(TryComp<ApcPowerReceiverComponent>(device, out var supply) ? supply.Load : 0),
                     "damage" => new V(TryComp<DamageableComponent>(device, out var dmg) ? dmg.TotalDamage.Double() : 0),
+                    "infected" => Flag(HasComp<GizmoVirusComponent>(device)),
+                    "virus" => new V(TryComp<GizmoVirusComponent>(device, out var virus) ? virus.Kind.ToString() : ""),
                     "broken" => Flag(HasComp<MachineMalfunctionComponent>(device)),
                     _ => Flag(TryComp<ApcPowerReceiverComponent>(device, out var electricity) && electricity.Powered),
                 };
             case Role.ItemScanner:
             case Role.Barcode:
-                if ((Cargo(ent) ?? ValidTarget(ent, 1.65f) ?? FrontItem(ent)) is not { } scanned || !TryComp<ItemComponent>(scanned, out var info))
+                if ((Held(ent) ?? Cargo(ent) ?? ValidTarget(ent, 1.65f) ?? FrontItem(ent)) is not { } scanned || !TryComp<ItemComponent>(scanned, out var info))
                     return V.Zero;
                 if (role == Role.Barcode)
                     return new V(TryComp<GizmoMarkComponent>(scanned, out var mark) ? mark.Code : "");
@@ -222,6 +231,21 @@ public sealed partial class GizmoRuntimeSystem
                 {
                     "id" => new V(MetaData(scanned).EntityPrototype?.ID ?? ""),
                     "size" => new V((string) info.Size),
+                    "weight" => new V(_proto.Index(info.Size).Weight),
+                    "color" => SampleColor(scanned),
+                    "clothing" => new V(TryComp<Content.Shared.Clothing.Components.ClothingComponent>(scanned, out var clothing)
+                        ? clothing.Slots.ToString() : ""),
+                    "label" => new V(TryComp<Content.Shared.Labels.Components.LabelComponent>(scanned, out var sticker) &&
+                        sticker.Examinable ? sticker.CurrentLabel ?? "" : ""),
+                    "wires" => new V(TryComp<Content.Shared.Wires.WiresPanelComponent>(scanned, out var panel) &&
+                        panel.Visible && panel.Open && TryComp<Content.Server.Wires.WiresComponent>(scanned, out var wires)
+                        ? wires.LayoutId.ToString() : ""),
+                    "contents" => VisibleContents(ent, scanned),
+                    "anchored" => Flag(Transform(scanned).Anchored),
+                    "tool" => Flag(HasComp<Content.Shared.Tools.Components.ToolComponent>(scanned)),
+                    "text" => new V(TryComp<Content.Shared.Paper.PaperComponent>(scanned, out var paper) ? paper.Content : ""),
+                    "charge" => new V(TryComp<BatteryComponent>(scanned, out var battery) ? Math.Round(_battery.GetChargeLevel((scanned, battery)) * 100) : 0),
+                    "damage" => new V(TryComp<DamageableComponent>(scanned, out var damage) ? damage.TotalDamage.Double() : 0),
                     "count" => new V(TryComp<StackComponent>(scanned, out var amount) ? amount.Count : 1),
                     "material" => new V(TryComp<PhysicalCompositionComponent>(scanned, out var materials)
                         ? string.Join(",", materials.MaterialComposition.Keys) : ""),
@@ -229,11 +253,29 @@ public sealed partial class GizmoRuntimeSystem
                 };
             case Role.Contents:
             case Role.Counter:
-                if (!_container.TryGetContainer(ent, "gizmo_bin", out var bin))
-                    return field == "free" ? new V(Capacity(ent)) : V.Zero;
+                var limit = ActiveBin(ent) == ToolRack ? 4 : body.Compartments.GetValueOrDefault(r.SelectedBin, Capacity(ent));
+                if (field == "capacity")
+                    return new V(limit);
+                var used = Compartments(ent).Where(c => c.ID != ToolRack).Sum(c => c.ContainedEntities.Count);
+                var available = ActiveBin(ent) == ToolRack ? 4 : Math.Max(0, Capacity(ent) - used);
+                if (!_container.TryGetContainer(ent, ActiveBin(ent), out var bin))
+                    return field == "free" ? new V(Math.Min(available, limit)) : V.Zero;
+                if (field.StartsWith("slot:") && int.TryParse(field.AsSpan(5), out var slot))
+                    return new V(slot > 0 && slot <= bin.ContainedEntities.Count ? Name(bin.ContainedEntities.ElementAt(slot - 1)) : "");
+                if (field.StartsWith("find:"))
+                {
+                    var index = 0;
+                    foreach (var cargo in bin.ContainedEntities)
+                    {
+                        index++;
+                        if (string.Equals(MetaData(cargo).EntityPrototype?.ID, field[5..], StringComparison.OrdinalIgnoreCase))
+                            return new V(index);
+                    }
+                    return V.Zero;
+                }
                 if (field == "list")
                     return new V(string.Join(",", bin.ContainedEntities.Select(Name)));
-                return new V(field == "free" ? Capacity(ent) - bin.ContainedEntities.Count : bin.ContainedEntities.Count);
+                return new V(field == "free" ? Math.Min(available, limit - bin.ContainedEntities.Count) : bin.ContainedEntities.Count);
             case Role.Clock:
                 return field == "shift" ? new V(Math.Floor(_ticker.RoundDuration().TotalSeconds)) :
                     new V(now.ToString(@"hh\:mm\:ss"));
@@ -245,7 +287,16 @@ public sealed partial class GizmoRuntimeSystem
             case Role.Ram:
                 return new V(r.Vm?.VariableLimit ?? 0);
             case Role.Motor:
-                return field == "arrived" ? Flag(r.Arrived) : new V(r.Drive.ToString().ToLowerInvariant());
+                return field switch
+                {
+                    "arrived" => Flag(r.Arrived),
+                    "speed" => new V(TryComp<PhysicsComponent>(ent, out var chassis) ? Math.Round(chassis.LinearVelocity.Length(), 2) : 0),
+                    "flying" => Flag(r.Flying),
+                    "charge" => ReadCharge(ent, ""),
+                    "capacity" => new V(Capacity(ent)),
+                    "error" => new V(r.NavigationError),
+                    _ => new V(r.Drive.ToString().ToLowerInvariant()),
+                };
             case Role.Puller:
                 return Flag(TryComp<PullerComponent>(ent, out var puller) && puller.Pulling != null);
             case Role.RemoteCamera:
@@ -264,11 +315,21 @@ public sealed partial class GizmoRuntimeSystem
                     return new V(r.ReceivedSequence);
                 return new V(field switch { "address" => r.Address, "sender" => r.Sender, "channel" => r.Channel, _ => r.Message });
             case Role.DoorControl:
-                var selectedDoor = body.Kind == KindId.Robot && Attached(ent, RobotCard) != null ? r.Target : body.LinkedDoor;
+                if (field == "auto")
+                    return Flag(r.AutoDoors);
+                var selectedDoor = body.Kind == KindId.Robot ? r.Target ?? body.LinkedDoor : body.LinkedDoor;
                 if (selectedDoor is not { } door || !InReach(ent, door) || !TryComp<DoorComponent>(door, out var state))
                     return V.Zero;
-                return field == "bolted" ? Flag(TryComp<DoorBoltComponent>(door, out var bolts) && bolts.BoltsDown) :
-                    Flag(state.State == DoorState.Open);
+                var doorState = state.State;
+                return field switch
+                {
+                    "bolted" => Flag(TryComp<DoorBoltComponent>(door, out var bolts) && bolts.BoltsDown),
+                    "powered" => Flag(!TryComp<ApcPowerReceiverComponent>(door, out var doorPower) || doorPower.Powered),
+                    "welded" => Flag(state.State == DoorState.Welded),
+                    "state" => new V(doorState.ToString().ToLowerInvariant()),
+                    "access" => Flag(RouteKey(ent, door, state) != null),
+                    _ => Flag(state.State == DoorState.Open),
+                };
         }
         return new V(ReadInput(ent, part));
     }
@@ -277,5 +338,6 @@ public sealed partial class GizmoRuntimeSystem
 [RegisterComponent]
 public sealed partial class GizmoMarkComponent : Component
 {
+    public readonly Dictionary<string, string> Fields = new();
     public string Code = "";
 }

@@ -14,6 +14,12 @@
   - GizmoPartFloorSensor
   - GizmoPartMetalDetector
   - GizmoPartStationRadio
+  - GizmoPartPowerFeed
+  - GizmoPartAirFeed
+  - GizmoPartSecurityFeed
+  - GizmoPartScienceFeed
+  - GizmoPartCrewFeed
+  - GizmoPartShiftClock
   - GizmoPartSpeechSynthesizer
   - GizmoPartPointer
   - GizmoPartItemScanner
@@ -435,3 +441,33 @@
   parent: BaseGizmoPartRecipe
   id: GizmoPartSpeechSynthesizer
   result: GizmoPartSpeechSynthesizer
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPowerFeed
+  result: GizmoPartPowerFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAirFeed
+  result: GizmoPartAirFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSecurityFeed
+  result: GizmoPartSecurityFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartScienceFeed
+  result: GizmoPartScienceFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartCrewFeed
+  result: GizmoPartCrewFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartShiftClock
+  result: GizmoPartShiftClock

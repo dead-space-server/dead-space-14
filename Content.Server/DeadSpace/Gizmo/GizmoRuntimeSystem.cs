@@ -19,7 +19,7 @@ using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.Examine;
-using Content.Shared.Hands.EntitySystems;
+using Content.Server.Hands.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs.Components;
@@ -27,6 +27,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC;
 using Content.Shared.Popups;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Speech;
 using Content.Shared.Speech.Components;
 using Content.Shared.Throwing;
@@ -61,7 +62,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     [Dependency] private NPCSteeringSystem _steering = default!;
     [Dependency] private PointLightSystem _light = default!;
     [Dependency] private SharedContainerSystem _container = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private HandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
@@ -96,6 +97,27 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         SubscribeLocalEvent<GizmoBoardComponent, ExaminedEvent>(OnBoardExamined);
         InitializeDevices();
         InitializeOperatorModules();
+        InitializeScope();
+        InitializePanels();
+        InitializeMedic();
+        SubscribeLocalEvent<GizmoDockComponent, GetVerbsEvent<AlternativeVerb>>(DockVerbs);
+        SubscribeLocalEvent<Content.Shared.PDA.PdaComponent, GetVerbsEvent<AlternativeVerb>>(PdaCommands);
+        SubscribeLocalEvent<GizmoRuntimeComponent, DamageModifyEvent>(OnKitDamage);
+        SubscribeLocalEvent<GizmoShieldComponent, DamageModifyEvent>(ShieldHit);
+        SubscribeLocalEvent<GizmoRuntimeComponent, Content.Shared.Item.GettingPickedUpAttemptEvent>(OnLiftAttempt);
+        SubscribeLocalEvent<GizmoRuntimeComponent, EntityTerminatingEvent>(OnKitLost);
+        SubscribeLocalEvent<GizmoCarrierComponent, GetVerbsEvent<AlternativeVerb>>(OnUnclip);
+        SubscribeLocalEvent<GizmoCarrierComponent, Content.Shared.Interaction.Events.UseInHandEvent>((uid, clip, _) => CarrierSignal(uid, clip, "use"));
+        SubscribeLocalEvent<GizmoCarrierComponent, Content.Shared.Damage.Systems.DamageChangedEvent>((uid, clip, ev) =>
+        {
+            if (ev.DamageIncreased)
+                CarrierSignal(uid, clip, "damage");
+        });
+        SubscribeLocalEvent<GizmoCarrierComponent, Content.Shared.Storage.Components.StorageAfterOpenEvent>(
+            (Entity<GizmoCarrierComponent> host, ref Content.Shared.Storage.Components.StorageAfterOpenEvent _) =>
+                CarrierSignal(host.Owner, host.Comp, "open"));
+        SubscribeLocalEvent<GizmoRuntimeComponent, RefreshMovementSpeedModifiersEvent>((Entity<GizmoRuntimeComponent> ent, ref RefreshMovementSpeedModifiersEvent ev) => ev.ModifySpeed(ent.Comp.Speed * (TryComp<GizmoCaseComponent>(ent, out var kit) && kit.Guard ? 0.5f : 1f)));
+        SubscribeLocalEvent<GizmoRuntimeComponent, RefreshWeightlessModifiersEvent>(OnFlightMovement);
     }
 
     #region Lifecycle
@@ -111,7 +133,13 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
                 runtime.PendingInstall = args.User is { } installer ? (args.SlotEntity, installer, _timing.CurTime) : null;
             return;
         }
-        if (args.User is { } user)
+        if (args.Slot.ID is "gizmo_a" or "gizmo_b")
+        {
+            args.Cancelled = ent.Comp.Kind != GizmoCaseKind.Server ||
+                !TryComp<GizmoCaseComponent>(args.Item, out var module) || module.Kind != GizmoCaseKind.Handheld;
+            return;
+        }
+        if (args.User is { } user && args.Slot.ID == ent.Comp.BoardSlot)
             _inserters[ent] = user;
         if (args.Slot.ID != ent.Comp.BoardSlot || !TryComp<GizmoBoardComponent>(args.Item, out var board))
             return;
@@ -125,6 +153,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private void OnInserted(Entity<GizmoCaseComponent> ent, ref EntInsertedIntoContainerMessage args)
     {
+        if (args.Container.ID == "head")
+            Enqueue(ent, GizmoEventKind.Event, "hat", "value", GizmoValue.One, args.Entity);
         if (args.Container.ID == ent.Comp.MmiSlot)
         {
             if (TryComp<GizmoRuntimeComponent>(ent, out var piloted))
@@ -156,7 +186,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
 
         var parts = new List<string>();
-        var attack = boardComp.Source.Contains("attack") || boardComp.Source.Contains("атака");
+        var attack = boardComp.Source.Length <= GizmoGameCartridgeComponent.MaxSource &&
+            (boardComp.Source.Contains("attack") || boardComp.Source.Contains("атака"));
         foreach (var part in boardComp.Layout.Parts)
         {
             if (_proto.TryIndex<GizmoPartPrototype>(part.Part, out var proto) && proto.Harmful)
@@ -176,6 +207,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private void OnRemoved(Entity<GizmoCaseComponent> ent, ref EntRemovedFromContainerMessage args)
     {
+        if (args.Container.ID == "head")
+            Enqueue(ent, GizmoEventKind.Event, "hat", "value", GizmoValue.Zero, args.Entity);
         if (args.Container.ID == ent.Comp.MmiSlot)
         {
             if (_mind.TryGetMind(ent, out var mindId, out var mind))
@@ -198,6 +231,12 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private void OnRuntimeShutdown(Entity<GizmoRuntimeComponent> ent, ref ComponentShutdown args)
     {
+        StopSiren(ent);
+        if (ent.Comp.NoteSource != null)
+            ent.Comp.NoteSource = _audio.Stop(ent.Comp.NoteSource);
+        DropGuard(ent.Comp);
+        if (ent.Comp.Cycle != null)
+            EndCycle(ent, "cancelled");
         if (TerminatingOrDeleted(ent))
         {
             RemoveRegistrations(ent);
@@ -208,10 +247,14 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         _steering.Unregister(ent);
         RemComp<ActiveListenerComponent>(ent);
         RemComp<ActiveNPCComponent>(ent);
+        if (Attached(ent, DaughterSlot) is { } child && _container.TryGetContainer(ent, DaughterSlot, out var port))
+            _container.Remove(child, port);
+        ReleaseSocket(ent.Comp.Board);
         RemoveRobotEquipment(ent);
         StopOperatorModules(ent);
         if (ent.Comp.AddedSpeech)
             RemComp<Content.Shared.Corvax.TTS.TTSComponent>(ent);
+        StopAutomation(ent);
         UnregisterDevices(ent);
         ShutdownDevices(ent);
     }
@@ -264,6 +307,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             var name = boardComp.Layout.Parts[i].Name;
             runtime.Parts[name] = i;
             runtime.Inputs[name] = 0;
+            if (boardComp.Condition.GetValueOrDefault(name, 100) <= 0)
+                net.Powered[i] = false;
             if (!net.Powered[i])
                 continue;
             if (!runtime.Roles.TryGetValue(proto.Role, out var names))
@@ -281,7 +326,9 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         }
 
         var processor = runtime.Parts.Values.Any(i => net.Protos[i]?.Role == GizmoPartRole.Processor && net.Powered[i]);
-        if (processor && boardComp.Source.Length > 0)
+        if (boardComp.Source.Length > GizmoGameCartridgeComponent.MaxSource)
+            runtime.LastError = Loc.GetString("gizmo-script-error-too-long");
+        else if (processor && boardComp.Source.Length > 0)
         {
             var info = new List<GizmoTerminalPartInfo>();
             foreach (var (name, i) in runtime.Parts)
@@ -303,6 +350,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         InstallRobotEquipment((ent, runtime));
         BootDevices((ent, runtime));
         StartModules((ent, runtime));
+        SetupAutomation((ent, runtime), boardComp);
 
         if (runtime.Unlocked)
             LogDangerous(ent, board, user ?? default, ent.Comp.Kind == GizmoCaseKind.Robot ? "deployed a dangerous robot" : "assembled a dangerous");
@@ -354,9 +402,14 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     {
         if (args.Handled || !args.Complex || !Operational(ent, ent.Comp))
             return;
+        if (HasComp<GizmoPanelComponent>(ent))
+        {
+            args.Handled = true;
+            OpenPanel(ent, args.User);
+            return;
+        }
         if (!TryComp<GizmoRuntimeComponent>(ent, out var runtime))
             return;
-
         args.Handled = true;
         Press((ent, runtime), args.User);
     }
@@ -396,8 +449,14 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         }
 
         var robot = Spawn(deploys, _transform.GetMoverCoordinates(user));
-        if (!TryComp<GizmoCaseComponent>(robot, out var robotCase) ||
-            !_itemSlots.TryInsert(robot, robotCase.BoardSlot, board, user) ||
+        if (!TryComp<GizmoCaseComponent>(robot, out var robotCase))
+        {
+            QueueDel(robot);
+            return true;
+        }
+        CopyChassis(ent.Comp, robotCase);
+        Dirty(robot, robotCase);
+        if (!_itemSlots.TryInsert(robot, robotCase.BoardSlot, board, user) ||
             _itemSlots.GetItemOrNull(robot, robotCase.BoardSlot) != board)
         {
             QueueDel(robot);
@@ -420,6 +479,25 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
 
         var user = args.User;
+        AddOffer(ent.Owner, user, args);
+        DaughterVerbs(ent, user, args);
+        if (TryComp<GizmoRuntimeComponent>(ent, out var liveKit))
+        {
+            if (_hands.TryGetActiveItem(user, out var activeTool) && activeTool is { } tool && _tools.HasQuality(tool, PulseTool) &&
+                (liveKit.Operator == user || Researcher(ent, user)))
+                args.Verbs.Add(new AlternativeVerb
+                {
+                    Text = Loc.GetString("gizmo-access-kit"),
+                    Act = () => Configure((ent.Owner, liveKit), user, tool),
+                });
+            if (liveKit.Hardware.Contains("Companion"))
+                foreach (var touch in new[] { "pet", "hug" })
+                    args.Verbs.Add(new AlternativeVerb
+                    {
+                        Text = Loc.GetString("gizmo-access-" + touch),
+                        Act = () => PetRobot(ent.Owner, user, touch),
+                    });
+        }
         if (_caseAccess.IsOpenFor(ent.Comp, user) && _hands.IsHolding(user, ent.Owner))
         {
             args.Verbs.Add(new AlternativeVerb
@@ -433,7 +511,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (TryComp<GizmoRuntimeComponent>(ent, out var runtime))
         {
             AddWeaponVerbs(ent, ref args);
-            if (!ent.Comp.Locked && _container.TryGetContainer(ent, "gizmo_bin", out var bin))
+            if (!ent.Comp.Locked)
+            foreach (var bin in Compartments(ent))
             {
                 foreach (var cargo in bin.ContainedEntities)
                 {
@@ -446,7 +525,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
                             if (ent.Comp.Locked || !bin.Contains(cargo) || !ReleaseCargo(ent, cargo, Transform(ent).Coordinates))
                                 return;
                             _hands.TryPickupAnyHand(user, cargo);
-                            ent.Comp.Loaded = bin.ContainedEntities.Count != 0;
+                            ent.Comp.Loaded = Compartments(ent).Any(b => b.ContainedEntities.Count != 0);
                             Dirty(ent);
                         },
                     });
@@ -477,6 +556,19 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (ent.Comp.Kind != GizmoCaseKind.Robot || ent.Comp.Deploys != null)
             return;
 
+        if (_inventory.TryGetSlotEntity(ent, "head", out var hat))
+        {
+            args.Verbs.Add(new AlternativeVerb
+            {
+                Text = Loc.GetString("gizmo-hat-remove"),
+                Act = () =>
+                {
+                    if (InReach(user, ent) && _inventory.TryGetSlotEntity(ent, "head", out var current) && current == hat &&
+                        _inventory.TryUnequip(user, ent, "head", silent: true))
+                        _hands.TryPickupAnyHand(user, hat.Value);
+                },
+            });
+        }
         AddRobotControls(ent, args);
         if (!MayFold(ent, user))
             return;
@@ -492,7 +584,9 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     {
         if (!MayFold(ent, user))
             return;
-        var chassis = Spawn(ent.Comp.FoldsTo, Transform(ent).Coordinates);
+        if (_inventory.TryGetSlotEntity(ent, "head", out _) && !_inventory.TryUnequip(user, ent, "head", silent: true))
+            return;
+        var chassis = SpawnAtPosition(ent.Comp.FoldsTo, Transform(ent).Coordinates);
         if (_itemSlots.GetItemOrNull(ent, ent.Comp.BoardSlot) is { } board &&
             (!TryComp<GizmoCaseComponent>(chassis, out var chassisCase) ||
              !_itemSlots.TryInsert(chassis, chassisCase.BoardSlot, board, null) ||
@@ -502,8 +596,13 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
         }
 
-        if (ent.Comp.CustomName.Length > 0 && TryComp<GizmoCaseComponent>(chassis, out var folded))
-            SetCaseName((chassis, folded), ent.Comp.CustomName);
+        if (TryComp<GizmoCaseComponent>(chassis, out var folded))
+        {
+            CopyChassis(ent.Comp, folded);
+            Dirty(chassis, folded);
+            if (ent.Comp.CustomName.Length > 0)
+                SetCaseName((chassis, folded), ent.Comp.CustomName);
+        }
 
         _hands.TryPickupAnyHand(user, chassis);
         QueueDel(ent);
@@ -519,6 +618,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             ? "gizmo-case-service-open"
             : "gizmo-case-service-closed"));
 
+        if (TryComp<GizmoRuntimeComponent>(ent, out var unit) && (unit.Task != "" || unit.Face != "" || unit.Status != ""))
+            args.PushMarkup(FormattedMessage.EscapeText($"{unit.Face} {unit.Task} {unit.Status}".Trim()));
         if (ent.Comp.Display.Length > 0)
             args.PushMarkup(Loc.GetString("gizmo-case-display", ("text", FormattedMessage.EscapeText(ent.Comp.Display))));
 
@@ -543,7 +644,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             args.PushMarkup(Loc.GetString("gizmo-runtime-halted"));
         else
             args.PushMarkup(Loc.GetString(runtime.Vm != null ? "gizmo-case-running" : "gizmo-case-no-program"));
-        if (runtime.Roles.ContainsKey(GizmoPartRole.Arm) && ent.Comp.Kind != GizmoCaseKind.Manipulator)
+        if (runtime.Roles.ContainsKey(GizmoPartRole.Arm) && ent.Comp.Kind is not (GizmoCaseKind.Manipulator or GizmoCaseKind.Robot))
             args.PushMarkup(Loc.GetString("gizmo-case-arm-incompatible"));
         if (runtime.Armed || runtime.FanArmed)
             args.PushMarkup(Loc.GetString("gizmo-charge-armed"));
@@ -556,8 +657,6 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     private void OnBoardExamined(Entity<GizmoBoardComponent> ent, ref ExaminedEvent args)
     {
         args.PushMarkup(Loc.GetString("gizmo-board-stage-" + ent.Comp.Stage.ToString().ToLowerInvariant()));
-        if (ent.Comp.Stage is GizmoBoardStage.Etched or GizmoBoardStage.Soldered)
-            args.PushMarkup(Loc.GetString("gizmo-board-etch-quality", ("quality", (int) (ent.Comp.EtchQuality * 100))));
         if (ent.Comp.Source.Length > 0)
             args.PushMarkup(Loc.GetString("gizmo-board-programmed"));
         if (ent.Comp.Harmful && args.IsInDetailsRange)
@@ -640,25 +739,50 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private readonly List<string> _due = new(16);
 
+    private readonly List<(EntityUid Id, GizmoRuntimeComponent Runtime)> _restarts = new();
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        foreach (var (id, current) in _restarts)
+        {
+            if (TryComp<GizmoRuntimeComponent>(id, out var live) && live == current && TryComp<GizmoCaseComponent>(id, out var body))
+                Boot((id, body), current.Board, current.Operator);
+        }
+        _restarts.Clear();
         var now = _timing.CurTime;
+        RescueTick(now);
+        UpdateScopes(now);
+        UpdatePanels(now);
         ProcessQueue();
+        DrainBroadcasts();
         var query = EntityQueryEnumerator<GizmoRuntimeComponent, GizmoCaseComponent>();
         var due = _due;
         while (query.MoveNext(out var uid, out var runtime, out var gizmo))
         {
+            if (runtime.HardwareChanged)
+            {
+                runtime.HardwareChanged = false;
+                _restarts.Add((uid, runtime));
+                continue;
+            }
             var ent = (uid, runtime);
-            if (runtime.Roles.ContainsKey(GizmoPartRole.Charger))
+            if (gizmo.FlightEngine || runtime.Roles.ContainsKey(GizmoPartRole.Charger))
                 UpdateCharge(ent, now);
-            if (!Operational(uid, gizmo))
+            if (gizmo.FlightEngine)
+                UpdateFlight(ent, gizmo);
+            if (runtime.SirenLight != null || runtime.SirenAudio != null)
+                CheckSiren(ent, gizmo, now);
+            if (!Operational(uid, gizmo) || runtime.DebugPaused && !runtime.DebugStep)
                 continue;
             if (runtime.PendingStart)
             {
                 runtime.PendingStart = false;
                 Fire(ent, GizmoEventKind.Start);
             }
+            if (runtime.WaitingDoor != null)
+                OpenRouteDoor(ent);
+            AutomationTick(ent, gizmo, now);
             UpdateModules(ent, gizmo, now);
             if (runtime.HasSensors && now >= runtime.NextSense)
             {
@@ -666,7 +790,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
                 Sense(ent);
             }
 
-            if (runtime.HasTick && now >= runtime.NextTick)
+            if ((runtime.HasTick || runtime.Vm?.NeedsClock == true) && now >= runtime.NextTick)
             {
                 runtime.NextTick = now + TimeSpan.FromSeconds(1);
                 Fire(ent, GizmoEventKind.Tick);
@@ -683,12 +807,14 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
                 foreach (var name in due)
                 {
+                    if (runtime.DebugPaused && !runtime.DebugStep)
+                        break;
                     runtime.Timers.Remove(name);
                     Fire(ent, GizmoEventKind.Timer, name);
                 }
             }
 
-            if (gizmo.Kind == GizmoCaseKind.Robot && now >= runtime.NextDrive)
+            if (!runtime.DebugPaused && gizmo.Kind == GizmoCaseKind.Robot && now >= runtime.NextDrive)
             {
                 runtime.NextDrive = now + TimeSpan.FromSeconds(0.8);
                 DriveTick((uid, runtime));
@@ -737,7 +863,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (ent.Comp.Vm is not { } vm || ent.Comp.Faults > MaxFaults || !Operational(ent, Comp<GizmoCaseComponent>(ent)))
             return;
 
-        if (!vm.Has(kind, target))
+        if (!vm.Has(kind, target) || ent.Comp.DebugPaused && !ent.Comp.DebugStep)
             return;
         RefreshBudget(ent.Comp);
         if (ent.Comp.Budget <= 0 || ent.Comp.Depth > 0)
@@ -745,13 +871,15 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             ent.Comp.Dropped++;
             return;
         }
+        ent.Comp.DebugStep = false;
+        ent.Comp.LastEvent = kind.ToString().ToLowerInvariant() + " " + target;
         ent.Comp.Depth++;
         var before = ent.Comp.Budget;
         GizmoScriptError? error;
         try
         {
             error = vm.Fire(kind, target, before);
-            ent.Comp.Budget = Math.Max(0, GizmoInterpreter.OpBudget - vm.Spent);
+            ent.Comp.Budget = Math.Max(0, vm.Capacity - vm.Spent);
         }
         finally
         {
@@ -843,7 +971,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         proto = default!;
         if (!ent.Comp.Parts.TryGetValue(part, out var i) || ent.Comp.Net.Protos[i] is not { } found || !ent.Comp.Net.Powered[i])
             return false;
-        if (found.Harmful && !ent.Comp.Unlocked)
+        if (found.Harmful && (!ent.Comp.Unlocked || Restricted(ent, "weapons")) || BlockedPart(ent, found.Role))
             return false;
 
         proto = found;
@@ -942,14 +1070,17 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (!Usable(ent, part, out var proto) || string.IsNullOrWhiteSpace(text) || _timing.CurTime < ent.Comp.NextSpeak)
             return;
 
+        var limit = Comp<GizmoCaseComponent>(ent).VolumeLimit;
+        if (limit == 0 || Restricted(ent, "audio"))
+            return;
         ent.Comp.NextSpeak = _timing.CurTime + TimeSpan.FromSeconds(2);
         if (proto.Role != GizmoPartRole.SpeechSynthesizer)
         {
-            _chat.TrySendInGameICMessage(ent, text, InGameICChatType.Speak, ChatTransmitRange.Normal, ignoreActionBlocker: true);
+            _chat.TrySendInGameICMessage(ent, text, limit < 50 ? InGameICChatType.Whisper : InGameICChatType.Speak, ChatTransmitRange.Normal, ignoreActionBlocker: true);
             return;
         }
 
-        var mode = Setting(ent, part, "whisper").Truthy ? InGameICChatType.Whisper : InGameICChatType.Speak;
+        var mode = limit < 50 || Setting(ent, part, "whisper").Truthy ? InGameICChatType.Whisper : InGameICChatType.Speak;
         WithVoice(ent, part, () => _chat.TrySendInGameICMessage(ent, text, mode, ChatTransmitRange.Normal,
             checkRadioPrefix: false, ignoreActionBlocker: true));
     }
@@ -972,7 +1103,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         if (gizmo.Kind == GizmoCaseKind.Earpiece && Holder(ent) is { } listener)
             _audio.PlayEntity(gizmo.BeepSound, listener, ent);
         else
-            _audio.PlayPvs(gizmo.BeepSound, ent);
+            if (gizmo.VolumeLimit > 0)
+                _audio.PlayPvs(gizmo.BeepSound, ent, Robust.Shared.Audio.AudioParams.Default.WithVolume(Volume(gizmo)));
     }
 
     private void SetTimer(Entity<GizmoRuntimeComponent> ent, string name, double seconds)
@@ -986,13 +1118,14 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     {
         if (!Usable(ent, part, out _))
             return;
-        if (mode == GizmoDriveMode.Attack && !ent.Comp.Unlocked)
+        if (mode == GizmoDriveMode.Attack && (!ent.Comp.Unlocked || Restricted(ent, "weapons") || Restricted(ent, "people")))
             return;
 
         if (ent.Comp.Drive == mode)
             return;
         ent.Comp.Arrived = false;
         ent.Comp.OperatorLost = false;
+        ent.Comp.NavigationError = "";
         ent.Comp.Drive = mode;
         ent.Comp.MissedStops = 0;
         if (mode == GizmoDriveMode.Patrol)
@@ -1004,9 +1137,18 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private void Go(EntityUid uid, EntityCoordinates coordinates, float range, bool direct = false)
     {
+        if (!WithinFence(uid, coordinates) || Restricted(uid, "move"))
+        {
+            _steering.Unregister(uid);
+            if (TryComp<GizmoRuntimeComponent>(uid, out var blocked))
+                blocked.NavigationError = "BOUNDARY";
+            return;
+        }
         if (TryComp<NPCSteeringComponent>(uid, out var stuck) && stuck.Status == SteeringStatus.NoPath)
             RemComp<NPCSteeringComponent>(uid);
 
+        if (TryComp<GizmoRuntimeComponent>(uid, out var live))
+            ScanDoors((uid, live));
         var steering = _steering.Register(uid, coordinates);
         steering.Range = range;
         steering.RepathRange = direct ? 16f : 1.5f;
@@ -1138,7 +1280,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     #endregion
 
-    private sealed class Host : IGizmoHost
+    private sealed class Host : IGizmoHost, IGizmoAutomation
     {
         private readonly GizmoRuntimeSystem _system;
         private readonly Entity<GizmoRuntimeComponent> _ent;
@@ -1197,5 +1339,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         public void Target(string mode) => _system.Target(_ent, mode);
 
         public void Throw(string part) => _system.Throw(_ent, part);
+        public bool Exists(EntityUid id) => !_system.TerminatingOrDeleted(id);
+        public GizmoValue Execute(string command, GizmoValue[] args) => _system.Execute(_ent, command, args);
     }
 }

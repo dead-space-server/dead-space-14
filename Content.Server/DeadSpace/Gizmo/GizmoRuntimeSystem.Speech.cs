@@ -27,7 +27,7 @@ public sealed partial class GizmoRuntimeSystem
     private void WithVoice(Device ent, string part, Action speak)
     {
         var preset = Setting(ent, part, "voice").Text ?? "female";
-        if (Kind(ent) != GizmoCaseKind.Robot || Setting(ent, part, "mute").Truthy ||
+        if (Setting(ent, part, "mute").Truthy ||
             !ent.Comp.Net.LinkedToProcessor(ent.Comp.Parts[part]) ||
             !GizmoPartPrototype.VoicePresets.TryGetValue(preset, out var id) ||
             !_proto.TryIndex(id, out var source) ||

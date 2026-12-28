@@ -99,7 +99,7 @@ public sealed partial class GizmoRuntimeSystem
         foreach (var slot in WeaponSlots)
             if (_container.TryGetContainer(ent, slot, out var mounted))
                 _container.EmptyContainer(mounted);
-        if (_container.TryGetContainer(ent, "gizmo_bin", out var storage))
+        foreach (var storage in Compartments(ent).ToArray())
             _container.EmptyContainer(storage);
         ClearPanel(ent);
     }
@@ -123,14 +123,45 @@ public sealed partial class GizmoRuntimeSystem
             return;
         r.NextBudget = _timing.CurTime + TimeSpan.FromSeconds(0.1);
         r.WorldBudget = 32;
-        r.Budget = GizmoInterpreter.OpBudget;
+        r.Budget = r.Vm?.Capacity ?? GizmoInterpreter.OpBudget;
         r.LogicSteps = 0;
+    }
+
+    private TimeSpan _nextWorldWindow;
+    private int _worldRemaining;
+    private int _scansRemaining;
+    private readonly HashSet<EntityUid> _senders = new();
+    private int _lastSenders;
+    private TimeSpan _shareWindow;
+    private int _signalsRemaining;
+    private int _sirenSounds;
+
+    private bool SpendGlobal(ref int remaining)
+    {
+        if (_timing.CurTime >= _nextWorldWindow)
+        {
+            _nextWorldWindow = _timing.CurTime + TimeSpan.FromSeconds(0.1);
+            _worldRemaining = 2048;
+            _scansRemaining = 48;
+            if (_timing.CurTime >= _shareWindow)
+            {
+                _lastSenders = _senders.Count;
+                _senders.Clear();
+                _shareWindow = _timing.CurTime + TimeSpan.FromSeconds(0.5);
+            }
+            _signalsRemaining = 256;
+            _sirenSounds = 3;
+        }
+        if (remaining <= 0)
+            return false;
+        remaining--;
+        return true;
     }
 
     private bool AccessWorld(GizmoRuntimeComponent r)
     {
         RefreshBudget(r);
-        if (r.WorldBudget > 0)
+        if (r.WorldBudget > 0 && SpendGlobal(ref _worldRemaining))
         {
             r.WorldBudget--;
             return true;
@@ -196,6 +227,11 @@ public sealed partial class GizmoRuntimeSystem
             r.NextPresence = now + TimeSpan.FromSeconds(0.15);
             SamplePresence(ent);
         }
+        if (r.ArmWork is { } job && _jobs.GizmoProgress(job) is var status && status != Content.Shared.DoAfter.DoAfterStatus.Running)
+        {
+            r.ArmWork = null;
+            ArmResult(ent, body, r.WorkAction, status == Content.Shared.DoAfter.DoAfterStatus.Finished ? "" : "INTERRUPTED");
+        }
         if (r.ArmAction != "" && now >= r.FinishArm)
             CompleteArm(ent, body);
         if (r.Delays.Count > 0)
@@ -221,10 +257,12 @@ public sealed partial class GizmoRuntimeSystem
                 Propagate(ent, name, r.Inputs[name] == 0 ? 1 : 0);
             }
         }
-        if (r.Tones.Count != 0 && now >= r.NextTone)
+        if (r.Tones.Count != 0 && !Restricted(ent, "audio") && now >= r.NextTone)
         {
             r.NextTone = now + TimeSpan.FromSeconds(0.5);
-            _audio.PlayPvs(SoundBank[r.Tones.Dequeue()], ent);
+            var tone = r.Tones.Dequeue();
+            if (body.VolumeLimit > 0)
+                _audio.PlayPvs(SoundBank[tone], ent, Robust.Shared.Audio.AudioParams.Default.WithVolume(Volume(body)));
         }
         if (r.Blink > 0 && now >= r.NextBlink)
         {
@@ -339,6 +377,7 @@ public sealed partial class GizmoRuntimeSystem
 
         var dest = r.Drive switch
         {
+            GizmoDriveMode.Selected when r.Destination != null => r.Destination,
             GizmoDriveMode.Selected => ValidTarget(ent, 15) is { } target ? new EntityCoordinates(target, Vector2.Zero) : (EntityCoordinates?) null,
             GizmoDriveMode.Beacon or GizmoDriveMode.Patrol => r.Beacon,
             _ => r.Home,
@@ -348,7 +387,8 @@ public sealed partial class GizmoRuntimeSystem
             _transform.ToMapCoordinates(dest.Value).MapId != Transform(ent).MapID)
         {
             _steering.Unregister(ent);
-            Enqueue(ent, Ev.Lost, r.Motor);
+            r.NavigationError = dest == null ? "NO_TARGET" : r.NavigationError == "" ? "NO_PATH" : r.NavigationError;
+            Enqueue(ent, Ev.Lost, r.Motor, "result", new V(r.NavigationError));
             if (r.Drive == GizmoDriveMode.Patrol && ++r.MissedStops < r.Beacons.Count)
             {
                 r.BeaconIndex = NextBeacon(r, r.BeaconIndex);
@@ -364,11 +404,12 @@ public sealed partial class GizmoRuntimeSystem
             if (!r.Arrived)
                 Enqueue(ent, Ev.Arrive, r.Motor);
             r.MissedStops = 0;
+            r.NavigationError = "";
             r.Arrived = true;
             return;
         }
         r.Arrived = false;
-        var direct = r.Drive == GizmoDriveMode.Selected
+        var direct = r.Drive == GizmoDriveMode.Selected && r.Destination == null
             ? _interact.InRangeUnobstructed(ent.Owner, dest.Value.EntityId, 15f)
             : _interact.InRangeUnobstructed(ent.Owner, dest.Value, 15f);
         Go(ent, dest.Value, 0.8f, direct);
@@ -382,21 +423,69 @@ public sealed partial class GizmoRuntimeSystem
             ? target : null;
     }
 
+    private string ObjectKind(EntityUid uid) => HasComp<DoorComponent>(uid) ? "door" :
+        HasComp<Content.Shared.Storage.Components.EntityStorageComponent>(uid) ? "crate" :
+        HasComp<ItemComponent>(uid) ? "item" : HasComp<ApcPowerReceiverComponent>(uid) ? "machine" : "";
+
+    private List<EntityUid> Objects(Device ent)
+    {
+        var r = ent.Comp;
+        if (_timing.CurTime < r.NextObjects || !SpendGlobal(ref _scansRemaining))
+            return r.Objects;
+        r.NextObjects = _timing.CurTime + TimeSpan.FromSeconds(0.5);
+        var origin = _transform.GetWorldPosition(ent);
+        r.Objects.Clear();
+        foreach (var uid in _lookup.GetEntitiesInRange(Transform(ent).Coordinates, 7f))
+        {
+            if (uid == ent.Owner || TerminatingOrDeleted(uid) || _container.IsEntityInContainer(uid) ||
+                ObjectKind(uid) == "" || !_examine.InRangeUnOccluded(ent, uid, 7f))
+                continue;
+            r.Objects.Add(uid);
+            if (r.Objects.Count >= 64)
+                break;
+        }
+        r.Objects.Sort((a, b) => Vector2.DistanceSquared(origin, _transform.GetWorldPosition(a))
+            .CompareTo(Vector2.DistanceSquared(origin, _transform.GetWorldPosition(b))));
+        if (r.Objects.Count > MaxViewTargets)
+            r.Objects.RemoveRange(MaxViewTargets, r.Objects.Count - MaxViewTargets);
+        return r.Objects;
+    }
+
+    private EntityUid? SelectObject(Device ent, string mode)
+    {
+        if (!Has(ent, Role.ViewSensor, out _))
+            return null;
+        var objects = Objects(ent);
+        objects.RemoveAll(uid => TerminatingOrDeleted(uid) || _container.IsEntityInContainer(uid));
+        if (objects.Count == 0)
+            return null;
+        if (mode == "nextobject")
+            return objects[(objects.IndexOf(ent.Comp.Target ?? default) + 1) % objects.Count];
+        foreach (var uid in objects)
+        {
+            if (mode == "object" || ObjectKind(uid) == mode)
+                return uid;
+        }
+        return null;
+    }
+
     private List<EntityUid> View(Device ent)
     {
         var r = ent.Comp;
-        if (_timing.CurTime < r.NextView || !AccessWorld(r))
+        if (_timing.CurTime < r.NextView || !AccessWorld(r) || !SpendGlobal(ref _scansRemaining))
             return r.Visible;
         r.Visible.Clear();
         r.NextView = _timing.CurTime + TimeSpan.FromSeconds(0.5);
         _mobs.Clear();
         _lookup.GetEntitiesInRange(Transform(ent).Coordinates, 7f, _mobs);
         var origin = _transform.GetWorldPosition(ent);
-        foreach (var m in _mobs)
+        foreach (var m in _mobs.Take(128))
         {
             if (m.Owner == ent.Owner || m.Comp.CurrentState == MobState.Dead || !_examine.InRangeUnOccluded(ent, m, 7f))
                 continue;
             r.Visible.Add(m.Owner);
+            if (r.Visible.Count >= 64)
+                break;
         }
         r.Visible.Sort((x, y) => Vector2.DistanceSquared(origin, _transform.GetWorldPosition(x))
             .CompareTo(Vector2.DistanceSquared(origin, _transform.GetWorldPosition(y))));

@@ -1,0 +1,213 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+using System.Numerics;
+using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.Wall;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
+using Robust.Shared.Graphics;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Client.DeadSpace.Gizmo;
+
+internal sealed class GizmoWallSurface : IDisposable
+{
+    private readonly IRenderTexture _target;
+    private readonly Texture[] _sections;
+    private readonly List<int> _history = new(32);
+    private GizmoWallFace? _painted;
+    private int _step = -1;
+    public GizmoWallFace Face;
+    public bool Visible;
+    public bool Ready => _painted != null;
+
+    public GizmoWallSurface(IClyde clyde, GizmoWallFace face)
+    {
+        Face = face;
+        const int size = GizmoWallPainter.Cell;
+        _target = clyde.CreateRenderTarget((face.Width * size + 1, face.Height * size + 1),
+            new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "gizmo-display");
+        _sections = new Texture[face.Width * face.Height];
+        for (var y = 0; y < face.Height; y++)
+        for (var x = 0; x < face.Width; x++)
+            _sections[y * face.Width + x] = new AtlasTexture(_target.Texture,
+                new UIBox2(x * size, y * size, (x + 1) * size, (y + 1) * size));
+    }
+
+    public Texture Section(int x, int y) => _sections[y * Face.Width + x];
+
+    public void Render(DrawingHandleScreen handle, GizmoWallPainter painter, int step)
+    {
+        if (ReferenceEquals(Face, _painted) && (!Face.Marquee || _step == step))
+            return;
+        if (!Face.Chart || _painted?.Heading != Face.Heading)
+            _history.Clear();
+        if (Face.Chart && Face.Percent >= 0 && !ReferenceEquals(_painted, Face))
+        {
+            if (_history.Count == 32)
+                _history.RemoveAt(0);
+            _history.Add(Face.Percent);
+        }
+        handle.RenderInRenderTarget(_target, () => painter.Paint(handle, Face, step, _history), Color.Transparent);
+        _painted = Face;
+        _step = step;
+    }
+
+    public void Dispose() => _target.Dispose();
+}
+
+public sealed partial class GizmoWallSystem : EntitySystem
+{
+    [Dependency] private SpriteSystem _sprites = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private IOverlayManager _overlays = default!;
+    [Dependency] private IEyeManager _eye = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IResourceCache _resources = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IClyde _clyde = default!;
+
+    private const string Layer = "gizmo-wall-display";
+    private readonly Dictionary<EntityUid, GizmoWallSurface> _screens = new();
+    private readonly Dictionary<EntityUid, (Texture Texture, bool Glow)> _bound = new();
+    private readonly HashSet<EntityUid> _seen = new();
+    private readonly List<EntityUid> _remove = new();
+    private readonly List<GizmoWallSurface> _retired = new();
+    private TimeSpan _next;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        _overlays.AddOverlay(new WallOverlay(this, new GizmoWallPainter(_resources, _prototypes)));
+    }
+
+    public override void Shutdown()
+    {
+        _overlays.RemoveOverlay<WallOverlay>();
+        foreach (var uid in _bound.Keys)
+            Hide(uid);
+        foreach (var screen in _screens.Values)
+            screen.Dispose();
+        _screens.Clear();
+        _bound.Clear();
+        base.Shutdown();
+    }
+
+    private sealed class WallOverlay(GizmoWallSystem system, GizmoWallPainter painter) : Overlay
+    {
+        protected override void Draw(in OverlayDrawArgs args)
+        {
+            var step = (int) (system._timing.RealTime.TotalSeconds * 4);
+            foreach (var surface in system._screens.Values)
+                surface.Render(args.ScreenHandle, painter, step);
+        }
+    }
+
+    private void Hide(EntityUid uid)
+    {
+        if (!TryComp<SpriteComponent>(uid, out var sprite) ||
+            !_sprites.LayerMapTryGet((uid, sprite), Layer, out var layer, false))
+            return;
+        _sprites.LayerSetVisible((uid, sprite), layer, false);
+        _sprites.LayerSetTexture((uid, sprite), layer, (Texture?) null);
+    }
+
+    private void Bind(EntityUid uid, GizmoWallSurface surface, int x, int y)
+    {
+        if (!TryComp<SpriteComponent>(uid, out var sprite))
+            return;
+        var texture = surface.Section(x, y);
+        _seen.Add(uid);
+        if (_bound.TryGetValue(uid, out var last) && last.Texture == texture && last.Glow == surface.Face.Glow)
+            return;
+        _bound[uid] = (texture, surface.Face.Glow);
+        Entity<SpriteComponent?> entity = (uid, sprite);
+        var layer = _sprites.LayerMapReserve(entity, Layer);
+        _sprites.LayerSetTexture(entity, layer, texture);
+        _sprites.LayerSetScale(entity, layer, new Vector2(32f / GizmoWallPainter.Cell));
+        if (surface.Face.Glow)
+            sprite.LayerSetShader(layer, "unshaded");
+        else
+            sprite.LayerSetShader(layer, null, null);
+        _sprites.LayerSetVisible(entity, layer, true);
+    }
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+        var now = _timing.RealTime;
+        if (_next > now)
+            return;
+        _next = now + TimeSpan.FromSeconds(0.08);
+        _seen.Clear();
+        foreach (var surface in _screens.Values)
+            surface.Visible = false;
+        var bounds = _eye.GetWorldViewport().Enlarged(4);
+        var query = EntityQueryEnumerator<GizmoPanelComponent, TransformComponent, SpriteComponent>();
+        while (query.MoveNext(out var uid, out var panel, out var transform, out var sprite))
+        {
+            if (panel.Face is not { } face || !transform.Anchored || transform.MapID != _eye.CurrentEye.Position.MapId ||
+                !sprite.Visible || panel.Wall && !HasComp<WallMountComponent>(uid) ||
+                !bounds.Contains(_transform.GetWorldPosition(transform)))
+                continue;
+            if (!_screens.TryGetValue(uid, out var surface) ||
+                surface.Face.Width != face.Width || surface.Face.Height != face.Height)
+            {
+                if (surface != null)
+                    _retired.Add(surface);
+                else if (_screens.Count >= 128)
+                    continue;
+                _screens[uid] = surface = new GizmoWallSurface(_clyde, face);
+            }
+            surface.Visible = true;
+            surface.Face = face;
+            if (!surface.Ready)
+                continue;
+            Bind(uid, surface, 0, 0);
+            if (face.Width == 1 || transform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var map))
+                continue;
+            for (var y = 0; y < face.Height; y++)
+            for (var x = 0; x < face.Width; x++)
+            {
+                if (x == 0 && y == 0)
+                    continue;
+                var at = transform.Coordinates.Offset(new Vector2(x, -y));
+                foreach (var tile in _map.GetAnchoredEntities(grid, map, at))
+                {
+                    if (TryComp<GizmoPanelComponent>(tile, out var neighbor) && neighbor.Face == null &&
+                        (!neighbor.Wall || HasComp<WallMountComponent>(tile)))
+                        Bind(tile, surface, x, y);
+                }
+            }
+        }
+
+        _remove.Clear();
+        foreach (var uid in _bound.Keys)
+        {
+            if (_seen.Contains(uid))
+                continue;
+            Hide(uid);
+            _remove.Add(uid);
+        }
+        foreach (var uid in _remove)
+            _bound.Remove(uid);
+        _remove.Clear();
+        foreach (var (uid, screen) in _screens)
+        {
+            if (screen.Visible)
+                continue;
+            _retired.Add(screen);
+            _remove.Add(uid);
+        }
+        foreach (var uid in _remove)
+            _screens.Remove(uid);
+        foreach (var screen in _retired)
+            screen.Dispose();
+        _retired.Clear();
+    }
+}
