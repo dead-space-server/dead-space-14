@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.6
   forkId: dspublicfobos
   forkVersion: 472fe8fc74235bfbeadd5bb9f714c6e8f2903d2f
-  time: 12/26/2026 08:19:03
-  entityCount: 23713
+  time: 12/29/2026 12:41:18
+  entityCount: 23711
 maps:
 - 1
 grids:
@@ -12078,9 +12078,9 @@ entities:
     - type: Joint
       joints:
         docking1368411: !type:WeldJoint
-          stiffness: 9071.302
+          stiffness: 9071.049
           referenceAngle: 1.5707964
-          damping: 1010.6196
+          damping: 1010.59143
           localAnchorB: 0.49999997,-8
           localAnchorA: -79,26.5
           collideConnected: False
@@ -15713,7 +15713,7 @@ entities:
       pos: 1.5,61.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1291585.8
+      secondsUntilStateChange: -1291616.8
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -15742,7 +15742,7 @@ entities:
       pos: -27.5,77.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -250433.42
+      secondsUntilStateChange: -250464.36
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -15761,7 +15761,7 @@ entities:
       pos: -29.5,75.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -250431.27
+      secondsUntilStateChange: -250462.2
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -15772,7 +15772,7 @@ entities:
       pos: -31.5,77.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -250430.8
+      secondsUntilStateChange: -250461.73
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -15838,7 +15838,7 @@ entities:
       pos: -31.5,30.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -759748.8
+      secondsUntilStateChange: -759779.75
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -16047,7 +16047,7 @@ entities:
       pos: -55.5,23.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -742306.44
+      secondsUntilStateChange: -742337.4
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -16138,7 +16138,7 @@ entities:
       pos: 16.5,-3.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -895346.4
+      secondsUntilStateChange: -895377.3
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -16463,7 +16463,7 @@ entities:
       pos: -46.5,52.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -56746.523
+      secondsUntilStateChange: -56777.465
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -16857,7 +16857,7 @@ entities:
       pos: -19.5,31.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1536014.4
+      secondsUntilStateChange: -1536045.4
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -16931,7 +16931,7 @@ entities:
       pos: 9.5,68.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1320839.8
+      secondsUntilStateChange: -1320870.8
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -17262,7 +17262,7 @@ entities:
       pos: -76.5,51.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -966562.9
+      secondsUntilStateChange: -966593.8
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -22046,22 +22046,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -30.5,38.5
-- proto: BaseChemistryEmptyVial
-  entities:
-  - uid: 8187
-    components:
-    - type: Transform
-      parent: 2
-      pos: 16.693085,28.679247
-    - type: Physics
-      canCollide: False
-  - uid: 12079
-    components:
-    - type: Transform
-      parent: 2
-      pos: 16.804195,28.470915
-    - type: Physics
-      canCollide: False
 - proto: BaseComputer
   entities:
   - uid: 1360
@@ -53878,6 +53862,20 @@ entities:
       pos: 35.196335,28.874447
     - type: Physics
       canCollide: False
+  - uid: 8187
+    components:
+    - type: Transform
+      parent: 2
+      pos: 16.693085,28.679247
+    - type: Physics
+      canCollide: False
+  - uid: 12079
+    components:
+    - type: Transform
+      parent: 2
+      pos: 16.804195,28.470915
+    - type: Physics
+      canCollide: False
 - proto: ChemistryHotplate
   entities:
   - uid: 7286
@@ -59872,14 +59870,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 14.5,73.5
-- proto: ComputerShuttleSalvage
-  entities:
-  - uid: 7588
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 14.5,60.5
 - proto: ComputerSolarControl
   entities:
   - uid: 8134
@@ -78177,7 +78167,7 @@ entities:
       - 218
     - type: Door
       state: Closing
-      secondsUntilStateChange: -1093333.8
+      secondsUntilStateChange: -1093364.8
   - uid: 10885
     components:
     - type: Transform
@@ -109017,6 +109007,7 @@ entities:
     - type: AtmosPipeLayers
       pipeLayer: Tertiary
     - type: Physics
+      canCollide: True
       bodyType: Dynamic
   - uid: 14895
     components:
@@ -111420,13 +111411,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -60.5,12.5
-- proto: GizmoEtchBath
-  entities:
-  - uid: 8091
-    components:
-    - type: Transform
-      parent: 2
-      pos: 18.5,26.5
 - proto: GizmoPrinter
   entities:
   - uid: 12049
@@ -111447,7 +111431,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 17.5,26.5
+      pos: 18.5,26.5
 - proto: GlockenspielInstrument
   entities:
   - uid: 15112
@@ -116493,7 +116477,7 @@ entities:
       pos: -66.5,14.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -293461.28
+      secondsUntilStateChange: -293492.22
 - proto: InflatableDoorStack1
   entities:
   - uid: 15934
@@ -130812,7 +130796,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 17.5,28.5
+      pos: 17.5,26.5
   - uid: 5773
     components:
     - type: Transform
@@ -137960,7 +137944,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 17.30108,28.705292
+      pos: 17.755354,26.615883
     - type: Physics
       canCollide: False
   - uid: 19081
@@ -138067,7 +138051,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 17.648302,28.621958
+      pos: 17.269243,26.699217
     - type: Physics
       canCollide: False
   - uid: 19091
@@ -138210,7 +138194,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 17.370525,28.483068
+      pos: 17.297022,26.449217
     - type: Physics
       canCollide: False
   - uid: 19107
@@ -163289,7 +163273,7 @@ entities:
         DoorStatus: True
     - type: Door
       state: Opening
-      secondsUntilStateChange: -1462290.9
+      secondsUntilStateChange: -1462321.9
     - type: Airlock
       autoClose: False
   - uid: 23304

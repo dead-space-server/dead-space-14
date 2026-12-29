@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.6
   forkId: dspublicfobos
   forkVersion: 472fe8fc74235bfbeadd5bb9f714c6e8f2903d2f
-  time: 12/26/2026 08:12:21
-  entityCount: 23017
+  time: 12/29/2026 12:42:22
+  entityCount: 23015
 maps:
 - 1
 grids:
@@ -15408,8 +15408,8 @@ entities:
     - type: Joint
       joints:
         docking227752: !type:WeldJoint
-          stiffness: 11698.052
-          damping: 1303.2618
+          stiffness: 11698.113
+          damping: 1303.2687
           localAnchorB: 3,0.49999997
           localAnchorA: -43,9.5
           collideConnected: False
@@ -19653,7 +19653,7 @@ entities:
       pos: -8.5,-12.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -23687.977
+      secondsUntilStateChange: -23737.293
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -29373,15 +29373,6 @@ entities:
       pos: -0.5,-8.5
     - type: Fixtures
       fixtures: {}
-- proto: BaseChemistryEmptyVial
-  entities:
-  - uid: 23004
-    components:
-    - type: Transform
-      parent: 2
-      pos: 40.81073,-26.36795
-    - type: Physics
-      canCollide: False
 - proto: BaseComputer
   entities:
   - uid: 1782
@@ -29465,7 +29456,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 40.644062,-26.534616
+      pos: 40.613026,-24.628513
     - type: Physics
       canCollide: False
 - proto: Bed
@@ -30846,9 +30837,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 40.352398,-26.451284
-    - type: Physics
-      canCollide: False
+      pos: 40.460247,-24.420181
 - proto: BoxBottle
   entities:
   - uid: 1948
@@ -61786,6 +61775,15 @@ entities:
       pos: 41.36574,-10.112856
     - type: Physics
       canCollide: False
+- proto: ChemistryEmptyVial
+  entities:
+  - uid: 23004
+    components:
+    - type: Transform
+      parent: 2
+      pos: 40.80747,-24.350737
+    - type: Physics
+      canCollide: False
 - proto: ChemistryHotplate
   entities:
   - uid: 558
@@ -66106,14 +66104,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: -1.5,29.5
-- proto: ComputerShuttleSalvage
-  entities:
-  - uid: 23012
-    components:
-    - type: Transform
-      parent: 2
-      rot: 3.141592653589793 rad
-      pos: 13.5,24.5
 - proto: ComputerSolarControl
   entities:
   - uid: 8005
@@ -67585,7 +67575,7 @@ entities:
       pos: -24.5,-55.5
     - type: Door
       state: Closing
-      secondsUntilStateChange: -74521.51
+      secondsUntilStateChange: -74570.82
 - proto: CurtainsGreenOpen
   entities:
   - uid: 8176
@@ -105967,13 +105957,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 90.5,-20.5
-- proto: GizmoEtchBath
-  entities:
-  - uid: 19183
-    components:
-    - type: Transform
-      parent: 2
-      pos: 42.5,-27.5
 - proto: GizmoGameCartridge
   entities:
   - uid: 19157
@@ -127232,6 +127215,11 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: -4.5,-51.5
+  - uid: 19183
+    components:
+    - type: Transform
+      parent: 2
+      pos: 42.5,-27.5
   - uid: 20253
     components:
     - type: Transform
@@ -127281,8 +127269,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 40.5,-26.5
+      pos: 40.5,-24.5
   - uid: 21865
     components:
     - type: Transform
@@ -127298,11 +127285,6 @@ entities:
     - type: Transform
       parent: 2
       pos: -21.5,-13.5
-  - uid: 22993
-    components:
-    - type: Transform
-      parent: 2
-      pos: 40.5,-24.5
 - proto: RadAutoInjector
   entities:
   - uid: 21893
@@ -133628,7 +133610,9 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 40.449806,-24.319618
+      pos: 42.19106,-27.19553
+    - type: Physics
+      canCollide: False
 - proto: SheetPaper
   entities:
   - uid: 16550
@@ -133801,7 +133785,9 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 40.463696,-24.541842
+      pos: 42.343838,-27.45942
+    - type: Physics
+      canCollide: False
 - proto: SheetRGlass1
   entities:
   - uid: 16562
@@ -134040,7 +134026,7 @@ entities:
     components:
     - type: Transform
       parent: 2
-      pos: 40.616474,-24.347397
+      pos: 42.607723,-27.30664
     - type: Physics
       canCollide: False
 - proto: SheetUranium10

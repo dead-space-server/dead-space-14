@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.6
   forkId: dspublicfobos
   forkVersion: 472fe8fc74235bfbeadd5bb9f714c6e8f2903d2f
-  time: 12/26/2026 08:09:30
-  entityCount: 33237
+  time: 12/29/2026 12:43:51
+  entityCount: 33235
 maps:
 - 1
 grids:
@@ -21393,9 +21393,9 @@ entities:
     - type: Joint
       joints:
         docking242008: !type:WeldJoint
-          stiffness: 9109.326
+          stiffness: 9109.41
           referenceAngle: 1.5707964
-          damping: 1014.85596
+          damping: 1014.8653
           localAnchorB: 0.49999997,-8
           localAnchorA: -80,-56.5
           collideConnected: False
@@ -26101,7 +26101,7 @@ entities:
       pos: 3.5,-37.5
     - type: Door
       state: Opening
-      secondsUntilStateChange: -19201.746
+      secondsUntilStateChange: -19262.309
     - type: DeviceLinkSource
       lastSignals:
         DoorStatus: True
@@ -35259,22 +35259,6 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: 17.446117,-48.50309
-    - type: Physics
-      canCollide: False
-- proto: BaseChemistryEmptyVial
-  entities:
-  - uid: 31920
-    components:
-    - type: Transform
-      parent: 2
-      pos: -62.264977,25.491009
-    - type: Physics
-      canCollide: False
-  - uid: 31921
-    components:
-    - type: Transform
-      parent: 2
-      pos: -62.403866,25.60212
     - type: Physics
       canCollide: False
 - proto: BaseComputer
@@ -88677,6 +88661,20 @@ entities:
       pos: -41.516415,-10.465776
     - type: Physics
       canCollide: False
+  - uid: 31920
+    components:
+    - type: Transform
+      parent: 2
+      pos: -62.264977,25.491009
+    - type: Physics
+      canCollide: False
+  - uid: 31921
+    components:
+    - type: Transform
+      parent: 2
+      pos: -62.403866,25.60212
+    - type: Physics
+      canCollide: False
 - proto: ChemistryHotplate
   entities:
   - uid: 11810
@@ -94716,14 +94714,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 59.5,13.5
-- proto: ComputerShuttleSalvage
-  entities:
-  - uid: 31919
-    components:
-    - type: Transform
-      parent: 2
-      rot: -1.5707963267948966 rad
-      pos: 58.5,1.5
 - proto: ComputerShuttleSyndie
   entities:
   - uid: 32950
@@ -119794,7 +119784,6 @@ entities:
       pos: 6.5,-0.5
       anchored: False
     - type: Physics
-      canCollide: True
       bodyType: Dynamic
   - uid: 32972
     components:
@@ -120290,7 +120279,6 @@ entities:
       pos: 23.70852,-16.534071
       anchored: False
     - type: Physics
-      canCollide: True
       bodyType: Dynamic
 - proto: GasPipeManifold
   entities:
@@ -151721,13 +151709,6 @@ entities:
       parent: 2
       rot: 1.5707963267948966 rad
       pos: 30.5,-7.5
-- proto: GizmoEtchBath
-  entities:
-  - uid: 8671
-    components:
-    - type: Transform
-      parent: 2
-      pos: -65.5,22.5
 - proto: GizmoPrinter
   entities:
   - uid: 3290
@@ -151737,11 +151718,11 @@ entities:
       pos: -65.5,24.5
 - proto: GizmoTerminal
   entities:
-  - uid: 23525
+  - uid: 8671
     components:
     - type: Transform
       parent: 2
-      pos: -63.5,25.5
+      pos: -65.5,22.5
 - proto: GizmoWorkbench
   entities:
   - uid: 7022
