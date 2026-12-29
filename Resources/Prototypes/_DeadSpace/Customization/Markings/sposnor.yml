@@ -1,0 +1,20 @@
+- type: marking
+  id: CatTailSponsor
+  bodyPart: Tail
+  markingCategory: Tail
+  speciesRestriction: [Human, Dwarf, Felinid, SlimePerson, Tajaran, Vulpkanin]
+  sponsorOnly: True
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:CategoryColoring
+          category: FacialHair
+        - !type:SkinColoring
+  sprites:
+  - sprite: _DeadSpace/Mobs/Customization/tails.rsi
+    state: cat_tail
+  - sprite: _DeadSpace/Mobs/Customization/tails.rsi
+    state: cat_tail_tip
