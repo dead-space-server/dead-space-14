@@ -232,22 +232,18 @@ public static class ServerPackaging
         // DS14-secrets-start
         if (UseSecrets)
         {
-            contentAssemblies = contentAssemblies.Concat(new[]
+            var extra = new List<string> { "Content.DeadSpace.Shared", "Content.DeadSpace.Server" };
+            // Copy NuGet libs that land next to Content.Server (e.g. 0Harmony.dll).
+            // Do not parse Content.DeadSpace.Server.deps.json: it can have multiple
+            // targets and lists assemblies that are not in the output directory.
+            foreach (var dll in Directory.EnumerateFiles(sourcePath, "*.dll"))
             {
-                "Content.DeadSpace.Shared",
-                "Content.DeadSpace.Server",
-                "0Harmony",
-            });
-
-            var secretsDepsFile = Path.Combine(sourcePath, "Content.DeadSpace.Server.deps.json");
-            if (File.Exists(secretsDepsFile))
-            {
-                var secretsDeps = DepsHandler.Load(secretsDepsFile);
-                contentAssemblies = contentAssemblies.Concat(
-                    GetContentAssemblyNamesToCopy(secretsDeps, "Content.DeadSpace.Server"));
+                var name = Path.GetFileNameWithoutExtension(dll);
+                if (name == "0Harmony" || name.StartsWith("MonoMod.", StringComparison.Ordinal))
+                    extra.Add(name);
             }
 
-            contentAssemblies = contentAssemblies.Distinct(StringComparer.Ordinal);
+            contentAssemblies = contentAssemblies.Concat(extra).Distinct(StringComparer.Ordinal);
         }
         // DS14-secrets-end
 
@@ -282,12 +278,10 @@ public static class ServerPackaging
     }
 
     // This returns both content assemblies (e.g. Content.Server.dll) and dependencies (e.g. Npgsql)
-    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps, string start = "Content.Server")
+    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps)
     {
-        var depsContent = deps.RecursiveGetLibrariesFrom(start).SelectMany(GetLibraryNames);
-        var depsRobust = deps.Libraries.ContainsKey("Robust.Server")
-            ? deps.RecursiveGetLibrariesFrom("Robust.Server").SelectMany(GetLibraryNames)
-            : [];
+        var depsContent = deps.RecursiveGetLibrariesFrom("Content.Server").SelectMany(GetLibraryNames);
+        var depsRobust = deps.RecursiveGetLibrariesFrom("Robust.Server").SelectMany(GetLibraryNames);
 
         var depsContentExclusive = depsContent.Except(depsRobust).ToHashSet();
 
