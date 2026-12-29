@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -7,6 +8,13 @@ using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.Gizmo;
+
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+public sealed partial class GizmoMapSourceComponent : Component
+{
+    [AutoNetworkedField] public string Source = "";
+    [AutoNetworkedField] public int Revision;
+}
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class GizmoPanelComponent : Component
@@ -54,6 +62,13 @@ public sealed class GizmoWidget(string kind)
     public int Lines = 5;
     public int[] Weights = [];
     public string Match = "1";
+    public string Selection = "";
+    public string Fixed = "";
+    public string[] Tiles = [];
+    public Dictionary<string, string>? Captions;
+    public bool InlinePad;
+    public int Rows = 9;
+    public int Group;
     public string Unit = "";
     public GizmoWidget? Condition;
     public int Size = 14;
@@ -61,7 +76,7 @@ public sealed class GizmoWidget(string kind)
     public string Align = "left";
     public string[] Choices = [];
     public readonly List<GizmoWidget> Children = new();
-    public bool Input => Kind is "button" or "switch" or "input" or "slider" or "select"
+    public bool Input => Kind is "cells" or "button" or "switch" or "input" or "slider" or "select"
         or "number" or "stepper" or "dpad" or "keypad" or "tabs" or "list";
 
     public bool VisibleFor(Func<string, string> read)
@@ -86,6 +101,8 @@ public sealed class GizmoWidget(string kind)
             return false;
         return Kind switch
         {
+            "cells" => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var cell) &&
+                cell >= 0 && cell < Columns * Rows,
             "button" => text == "1",
             "switch" => text is "1" or "0",
             "select" or "tabs" => Choices.Contains(text),
@@ -126,6 +143,7 @@ public sealed class GizmoLayout
     public readonly HashSet<string> Bindings = new();
     public readonly HashSet<string> Pages = new();
     public string FirstPage = "";
+    public string Dock = "";
     public string Mode = "shared";
     public string Theme = "station";
     public string Background = "";
@@ -151,7 +169,7 @@ public sealed class GizmoLayout
         return true;
     }
 
-    public static bool TryParse(string source, out GizmoLayout result, out int line, bool graphics = false)
+    public static bool TryParse(string source, out GizmoLayout result, out int line, bool graphics = false, bool game = false)
     {
         result = new GizmoLayout();
         line = 1;
@@ -206,7 +224,7 @@ public sealed class GizmoLayout
             if (stack.Count >= 9 || ++total > (graphics ? 192 : 128) ||
                 parent.Kind is not ("root" or "screen" or "column" or "row" or "page" or "table" or "scroll" or "grid" or "when") ||
                 (parent == result.Root) != (kind == "screen") || parent == result.Root && parent.Children.Count != 0 ||
-                kind is not ("screen" or "column" or "row" or "text" or "heading" or "button" or "progress" or "page"
+                !(game && kind == "cells") && kind is not ("screen" or "column" or "row" or "text" or "heading" or "button" or "progress" or "page"
                     or "style" or "switch" or "slider" or "input" or "select" or "icon" or "chart" or "table" or "scroll" or "meter"
                     or "grid" or "when" or "number" or "stepper" or "dpad" or "keypad" or "tabs" or "list"
                     or "lamp" or "readout" or "log"))
@@ -231,6 +249,38 @@ public sealed class GizmoLayout
                 at += match.Length;
                 switch (key)
                 {
+                    case "dock" when game && kind == "screen" && s is "top" or "bottom" or "full" or "overlay":
+                        result.Dock = s;
+                        break;
+                    case "layout" when kind == "dpad" && s is "cross" or "line":
+                        node.InlinePad = s == "line";
+                        break;
+                    case "up" or "left" or "stop" or "right" or "down" when kind == "dpad":
+                    case "clear" or "enter" when kind == "keypad":
+                        if (string.IsNullOrWhiteSpace(s) || s.Length > 16 || !PlainText(s))
+                            return false;
+                        (node.Captions ??= new())[key] = s;
+                        break;
+                    case "tiles" when kind == "cells":
+                        node.Tiles = s.Split(',');
+                        if (node.Tiles.Length > 9 || node.Tiles.Any(tile =>
+                                tile is not ("mint" or "blue" or "gold" or "red" or "white" or "gray") &&
+                                GizmoSpriteCatalog.Find(tile) == null))
+                            return false;
+                        break;
+                    case "rows" when kind == "cells" && int.TryParse(s, out var rows) && rows is >= 1 and <= 16:
+                        node.Rows = rows;
+                        break;
+                    case "group" when kind == "cells" && int.TryParse(s, out var group) && group is >= 1 and <= 12:
+                        node.Group = group;
+                        break;
+                    case "selected" or "fixed" when kind == "cells" && Name.IsMatch(s):
+                        result.Bindings.Add(s);
+                        if (key == "selected")
+                            node.Selection = s;
+                        else
+                            node.Fixed = s;
+                        break;
                     case "id" when Name.IsMatch(s): node.Id = s; break;
                     case "value" when s.Length >= 3 && s[0] == '{' && s[^1] == '}' && Name.IsMatch(s[1..^1]):
                         node.Binding = s[1..^1];
@@ -238,7 +288,7 @@ public sealed class GizmoLayout
                         break;
                     case "max" when int.TryParse(s, out var max) && max is >= 1 and <= 1000000: node.Max = max; break;
                     case "size" when int.TryParse(s, out var size) && size is >= 10 and <= 32: node.Size = size; break;
-                    case "cols" when kind == "grid" && int.TryParse(s, out var cols) && cols is >= 1 and <= 6:
+                    case "cols" when kind is "grid" or "cells" && int.TryParse(s, out var cols) && cols >= 1 && cols <= (kind == "cells" ? 16 : 6):
                         node.Columns = cols;
                         break;
                     case "weights" when kind == "row" && !single:
@@ -315,7 +365,8 @@ public sealed class GizmoLayout
                     default: return false;
                 }
             }
-            if (kind is "when" or "list" or "lamp" or "readout" or "log" && node.Binding == "" ||
+            if (kind == "cells" && (node.Binding.Length == 0 || node.Columns * node.Rows > 256) ||
+                kind is "when" or "list" or "lamp" or "readout" or "log" && node.Binding == "" ||
                 kind is "number" or "stepper" && (node.Min >= node.Max || node.Step > node.Max - node.Min) ||
                 kind == "tabs" && (node.Choices.Length is < 2 or > 6 ||
                     node.Choices.Any(v => v.Length is 0 or > 80) || node.Choices.Distinct().Count() != node.Choices.Length))
@@ -360,7 +411,7 @@ public sealed class GizmoLayout
 public readonly record struct GizmoFigure(float X, float Y, string Image);
 
 [Serializable, NetSerializable]
-public sealed class GizmoMatchView(int revision, int seat, int score, int best, bool over, bool won, GizmoFigure[] figures, GizmoFigure[] labels)
+public sealed class GizmoMatchView(int revision, int seat, int score, int best, bool over, bool won, GizmoFigure[] figures, GizmoFigure[] labels, GizmoArcadeFrame? arcade = null, string[]? hud = null, int sequence = 0, byte sound = 0, byte volume = 80, int checkpoint = -1)
     : BoundUserInterfaceMessage
 {
     public readonly int Revision = revision;
@@ -371,4 +422,10 @@ public sealed class GizmoMatchView(int revision, int seat, int score, int best, 
     public readonly bool Won = won;
     public readonly GizmoFigure[] Figures = figures;
     public readonly GizmoFigure[] Labels = labels;
+    public readonly GizmoArcadeFrame? Arcade = arcade;
+    public readonly string[]? Hud = hud;
+    public readonly int Checkpoint = checkpoint;
+    public readonly int Sequence = sequence;
+    public readonly byte Sound = sound;
+    public readonly byte Volume = volume;
 }

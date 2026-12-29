@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using Content.Client.DeadSpace.Gizmo.UI;
 using NUnit.Framework;
 
@@ -8,6 +9,21 @@ namespace Content.Tests.Shared.DeadSpace;
 [TestFixture]
 public sealed class GizmoVimTest
 {
+    [TestCase(false, 500, 8000)]
+    [TestCase(true, 1600, 32000)]
+    public void LimitsFollowEditorMode(bool game, int rows, int limit)
+    {
+        var buffer = new GizmoVimBuffer { Game = game };
+        var line = new string('a', limit / rows - 1);
+        var text = string.Join("\n", Enumerable.Repeat(line, rows)) + "x";
+        Assert.That(text.Length, Is.EqualTo(limit));
+        Assert.That(buffer.Load(text), Is.True);
+        Assert.That(buffer.Load(text + "x"), Is.False);
+        Assert.That(buffer.Load(new string('\n', rows)), Is.False);
+        Assert.That(buffer.Load(new string('a', 201)), Is.False);
+        Assert.That(buffer.Text, Is.EqualTo(text));
+    }
+
     private static GizmoVimBuffer Run(string text, string keys)
     {
         var buffer = new GizmoVimBuffer();

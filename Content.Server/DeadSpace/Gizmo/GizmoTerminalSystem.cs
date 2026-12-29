@@ -8,6 +8,7 @@ using Content.Shared.CartridgeLoader;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DoAfter;
@@ -38,20 +39,19 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedToolSystem _tool = default!;
-    [Dependency] private IResourceManager _resources = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
-    private static readonly ResPath FileRoot = new("/gizmo/files");
 
+    private readonly Dictionary<EntityUid, TimeSpan> _nextMapWrite = new();
     private readonly Dictionary<EntityUid, List<string>> _errors = new();
     private readonly Dictionary<EntityUid, List<string>> _shell = new();
-    private readonly Dictionary<NetUserId, List<GizmoOsFile>> _library = new();
 
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<GizmoTerminalComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<GizmoTerminalComponent, EntInsertedIntoContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<GizmoTerminalComponent, EntRemovedFromContainerMessage>(OnContainerChanged);
@@ -66,11 +66,12 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalWriteDiskMessage>(OnWriteDisk);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalWriteGameMessage>(OnWriteGame);
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoOsCommandMessage>(OnOsCommand);
-        SubscribeLocalEvent<GizmoTerminalComponent, GizmoOsSaveMessage>(OnOsSave);
+        InitializeCrew();
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoTerminalEjectMessage>(OnEject);
         SubscribeLocalEvent<GizmoTerminalComponent, ComponentShutdown>((uid, comp, _) =>
         {
             StopFeed(uid, false);
+            _nextMapWrite.Remove(uid);
             _errors.Remove(uid);
             _shell.Remove(uid);
             _traces.Remove(uid);
@@ -79,8 +80,23 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     public bool Hacked(EntityUid uid) => Comp<GizmoTerminalComponent>(uid).CombatUnlocked;
 
+    private void OnPlayerDetached(PlayerDetachedEvent args)
+    {
+        foreach (var (terminal, feed) in _feeds)
+        {
+            if (feed.User == args.Entity)
+                StopFeed(terminal, false, args.Player);
+        }
+        _ui.CloseUserUis<GizmoTerminalUiKey>(args.Entity);
+        _ui.CloseUserUis<GizmoWorkbenchUiKey>(args.Entity);
+        _ui.CloseUserUis<GizmoTemplateUiKey>(args.Entity);
+    }
+
     private void OnUiClosed(Entity<GizmoTerminalComponent> ent, ref BoundUIClosedEvent args)
     {
+        if (args.UiKey is not GizmoTerminalUiKey.Key)
+            return;
+
         if (_traces.TryGetValue(ent, out var sessions) && sessions.Remove(args.Actor) && sessions.Count == 0)
             _traces.Remove(ent);
 
@@ -94,8 +110,6 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             ent.Comp.LoadedName = "";
             ent.Comp.View = null;
             ent.Comp.Files = new();
-            if (ent.Comp.Operator is { } next)
-                AttachLibrary(ent.Comp, next);
         }
 
         if (!Sharing(ent.Owner))
@@ -108,13 +122,17 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnView(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalViewMessage args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor || _timing.CurTime < ent.Comp.NextView || !Sharing(ent.Owner))
             return;
 
         var view = args.View;
-        if (view == null || view.Page is < 0 or > 5 || view.Row is < 0 or >= 500 || view.Column is < 0 or > 200 ||
+        if (view == null || view.Page is < 0 or > 5 || view.Row < 0 ||
+            view.Row >= (view.Page == 1 && view.Game ? GizmoProject.MaxLines : GizmoTerminalComponent.BoardLines) || view.Column is < 0 or > 200 ||
             view.Prompt is not { Length: <= 256 } || view.File is not { Length: <= 64 } ||
-            view.Text == null || view.Text.Length > (view.Page is 0 or 2 ? ent.Comp.MaxBlocks : ent.Comp.MaxSource) ||
+            view.Text == null || view.Text.Length > (view.Page is 0 or 2 ? ent.Comp.MaxBlocks :
+                view.Page == 1 && view.Game ? GizmoProject.MaxSource : ent.Comp.MaxSource) ||
             !Clean(view.Text) || !Clean(view.Prompt) || !Clean(view.File) ||
             view.Page == 1 && !ent.Comp.CombatUnlocked && GizmoSafety.Restricted(view.Text))
             return;
@@ -146,6 +164,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnExamineMemory(Entity<GizmoTerminalComponent> ent, ref GizmoExamineMemory args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor)
             return;
 
@@ -155,6 +175,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnChoice(Entity<GizmoTerminalComponent> ent, ref GizmoDisassemblyChoice args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor)
             return;
 
@@ -201,6 +223,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnContainerChanged(EntityUid uid, GizmoTerminalComponent comp, ContainerModifiedMessage args)
     {
+        if (args.Container.ID == comp.GameSlot)
+            comp.CartridgeEpoch++;
         if (args.Container.ID == comp.BoardSlot && args is EntRemovedFromContainerMessage)
         {
             comp.BoardEpoch++;
@@ -213,6 +237,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnInteractUsing(Entity<GizmoTerminalComponent> ent, ref InteractUsingEvent args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (args.Handled || !_tool.HasQuality(args.Used, ent.Comp.PanelTool))
             return;
 
@@ -221,6 +247,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnPanel(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalPanelDoAfterEvent args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (args.Cancelled || args.Handled)
             return;
 
@@ -241,7 +269,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private Entity<GizmoBoardComponent>? Board(Entity<GizmoTerminalComponent> ent)
     {
-        if (_itemSlots.GetItemOrNull(ent, ent.Comp.BoardSlot) is not { } board || !TryComp<GizmoBoardComponent>(board, out var comp))
+        if (ent.Comp.ArcadeOnly || _itemSlots.GetItemOrNull(ent, ent.Comp.BoardSlot) is not { } board || !TryComp<GizmoBoardComponent>(board, out var comp))
             return null;
         return (board, comp);
     }
@@ -327,104 +355,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         if (ent.Comp.Operator == null)
         {
             ent.Comp.Operator = args.Actor;
-            AttachLibrary(ent.Comp, args.Actor);
         }
         UpdateUi(ent);
-    }
-
-    private void AttachLibrary(GizmoTerminalComponent comp, EntityUid actor)
-    {
-        if (!TryComp<ActorComponent>(actor, out var actorComp))
-            return;
-        var id = actorComp.PlayerSession.UserId;
-        if (!_library.TryGetValue(id, out var files))
-        {
-            files = ReadFiles(id);
-            if (files.Count == 0)
-            {
-                foreach (var file in comp.Files)
-                    files.Add(new GizmoOsFile { Name = file.Name, Source = file.Source, Game = file.Game });
-            }
-
-            _library[id] = files;
-        }
-
-        comp.Files = files;
-    }
-
-    private static ResPath FilePath(NetUserId id)
-    {
-        return FileRoot / (id + ".json");
-    }
-
-    private List<GizmoOsFile> ReadFiles(NetUserId id)
-    {
-        var files = new List<GizmoOsFile>();
-        var path = FilePath(id);
-        if (!_resources.UserData.Exists(path))
-            return files;
-
-        try
-        {
-            using var reader = _resources.UserData.OpenText(path);
-            const int limit = GizmoOs.MaxFiles * (6 * GizmoLayout.Limit + 512);
-            var loaded = GizmoJson.Read<List<GizmoStoredFile>>(reader, limit);
-            if (loaded == null)
-                return files;
-            foreach (var file in loaded)
-            {
-                if (files.Count >= GizmoOs.MaxFiles || !GizmoOs.ValidName(file.Name) || file.Source.Length > GizmoOs.FileLimit(file.Source) || !Clean(file.Source))
-                    continue;
-                files.Add(new GizmoOsFile { Name = file.Name, Source = file.Source, Game = file.Game });
-            }
-        }
-        catch (Exception)
-        {
-            files.Clear();
-        }
-
-        return files;
-    }
-
-    private bool WriteFiles(NetUserId id)
-    {
-        if (!_library.TryGetValue(id, out var files))
-            return false;
-        var stored = new List<GizmoStoredFile>();
-        foreach (var file in files)
-        {
-            if (stored.Count >= GizmoOs.MaxFiles)
-                break;
-            stored.Add(new GizmoStoredFile { Name = file.Name, Source = file.Source, Game = file.Game });
-        }
-
-        try
-        {
-            _resources.UserData.CreateDir(FileRoot);
-            using var writer = _resources.UserData.OpenWriteText(FilePath(id));
-            writer.Write(JsonSerializer.Serialize(stored));
-            return true;
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Failed to persist gizmo files: {e}");
-            return false;
-        }
-    }
-
-    private bool Persist(EntityUid actor)
-    {
-        return !TryComp<ActorComponent>(actor, out var actorComp) || WriteFiles(actorComp.PlayerSession.UserId);
-    }
-
-    private bool SaveFile(GizmoTerminalComponent terminal, EntityUid actor, string name, string source, bool game, List<string> notes)
-    {
-        if (!GizmoOs.Save(terminal, name, source, notes, game))
-            return false;
-        if (Persist(actor))
-            return true;
-        notes[^1] = Loc.GetString("gizmo-save-storage-failed");
-        return false;
     }
 
     private static bool Clean(string source)
@@ -438,13 +370,6 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         }
 
         return true;
-    }
-
-    private sealed class GizmoStoredFile
-    {
-        public string Name { get; set; } = "";
-        public string Source { get; set; } = "";
-        public bool Game { get; set; }
     }
 
     private List<string> Shell(EntityUid uid)
@@ -479,21 +404,20 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             case "cam":
                 CameraCommand(ent, actor, arg, log);
                 return true;
+            case "ls":
+            case "load":
+            case "rm":
+            case "get":
             case "backup":
             case "restore":
-                CopyProgram(ent, actor, verb == "backup", log);
+            case "put":
+                Push(log, "Use GizmoHUB (:hub).");
                 return true;
             case "pins":
                 Pins(ent, log);
                 return true;
             case "trace":
                 Trace(ent, log);
-                return true;
-            case "put":
-                Put(ent, arg, log);
-                return true;
-            case "get":
-                Get(ent, actor, log);
                 return true;
             default:
                 return false;
@@ -537,58 +461,6 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             Push(log, line);
     }
 
-    private void Put(Entity<GizmoTerminalComponent> ent, string name, List<string> log)
-    {
-        name = name.Trim().ToLowerInvariant();
-        if (_itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot) is not { } disk || !TryComp<GizmoDiskComponent>(disk, out var diskComp))
-        {
-            Push(log, "No disk.");
-            return;
-        }
-
-        var source = GizmoOs.Find(ent.Comp, name);
-        GizmoOsFile? file = null;
-        foreach (var item in ent.Comp.Files)
-        {
-            if (item.Name != name)
-                continue;
-            file = item;
-            break;
-        }
-
-        if (file == null || source.Length == 0)
-        {
-            Push(log, "No file " + name + ".");
-            return;
-        }
-
-        diskComp.ProgramName = name;
-        diskComp.ProgramSource = source;
-        diskComp.ProgramGame = file.Game;
-        diskComp.ProgramBlocks = "";
-        Push(log, "Disk holds " + name + (file.Game ? " game." : " board."));
-    }
-
-    private void Get(Entity<GizmoTerminalComponent> ent, EntityUid actor, List<string> log)
-    {
-        if (_itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot) is not { } disk || !TryComp<GizmoDiskComponent>(disk, out var diskComp))
-        {
-            Push(log, "No disk.");
-            return;
-        }
-
-        if (diskComp.ProgramName.Length == 0 || diskComp.ProgramSource.Length == 0)
-        {
-            Push(log, "Disk is empty.");
-            return;
-        }
-
-        var notes = new List<string>();
-        SaveFile(ent.Comp, actor, diskComp.ProgramName, diskComp.ProgramSource, diskComp.ProgramGame, notes);
-        foreach (var note in notes)
-            Push(log, note);
-    }
-
     private static string LinkName(GizmoTerminalLink link)
     {
         return link switch
@@ -603,19 +475,20 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnOsCommand(Entity<GizmoTerminalComponent> ent, ref GizmoOsCommandMessage args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor)
             return;
 
         if (args.Line.Length > GizmoOs.MaxLine)
             return;
-        AttachLibrary(ent.Comp, args.Actor);
         var log = Shell(ent);
         if (ent.Comp.Booted && args.Line is "version 1" or "version 2" or "version 3")
         {
             var index = args.Line[^1] - '0';
             if (Board(ent) is not { } board || board.Comp.Versions.Count < index ||
-                board.Comp.Versions[^index].Length > GizmoGameCartridgeComponent.MaxSource ||
-                board.Comp.Source.Length > GizmoGameCartridgeComponent.MaxSource || board.Comp.Harmful || GizmoSafety.Restricted(board.Comp.Source) ||
+                board.Comp.Versions[^index].Length > GizmoTerminalComponent.BoardLimit ||
+                board.Comp.Source.Length > GizmoTerminalComponent.BoardLimit || board.Comp.Harmful || GizmoSafety.Restricted(board.Comp.Source) ||
                 GizmoSafety.Restricted(board.Comp.Versions[^index]))
             {
                 Fail(ent, args.Actor, [Loc.GetString("gizmo-version-not-found")]);
@@ -658,35 +531,6 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             foreach (var line in GizmoOs.Command(ent.Comp, log, args.Line))
                 Push(log, line);
         }
-        if (args.Line.TrimStart().StartsWith("rm ", StringComparison.OrdinalIgnoreCase) && !Persist(args.Actor))
-            Push(log, Loc.GetString("gizmo-save-storage-failed"));
-        UpdateUi(ent);
-    }
-
-    private void OnOsSave(Entity<GizmoTerminalComponent> ent, ref GizmoOsSaveMessage args)
-    {
-        if (ent.Comp.Operator != args.Actor)
-            return;
-
-        if (args.Name.Length > GizmoOs.MaxName || args.Source.Length > GizmoOs.FileLimit(args.Source))
-        {
-            _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key,
-                new GizmoOsSaveResult(false, "Name or text too long."), args.Actor);
-            return;
-        }
-        AttachLibrary(ent.Comp, args.Actor);
-        var log = Shell(ent);
-        var notes = new List<string>();
-        var saved = SaveFile(ent.Comp, args.Actor, args.Name, args.Source, args.Game, notes);
-        _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key, new GizmoOsSaveResult(saved, notes[^1]), args.Actor);
-        if (saved)
-        {
-            _adminLog.Add(LogType.Action, LogImpact.Low,
-                $"{ToPrettyString(args.Actor):user} saved gizmo file {args.Name} ({args.Source.Length} chars) on {ToPrettyString(ent):terminal}");
-        }
-
-        foreach (var line in notes)
-            Push(log, line);
         UpdateUi(ent);
     }
 
@@ -694,8 +538,14 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
     {
         if (TerminatingOrDeleted(ent))
             return;
+        if (!_ui.IsUiOpen(ent.Owner, GizmoTerminalUiKey.Key))
+        {
+            _ui.SetUiState(ent.Owner, GizmoTerminalUiKey.Key, null);
+            return;
+        }
+
         var board = Board(ent);
-        var disk = _itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot);
+        var disk = ent.Comp.ArcadeOnly ? null : _itemSlots.GetItemOrNull(ent, ent.Comp.DiskSlot);
         var diskKind = disk != null && TryComp<GizmoDiskComponent>(disk, out var diskComp) ? diskComp.Kind : GizmoDiskKind.Empty;
         var game = _itemSlots.GetItemOrNull(ent, ent.Comp.GameSlot);
         var gameSource = "";
@@ -703,11 +553,10 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         if (game != null && TryComp<GizmoGameCartridgeComponent>(game, out var gameComp))
         {
             hasGame = true;
-            if (gameComp.Source.Length <= ent.Comp.MaxSource)
-                gameSource = gameComp.Source;
+            gameSource = GizmoGameCartridgeSystem.SafeSource(gameComp);
         }
         var hide = board is { } inserted &&
-            (inserted.Comp.Source.Length > GizmoGameCartridgeComponent.MaxSource ||
+            (inserted.Comp.Source.Length > GizmoTerminalComponent.BoardLimit ||
              inserted.Comp.Blocks.Length > GizmoTerminalComponent.MaxBlockText ||
              !ent.Comp.CombatUnlocked && (inserted.Comp.Harmful || GizmoSafety.Restricted(inserted.Comp.Source)));
         var state = new GizmoTerminalBoundUserInterfaceState(
@@ -725,20 +574,21 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             hasGame,
             gameSource,
             ent.Comp.Booted,
-            ent.Comp.Files.ConvertAll(file => file.Name),
+            new List<string>(),
             Shell(ent).ToList(),
             ent.Comp.LoadEpoch,
             ent.Comp.LoadedName,
             ent.Comp.LoadedName is "#1" or "#2" or "#3"
                 ? !hide && board is { } current && current.Comp.Versions.Count >= ent.Comp.LoadedName[1] - '0' &&
-                  current.Comp.Versions[^(ent.Comp.LoadedName[1] - '0')].Length <= GizmoGameCartridgeComponent.MaxSource &&
+                  current.Comp.Versions[^(ent.Comp.LoadedName[1] - '0')].Length <= GizmoTerminalComponent.BoardLimit &&
                   !GizmoSafety.Restricted(current.Comp.Versions[^(ent.Comp.LoadedName[1] - '0')])
                     ? current.Comp.Versions[^(ent.Comp.LoadedName[1] - '0')] : ""
-                : GizmoOs.Find(ent.Comp, ent.Comp.LoadedName),
+                : "",
             ent.Comp.LoadedGame)
         {
             Operator = ent.Comp.Operator is { } actor && !TerminatingOrDeleted(actor) ? GetNetEntity(actor) : null,
             BoardEpoch = ent.Comp.BoardEpoch,
+            CartridgeEpoch = ent.Comp.CartridgeEpoch,
             Interface = hide ? null : board?.Comp.Interface ?? "",
             Sharing = Sharing(ent.Owner),
             View = ent.Comp.View,
@@ -748,6 +598,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnUpload(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalUploadMessage args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor)
             return;
 
@@ -787,9 +639,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             return false;
         }
 
-        if (!fromBlocks && source.Contains("import ", StringComparison.Ordinal))
+        if (!fromBlocks && GizmoLibrary.HasImports(source))
         {
-            AttachLibrary(ent.Comp, actor);
             if (!GizmoLibrary.Resolve(source, name => GizmoOs.Find(ent.Comp, name), out var linked, out var failed))
             {
                 Fail(ent, actor, [Loc.GetString("gizmo-import-error", ("name", failed))]);
@@ -819,7 +670,7 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         }
         board.Comp.Trace.Clear();
         board.Comp.Route.Clear();
-        if (board.Comp.Source.Length is > 0 and <= GizmoGameCartridgeComponent.MaxSource &&
+        if (board.Comp.Source.Length is > 0 and <= GizmoTerminalComponent.BoardLimit &&
             board.Comp.Source != source && !board.Comp.Harmful && !GizmoSafety.Restricted(board.Comp.Source))
         {
             if (board.Comp.Versions.Count >= 3)
@@ -869,6 +720,8 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
 
     private void OnWriteDisk(Entity<GizmoTerminalComponent> ent, ref GizmoTerminalWriteDiskMessage args)
     {
+        if (ent.Comp.ArcadeOnly)
+            return;
         if (ent.Comp.Operator != args.Actor)
             return;
 
@@ -895,10 +748,33 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
         if (_itemSlots.GetItemOrNull(ent, ent.Comp.GameSlot) is not { } cart || !TryComp<GizmoGameCartridgeComponent>(cart, out var game))
             return;
 
-        if (!Accept(args.Source, Math.Min(ent.Comp.MaxSource, GizmoGameCartridgeComponent.MaxSource)))
+        if (args.Source == null || !Accept(args.Source, GizmoProject.MaxSource))
             return;
 
-        var program = GizmoParser.Parse(args.Source, new Dictionary<string, GizmoPartRole>(), new Dictionary<string, bool>(), out var errors, true, GizmoGamePictures.Collect(_proto));
+        if (!_ui.IsUiOpen(ent.Owner, GizmoTerminalUiKey.Key, args.Actor) ||
+            ent.Comp.ArcadeOnly && (args.CartridgeEpoch != ent.Comp.CartridgeEpoch ||
+                !args.Overwrite && game.Source.Length != 0))
+            return;
+        var map = GizmoArcadeLevel.Editable(args.Source);
+        if (map || ent.Comp.ArcadeOnly || args.Source.Length > GizmoTerminalComponent.BoardLimit)
+        {
+            var now = _timing.CurTime;
+            if (now < _nextMapWrite.GetValueOrDefault(ent.Owner))
+            {
+                if (ent.Comp.ArcadeOnly)
+                    Fail(ent, args.Actor, new List<string> { Loc.GetString("gizmo-studio-busy") });
+                return;
+            }
+            _nextMapWrite[ent.Owner] = now + TimeSpan.FromSeconds(0.5);
+        }
+        if (!GizmoProject.Fits(args.Source))
+        {
+            Fail(ent, args.Actor, new List<string> { Loc.GetString("gizmo-work-limit") });
+            return;
+        }
+        var pictures = map || GizmoArcadeLevel.Identify(args.Source) != GizmoArcadeMap.None ? null : GizmoGamePictures.Collect(_proto);
+        var program = GizmoParser.Parse(args.Source, new Dictionary<string, GizmoPartRole>(),
+            new Dictionary<string, bool>(), out var errors, true, pictures);
         if (errors.Count > 0)
         {
             Fail(ent, args.Actor, errors.ConvertAll(error => error.ToString()));
@@ -911,7 +787,12 @@ public sealed partial class GizmoTerminalSystem : EntitySystem
             return;
         }
 
+        game.Portraits = TryComp<ActorComponent>(args.Actor, out var writer)
+            ? Costumes(writer.PlayerSession.UserId, args.Source, game).Keys.ToHashSet()
+            : [];
+        game.Checkpoint = null;
         game.Source = args.Source;
+        ent.Comp.CartridgeEpoch++;
         if (TryComp<CartridgeComponent>(cart, out var installed) && installed.LoaderUid is { } loader)
             _loader.UpdateCartridgeUiState(loader, new GizmoGameUiState(game.Source));
         _errors.Remove(ent);

@@ -52,6 +52,11 @@ public static partial class GizmoParser
         "screen", "beacon", "mark", "tag", "listen", "profile", "bus", "wire", "seek", "input",
     };
 
+    private static bool Portable(string name) => name is
+        "set" or "dict" or "add" or "remove" or "union" or "intersection" or "difference" or "sort" or "keys" or
+        "filter" or "rotate" or "direction" or "normalize" or "project" or "inside" or "length" or "vector" or
+        "distance" or "raise" or "profile";
+
     private sealed partial class State
     {
         private string Label()
@@ -79,6 +84,8 @@ public static partial class GizmoParser
         {
             if (DeclareType())
                 return true;
+            if (_game && !IsWord("state") && !IsWord("const"))
+                return false;
             if (IsWord("on") && _tokens[_pos + 1].Value is "above" or "below" or "change" &&
                 _pos + 3 < _tokens.Count && _tokens[_pos + 3].Value == ".")
             {
@@ -187,6 +194,8 @@ public static partial class GizmoParser
                 case "goto" or "emit" or "await" or "after":
                     Next();
                     var name = token.Value == "goto" ? StateName() : Label();
+                    if (token.Value == "await" && _game && name is not ("tick" or "timer" or "click" or "event" or "press"))
+                        throw Error(token, "gizmo-script-flow");
                     if (token.Value == "await" && (_function || !name.All(char.IsLetter) || !Enum.TryParse<Ev>(name == "arrived" ? "arrive" : name, true, out _)))
                         throw Error(token, "gizmo-script-flow");
                     var flow = new GizmoFlow(token.Value, name)
@@ -209,7 +218,7 @@ public static partial class GizmoParser
                         Expect(")");
                     }
                     return flow;
-                case "move" when _tokens[_pos + 1].Kind == GizmoTokenKind.Ident:
+                case "move" when !_game && _tokens[_pos + 1].Kind == GizmoTokenKind.Ident:
                     Next();
                     var dir = Word(["forward", "back", "left", "right"]);
                     return new GizmoInvocation { Line = token.Line, Call = new GizmoCall
@@ -516,6 +525,7 @@ public sealed partial class GizmoInterpreter
         switch (call.Name)
         {
             case "raise": throw new GizmoScriptException(call.Line, a.ToString());
+            case "vector" or "distance" when _host is not IGizmoAutomation:
             case "rotate" or "direction" or "normalize" or "project" or "inside" or "length":
                 return Geometry(call.Name, args);
             case "dict": return new V(new Dictionary<string, V>());

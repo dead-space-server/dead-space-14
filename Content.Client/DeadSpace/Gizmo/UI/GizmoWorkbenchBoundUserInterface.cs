@@ -27,6 +27,7 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
         base.Open();
         _window = this.CreateWindow<GizmoWorkbenchWindow>();
         _window.OnSave += layout => SendMessage(new GizmoWorkbenchSaveLayoutMessage(layout));
+        _window.OnHub += request => SendMessage(request);
         _window.OnBench += message => SendMessage(message);
         _window.OnWipe += () => SendMessage(new GizmoWorkbenchWipeMessage());
         _window.OnSolder += (step, key) => SendMessage(new GizmoWorkbenchSolderMessage(step, key));
@@ -36,10 +37,8 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);
-        if (message is GizmoSchematicsMessage schematics)
-            _window?.SetSchematics(schematics.Names);
-        if (message is GizmoPreviewMessage preview)
-            _window?.Inspect(preview.Layout, true);
+        if (message is GizmoHubResult hub)
+            _window?.HubResult(hub);
         if (message is GizmoJointResultMessage result)
             _window?.SetJoint(result);
     }
@@ -80,18 +79,14 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
     private readonly LineEdit _pinLabel = new() { PlaceHolder = Loc.GetString("gizmo-contact-label") };
     private readonly BoxContainer _tools;
     public event Action<GizmoBenchMessage>? OnBench;
-    private readonly LineEdit _file = new() { MinWidth = 140, HorizontalExpand = true };
-    private readonly OptionButton _library = new() { MinWidth = 156, MaxWidth = 300, RectClipContent = true };
     private readonly OptionButton _parts = new() { MinWidth = 105 };
     private readonly OptionButton _scrap = new() { MinWidth = 135 };
     private readonly BoxContainer _service = new() { SeparationOverride = 5 };
     private readonly Button _edit;
-    private readonly Button _load;
     private readonly Button _repair;
     private readonly Button _remove;
     private readonly Button _strip;
     private readonly Button _recycle;
-    private string[] _names = Array.Empty<string>();
     private string[] _installed = Array.Empty<string>();
     private string[] _stored = Array.Empty<string>();
     private readonly BoxContainer _drawButtons;
@@ -122,23 +117,14 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
         top.AddChild(Btn("gizmo-workbench-eject-parts", () => OnEject?.Invoke(GizmoWorkbenchEject.Parts)));
         root.AddChild(GizmoChrome.Card(GizmoChrome.Mint, top));
 
-        var library = new BoxContainer { SeparationOverride = 5 };
-        _file.PlaceHolder = Loc.GetString("gizmo-schematic-name");
-        library.AddChild(_library);
-        library.AddChild(_file);
-        library.AddChild(Btn("gizmo-schematic-save", () => Send(GizmoBenchAction.Save, _file.Text)));
-        _load = Btn("gizmo-schematic-load", () => Send(GizmoBenchAction.Load, _file.Text));
-        library.AddChild(_load);
-        library.AddChild(Btn("gizmo-bench-export", () => Send(GizmoBenchAction.Export)));
-        library.AddChild(Btn("gizmo-bench-import", () => Send(GizmoBenchAction.Import)));
+        OnClose += () => _hub?.Close();
         _recycle = Btn("gizmo-bench-recycle", () =>
         {
             if (_scrap.SelectedId >= 0 && _scrap.SelectedId < _stored.Length)
                 Send(GizmoBenchAction.Recycle, _stored[_scrap.SelectedId]);
         });
-        root.AddChild(library);
         var inspection = new BoxContainer { SeparationOverride = 6 };
-        inspection.AddChild(Btn("gizmo-preview-scheme", () => Send(GizmoBenchAction.Preview, _file.Text.Trim())));
+        inspection.AddChild(new GizmoHubButton(OpenHub) { HorizontalExpand = true });
         inspection.AddChild(Btn("gizmo-preview-cost", () =>
         {
             if (_state is { HasBoard: true })
@@ -148,7 +134,6 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
         inspection.AddChild(_scrap);
         inspection.AddChild(_recycle);
         root.AddChild(inspection);
-        _library.OnItemSelected += args => SelectSchematic(args.Id);
         _parts.OnItemSelected += args => _parts.SelectId(args.Id);
         _scrap.OnItemSelected += args => _scrap.SelectId(args.Id);
 
@@ -332,29 +317,41 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
     private void Send(GizmoBenchAction action, string key = "")
     {
         var sendDraft = action == GizmoBenchAction.Remove && _board.Editable && _dirty;
-        if (sendDraft || action is GizmoBenchAction.Load or GizmoBenchAction.Import)
+        if (sendDraft)
             _dirty = false;
         OnBench?.Invoke(new GizmoBenchMessage(action, key,
-            sendDraft || action is GizmoBenchAction.Save or GizmoBenchAction.Begin or GizmoBenchAction.Export ? _board.Layout.Clone() : null));
+            sendDraft || action == GizmoBenchAction.Begin ? _board.Layout.Clone() : null));
     }
 
-    public void SetSchematics(string[] names)
-    {
-        _names = names;
-        _library.Clear();
-        _library.AddItem(Loc.GetString("gizmo-schematic-library"), 0);
-        for (var i = 0; i < names.Length; i++)
-            _library.AddItem(names[i], i + 1);
-        SelectSchematic(Array.IndexOf(names, _file.Text.Trim()) + 1);
-    }
+    public event Action<GizmoHubRequest>? OnHub;
+    private GizmoHubWindow? _hub;
+    internal void HubResult(GizmoHubResult result) => _hub?.Receive(result);
 
-    internal void SelectSchematic(int index)
+    private void OpenHub()
     {
-        if (index < 0 || index > _names.Length)
-            return;
-        _library.SelectId(index);
-        if (index > 0)
-            _file.Text = _names[index - 1];
+        _hub?.Close();
+        _hub = new GizmoHubWindow("scheme", "", q => OnHub?.Invoke(q),
+            _ => _state is { HasBoard: true } ? new GizmoHubRequest("commit") { Layout = _board.Layout.Clone() } : null,
+            result =>
+            {
+                if (result.Layout is not { } layout)
+                    return false;
+                if (!_board.Editable || _state is not { HasBoard: true } state)
+                {
+                    Inspect(layout, true);
+                    return true;
+                }
+                if (GizmoNetlist.Validate(layout, state.Width, state.Height, state.Copper, state.MaxParts, _proto) != GizmoLayoutError.None)
+                    return false;
+                _board.SetLayout(layout.Clone(), state.Width, state.Height, state.Copper, state.MaxParts);
+                _dirty = true;
+                RefreshInfo();
+                RebuildPalette(state);
+                return true;
+            });
+        _hub.OnClose += () => _hub = null;
+        _hub.OpenCentered();
+        _hub.Start();
     }
 
     private static PanelContainer SidePanel(int width) => new()
@@ -437,7 +434,6 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
         _tools.Visible = editable;
         _drawButtons.Visible = editable;
         _service.Visible = state.HasBoard && (soldering || state.Stage == GizmoBoardStage.Soldered || state.Installed.Length > 0);
-        _load.Disabled = !editable;
         var selected = _installed.Length > 0 ? _installed.ElementAtOrDefault(_parts.SelectedId) : null;
         var scrap = _stored.Length > 0 ? _stored.ElementAtOrDefault(_scrap.SelectedId) : null;
         _installed = state.Stage == GizmoBoardStage.Soldered ? state.Layout.Parts.Select(p => p.Name).ToArray() : state.Installed;
@@ -716,7 +712,6 @@ public sealed partial class GizmoInspectionWindow : GizmoLabWindow
 {
     public GizmoInspectionWindow(GizmoBoardLayout layout, GizmoBoardLayout? basis, IPrototypeManager proto)
     {
-        Title = Loc.GetString("gizmo-preview-scheme");
         MinSize = SetSize = new Vector2(870, 540);
         var root = new BoxContainer { SeparationOverride = 12 };
         var board = new PcbBoardControl { ZoomEnabled = true, HorizontalExpand = true, VerticalExpand = true, Editable = false };

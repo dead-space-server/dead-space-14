@@ -1,15 +1,19 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Globalization;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.Gizmo;
 
 [Serializable, NetSerializable]
+public sealed record GizmoWallGrid(int Columns, int Rows, int Group, string[] Tiles, string Data, int Selected);
+
+[Serializable, NetSerializable]
 public sealed record GizmoWallFace(
     string Theme, string Background, bool Glow, bool Marquee,
     string Heading, string HeadingColor, string Value, string ValueColor, string Detail,
-    string Icon, int Percent, bool Chart, int Width, int Height, GizmoFigure[]? Figures = null)
+    string Icon, int Percent, bool Chart, int Width, int Height, GizmoFigure[]? Figures = null, GizmoArcadeFrame? Arcade = null, GizmoWallGrid? Grid = null)
 {
     public static GizmoWallFace? Read(GizmoLayout layout, string page, Func<string, string> read)
     {
@@ -105,7 +109,7 @@ public sealed record GizmoWallFace(
     {
         var figures = frame.Figures.Length <= 12 ? frame.Figures : frame.Figures[..12];
         return new GizmoWallFace("arcade", "", true, false, "", "", frame.Score.ToString(CultureInfo.InvariantCulture),
-            frame.Over ? frame.Won ? "green" : "red" : "white", "", "", -1, false, width, height, figures);
+            frame.Over ? frame.Won ? "green" : "red" : "white", "", "", -1, false, width, height, figures, frame.Arcade);
     }
 
     public bool Matches(GizmoWallFace? other)

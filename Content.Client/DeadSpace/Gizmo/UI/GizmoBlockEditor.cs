@@ -16,7 +16,7 @@ public sealed class GizmoBlockEditor : BoxContainer
     private readonly BoxContainer _rows;
     private readonly Label _preview;
     private readonly Label _previewTitle;
-    private readonly OptionButton _templates;
+    internal event Action? Learn;
     private Button? _fire;
     private List<GizmoBlock> _blocks = new();
     private List<GizmoTerminalPartInfo> _parts = new();
@@ -38,7 +38,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         GizmoBlockKind.Target, GizmoBlockKind.Door, GizmoBlockKind.Dispense, GizmoBlockKind.Write, GizmoBlockKind.Fire,
     };
 
-    private static readonly string[] Templates = { "flashlight", "alarm", "guard", "companion" };
+    internal static readonly string[] Templates = { "flashlight", "alarm", "guard", "companion" };
 
     public GizmoBlockEditor()
     {
@@ -62,17 +62,9 @@ public sealed class GizmoBlockEditor : BoxContainer
             palette.AddChild(button);
         }
 
-        _templates = new OptionButton { HorizontalExpand = true };
-        _templates.AddItem(Loc.GetString("gizmo-template-pick"), 0);
-        for (var i = 0; i < Templates.Length; i++)
-            _templates.AddItem(Loc.GetString("gizmo-template-" + Templates[i]), i + 1);
-        _templates.OnItemSelected += args =>
-        {
-            if (args.Id > 0)
-                ApplyTemplate(Templates[args.Id - 1]);
-            _templates.SelectId(0);
-        };
-        palette.AddChild(_templates);
+        var learn = new Button { Text = Loc.GetString("gizmo-hub-learn"), HorizontalExpand = true };
+        learn.OnPressed += _ => Learn?.Invoke();
+        palette.AddChild(learn);
         AddChild(palette);
 
         var scroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
@@ -496,8 +488,6 @@ public sealed class GizmoBlockEditor : BoxContainer
         };
     }
 
-    private string FirstPart(GizmoPartRole role) => _parts.FirstOrDefault(p => p.Linked && p.Role == role)?.Name ?? "";
-
     private Button Small(string text, Action act)
     {
         var button = new Button { Text = text, MinWidth = 26 };
@@ -574,9 +564,9 @@ public sealed class GizmoBlockEditor : BoxContainer
         Rebuild();
     }
 
-    private void ApplyTemplate(string template)
+    internal static List<GizmoBlock> Template(string template, IReadOnlyList<GizmoTerminalPartInfo> parts)
     {
-        string Part(GizmoPartRole role, string fallback) => FirstPart(role) is { Length: > 0 } name ? name : fallback;
+        string Part(GizmoPartRole role, string fallback) => parts.FirstOrDefault(p => p.Linked && p.Role == role)?.Name is { Length: > 0 } name ? name : fallback;
 
         var button = Part(GizmoPartRole.Button, "button1");
         var light = Part(GizmoPartRole.Light, "light1");
@@ -585,7 +575,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         var motor = Part(GizmoPartRole.Motor, "motor1");
         var display = Part(GizmoPartRole.Display, "display1");
 
-        _blocks = template switch
+        return template switch
         {
             "flashlight" => new List<GizmoBlock>
             {
@@ -620,10 +610,7 @@ public sealed class GizmoBlockEditor : BoxContainer
                 new() { Depth = 2, Kind = GizmoBlockKind.Set, A = "mode", B = "0" },
                 new() { Depth = 2, Kind = GizmoBlockKind.Drive, A = motor, B = "follow" },
             },
-            _ => _blocks,
+            _ => [],
         };
-
-        _selected = _blocks.Count - 1;
-        Rebuild();
     }
 }

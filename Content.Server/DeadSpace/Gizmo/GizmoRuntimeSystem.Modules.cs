@@ -85,8 +85,7 @@ public sealed partial class GizmoRuntimeSystem
         _servers.Remove(ent);
         _wireless.Remove(ent);
         if (ent.Comp.Roles.ContainsKey(Role.Radio))
-            foreach (var band in _bands.Values)
-                band.Remove(ent);
+            UnregisterRadio(ent);
     }
 
     private void UnregisterDevices(Device ent)
@@ -104,10 +103,18 @@ public sealed partial class GizmoRuntimeSystem
         ClearPanel(ent);
     }
 
+    private void UnregisterRadio(EntityUid uid)
+    {
+        foreach (var (frequency, listeners) in _bands)
+        {
+            if (listeners.Remove(uid) && listeners.Count == 0)
+                _bands.Remove(frequency);
+        }
+    }
+
     private void RegisterRadio(Device ent)
     {
-        foreach (var band in _bands.Values)
-            band.Remove(ent);
+        UnregisterRadio(ent);
         foreach (var radio in ent.Comp.Roles[Role.Radio])
         {
             var key = (int) Math.Round(ent.Comp.Frequencies.GetValueOrDefault(radio, DefaultFrequency) * 10);

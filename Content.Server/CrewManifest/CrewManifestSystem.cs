@@ -219,7 +219,7 @@ public sealed partial class CrewManifestSystem : EntitySystem
     }
 
     // DS-14-start
-    private bool TryGetRecordCharacter(StationRecordKey key, out EntityUid character)
+    internal bool TryGetRecordCharacter(StationRecordKey key, out EntityUid character)
     {
         character = default;
         EntityUid? holder = null;

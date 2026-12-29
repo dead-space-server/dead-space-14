@@ -34,6 +34,7 @@
   - GizmoPartPump
   - GizmoPartSprinkler
   - GizmoPartDoser
+  - GizmoPartInjector
   - GizmoPartVacuum
   - GizmoPartPusher
   - GizmoPartLatch
@@ -545,3 +546,13 @@
   id: GizmoPartShiftClock
   categories: [ GizmoStation ]
   result: GizmoPartShiftClock
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartInjector
+  categories: [ GizmoDrives ]
+  result: GizmoPartInjector
+  materials:
+    Glass: 150
+    Plastic: 100
+    Gold: 50

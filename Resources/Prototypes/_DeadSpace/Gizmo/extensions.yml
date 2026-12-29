@@ -1477,3 +1477,18 @@
   - { name: "+", kind: Positive, x: 0, y: 0 }
   - { name: "-", kind: Negative, x: 1, y: 0 }
   - { name: "s", kind: Signal, x: 2, y: 0 }
+
+- type: gizmoPart
+  id: Injector
+  name: gizmo-part-injector
+  prefix: injector
+  item: GizmoPartInjector
+  role: Injector
+  harmful: true
+  width: 3
+  height: 1
+  color: "#2b9282"
+  pins:
+  - { name: "+", kind: Positive, x: 0, y: 0 }
+  - { name: "-", kind: Negative, x: 1, y: 0 }
+  - { name: "s", kind: Signal, x: 2, y: 0 }

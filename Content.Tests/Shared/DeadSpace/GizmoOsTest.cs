@@ -45,11 +45,23 @@ public sealed class GizmoOsTest : ContentUnitTest
         foreach (var line in new[] { "up 1", "up 2", "up 3", "latch", "prime", "hack" })
             GizmoOs.Command(terminal, log, line);
         Assert.That(terminal.CombatUnlocked, Is.False);
-        Assert.That(GizmoOs.Save(terminal, "attack", "on start fire end", log), Is.False);
-        Assert.That(GizmoOs.Save(terminal, "alarm", "on start\nend\n", log), Is.True);
-        Assert.That(log[^1], Is.EqualTo("Saved alarm board."));
-        GizmoOs.Command(terminal, log, "load alarm");
-        Assert.That(GizmoOs.Find(terminal, terminal.LoadedName), Is.EqualTo("on start\nend\n"));
+        terminal.Files.Add(new GizmoOsFile { Name = "attack", Source = "on start fire end" });
+        terminal.Files.Add(new GizmoOsFile { Name = "alarm", Source = "on start\nend\n" });
+        Assert.That(GizmoOs.Find(terminal, "attack"), Is.Empty);
+        Assert.That(GizmoOs.Find(terminal, "alarm"), Is.EqualTo("on start\nend\n"));
+    }
+
+    [TestCase("save alarm")]
+    [TestCase("load alarm")]
+    public void ShellRejectsLegacyStorageCommands(string command)
+    {
+        var terminal = new GizmoTerminalComponent { Booted = true };
+        terminal.Files.Add(new GizmoOsFile { Name = "alarm", Source = "on start\nend\n" });
+        Assert.That(GizmoOs.Command(terminal, new List<string>(), command), Is.EqualTo(new[] { "No such command." }));
+        Assert.That(terminal.LoadedName, Is.Empty);
+        Assert.That(terminal.LoadEpoch, Is.Zero);
+        Assert.That(terminal.Files, Has.Count.EqualTo(1));
+        Assert.That(GizmoOs.Find(terminal, "alarm"), Is.EqualTo("on start\nend\n"));
     }
 
     [TestCase("mon -t rom:04", true)]
@@ -75,7 +87,7 @@ public sealed class GizmoOsTest : ContentUnitTest
             log.AddRange(GizmoOs.Command(terminal, log, "motd"));
         }
 
-        Assert.That(GizmoOs.Save(terminal, "alarm", "on start fire end", log), Is.False);
+        log.AddRange(GizmoOs.Command(terminal, log, "save alarm"));
         var output = string.Join(" ", log).ToLowerInvariant();
         Assert.That(output, Does.Not.Contain("hack").And.Not.Contain("rom:04").And.Not.Contain("mon -t"));
     }
@@ -105,10 +117,11 @@ public sealed class GizmoOsTest : ContentUnitTest
     }
 
     [Test]
-    public void RestoreRequiresPanelAndPreservesSavedFiles()
+    public void RestoreRequiresPanelAndHidesRestrictedFiles()
     {
         var terminal = new GizmoTerminalComponent { CombatUnlocked = true };
-        Assert.That(GizmoOs.Save(terminal, "patrol", "on start fire end", new List<string>()), Is.True);
+        terminal.Files.Add(new GizmoOsFile { Name = "patrol", Source = "on start fire end" });
+        Assert.That(GizmoOs.Find(terminal, "patrol"), Is.EqualTo("on start fire end"));
         Assert.That(terminal.RestoreSafety(), Is.False);
         terminal.PanelOpen = true;
         Assert.That(terminal.RestoreSafety(), Is.True);

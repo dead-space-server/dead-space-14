@@ -37,6 +37,11 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
         SubscribeLocalEvent<GizmoWorkbenchComponent, EntInsertedIntoContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<GizmoWorkbenchComponent, EntRemovedFromContainerMessage>(OnContainerChanged);
         SubscribeLocalEvent<GizmoWorkbenchComponent, BoundUIOpenedEvent>(OnOpened);
+        SubscribeLocalEvent<GizmoWorkbenchComponent, BoundUIClosedEvent>((uid, _, ev) =>
+        {
+            if (ev.UiKey is GizmoWorkbenchUiKey.Key && !TerminatingOrDeleted(uid) && !_ui.IsUiOpen(uid, ev.UiKey))
+                _ui.SetUiState(uid, ev.UiKey, null);
+        });
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoBenchMessage>(OnBenchAction);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoWorkbenchSaveLayoutMessage>(OnSave);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoWorkbenchWipeMessage>(OnWipe);
@@ -80,7 +85,6 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
 
     private void OnOpened(Entity<GizmoWorkbenchComponent> ent, ref BoundUIOpenedEvent args)
     {
-        Schematics(ent, args.Actor);
         UpdateUi(ent);
     }
 
@@ -93,6 +97,9 @@ public sealed partial class GizmoWorkbenchSystem : EntitySystem
 
     private void UpdateUi(Entity<GizmoWorkbenchComponent> ent)
     {
+        if (TerminatingOrDeleted(ent.Owner) || !_ui.IsUiOpen(ent.Owner, GizmoWorkbenchUiKey.Key))
+            return;
+
         var stored = new Dictionary<string, int>();
         var solder = 0;
         if (_container.TryGetContainer(ent, ent.Comp.PartsContainer, out var storage))

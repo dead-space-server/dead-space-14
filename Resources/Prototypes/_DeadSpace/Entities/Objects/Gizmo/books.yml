@@ -4,7 +4,7 @@
   id: BoxGizmoBooks
   parent: BoxCardboard
   name: коробка «Гизмосы для чайников»
-  description: Четыре учебника и пять справочников для мастерской НИО. Если вы впервые держите паяльник, откройте зелёный том.
+  description: Одиннадцать книг для мастерской НИО. Начните с зелёного тома про фонарик. В чёрном с оранжевой закладкой ищите GizmoHUB, в бирюзовом с вопросительным знаком ищите Vim.
   components:
   - type: StaticPrice
     price: 0
@@ -28,6 +28,8 @@
         - id: BookGizmoFunctions
         - id: BookGizmoRobots
         - id: BookGizmoUI
+        - id: BookGizmoHub
+        - id: BookGizmoVim
 
 - type: entity
   id: BookGizmoCircuits
@@ -93,7 +95,7 @@
   - type: Paper
     content: gizmo-book-reference
     editingDisabled: true
-    contentSize: 16000
+    contentSize: 18500
 
 - type: entity
   id: BookGizmoViruses
@@ -224,5 +226,49 @@
       color: "#f6bb69"
   - type: Paper
     content: gizmo-book-ui
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoHub
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 10. GizmoHUB. Как сохранить работу и поделиться ею»
+  description: Схемы, платы, игры и библиотеки. От первого сохранения до публикации и отзывов.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#222126"
+    - state: decor_spine
+      color: "#ff9900"
+    - state: icon_origami
+      color: "#ffac30"
+    - state: detail_bookmark
+      color: "#ff9900"
+  - type: Paper
+    content: gizmo-book-hub
+    editingDisabled: true
+    contentSize: 16000
+
+- type: entity
+  id: BookGizmoVim
+  parent: BookBase
+  name: «Гизмосы для чайников. Том 11. Vim. Как начать печатать и как выйти»
+  description: Если вместо букв ползает курсор, начните с первой страницы. Внутри есть упражнение и шпаргалка.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#168588"
+    - state: decor_spine
+      color: "#deeadd"
+    - state: icon_question
+      color: "#fff3b1"
+    - state: detail_bookmark
+      color: "#deeadd"
+  - type: Paper
+    content: gizmo-book-vim
     editingDisabled: true
     contentSize: 16000

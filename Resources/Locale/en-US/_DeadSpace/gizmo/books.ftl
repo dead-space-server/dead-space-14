@@ -21,7 +21,7 @@ gizmo-book-circuits =
     Check the warnings before saving your layout. If a part has no power, follow its power traces back to the battery. If it has no link, inspect its signal trace. Rotating a part moves its pins but leaves the traces where they were.
 
     { "[" }bold]3. Save and solder[/bold]
-    Save the layout to the board. To reuse it, enter a name and choose Save schematic. On another blank choose My schematics and Load. The workbench lists any missing parts.
+    Save the layout on the board. To reuse it, open GizmoHUB and save a schematic in your repository.
 
     Keep the board in place. Insert the iron and solder, then choose Start soldering. Hold the left mouse button on a pin. Right-click in the first green zone while holding the left button. Release the left button in the second green zone.
 
@@ -30,23 +30,25 @@ gizmo-book-circuits =
     Alt-click the bench to take the board first. For repairs choose Reheat joints or desolder a single part and replace it. Desoldering frees the slot and leaves the traces in place. Choose Back to layout to add a part or change traces. A teal line marks installed parts. The bench only consumes new parts. Solder the unfinished joints. Load spare parts into the bench and select one for recycling to recover 70% of its materials. The bench keeps smaller amounts until it can dispense a whole sheet.
 
     Find a part by name or prefix. Use Lock parts to keep the layout in place and hover over a node to highlight its circuit.
-    Hold a data disk in your active hand and click To disk. This replaces the previous schematic on that disk. The program stays on the board. Insert a suitable blank board and click From disk. Supply the components and solder for the copy.
+    Publish your repository to share the schematic. Other HUB members can see all versions.
 
     Switch to Nets / checks and select a pin. Its traces light up. Type a label of up to 20 characters and press Enter. A layout keeps 64 labels. Use port("button1","s") to read one. A severe impact can damage a joint. The fault event carries the part name in value. Use port("arm1") for status and repair the joint at the bench.
 
     { "[" }bold]Connecting a station instrument[/bold]
     Print an air alarm interface. Wire + and - to the battery and s to a free processor input. Check that the input and s appear on the same net. Flash the board and insert it into a case. With Atmospherics access, hold the case and click the air alarm. Wait for confirmation before mounting a display nearby. For remote displays see volume six.
 
-    Select a saved schematic and use Preview and compare, even without a blank board. With a board inserted, + means added, - removed and ~ moved or rotated. The preview uses the smallest matching board. Parts cost totals the printer recipes. Add the blank and solder separately. Search for button1 to locate a mounted part. If diagnostics shows a broken part, use Repair, resolder all its pins and finish soldering.
+    Choose a schematic in GizmoHUB to preview its parts and traces even without a blank.
 
     { "[" }bold]Building a second copy[/bold]
-    Open My schematics and pick a design. You can inspect it even with no board on the bench. Insert an editable board and compare the two layouts before clicking Load. Check that you have the parts and copper before you start soldering.
+    Place a suitable blank on the bench, select a board or schematic in HUB and load its layout. Edit before soldering.
 
-    A schematic stores parts and traces. Transfer the program and panel separately at a terminal. You have 16 slots and up to 40 characters for a name. Save a variation under a fresh name to keep both versions.
+    Bring your own parts, copper and solder. Load code and markup from HUB at a terminal.
 
 gizmo-book-language =
     { "[" }bold]Gizmos for Beginners · 2[/bold]
     { "[" }bold]GizmoScript. From button to program[/bold]
+
+    If typing moves the cursor, open volume 11 on Vim. Volume 10 explains how to save programs and schematics in GizmoHUB.
 
     Insert the soldered board from volume one. In sh, type pins and press Enter. Check the names of the button and LED. We use button1 and light1. Substitute the names on your board if they differ.
 
@@ -74,7 +76,7 @@ gizmo-book-language =
 
     We chose the name offlamp. The first handler starts a five-second timer. The second runs when it expires. Try changing 5 to 2.
 
-    Press Esc. Run :board, then :make. Check the part names, quotes and closing end statements if you see an error. Save a copy with :w lamp. Run :flash to write the program to your board. Use :cmp to compare the two copies. Look for same.
+    Press Esc. Run :board, then :make. Check the part names and quotes. Save in :hub and flash the board with :flash.
 
     Open disk from the shell and choose eject board. Fit the board in the handheld case. Activate the case in your hand. The light should stay on for five seconds.
 
@@ -105,9 +107,9 @@ gizmo-book-language =
 
     The gate supplies the scan event and the name in scanned. The plus sign joins two strings. The speaker needs two seconds between lines. Volume three shows how to count visits without waiting for the speaker.
 
-    Leave the board in the terminal to resume your draft after closing the editor. Save with :w lamp or flash with :flash before ejecting it. Volume seven covers user functions.
+    Leave the board inserted to resume a draft. Save in GizmoHUB before ejecting.
 
-    Store function high(x) return x>1 end in helpers_v2. Start the caller with import helpers v2. Save your source before flashing. The board keeps a linked copy. A handler such as on event deliver(label, number) priority 2 can receive emit deliver("bread",3). Declare struct order title amount end to group the values. Use enum phase idle ready end for named constants.
+    Save function high(x) return x>1 end as helpers via To Nuggets. Open :nuggets, pick a version and click pull. Type include helpers at the top of your code. See :help nuggets and :help git.
 
     { "[" }bold]Wall clock[/bold]
     Connect shift1 to the processor. Bind two GizmoUI text rows to data and note. The second row switches from elapsed shift time to seconds left on the evacuation countdown.
@@ -123,14 +125,14 @@ gizmo-book-language =
     :sim reset clears the scene. Add props with :sim add item 3 2, :sim add target 5 2 and :sim add wall 4 2. Run :sim, :sim press button1 and :sim tick. Escape closes the map. :sim remove 4 2 clears one cell. The simulator models simple movement and object handling. Test machinery in the world.
     Use on change gps1.x delta 1 cooldown 2 for a one-unit threshold with a two-second delay. listen("backup") enables watchdog fallback.
 
-    { "[" }bold]Two files for one board[/bold]
-    Press Esc in the editor. Enter each command separately and press Enter after each one.
+    { "[" }bold]Boards in GizmoHUB[/bold]
+    Link Discord and play 10 hours in Science to access HUB. New repositories are private. Enter the commands separately and confirm each save in HUB.
     :board
     :w patrol
     :ui
     :w patrol_ui
 
-    Wait for Saved after each write. Reusing the name replaces the file even when the file type changes. At another terminal use :e patrol, then :e patrol_ui. Check :preview, return to :board, run :make and use :flash to write both to the board. Save your files before removing the board.
+    Use :w to open the save dialog. Copy inserted board stores its schematic, firmware and panel. Publishing shares all retained versions.
 
 gizmo-book-reference =
     { "[" }bold]Gizmos for Beginners · 3[/bold]
@@ -154,20 +156,43 @@ gizmo-book-reference =
     edit   Open the editor.
     blocks   Open the block editor.
     disk   Manage disks and eject the board.
-    ls   List files.
-    load lamp   Load the file lamp.
+    hub   Search, preview and save projects.
+    nuggets   Browse published libraries.
 
     { "[" }bold]Editor commands after Esc[/bold]
     :board   Use board mode.
     :make   Check the program.
-    :w lamp   Save the file lamp.
-    :e lamp   Open the file lamp.
+    :hub   Open GizmoHUB to save or load.
+    :nuggets   Find a library and pick a version.
     :flash   Write to the board.
     :cmp   Compare the editor and board.
     :q   Leave the editor.
 
     { "[" }bold]PDA games[/bold]
-    Insert a game cartridge into the terminal. In the editor, press Esc and run :game, then :flashcart. Move the cartridge to your PDA. Play straight from the cartridge or choose Install and take it out. If the PDA still runs an older version, uninstall it and install the new one.
+    Print a Pixel game terminal machine board at a circuit imprinter. Assemble the terminal and open it without a cartridge. Choose a format and a starter or load an existing project.
+    Draw the level under Maps. Edit the rules under Code and test your controls in the Interface preview. Try Snake or Sudoku for games without a map.
+    Choose 2D and Orbit for a platformer. A and D move, W jumps, S drops through a platform, Space shoots. Shoot a barrel or use fx blast 5 4 for a visual explosion at cell 5, 4. See :help platform.
+    Open Blackout and click ? for enemies, lamps, items and scripted walls.
+    In Code, search for gun_ or fx_, select a sound, set the volume from 0 to 100 and press Listen. Insert adds a command such as sound gun_laser 65 to your handler. The default volume is 80.
+    In Medibot IX, the boss changes tactics at half health. See on hit king for the HUD bar and on think king for alternating attacks.
+    Separate stages with :next. Put stage lab in the second map rules and travel lab in the first script. Health, gear and score carry over. Add global coins to the first set of rules to keep your own counter.
+    checkpoint sets a shared cartridge checkpoint on a display. Going to a new stage also saves the game. Rewriting the cartridge clears the checkpoint. On a PDA or in a test window the checkpoint lasts until you close it.
+    Save in GizmoHUB. A game can contain 16 levels, 32000 characters and 1600 lines of 200 characters each.
+    Insert a cartridge and build. Confirm a second time to replace an existing game. The original terminal still understands :game and :flashcart. Move the cartridge to your PDA. Play straight from the cartridge or choose Install and take it out. If the PDA still runs an older version, uninstall it and install the new one.
+    See :help loadmap. Print cartridges from Memory and insert one in a wall display or PDA. In shooters, use the arrows to turn, WASD to move and Space to fire. V toggles graphics and P pauses.
+    Open an empty file, type :snake or :sudoku and run :run. The cells widget shows numbers or sprites. A script updates its contents and receives clicks. See :help hud.
+    Use :hud or :hud 2 for the second level. Save the game in HUB.
+    Type :crew, choose a crew member and click Capture. Use the resulting ID in sprite or put. Clothing stays as captured. You can also choose a profession.
+    Use GizmoHUB in the map editor to store a level. The button at the top of Pixel saves the whole game.
+    In an empty editor, enter :mapedit. Approach the medical bot in the lab and press E. Check the route and place objects. Save the map through GizmoHUB inside the map editor. In Pixel, add a level and load its map through the HUB on the Maps tab.
+    Use From scratch in :mapedit to draw sectors. Click to set corners, right click to undo a corner. Click the first point to close a room. Shared walls become passages. Draw a narrow door sector between two rooms.
+    Place start in Objects. Angle 0 faces right and 90 faces up. Click Exit and choose an outer wall. Walk up to the switch and press E. Save stores unfinished plans too. See :help rooms.
+    GizmoHUB stores up to 16 repositories, 12 files per repository and 4 versions per file.
+    Enter :run 4 6 to start from a tile. Use :inspect to pause the test and read variables. See :help rules for items, events and enemy settings. Q selects items, X uses them and F toggles the torch.
+    Enter :map in an empty file to make a level. Edit the castle grid with :map WL6 or change hangar enemies and supplies with :map E1M1. Read :help map, check with :make game, play with :run and write with :flashcart.
+    Type sprites in sh or :sprites fox in the editor to find a fox. Click a name to insert it or click # to insert a full reference.
+    Use sprite pet 60 80 fox inside a handheld game event. In a 3D game, set skin guard fox under :design. The guard keeps its behavior. Place plants with tile T decor plant 40 and mark the cells with T.
+    Use Hangar in :mapedit or enter :mapedit directly if the hangar is already in your code. Select Vertices to drag a corner or Sector to edit floor, ceiling and light. Check original coordinates with :geo 40. Press V in the game to change the wall view.
 
     { "[" }bold]Events[/bold]
     on start   Run at startup.
@@ -277,7 +302,7 @@ gizmo-book-reference =
     read(gps1, "beacon") returns the selected number. read(gps1, "result") returns 1 if the last GPS command succeeded. Folding keeps waypoints on the board. Flashing erases them. Patrol skips inaccessible stops and halts after a full pass without reaching any stop.
 
     { "[" }bold]Copying a program[/bold]
-    Insert a programmed board and disk. Run backup to overwrite the program on the disk. Swap in a compatible soldered board and run restore.
+    Copy an inserted board to GizmoHUB. Insert the new board, load firmware and UI and use :flash.
 
     { "[" }bold]Operation and service[/bold]
     Remove the door card and choose a nearby crew member in the robot menu to transfer control. Only the operator or research staff can fold the robot. Research access allows emergency stop and restart. Use a multitool to see status and errors. 0V marks missing power and a minus sign marks a missing CPU link.
@@ -418,6 +443,10 @@ gizmo-book-parts =
     pump1 · peristaltic pump · 3×1 · + - s
     spray1 · sprayer · 3×1 · + - s
     dose1 · dispenser pump · 3×1 · + - s
+    injector1 · autoinjector · 3×1 · + - s   Use an open beaker on the case. Hold the beaker and use the case menu to drain it.
+    Unlock restricted modules before flashing. Select a creature or a suitable container. The people restriction applies to creatures.
+    Use target holder or write injector1 "target" "seat" for a passenger. Then out injector1 5 delivers 5 units.
+    One 30 unit tank per board. Doses of 0.1 to 15 units, 2 seconds apart. Read volume and status to check the supply and the last attempt.
     vacuum1 · vacuum collector · 3×1 · + - s
     piston1 · pusher · 3×1 · + - s
     lock1 · electronic lock · 3×1 · + - s
@@ -615,10 +644,10 @@ gizmo-book-functions =
     { "[" }bold]Keeping a working version[/bold]
     Type the start of a name in insert mode and press Tab. Type :help parts to find the names on your board. If you see button1, try :help button1. Check the connection and read the example. With a working light on the board, it turns the light on. Without one, it counts presses. Try :help arm1 for the arm and :help throw to find out which parts can throw an item. Press Esc to close help.
 
-    Use :goto 35 to jump to a line. :include name prepends a saved file. Save your draft first. :version 1, :version 2 and :version 3 load earlier programs, newest first. Editing a version does not change the board until you run :flash.
+    Use :goto 35 to jump to a line. :nuggets searches Nuggets. Check the code and select a version before including it.
 
     { "[" }bold]Parameters and events[/bold]
-    Declare config number limit = 3 before your handlers. Use a multitool on the device and enter limit=5. The operator or a researcher can change settings. Use config text for a label or config bool for true, false, 1 or 0. Flashing restores defaults. Use const for a fixed value.
+    Declare config number limit = 3 before your handlers. Use a multitool as the operator or researcher. Edit or reset values and save them to the board. Compatible settings survive a flash. Use config text for labels, config bool for switches and const for fixed values.
     The first state runs on every tick until goto selects another state. Use switch and case to branch on values. emit "ready" runs on event "ready" after the handler. after "ready" 2 schedules it two seconds later. Scheduling the same name replaces the previous timer.
     Follow grab arm1 with await grabbed. The next line runs when the hand has the item. Use await arrived for motion. Only one handler may wait at a time. Waits time out after 30 seconds. Handle failed and lost separately.
 
@@ -1062,3 +1091,159 @@ gizmo-book-ui =
     Connect wifi1 on both boards. Press Received six times at the warehouse. Press Request count in the hallway to see 6. Repeat to refresh.
 
     Try :example dispatch for jobs, :example batch for quantities or :example pilot to send commands via wifi1. Save both files first.
+
+ent-BoxGizmoBooks = Gizmos for Beginners box set
+    .desc = Eleven books for the research workshop. Start with the green volume to build a light. The black book with an orange bookmark covers GizmoHUB. The turquoise book with a question mark covers Vim.
+ent-BookGizmoHub = Gizmos for Beginners, Vol. 10. Saving and sharing with GizmoHUB
+    .desc = Schematics, boards, games and libraries. From your first save to publication and feedback.
+ent-BookGizmoVim = Gizmos for Beginners, Vol. 11. Vim, from typing to quitting
+    .desc = Open here if the cursor moves when you try to type. Includes a practice exercise and a quick reference.
+
+gizmo-book-hub =
+    { "[" }bold]Gizmos for Beginners · 10[/bold]
+    { "[" }bold]Saving and sharing with GizmoHUB[/bold]
+
+    You just built a pocket light. Tomorrow somebody will want another one. Save the wiring while you still remember where that yellow trace goes.
+
+    { "[" }bold]I just want to save my work[/bold]
+    1. Press GizmoHUB on your machine, type hub in sh, or press Esc in the editor and enter :hub.
+    2. Open Mine, then New repository. Call it Workshop and click Create private. Think of a repository as a folder with a history of your changes.
+    3. Open Workshop. Choose Add file if needed, enter a name and pick what to save. On the assembly table choose Save schematic.
+    4. Open the saved version. Can you see the button and the LED in the right places? You can take the board off the table now.
+
+    Access requires a linked Discord account and ten hours in Science. You can still build, program, flash boards and play games without access. Saving to the HUB and getting projects from it require access.
+
+    { "[" }bold]Schematic or board?[/bold]
+    A schematic shows the parts, traces, vias and pin labels. You can preview it even with an empty table. To build a copy, put a suitable blank board on the table, load the schematic and confirm the layout. Bring your own parts, copper and solder.
+
+    Want to share the program as well? Insert the soldered board into a terminal. Run :make, then :flash. Open GizmoHUB and save from the board. The snapshot contains the schematic, firmware, blocks and panel. If you skip :flash, your latest edits will still be in the editor.
+
+    Your partner can get the schematic from that version on the assembly table. After soldering, insert the new board into the terminal and load the code and UI from the same version. Check the part names and run :make followed by :flash.
+
+    { "[" }bold]All I need is the panel[/bold]
+    Open Explore and pick GizmoUI. The preview uses sample data. After loading, use :preview and compare the button IDs with the on click handlers in your own program.
+
+    To share just your panel, open :ui and choose Save UI in the HUB. For the program use :board and Save code. The command :w lamp opens the save window with lamp as the name. Pick a repository and confirm the save.
+
+    { "[" }bold]Pixel has two HUB buttons[/bold]
+    The top button saves the game with all levels, code and UI. The button inside the map editor saves a single map for use in another level. Check the whole game and build to the cartridge when you want to update the playable copy.
+
+    { "[" }bold]Going back to the version that worked[/bold]
+    Open Mine. Choose a repository, file and version. Check the preview. If loading would replace your draft, save anything you want to keep under a separate name before confirming.
+
+    You have 16 repositories with up to 12 files each. The four latest versions of each file are kept. Save your first working light under its own name before experimenting.
+
+    { "[" }bold]Saving code and UI together[/bold]
+    Prepare the program and panel in the editor. Return to sh with :q. Enter these commands one at a time.
+
+    init rover
+    add code main
+    add ui panel
+    status
+    push
+
+    If rover already exists, type use rover instead of init rover. Each add takes a snapshot of the text. If you make another edit, repeat add. Check the list with status. Use reset to clear the list and keep the editor text.
+
+    On another terminal enter use rover, then pull code main and pull ui panel. Check any draft before you confirm a replacement with pull! code main.
+
+    { "[" }bold]Nuggets to go[/bold]
+    If two devices need the same function, give them a library. Type these lines in a blank program.
+
+    { "[" }mono]function bonus(n)
+      return n * 2
+    end[/mono]
+
+    Open your repository, choose Add file, name it points and save it to Nuggets. Keep handlers such as on start in the main program.
+
+    In the other project open :nuggets, choose the author and version and click pull. The library appears in My Nuggets. Put include points at the very top of your program, without a colon. Inside an event handler, amount = bonus(5) gives 10.
+
+    To use version 3, pull it first and write include points v3. After an update, pull again and run :make and :flash. In sh, libs lists your copies and drop points removes your copy.
+
+    { "[" }bold]Sharing a working project[/bold]
+    Write down the case, the parts and a quick test. For instance, “Handheld case, battery, processor, button and LED. Press once to switch the light on, then again to switch it off.”
+
+    Check all the versions before publishing. Other members will be able to see the file history and issues. Choose Publish in the project controls and confirm. Use status and push! for later changes to public projects in sh.
+
+    Found a bug? Open Issues and select New issue. Give the author something to reproduce. “Version 3. The light stays on after the second press.” The author can close, reject or reopen an issue.
+
+    { "[" }bold]Where to look next[/bold]
+    Liked takes you back to work you liked. Fork gives you a copy to experiment with. Top sorts by likes. Community contains copies of specific versions picked by administrators, with the original authors credited.
+
+    Open Learn or enter :learn to explore the pocket light, panels and games. In Stations, choose a map, find a department, pick a GPS slot and copy the code into a handler. The marker points to a beacon. Check that the spot is accessible before sending a robot there.
+
+    Try :help save, :help git or :help nuggets. If you need a hand with the editor, look for the turquoise book, volume 11.
+
+gizmo-book-vim =
+    { "[" }bold]Gizmos for Beginners · 11[/bold]
+    { "[" }bold]Vim. From typing to quitting[/bold]
+
+    { "[" }bold]Help, I am stuck[/bold]
+    To type, click the code, press Esc and then lowercase i. Look for INSERT at the bottom.
+    To leave, press Esc, type :q and press Enter. That takes you back to sh.
+    Deleted a line by mistake? Press Esc and then u. To redo, enter :redo and press Enter.
+    To clear everything, press Esc and enter :clear. Undo with u while you still have the same document open.
+    To save, press Ctrl+S or press Esc and enter :w lamp. Pick your repository and confirm in GizmoHUB.
+    To put your program on the board, enter :make and then :flash. Press Enter after each command.
+
+    { "[" }bold]Why does typing move my cursor?[/bold]
+    The word at the bottom tells you what the editor expects.
+    NORMAL. Keys move the cursor and edit the text. Try the arrows.
+    INSERT. You can type. Enter starts a new line.
+    VISUAL. Select text one character at a time.
+    V-LINE. Select whole lines.
+
+    Press Esc whenever you lose track. You are back in NORMAL. An uppercase G means Shift+G. To type gg, tap lowercase g twice, with no space or Enter between the letters.
+
+    { "[" }bold]Practice on a pocket light[/bold]
+    Insert a soldered board into a terminal. In sh enter pins. Look for the button and LED. In this example their names are button1 and light1. Substitute your own names if needed.
+
+    In sh enter edit. If you see somebody else's program, use a board of your own for practice. In an empty editor press i and type these lines.
+
+    { "[" }mono]on press button1
+      out light1 1
+    end[/mono]
+
+    Press Esc, type :make and press Enter. Once the check passes, run :flash. Put the board into a case and press the button to switch the light on.
+
+    If :make appeared inside the program, you were in INSERT. Backspace over the extra text, press Esc and try again. If you see sh, open edit first.
+
+    { "[" }bold]Change one digit[/bold]
+    Press Esc, type :2 and press Enter. On the second line press $ to reach the last character. Press r and then 0. Check that the line now ends in zero. Press u to restore the one.
+
+    Press uppercase A to append text to the line. Lowercase o creates a line below and uppercase O creates one above. You can start typing right away. Press Esc when done.
+
+    { "[" }bold]Select everything and delete it[/bold]
+    Use :clear for a quick reset. To see the selection before deleting, try this instead.
+    1. Press Esc and type gg to reach the first line.
+    2. Press uppercase V to select the entire first line.
+    3. Press uppercase G to extend the selection to the end.
+    4. Press d to delete, y to copy or Esc to cancel.
+
+    The complete sequence is ggVGd. Try it on your light program and immediately press u. All three lines should come back.
+
+    { "[" }bold]Moving two lines[/bold]
+    Put the cursor on the first of the two lines. Press uppercase V and the down arrow. Press d to cut. Move to the line you want the pair to follow and press p. Uppercase P puts the lines above the cursor.
+
+    Use yy and p to duplicate a line. Undo with u. Use dd to cut one line or 3dd to cut three. The most recent cut goes into the editor's register.
+
+    To change one word, put the cursor on it, type ciw and enter the new word. Press Esc to finish. Use x to remove one character under the cursor.
+
+    { "[" }bold]Where did I put that timer?[/bold]
+    Press Esc, type /timer and press Enter. Press n for the next match or uppercase N for the previous one. Use ?timer to search backwards. Searches are case sensitive.
+
+    With the cursor on a word, press * to find it again. The 0 key takes you to the start of the line and $ to the end. Use :27 to go to line 27. Use w and b to move between words.
+
+    { "[" }bold]Renaming a variable[/bold]
+    In :board, enter :rename lamp hall. This changes identifiers but leaves quoted strings and comments alone. Run :make to check the result.
+
+    For a simple replacement on this line enter :s/red/green/. To replace every match in the entire document, enter :%s/red/green/g. This also changes parts of words. Undo with u if needed.
+
+    { "[" }bold]Where did my work go?[/bold]
+    Your draft stays in the terminal while the same board is inserted. Leaving with :q does not save it.
+    Open :hub to save a project. See the black book, volume 10, for version history and libraries.
+    The :flash command writes the board. Use :cmp to compare the text with the firmware.
+
+    { "[" }bold]When a check fails[/bold]
+    Enter :errors to see the list again. Start with the first error. Check the line number and the end at the bottom of the handler. Use :format to tidy the indentation in a board program.
+    Use :help parts for the part list and :help button1 for that particular button. Scroll with the arrows or Page Down. Press Esc to go back.
+    Open :ui to edit the panel. Check it with :preview. Return to :board, run :make and then :flash.

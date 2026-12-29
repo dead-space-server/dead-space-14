@@ -1851,3 +1851,36 @@
     lightMask: ConeDouble
   - type: RotatingLight
     speed: 360
+
+- type: entity
+  parent: GizmoPartBase
+  id: GizmoPartInjector
+  name: модуль автоинъектора
+  description: Подаёт смесь из резервуара платы. Дозу задаёт программа.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/injector.rsi
+    state: injector
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/injector.rsi
+    heldPrefix: injector
+  - type: GizmoPart
+    part: Injector
+
+- type: entity
+  id: GizmoInjectorReservoir
+  name: резервуар автоинъектора гизмоса
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      pen:
+        maxVol: 30
+  - type: Injector
+    solutionName: pen
+    activeModeProtoId: HyposprayInjectMode
+    allowedModes: [ HyposprayInjectMode ]
+    needHand: false
+    breakOnHandChange: false
+  - type: UseDelay
+    delay: 2

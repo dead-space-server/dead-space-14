@@ -19,6 +19,7 @@ using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.Examine;
+using Content.Shared.GameTicking;
 using Content.Server.Hands.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -95,6 +96,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         SubscribeLocalEvent<GizmoRuntimeComponent, ComponentShutdown>(OnRuntimeShutdown);
         SubscribeLocalEvent<GizmoBoardComponent, ComponentInit>((_, board, _) => ValidateRoute(board));
         SubscribeLocalEvent<GizmoBoardComponent, ExaminedEvent>(OnBoardExamined);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
         InitializeDevices();
         InitializeOperatorModules();
         InitializeScope();
@@ -118,6 +120,35 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
                 CarrierSignal(host.Owner, host.Comp, "open"));
         SubscribeLocalEvent<GizmoRuntimeComponent, RefreshMovementSpeedModifiersEvent>((Entity<GizmoRuntimeComponent> ent, ref RefreshMovementSpeedModifiersEvent ev) => ev.ModifySpeed(ent.Comp.Speed * (TryComp<GizmoCaseComponent>(ent, out var kit) && kit.Guard ? 0.5f : 1f)));
         SubscribeLocalEvent<GizmoRuntimeComponent, RefreshWeightlessModifiersEvent>(OnFlightMovement);
+    }
+
+    private void OnRoundCleanup(RoundRestartCleanupEvent args)
+    {
+        _queue.Clear();
+        _processing.Clear();
+        _restarts.Clear();
+        _broadcast.Clear();
+        _pendingRadio.Clear();
+        _senders.Clear();
+        _bands.Clear();
+        _wireless.Clear();
+        _servers.Clear();
+        _inserters.Clear();
+        _busyVents.Clear();
+        _reservations.Clear();
+        _gateCooldown.Clear();
+        _scopes.Clear();
+        _viewers.Clear();
+        _forms.Clear();
+        _matches.Clear();
+        _matchCooldown.Clear();
+        _mobs.Clear();
+        _telemetry.Clear();
+        _routeDoors.Clear();
+        _refreshRouteDoors = TimeSpan.Zero;
+        _due.Clear();
+        _elapsed.Clear();
+        _pulseDue.Clear();
     }
 
     #region Lifecycle
@@ -186,7 +217,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
 
         var parts = new List<string>();
-        var attack = boardComp.Source.Length <= GizmoGameCartridgeComponent.MaxSource &&
+        var attack = boardComp.Source.Length <= GizmoTerminalComponent.BoardLimit &&
             (boardComp.Source.Contains("attack") || boardComp.Source.Contains("атака"));
         foreach (var part in boardComp.Layout.Parts)
         {
@@ -328,7 +359,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         }
 
         var processor = runtime.Parts.Values.Any(i => net.Protos[i]?.Role == GizmoPartRole.Processor && net.Powered[i]);
-        if (boardComp.Source.Length > GizmoGameCartridgeComponent.MaxSource)
+        if (boardComp.Source.Length > GizmoTerminalComponent.BoardLimit)
             runtime.LastError = Loc.GetString("gizmo-script-error-too-long");
         else if (processor && boardComp.Source.Length > 0)
         {
@@ -485,6 +516,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         DaughterVerbs(ent, user, args);
         if (TryComp<GizmoRuntimeComponent>(ent, out var liveKit))
         {
+            AddInjectorVerb(ent, liveKit, ref args);
             if (_hands.TryGetActiveItem(user, out var activeTool) && activeTool is { } tool && _tools.HasQuality(tool, PulseTool) &&
                 (liveKit.Operator == user || Researcher(ent, user)))
                 args.Verbs.Add(new AlternativeVerb
@@ -637,6 +669,9 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             args.PushMarkup(Loc.GetString(board == null ? "gizmo-case-empty" : "gizmo-case-dead"));
             return;
         }
+
+        if (args.IsInDetailsRange && runtime.Roles.ContainsKey(GizmoPartRole.Injector))
+            args.PushMarkup(InjectorLevel(runtime.Board));
 
         if (runtime.Suspended || runtime.OutOfPower)
             args.PushMarkup(Loc.GetString(runtime.Suspended ? "gizmo-robot-stopped" : "gizmo-robot-flat"));
@@ -987,6 +1022,13 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
 
     private void Output(Entity<GizmoRuntimeComponent> ent, string part, GizmoValue value)
     {
+        if (ent.Comp.Roles.ContainsKey(GizmoPartRole.Injector) &&
+            ent.Comp.Parts.TryGetValue(part, out var pin) && ent.Comp.Net.Protos[pin]?.Role == GizmoPartRole.Injector)
+        {
+            ent.Comp.Settings[part + ".status"] = new GizmoValue("denied");
+            ent.Comp.Settings[part + ".last"] = GizmoValue.Zero;
+        }
+
         if (!Usable(ent, part, out var proto) || ent.Comp.Tripped && proto.Role != GizmoPartRole.Fuse)
             return;
 
@@ -995,7 +1037,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             CombatOutput(ent, proto.Role, value);
             return;
         }
-        if (proto.Harmful && value.Truthy && value.Text != "disarm" && !CanEngage(ent))
+        if (proto.Harmful && proto.Role != GizmoPartRole.Injector && value.Truthy && value.Text != "disarm" && !CanEngage(ent))
             return;
 
         if (proto.Role >= GizmoPartRole.Illuminance || proto.Role is GizmoPartRole.Recorder or GizmoPartRole.RemoteCamera

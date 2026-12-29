@@ -181,7 +181,7 @@ gizmo-terminal-write-virusadware = Write "Locker" virus
 gizmo-terminal-eject-disk = Eject disk
 
 gizmo-terminal-help =
-    help parts   help button1   help save   help bench   help siren   help multitool
+    help parts   help button1   help save   help git   help bench   help siren   help multitool
     :help editor   :help functions   :help examples   :help robots   :help radio
     write part "field" value · out part "command" · on change part
     out arm1 "grab" / "drop" / "insert" / "take" · on grabbed / released / failed arm1
@@ -450,11 +450,11 @@ gizmo-game-sprite-berries = Berries
 gizmo-game-sprite-hamster = Hamster
 gizmo-game-sprite-pipe = Pipe
 
-gizmo-os-booted = Shell ready. Commands: help, motd, ls, edit, blocks, play, disk.
+gizmo-os-booted = Shell ready. Commands: help, motd, hub, edit, blocks, play, disk.
 gizmo-os-booting = Still booting.
 gizmo-os-not-found = No such command.
-gizmo-os-editor = Editor open. :help lists Vim commands. i types, Esc leaves insert, :w name saves, :e name loads, :make checks.
-gizmo-os-help = help   help parts   help save   help bench   help siren   help robots   help functions   edit   ls   load   rm   blocks   play   disk
+gizmo-os-editor = Use i to type and Esc to exit. :hub opens projects, :nuggets opens libraries, :make checks your code.
+gizmo-os-help = help   help parts   help save   help git   help bench   help siren   help robots   help functions   edit   hub   nuggets   blocks   play   disk
 gizmo-os-launched = Started { $name }. A tag only switches to something already open.
 gizmo-os-tag-empty = Tag { $tag } is empty. From the shell, type { $name }.
 gizmo-os-empty = No files.
@@ -627,7 +627,7 @@ gizmo-charge-armed = Charge armed!
 gizmo-light-shared = All LEDs control a single light source.
 gizmo-disasm-title = GZ-4 · Disassembler
 gizmo-disasm-stage = Trace { $stage } / { $total }
-gizmo-disasm-input = x - memory    0–9, A–F - R0    Enter - submit    q - exit
+gizmo-disasm-input = x - memory    0-9, A-F - R0    Enter - submit    q - exit
 gizmo-disasm-retry = Incorrect. Trace restarted.
 
 
@@ -970,27 +970,46 @@ gizmo-dock-swap = Replace robot board
 gizmo-part-siren = rotating beacon module
 
 gizmo-guide-save =
-    Three ways to save
-    The draft stays on this terminal while the same board is inserted. Save files before taking the board out.
-    :board   :w patrol   save board code
-    :ui   :w patrol_ui   save layout under a different name
-    :game   :w race   save game source
-    Enter one command at a time. Press Esc first and wait for Saved after writing.
-    Use ls in the shell to see names and types (board, ui, game). Open a file with :e patrol or load patrol.
-    :w writes the current file. :wq closes it after a successful save. Reusing a name replaces the old contents.
-    Each player has 8 files. Names can be up to 24 characters. Start with a Latin letter, then use letters, digits or underscores.
-    :make checks code. :preview shows the panel. :flash writes code and panel changes to a board. Use :flashcart for a game cartridge.
-    For schematics at the assembly bench, see help bench.
+    Use GizmoHUB or :hub. In the shell, enter hub. Access requires a linked Discord account and 10 hours in Science.
+    You can assemble, program, flash and play without HUB access.
+    Open Mine, create a private repository and enter a file name. Save below the preview.
+    :w lamp opens the save dialog with the name lamp. Confirm the repository. Use :board for code, :ui for markup or :game for a game.
+    Copy inserted board stores its layout, firmware, blocks and panel. Flash your changes first.
+    Explore lists public projects. Top ranks by likes. A fork copies the latest files into a private repository.
+    Pick a file and version. Check the preview and confirm replacement of your draft. Up to 16 repositories, 12 files each, 4 versions per file.
+    Publishing exposes all retained versions. Open games and maps in Pixel, schematics at a bench. See :help nuggets.
+    Community contains work selected by admins. Open Learn or type :learn for built-in examples.
+    In Stations choose a map, department and GPS slot. Copy the command into an event.
+
+gizmo-guide-nuggets =
+    Write a standalone function without event handlers.
+    function bonus(n)
+      return n * 2
+    end
+    Open :hub, create a project, choose Add file, enter points and select To Nuggets.
+    Review all file versions before publishing via Manage.
+    In another project open :nuggets, pick an author and version and click pull. The editor stays unchanged.
+    Put include points at the top of your code. Call score = bonus(5) from an event.
+    Use include points v3 for an exact version. Bundled functions count toward the code limit.
+    On a different terminal open HUB or type libs in sh. Use drop points to remove your copy.
+
+gizmo-guide-git =
+    Use sh commands. Quote names containing spaces.
+    init rover   Create a private repository. Use use rover to select an existing one.
+    add main   Stage the current text as main. Repeat add after editing.
+    add ui panel   Stage the open layout. Use add lib points for functions or add game race for games.
+    status   List staged files. reset clears the list and keeps your draft.
+    push   Save all staged files together. Use push! for public projects.
+    pull code main   Load from the selected project. Use pull! code main to replace a draft.
+    pull Astra/math points v3   Get a library. Type include points in your code.
+    libs   Refresh installed libraries. See :help nuggets.
+    Edit the description in the project view. Readers can file issues. The owner sets their status.
 
 gizmo-guide-bench =
-    Assembly bench schematics
-    Desolder a part to free its space and return to layout editing. Put the new part on the bench, select it and route the traces.
-    A teal line marks installed parts. Use Back to layout to change traces or add a new part without removing any components.
-    Place parts and route the traces. Enter a name, then save the schematic.
-    Choose a file in your library. Preview works without a blank board. Insert a board to compare both designs.
-    Load a design on a compatible editable board. Check stock and copper before soldering.
-    A schematic records the parts and connections. Save code and layouts separately with :w.
-    The library holds 16 names of up to 40 characters. Reusing a name replaces that design.
+    Desolder a part to free space and return to routing. A mint stripe identifies soldered parts.
+    Open GizmoHUB at the bench. Select a repository and save the schematic.
+    Insert a suitable blank. Pick a schematic or board version. Review the traces, load the design and confirm the layout before soldering.
+    Preview works without a blank. You still need materials, solder and parts for each copy.
 
 gizmo-guide-siren =
     Beacon module   +  -  s
@@ -1030,7 +1049,7 @@ gizmo-guide-radio =
     network("flash","dock") requires a server, same operator and channel, and compatible board. On the receiver use firmware=name for 30 seconds or firmware=off to cancel.
 
 gizmo-guide-editing =
-    Files   :w name   :wq   :e name   :include name   :version 1
+    Files   :hub   :nuggets   :help git   :version 1   :errors
     Modes   :board   :ui   :game   :preview   :make   :flash   :flashcart
     Examples   :example   :example air   :example! air replaces the draft
     Hints   :help save   :help bench   :help multitool   :help siren
@@ -1443,3 +1462,30 @@ lathe-category-gizmo-media = Light and sound
 lathe-category-gizmo-drives = Mechanisms
 lathe-category-gizmo-cargo = Cargo
 lathe-category-gizmo-weapons = Weapons
+
+gizmo-part-injector = autoinjector
+gizmo-role-injector = autoinjector
+ent-GizmoPartInjector = autoinjector module
+    .desc = Delivers a programmed dose of the mixture in the board's reservoir.
+ent-GizmoInjectorReservoir = gizmo autoinjector reservoir
+gizmo-injector-level = Autoinjector reservoir holds { $amount } of { $capacity } units.
+gizmo-injector-access = Only the operator or the person servicing the case can fill it. Check the lock and wiring.
+gizmo-injector-source = Use an open container with reagents.
+gizmo-injector-drain = Drain a dose from the autoinjector
+gizmo-injector-prick = { CAPITALIZE($device) } injects you.
+gizmo-guide-injector =
+    Autoinjector   +  -  s
+    Connect power and wire s to the processor. Use an open beaker on the case to transfer one measure.
+    To drain a measure, hold a beaker and use the case menu. Filling and draining require operator or service access.
+    All injectors on a board share a 30 unit reservoir and a 2 second cooldown. Moving the board preserves the mixture.
+    Unlock restricted modules before flashing. Select a person, an animal or an item that accepts injections. The people restriction on the case blocks injections into creatures.
+    out injector1 5   inject the nearby selected target once. Use 0.1 to 15 units with up to two decimals. The dose must fit in full.
+    on press button1
+      target holder
+      out injector1 5
+    end
+    write injector1 "target" "seat"   passenger only. An empty seat cancels the injection.
+    Use holder for the carrier or selected to follow the target command.
+    read(injector1,"volume")   remaining units. capacity gives the tank size and reagents lists up to eight components.
+    result is 1 on success. last gives the delivered dose. status reports the outcome.
+    idle, ok, empty, dose, cooldown, no_target, range, denied, blocked.

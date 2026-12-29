@@ -1,5 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Client.DeadSpace.Gizmo.Arcade;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Numerics;
 using Content.Client.DeadSpace.PdaArcade;
 using Content.Shared.DeadSpace.Gizmo;
@@ -23,7 +25,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
+public sealed partial class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 {
     private const float Field = 160f;
     private const float Box = 18f;
@@ -31,6 +33,35 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     private static readonly Dictionary<string, GizmoPartRole> NoParts = new();
     private static readonly Dictionary<string, bool> NoHarm = new();
     private static readonly SoundSpecifier BeepSound = new SoundPathSpecifier("/Audio/Effects/Arcade/player_charge.ogg");
+
+    private static readonly SoundSpecifier AttackSound = new SoundPathSpecifier("/Audio/Effects/Arcade/player_attack.ogg");
+    private static readonly SoundSpecifier PickupSound = new SoundPathSpecifier("/Audio/Effects/Arcade/player_heal.ogg");
+    private static readonly SoundSpecifier WinSound = new SoundPathSpecifier("/Audio/Effects/Arcade/win.ogg");
+    private static readonly SoundSpecifier LoseSound = new SoundPathSpecifier("/Audio/Effects/Arcade/gameover.ogg");
+
+    private int _sequence;
+    private byte _pendingAudio;
+    private byte _pendingVolume;
+    private int _audioStage = -1;
+
+    public void Sound(byte sound, byte volume)
+    {
+        _pendingAudio = sound;
+        _pendingVolume = volume;
+    }
+
+    private void PlayEffect(byte sound, byte volume)
+    {
+        if (volume == 0 || _soundDelay > 0 || GizmoAudioCatalog.PathFor(sound) is not { } path)
+            return;
+        _soundDelay = 0.18f;
+        _audio ??= IoCManager.Resolve<IEntityManager>().System<SharedAudioSystem>();
+        _audio.PlayGlobal(new SoundPathSpecifier(path), Filter.Local(), false,
+            AudioParams.Default.WithVolume(GizmoAudioCatalog.Decibels(volume)));
+    }
+    private int _soundTick = -1;
+    private float _soundDelay;
+    private bool _endSound;
 
     private readonly List<Actor> _actors = new();
     private readonly List<LabelMark> _labels = new();
@@ -46,6 +77,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     private string _fault = "";
     private bool _over;
     private bool _paused;
+    internal bool FocusToRun { get; init; }
     private string _running = "";
     private bool _won;
     private bool _beeped;
@@ -57,6 +89,13 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
     public void Receive(GizmoMatchView frame)
     {
+        _pendingHud = frame;
+        if (_sequence != frame.Sequence)
+        {
+            _sequence = frame.Sequence;
+            Sound(frame.Sound, frame.Volume);
+        }
+        _arcadeState = frame.Arcade;
         _score = frame.Score;
         _over = frame.Over;
         _won = frame.Won;
@@ -80,6 +119,12 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         OnKeyBindDown += OnKey;
         OnKeyBindUp += args =>
         {
+            if (_arcadeState != null && CaptureArcade(args))
+            {
+                if (args.Function == EngineKeyFunctions.UIClick)
+                    EndSelection(args.RelativePixelPosition);
+                return;
+            }
             if (!TryCommand(args.Function, out var command))
                 return;
             args.Handle();
@@ -88,7 +133,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         };
     }
 
-    public string Play(string source)
+    public string Play(string source, bool focus = true)
     {
         _prototypes ??= IoCManager.Resolve<IPrototypeManager>();
         _pictures = GizmoGamePictures.Collect(_prototypes);
@@ -103,12 +148,51 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         _won = false;
         _beeped = false;
         _fault = "";
+        _pendingHud = null;
+        SetHud(null);
         _vm = null;
+        _dirtyHud = false;
+        _arcadeState = null;
+        _anchor = null;
+        _painting = false;
+        _localGame = null;
+        _localCheckpoint = null;
+        RefreshCampaign();
+        _soundTick = -1;
+        _pendingAudio = 0;
+        _painting = false;
+        _endSound = false;
+        _arcadeScreen?.Dispose();
+        _arcadeScreen = null;
+        _arcadePressed.Clear();
+        _map = false;
 
         if (source.Length > GizmoGameCartridgeComponent.MaxSource)
         {
             _fault = Loc.GetString("gizmo-game-too-long", ("max", GizmoGameCartridgeComponent.MaxSource));
             return _fault;
+        }
+
+        var map = GizmoArcadeLevel.Identify(source);
+        if (map != GizmoArcadeMap.None || GizmoArcadeLevel.Editable(source))
+        {
+            var resources = IoCManager.Resolve<IResourceCache>();
+            try
+            {
+                _localGame = map == GizmoArcadeMap.None
+                    ? new GizmoArcadeGame(GizmoArcadeLevel.Compile(source, resources))
+                    : new GizmoArcadeGame(map, resources);
+            }
+            catch (GizmoScriptException e)
+            {
+                return _fault = new GizmoScriptError(e.Line, e.Message).ToString();
+            }
+            _running = source;
+            _arcadeState = _localGame.Snapshot();
+            RefreshCampaign();
+            if (focus)
+                GrabKeyboardFocus();
+            return "";
         }
 
         var program = GizmoParser.Parse(source, NoParts, NoHarm, out var errors, true, _pictures);
@@ -120,10 +204,13 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
         _running = source;
         _vm = new GizmoInterpreter(program, this);
+        _dirtyHud = true;
         var failed = _vm.Fire(GizmoEventKind.Start);
+        SetHud(program.Hud, program.Hud?.Values(_vm, _score), 0, _over);
         if (failed != null)
             _fault = failed.ToString();
-        GrabKeyboardFocus();
+        if (focus)
+            GrabKeyboardFocus();
         return _fault;
     }
 
@@ -137,6 +224,13 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     public string Step(string source)
     {
         _paused = true;
+        if (_localGame != null && source == _running)
+        {
+            _localGame.Advance(_held);
+            _arcadeState = _localGame.Snapshot();
+            RefreshCampaign();
+            return "tick";
+        }
         if (_vm == null || source != _running || _over)
         {
             var fault = Play(source);
@@ -145,6 +239,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         }
 
         _labels.Clear();
+        _dirtyHud = true;
         var failed = _vm.Fire(GizmoEventKind.Tick);
         if (failed == null)
             return "tick";
@@ -154,6 +249,11 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
     private void OnKey(GUIBoundKeyEventArgs args)
     {
+        if (_arcadeState != null && CaptureArcade(args))
+        {
+            BeginStroke(args);
+            return;
+        }
         if (!TryCommand(args.Function, out var command))
             return;
 
@@ -168,6 +268,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
             return;
 
         _held.Add(command);
+        _dirtyHud = true;
         var failed = _vm.Fire(GizmoEventKind.Press, command);
         if (failed != null)
             _fault = failed.ToString();
@@ -178,13 +279,30 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         foreach (var key in _held)
             Controller?.Invoke(key, false);
         _held.Clear();
+        _arcadePressed.Clear();
+        _painting = false;
+        _anchor = null;
         base.KeyboardFocusExited();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (_vm == null || _over || _paused || _fault.Length > 0)
+        UpdateHud();
+        if (_arcadeState != null)
+        {
+            UpdateArcade(args.DeltaSeconds);
+            PlayArcadeSound(_arcadeState, args.DeltaSeconds);
+            return;
+        }
+        _soundDelay = MathF.Max(0, _soundDelay - args.DeltaSeconds);
+        if (_pendingAudio != 0)
+        {
+            if (VisibleInTree && HasKeyboardFocus())
+                PlayEffect(_pendingAudio, _pendingVolume);
+            _pendingAudio = 0;
+        }
+        if (_vm == null || _over || _paused || _fault.Length > 0 || FocusToRun && (!VisibleInTree || !HasKeyboardFocus()))
             return;
 
         _clock += args.DeltaSeconds;
@@ -201,6 +319,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
             var name = timer.Name;
             _timers.RemoveAt(i);
+            _dirtyHud = true;
             var failed = _vm.Fire(GizmoEventKind.Timer, name);
             if (failed != null)
             {
@@ -216,6 +335,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         _tick = 0;
         ReadHeld();
         _labels.Clear();
+        _dirtyHud = true;
         var tickFailed = _vm.Fire(GizmoEventKind.Tick);
         if (tickFailed != null)
             _fault = tickFailed.ToString();
@@ -237,31 +357,47 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     protected override void Draw(DrawingHandleScreen handle)
     {
         handle.DrawRect(new UIBox2(0, 0, PixelSize.X, PixelSize.Y), Color.FromHex("#12141c"));
-        var side = Math.Min(PixelSize.X, PixelSize.Y);
+        if (_arcadeState is { } state)
+        {
+            DrawArcade(handle, state);
+            return;
+        }
+        if (_hud?.Layout.Dock == "full")
+            return;
+        var inset = _hud?.Layout.Dock is "top" or "bottom" ? _pane?.PixelSize.Y ?? 0 : 0;
+        var side = Math.Min(PixelSize.X, PixelSize.Y - inset);
         if (side < 8)
             return;
 
         var originX = (PixelSize.X - side) / 2f;
-        var originY = (PixelSize.Y - side) / 2f;
+        var originY = (PixelSize.Y - inset - side) / 2f + (_hud?.Layout.Dock == "top" ? inset : 0);
         var cell = side / Field;
         _prototypes ??= IoCManager.Resolve<IPrototypeManager>();
 
         foreach (var actor in _actors)
         {
-            if (!actor.Visible || !_prototypes.TryIndex<GizmoGameSpritePrototype>(actor.Picture, out var picture))
+            if (!actor.Visible)
+                continue;
+            Texture texture;
+            if (GizmoSpriteCatalog.Find(actor.Picture) is { Crew: >= 0 } crew)
+                texture = GizmoCrewSprites.Icon(crew);
+            else if (GizmoGamePictures.Picture(_prototypes, actor.Picture) is { } picture)
+                texture = GetFrame(picture);
+            else
                 continue;
 
             var x = originX + actor.X * cell;
             var y = originY + actor.Y * cell;
             var span = Box * cell;
-            handle.DrawTextureRect(GetFrame(picture.Sprite), new UIBox2(x, y, x + span, y + span));
+            handle.DrawTextureRect(texture, new UIBox2(x, y, x + span, y + span));
         }
 
         var font = PdaArcadeArt.Font(12);
         foreach (var label in _labels)
             handle.DrawString(font, new Vector2(originX + label.X * cell, originY + label.Y * cell), label.Text, Color.FromHex("#9cffb0"));
 
-        handle.DrawString(font, new Vector2(6, 4), _score.ToString(), Color.White);
+        if (_hud?.Layout.Dock is not ("top" or "bottom"))
+            handle.DrawString(font, new Vector2(6, 4), _score.ToString(), Color.White);
         if (_fault.Length > 0)
             handle.DrawString(font, new Vector2(originX + 8, originY + side / 2f), _fault, Color.FromHex("#ff9a9a"));
         else if (_over)
@@ -368,6 +504,35 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         _audio.PlayGlobal(BeepSound, Filter.Local(), false, AudioParams.Default.WithVolume(-8f));
     }
 
+    private void PlayArcadeSound(GizmoArcadeFrame frame, float delta)
+    {
+        _soundDelay = MathF.Max(0, _soundDelay - delta);
+        if (frame.Tick == _soundTick && frame.Stage == _audioStage)
+            return;
+        _soundTick = frame.Tick;
+        _audioStage = frame.Stage;
+        var ended = frame.Status is 1 or 2 or 3;
+        var playEnd = ended && !_endSound;
+        _endSound = ended;
+        if (!HasKeyboardFocus() || !VisibleInTree || !playEnd && _soundDelay > 0)
+            return;
+
+        if (frame.Status != 4 && frame.Scenario is { Sound: > 0 } custom)
+        {
+            PlayEffect(custom.Sound, custom.Volume);
+            return;
+        }
+        SoundSpecifier? sound = playEnd ? frame.Status == 2 ? LoseSound : WinSound
+            : ended || frame.Status == 4 ? null
+            : (frame.Effect & 1) != 0 ? AttackSound
+            : (frame.Effect & 4) != 0 ? PickupSound : null;
+        if (sound == null)
+            return;
+        _soundDelay = ended ? 0.6f : 0.18f;
+        _audio ??= IoCManager.Resolve<IEntityManager>().System<SharedAudioSystem>();
+        _audio.PlayGlobal(sound, Filter.Local(), false, AudioParams.Default.WithVolume(-12f));
+    }
+
     public void SetTimer(string name, double seconds)
     {
         if (name.Length == 0 || name.Length > 24)
@@ -437,7 +602,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
     public void Sprite(string name, double x, double y, string picture)
     {
-        if (name.Length == 0 || name.Length > 24 || picture.Length > 32 || !_pictures.Contains(picture))
+        if (name.Length == 0 || name.Length > 24 || picture.Length > 32 || !_pictures.Contains(picture) && !GizmoSpriteCatalog.Portrait(picture))
             return;
         var actor = Find(name);
         if (actor == null)

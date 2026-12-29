@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Client.DeadSpace.Gizmo.Arcade;
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
 using Robust.Client.Graphics;
@@ -127,6 +128,48 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
         Rect(11, height - 3, 2, 2, accent.WithAlpha(0.5f));
         for (var x = w - 17; x < w - 5; x += 3)
             Rect(x, height - 3, 2, 2, Color.FromHex("#0b1019"));
+        if (face.Grid is { } board)
+        {
+            var cell = Math.Min((w - 8) / board.Columns, (height - 8) / board.Rows);
+            var left = (w - board.Columns * cell) / 2;
+            var topGrid = (height - board.Rows * cell) / 2;
+            var palette = new (Color Fill, Texture? Picture)[board.Tiles.Length];
+            for (var k = 0; k < palette.Length; k++)
+                palette[k] = UI.GizmoCells.Tile(board.Tiles[k]);
+            for (var i = 0; i < board.Rows * board.Columns; i++)
+            {
+                var column = i % board.Columns;
+                var row = i / board.Columns;
+                var x = left + column * cell;
+                var y = topGrid + row * cell;
+                var group = board.Group > 0 && (column / board.Group + row / board.Group) % 2 == 0;
+                Rect(x, y, cell - 1, cell - 1, i == board.Selected ? accent :
+                    group ? Color.FromHex("#28445A") : Color.FromHex("#162C3F"));
+                if (i >= board.Data.Length || !char.IsAsciiDigit(board.Data[i]))
+                    continue;
+                var digit = board.Data[i] - '0';
+                if (palette.Length == 0)
+                {
+                    if (cell >= 6)
+                    {
+                        var font = FontAt(Math.Max(4, cell * 2 / 3));
+                        h.DrawString(font, new Vector2(x, y), digit.ToString(),
+                            i == board.Selected ? Color.Black : Color.White);
+                    }
+                    else
+                        Rect(x, y, cell - 1, cell - 1, accent);
+                }
+                else if (digit > 0 && digit <= palette.Length)
+                {
+                    var (fill, texture) = palette[digit - 1];
+                    if (texture != null)
+                        h.DrawTextureRect(texture, new UIBox2(x, y, x + cell, y + cell));
+                    else
+                        Rect(x, y, cell - 1, cell - 1, fill);
+                }
+            }
+            return;
+        }
         if (face.Figures is { } figures)
         {
             var side = Math.Min(w, height) - 12;
@@ -138,16 +181,21 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
                     Rect(origin + x, y + offsetY, 1, 1, accent.WithAlpha(0.27f));
             foreach (var actor in figures)
             {
-                if (!float.IsFinite(actor.X) || !float.IsFinite(actor.Y) ||
-                    !prototypes.TryIndex<GizmoGameSpritePrototype>(actor.Image, out var picture) ||
-                    picture.Sprite is not SpriteSpecifier.Rsi rsi ||
-                    !resources.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / rsi.RsiPath, out var resource) ||
-                    !resource.RSI.TryGetState(rsi.RsiState, out var state))
+                if (!float.IsFinite(actor.X) || !float.IsFinite(actor.Y))
+                    continue;
+                Texture sprite;
+                if (GizmoSpriteCatalog.Find(actor.Image) is { Crew: >= 0 } crew)
+                    sprite = GizmoCrewSprites.Icon(crew);
+                else if (GizmoGamePictures.Picture(prototypes, actor.Image) is SpriteSpecifier.Rsi rsi &&
+                         resources.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / rsi.RsiPath, out var resource) &&
+                         resource.RSI.TryGetState(rsi.RsiState, out var state))
+                    sprite = state.Frame0;
+                else
                     continue;
 
                 var x = origin + (side - span) * Math.Clamp(actor.X / 142f, 0, 1);
                 var y = offsetY + (side - span) * Math.Clamp(actor.Y / 142f, 0, 1);
-                h.DrawTextureRect(state.Frame0, new UIBox2(x, y, x + span, y + span));
+                h.DrawTextureRect(sprite, new UIBox2(x, y, x + span, y + span));
             }
             Text(h, face.Value, 5, Math.Min(w - 5, 37), tall ? 18 : 11, tall ? 13 : 8, Ink(face.ValueColor, accent));
             return;

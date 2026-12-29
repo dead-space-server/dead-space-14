@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Linq;
 using System.Globalization;
 using System.Text;
@@ -229,6 +230,7 @@ public interface IGizmoHost
 
 public interface IGizmoGameHost
 {
+    void Sound(byte sound, byte volume);
     void Sprite(string name, double x, double y, string picture);
     void Move(string name, double dx, double dy);
     void Place(string name, double x, double y);
@@ -553,6 +555,7 @@ public sealed class GizmoHandler
 
 public sealed partial class GizmoProgram
 {
+    public GizmoGameHud? Hud;
     public readonly Dictionary<string, GizmoFunction> Functions = new();
     public readonly List<GizmoHandler> Handlers = new();
     public bool Harmful;
@@ -593,20 +596,41 @@ public static partial class GizmoParser
         "find", "bin", "hex", "fromhex", "array", "rows", "cols", "rank", "resize",
     };
 
-    public static GizmoProgram Parse(string source, IReadOnlyDictionary<string, GizmoPartRole> parts, IReadOnlyDictionary<string, bool> harmful, out List<GizmoScriptError> errors, bool game = false, IReadOnlySet<string>? pictures = null)
+    public static GizmoProgram Parse(string source, IReadOnlyDictionary<string, GizmoPartRole> parts, IReadOnlyDictionary<string, bool> harmful, out List<GizmoScriptError> errors, bool game = false, IReadOnlySet<string>? pictures = null, GizmoScenario? scenario = null, IReadOnlyDictionary<string, string>? libraries = null)
     {
         errors = new List<GizmoScriptError>();
         var program = new GizmoProgram();
-        if (source.Length > GizmoGameCartridgeComponent.MaxSource)
+        if (source.Length > (game ? GizmoGameCartridgeComponent.MaxSource : GizmoTerminalComponent.BoardLimit))
         {
             errors.Add(new GizmoScriptError(1, Loc.GetString("gizmo-script-error-too-long")));
             return program;
         }
 
+        if (game && scenario == null && GizmoArcadeLevel.Editable(source))
+        {
+            try
+            {
+                GizmoArcadeLevel.Compile(source);
+            }
+            catch (GizmoScriptException e)
+            {
+                errors.Add(new GizmoScriptError(e.Line, e.Message));
+            }
+            return program;
+        }
+        if (game && scenario == null && GizmoArcadeLevel.Identify(source) != GizmoArcadeMap.None)
+            return program;
+
         List<GizmoToken> tokens;
         try
         {
-            tokens = GizmoLexer.Lex(source);
+            if (game)
+            {
+                program.Hud = scenario != null ? scenario.Hud : GizmoGameHud.Split(ref source);
+                tokens = GizmoLibrary.LexGame(source);
+            }
+            else
+                tokens = GizmoLibrary.LexGame(source, false, libraries);
         }
         catch (GizmoScriptException e)
         {
@@ -614,7 +638,7 @@ public static partial class GizmoParser
             return program;
         }
 
-        var state = new State(tokens, parts, harmful, program, game, pictures ?? NoPictures);
+        var state = new State(tokens, parts, harmful, program, game, pictures ?? NoPictures) { Scenario = scenario };
         try
         {
             state.Program();
@@ -634,6 +658,7 @@ public static partial class GizmoParser
         private readonly IReadOnlyDictionary<string, GizmoPartRole> _parts;
         private readonly IReadOnlyDictionary<string, bool> _harmful;
         private readonly GizmoProgram _program;
+        public GizmoScenario? Scenario;
         private readonly bool _game;
         private readonly IReadOnlySet<string> _pictures;
         private int _pos;
@@ -659,7 +684,7 @@ public static partial class GizmoParser
         {
             while (!AtEnd)
             {
-                if (!_game && Declaration())
+                if (Declaration())
                     continue;
                 if (!IsWord("function"))
                 {
@@ -743,6 +768,8 @@ public static partial class GizmoParser
 
         private string Part(GizmoToken at, params GizmoPartRole[] roles)
         {
+            if (_game)
+                throw Error(at, "gizmo-script-error-statement");
             var name = Identifier();
             if (!_parts.TryGetValue(name, out var role))
             {
@@ -767,7 +794,31 @@ public static partial class GizmoParser
             var ev = Next();
             switch (ev.Value)
             {
-                case "event" or "click" or "carrier" when !_game:
+                case "work" when Scenario?.Top != null:
+                    handler.Event = GizmoEventKind.Event;
+                    var machine = Next();
+                    if (!Scenario.Top.Names.TryGetValue(machine.Value, out var type) || Scenario.Top.Parts[type - 1].Role == "decor")
+                        throw Error(machine, "gizmo-map-error-symbol");
+                    handler.Target = "work." + machine.Value;
+                    break;
+                case "select" or "order" or "tap" or "untap" or "built" or "sold" or "delivery" when Scenario?.Top != null:
+                    handler.Event = GizmoEventKind.Event;
+                    handler.Target = ev.Value;
+                    break;
+                case "enter" or "leave" or "death" or "pickup" or "use" or "interact" or "think" or "hit" or "touch" when Scenario != null:
+                    handler.Event = GizmoEventKind.Event;
+                    var id = Next();
+                    Scenario.Check(ev.Value, id.Value, id.Line);
+                    handler.Target = ev.Value + "." + id.Value;
+                    break;
+                case "click" when _game && _program.Hud != null:
+                    handler.Event = GizmoEventKind.Click;
+                    handler.Target = Next().Value;
+                    if (!_program.Hud.Layout.Inputs.ContainsKey(handler.Target))
+                        throw Error(ev, "gizmo-script-flow");
+                    break;
+                case "event":
+                case "click" or "carrier" when !_game:
                     handler.Event = ev.Value == "event" ? GizmoEventKind.Event : ev.Value == "click" ? GizmoEventKind.Click : GizmoEventKind.Carrier;
                     handler.Target = Label();
                     if (handler.Event == GizmoEventKind.Event && IsSymbol("("))
@@ -785,6 +836,10 @@ public static partial class GizmoParser
                         }
                         Expect(")");
                     }
+                    break;
+                case "exit" when Scenario != null:
+                    handler.Event = GizmoEventKind.Event;
+                    handler.Target = "exit";
                     break;
                 case "start":
                     handler.Event = GizmoEventKind.Start;
@@ -812,7 +867,7 @@ public static partial class GizmoParser
                     handler.Event = GizmoEventKind.Point;
                     handler.Target = Part(ev, GizmoPartRole.Pointer);
                     break;
-                case "scan":
+                case "scan" when !_game:
                     handler.Event = GizmoEventKind.Scan;
                     break;
                 case var name when !_game && Array.IndexOf(DeviceEvents, name) >= 0:
@@ -831,7 +886,7 @@ public static partial class GizmoParser
                     throw Error(ev, "gizmo-script-error-event");
             }
 
-            if (!_game && IsWord("priority") && _tokens[_pos + 1].Kind == GizmoTokenKind.Number)
+            if (IsWord("priority") && _tokens[_pos + 1].Kind == GizmoTokenKind.Number)
             {
                 Next();
                 handler.Priority = (int) Number();
@@ -862,7 +917,11 @@ public static partial class GizmoParser
             if (token.Kind != GizmoTokenKind.Ident)
                 throw Error(token, "gizmo-script-error-statement");
 
-            if (!_game && ExtraStatement(token) is { } instruction)
+            if (_game && token.Value is "door" or "dispense" or "fire" or "target")
+                throw Error(token, "gizmo-script-error-statement");
+            if ((Scenario != null || _game && token.Value == "sound") && ScenarioStatement(token) is { } command)
+                return command;
+            if (ExtraStatement(token) is { } instruction)
                 return instruction;
             if (token.Value == "return")
             {
@@ -1078,7 +1137,7 @@ public static partial class GizmoParser
                 return new GizmoInvocation { Line = token.Line, Call = Call(token) };
             GizmoExpr? index = null;
             GizmoExpr? index2 = null;
-            if (!_game && IsSymbol("."))
+            if (IsSymbol("."))
             {
                 Next();
                 index = new GizmoLiteral { Line = token.Line, Value = new GizmoValue(Identifier()) };
@@ -1165,15 +1224,19 @@ public static partial class GizmoParser
         private string GameKey()
         {
             var token = Next();
-            if (token.Kind != GizmoTokenKind.Ident || Array.IndexOf(GameKeys, token.Value) < 0)
-                throw Error(token, "gizmo-script-error-word", ("options", string.Join(", ", GameKeys)));
+            var keys = Scenario == null ? GameKeys : GizmoArcadeGame.ScriptKeys;
+            if (token.Kind != GizmoTokenKind.Ident || Array.IndexOf(keys, token.Value) < 0)
+                throw Error(token, "gizmo-script-error-word", ("options", string.Join(", ", keys)));
             return token.Value;
         }
 
         private string Picture()
         {
             var token = Next();
-            if (token.Kind != GizmoTokenKind.Ident || token.Value.Length > 32 || !_pictures.Contains(token.Value))
+            if (token.Kind == GizmoTokenKind.Text && GizmoSpriteCatalog.Find(token.Value) is { } picture &&
+                (_pictures.Contains(picture.Id) || GizmoSpriteCatalog.Portrait(picture.Id)))
+                return picture.Id;
+            if (token.Kind != GizmoTokenKind.Ident || token.Value.Length > 32 || !_pictures.Contains(token.Value) && !GizmoSpriteCatalog.Portrait(token.Value))
             {
                 var shown = token.Kind == GizmoTokenKind.Ident && token.Value.Length <= 32 ? token.Value : "?";
                 throw new GizmoScriptException(token.Line, Loc.GetString("gizmo-script-error-picture", ("picture", shown)));
@@ -1307,13 +1370,13 @@ public static partial class GizmoParser
                             return new GizmoCall { Line = token.Line, Name = "held", PartArg = GameKey() };
                         if (_game && token.Value == "score")
                             return new GizmoCall { Line = token.Line, Name = "score" };
-                        if (!_game && IsSymbol("(") && Extra.Contains(token.Value))
+                        if (IsSymbol("(") && Extra.Contains(token.Value) && (!_game || Portable(token.Value)))
                             return Call(token);
                         if (Reserved.Contains(token.Value))
                             throw Error(token, "gizmo-script-error-expression");
                         if (IsSymbol("("))
                             return Call(token);
-                        if (!_game && IsSymbol("."))
+                        if (IsSymbol("."))
                         {
                             Next();
                             var field = Identifier();
@@ -1349,6 +1412,8 @@ public static partial class GizmoParser
         {
             Expect("(");
             var call = new GizmoCall { Line = name.Line, Name = name.Value };
+            if (Scenario != null && name.Value is "x" or "y" or "hit")
+                throw Error(name, "gizmo-script-error-expression");
             if (_game && name.Value is "x" or "y")
             {
                 call.PartArg = GameName();
@@ -1365,7 +1430,8 @@ public static partial class GizmoParser
                 return call;
             }
 
-            if (Array.IndexOf(Functions, name.Value) < 0 && (_game || !Extra.Contains(name.Value)))
+            var boardQuery = Scenario?.Top != null && name.Value is "partat" or "cargoat" or "turnat" or "floorat" or "valueat" or "selectedat" or "pathstate" or "visibleat" or "seenat";
+            if (!boardQuery && Array.IndexOf(Functions, name.Value) < 0 && (_game ? !Portable(name.Value) : !Extra.Contains(name.Value)))
                 _calls.Add(call);
 
             if (name.Value is "in" or "read")
@@ -1390,6 +1456,8 @@ public static partial class GizmoParser
             }
 
             Expect(")");
+            if (boardQuery && call.Args.Count != 2)
+                throw Error(name, "gizmo-script-error-expression");
             return call;
         }
     }
@@ -1576,6 +1644,25 @@ public sealed partial class GizmoInterpreter
                 }
                 case GizmoAction action:
                     Act(action);
+                    break;
+                case GizmoScenarioAction { Verb: "sound" } audio when _host is IGizmoGameHost player:
+                    player.Sound(GizmoAudioCatalog.Find(audio.Target), (byte) Math.Clamp(Eval(audio.Value!).AsNumber(), 0, 100));
+                    break;
+                case GizmoScenarioAction scenario when _host is GizmoArcadeGame arcade:
+                    if (scenario.IsBoard)
+                        arcade.BoardAction(scenario.Verb, scenario.Target,
+                            scenario.Value == null ? 0 : Eval(scenario.Value).AsNumber(),
+                            scenario.Y == null ? 0 : Eval(scenario.Y).AsNumber(),
+                            scenario.Third == null ? 0 : Eval(scenario.Third).AsNumber(),
+                            scenario.Fourth == null ? 0 : Eval(scenario.Fourth).AsNumber());
+                    else if (scenario.Verb is "attack" or "dash")
+                        arcade.Special(scenario.Target, scenario.Pattern, Eval(scenario.Value!).AsNumber(), Eval(scenario.Y!).AsNumber());
+                    else if (scenario.Verb == "steer")
+                        arcade.Steer(scenario.Target, Eval(scenario.Value!).AsNumber(), Eval(scenario.Y!).AsNumber());
+                    else if (scenario.Y != null)
+                        arcade.Effect(scenario.Target, Eval(scenario.Value!).AsNumber(), Eval(scenario.Y).AsNumber());
+                    else
+                        arcade.Action(scenario.Verb, scenario.Target, scenario.Value == null ? GizmoValue.Zero : Eval(scenario.Value));
                     break;
                 case GizmoGameStmt game:
                     ActGame(game);
@@ -1896,6 +1983,9 @@ public sealed partial class GizmoInterpreter
         for (var i = 0; i < args.Length; i++)
             args[i] = Eval(call.Args[i]);
 
+        if (_host is GizmoArcadeGame { Level.Top: not null } board && args.Length == 2 &&
+            call.Name is "partat" or "cargoat" or "turnat" or "floorat" or "valueat" or "selectedat" or "pathstate" or "visibleat" or "seenat")
+            return board.BoardRead(call.Name, args[0].AsNumber(), args[1].AsNumber());
         if (_program.Records.TryGetValue(call.Name, out var fields))
         {
             var record = new RecordFields();
@@ -1919,7 +2009,9 @@ public sealed partial class GizmoInterpreter
         switch (call.Name)
         {
             case "held":
-                return _host is IGizmoGameHost held && held.Held(call.PartArg ?? "") ? GizmoValue.One : GizmoValue.Zero;
+                return Bool(_host is GizmoArcadeGame scene
+                    ? scene.Held(call.PartArg ?? "")
+                    : _host is IGizmoGameHost held && held.Held(call.PartArg ?? ""));
             case "hit":
                 return _host is IGizmoGameHost hit && hit.Hit(call.PartArg ?? "", call.Extra ?? "") ? GizmoValue.One : GizmoValue.Zero;
             case "x":
@@ -1927,7 +2019,8 @@ public sealed partial class GizmoInterpreter
             case "y":
                 return new GizmoValue(_host is IGizmoGameHost py ? py.Y(call.PartArg ?? "") : 0);
             case "score":
-                return new GizmoValue(_host is IGizmoGameHost scored ? scored.Score : 0);
+                return new GizmoValue(_host is IGizmoGameHost scored ? scored.Score :
+                    _host is GizmoArcadeGame arcade ? arcade.Score : 0);
             case "in":
                 RecordRead(call.PartArg ?? "");
                 return new GizmoValue(_host.ReadInput(call.PartArg ?? ""));
