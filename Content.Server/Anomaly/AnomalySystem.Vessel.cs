@@ -68,6 +68,8 @@ public sealed partial class AnomalySystem
         _radiation.SetSourceEnabled(uid, true);
         UpdateVesselAppearance(uid,  component);
         Popup.PopupEntity(Loc.GetString("anomaly-vessel-component-anomaly-assigned"), uid);
+        ResetVesselMatches(uid); // DS14
+        _scanner.UpdateScannersOf(anomaly); // DS14
     }
 
     private void OnVesselGetPointsPerSecond(EntityUid uid, AnomalyVesselComponent component, ref ResearchServerGetPointsPerSecondEvent args)
@@ -87,6 +89,7 @@ public sealed partial class AnomalySystem
                 continue;
 
             component.Anomaly = null;
+            ResetVesselMatches(ent); // DS14
             UpdateVesselAppearance(ent,  component);
             _radiation.SetSourceEnabled(ent, false);
 

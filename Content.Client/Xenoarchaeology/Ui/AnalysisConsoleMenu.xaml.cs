@@ -4,6 +4,9 @@ using Content.Client.Resources;
 using Content.Client.UserInterface.Controls;
 using Content.Client.Xenoarchaeology.Artifact;
 using Content.Client.Xenoarchaeology.Equipment;
+using Content.Shared.DeadSpace.Research; // DS14
+using Content.Shared.DeadSpace.Research.Components; // DS14
+using Content.Shared.Research.Components; // DS14
 using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Content.Shared.Xenoarchaeology.Equipment.Components;
 using Robust.Client.Audio;
@@ -12,6 +15,7 @@ using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Audio;
+using Robust.Shared.Prototypes; // DS14
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -24,11 +28,13 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
 
     [Dependency] private IEntityManager _ent = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!; // DS14
 
     private readonly ArtifactAnalyzerSystem _artifactAnalyzer;
     private readonly XenoArtifactSystem _xenoArtifact;
     private readonly AudioSystem _audio;
     private readonly MetaDataSystem _meta = default!;
+    private readonly SharedResearchMosaicSystem _mosaic; // DS14
 
     private Entity<AnalysisConsoleComponent> _owner;
     private Entity<XenoArtifactNodeComponent>? _currentNode;
@@ -48,6 +54,7 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
         _artifactAnalyzer = _ent.System<ArtifactAnalyzerSystem>();
         _audio = _ent.System<AudioSystem>();
         _meta = _ent.System<MetaDataSystem>();
+        _mosaic = _ent.System<SharedResearchMosaicSystem>(); // DS14
 
         // DS14: BackPanel chrome is provided by the shared PanelInsetDeep style in XAML.
 
@@ -94,6 +101,10 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
 
         var nodes = _xenoArtifact.GetAllNodes(artifact.Value);
 
+        // DS14-start: сервер НИО копит данные по областям, очки остались только у Тайпана
+        var showData = _ent.TryGetComponent<ResearchClientComponent>(_owner, out var client) && !client.isTaipan;
+        // DS14-end
+
         var count = 0;
         foreach (var node in nodes)
         {
@@ -101,11 +112,37 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
             if (pointValue <= 0)
                 continue;
 
+            // DS14-start
+            var value = pointValue.ToString();
+            if (showData)
+            {
+                if (!_ent.TryGetComponent<ResearchFieldYieldComponent>(node, out var yield))
+                    continue;
+
+                var parts = new List<string>();
+                foreach (var (field, amount) in _mosaic.SplitPoints(yield.Fields, pointValue))
+                {
+                    var proto = _proto.Index(field);
+                    parts.Add($"[color={proto.Color.ToHex()}]{Loc.GetString(proto.Name)}[/color] {amount}");
+                    _extractionSum += amount;
+                }
+
+                if (parts.Count == 0)
+                    continue;
+
+                value = string.Join(", ", parts);
+            }
+            else
+            {
+                _extractionSum += pointValue;
+            }
+            // DS14-end
+
             count++;
 
             var nodeId = _xenoArtifact.GetNodeId(node);
 
-            var text = Loc.GetString("analysis-console-extract-value", ("id", nodeId), ("value", pointValue));
+            var text = Loc.GetString("analysis-console-extract-value", ("id", nodeId), ("value", value)); // DS14
             extractionMessage.AddMarkupOrThrow(text);
             extractionMessage.PushNewline();
         }

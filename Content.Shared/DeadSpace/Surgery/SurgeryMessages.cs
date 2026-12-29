@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Body.Neurology;
 using Content.Shared.Actions;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DoAfter;
@@ -78,6 +79,7 @@ public sealed class SurgeryBoardMessage : EntityEventArgs
     public NetEntity LodgedItem;
     public string StepHint = "";
     public byte Bleeds;
+    public BrainView? Brain;
 }
 
 [Serializable, NetSerializable]

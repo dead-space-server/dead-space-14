@@ -14,6 +14,7 @@ public sealed partial class GizmoWorkbenchComponent : Component
     public EntityUid? Board;
     public string Joint = "";
     public TimeSpan Start;
+    public TimeSpan NextSchematicWrite;
     public TimeSpan? Feed;
 
     [DataField]
@@ -26,7 +27,10 @@ public sealed partial class GizmoWorkbenchComponent : Component
     public string PartsContainer = "gizmo_parts";
 
     [DataField]
-    public int MaxStoredParts = 24;
+    public int MaxStoredParts = 48;
+
+    [DataField]
+    public Dictionary<string, int> Scrap = new();
 
     [DataField]
     public SoundSpecifier SolderSound = new SoundPathSpecifier("/Audio/Effects/sizzle.ogg");
@@ -52,6 +56,7 @@ public sealed class GizmoWorkbenchBoundUserInterfaceState : BoundUserInterfaceSt
     public readonly Dictionary<string, int> Stored;
     public readonly bool HasIron;
     public readonly int Solder;
+    public string[] Installed = Array.Empty<string>();
 
     public GizmoWorkbenchBoundUserInterfaceState(bool hasBoard, int width, int height, int copper, int maxParts,
         GizmoBoardStage stage, GizmoBoardLayout layout, Dictionary<string, float> joints,
@@ -147,4 +152,39 @@ public static class GizmoSolder
         var excess = MathF.Max(0, MathF.Abs(feed - 0.38f) - 0.16f) * 4;
         return Math.Clamp(1 - cold - burnt - excess, 0.02f, 1);
     }
+}
+
+[Serializable, NetSerializable]
+public enum GizmoBenchAction : byte
+{
+    Begin,
+    Edit,
+    Repair,
+    Remove,
+    Recycle,
+    Save,
+    Load,
+    Export,
+    Import,
+    Preview,
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoBenchMessage(GizmoBenchAction action, string key, GizmoBoardLayout? layout = null) : BoundUserInterfaceMessage
+{
+    public readonly GizmoBenchAction Action = action;
+    public readonly string Key = key;
+    public readonly GizmoBoardLayout? Layout = layout;
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoPreviewMessage(GizmoBoardLayout layout) : BoundUserInterfaceMessage
+{
+    public readonly GizmoBoardLayout Layout = layout;
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoSchematicsMessage(string[] names) : BoundUserInterfaceMessage
+{
+    public readonly string[] Names = names;
 }

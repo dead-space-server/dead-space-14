@@ -17,6 +17,21 @@ public sealed partial class PsychiatryScarePrototype : IPrototype
     public SpriteSpecifier Sprite = default!;
 
     [DataField]
+    public List<SpriteSpecifier> Layers = new();
+
+    [DataField]
+    public float AttackRange;
+
+    [DataField]
+    public float AttackInterval = 1.3f;
+
+    [DataField]
+    public float ApparentDamage;
+
+    [DataField]
+    public bool Ranged;
+
+    [DataField]
     public string? FallbackState;
 
     [DataField]

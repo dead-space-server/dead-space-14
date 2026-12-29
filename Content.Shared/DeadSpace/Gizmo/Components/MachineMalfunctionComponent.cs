@@ -40,6 +40,9 @@ public sealed partial class GizmoVirusComponent : Component
 {
     [DataField, AutoNetworkedField]
     public GizmoDiskKind Kind = GizmoDiskKind.VirusSpider;
+
+    [DataField]
+    public TimeSpan ContagiousAt;
 }
 
 [RegisterComponent]

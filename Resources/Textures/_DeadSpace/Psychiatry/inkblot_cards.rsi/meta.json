@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "case"
+    },
+    {
+      "name": "memory"
+    },
+    {
+      "name": "i"
+    },
+    {
+      "name": "ii"
+    },
+    {
+      "name": "iii"
+    },
+    {
+      "name": "iv"
+    },
+    {
+      "name": "v"
+    },
+    {
+      "name": "vi"
+    },
+    {
+      "name": "vii"
+    },
+    {
+      "name": "viii"
+    },
+    {
+      "name": "ix"
+    },
+    {
+      "name": "x"
+    },
+    {
+      "name": "xi"
+    },
+    {
+      "name": "xii"
+    },
+    {
+      "name": "xiii"
+    },
+    {
+      "name": "xiv"
+    },
+    {
+      "name": "xv"
+    },
+    {
+      "name": "xvi"
+    }
+  ]
+}

@@ -93,7 +93,8 @@ public sealed partial class ContentAudioSystem : SharedContentAudioSystem
 
     public void FadeOut(EntityUid? stream, AudioComponent? component = null, float duration = DefaultDuration)
     {
-        if (stream == null || duration <= 0f || !Resolve(stream.Value, ref component))
+        // DS14: the stream may already be gone (disconnect, round restart), then there is nothing to fade.
+        if (stream == null || duration <= 0f || !Resolve(stream.Value, ref component, false))
             return;
 
         // Just in case

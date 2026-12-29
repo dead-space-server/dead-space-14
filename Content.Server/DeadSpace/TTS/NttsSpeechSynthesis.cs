@@ -8,7 +8,7 @@ namespace Content.Server.DeadSpace.TTS;
 
 internal static class NttsSpeechSynthesis
 {
-    internal const int MaxAudioBytes = 2 * 1024 * 1024;
+    internal const int MaxAudioBytes = Content.Shared.DeadSpace.TTS.TtsAudioLimits.MaxAudioBytes;
 
     public static async Task<byte[]> RequestAsync(HttpClient client, string url, string token, string speaker,
         string text, CancellationToken cancellation)

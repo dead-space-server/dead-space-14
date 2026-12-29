@@ -7,3 +7,11 @@ public enum TtsAudioProfile : byte
     Radio,
     StationAnnouncement,
 }
+
+public static class TtsAudioLimits
+{
+    public const int MaxAudioBytes = 2 * 1024 * 1024;
+
+    public static byte[]? Bounded(byte[]? data)
+        => data is { Length: > 0 and <= MaxAudioBytes } ? data : null;
+}

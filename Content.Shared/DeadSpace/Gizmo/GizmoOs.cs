@@ -7,9 +7,14 @@ namespace Content.Shared.DeadSpace.Gizmo;
 public static class GizmoOs
 {
     public const int MaxFiles = 8;
+    public static int FileLimit(string source) => source.TrimStart().StartsWith("<screen", StringComparison.Ordinal)
+        ? GizmoLayout.Limit : GizmoGameCartridgeComponent.MaxSource;
     public const int MaxName = 24;
     public const int MaxLog = 24;
     public const int MaxLine = 160;
+
+    private static string FileKind(string source, bool game) =>
+        game ? " game." : FileLimit(source) == GizmoLayout.Limit ? " ui." : " board.";
 
     public static bool IsMonitorCommand(string line) =>
         line.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -62,6 +67,9 @@ public static class GizmoOs
                 output.Add("help  motd  ls  edit  blocks  play  disk  set");
                 output.Add("load name   rm name   pins   trace   put name   get");
                 output.Add("backup   restore   cam [number|off]");
+                output.Add("help parts   help button1   help throw   help siren   help robots");
+                output.Add("help save   help bench   help multitool   help radio   help errors");
+                output.Add("help functions   help functions 2   help editor   help examples   help events   help ui   help game");
                 output.Add("editor: :help :w :wq :e :make :make game :flash :flashcart :run :q");
                 break;
             case "clear":
@@ -71,12 +79,15 @@ public static class GizmoOs
                 output.Add(Quotes[(int) ((uint) terminal.LoadEpoch % Quotes.Length)]);
                 break;
             case "ls":
-                output.Add(terminal.Files.Count == 0
-                    ? "No files."
-                    : string.Join("  ", terminal.Files.ConvertAll(file => file.Name + (file.Game ? " game" : " board"))));
+                var names = terminal.Files.ConvertAll(file => file.Name + FileKind(file.Source, file.Game).TrimEnd('.'));
+                var listing = string.Join("  ", names);
+                if (listing.Length > MaxLine)
+                    output.AddRange(names);
+                else
+                    output.Add(listing.Length == 0 ? "No files." : listing);
                 break;
             case "edit":
-                output.Add("Vim: :help  i a o  v V  yy dd p u  / n  :w :wq :e :game :board :clear :make :step :cmp");
+                output.Add("Vim: :help  i a o  v V  yy dd p u  / n  :w :wq :e :game :board :ui :preview :clear :make :step :cmp");
                 output.Add("game: :run :pause :sprites :flashcart. board: :flash");
                 output.Add("arrays: a = array(n)  a[i]  g = array(r, c)  len rows cols rank  resize(a, n)  resize(g, r, c)");
                 break;
@@ -117,7 +128,7 @@ public static class GizmoOs
             return false;
         }
 
-        if (!ValidName(name) || source.Length > GizmoGameCartridgeComponent.MaxSource || !Clean(source))
+        if (!ValidName(name) || source.Length > FileLimit(source) || !Clean(source))
         {
             output.Add("Name or text rejected.");
             return false;
@@ -129,7 +140,7 @@ public static class GizmoOs
                 continue;
             file.Source = source;
             file.Game = game;
-            output.Add("Saved " + name + (game ? " game." : " board."));
+            output.Add("Saved " + name + FileKind(source, game));
             return true;
         }
 
@@ -140,7 +151,7 @@ public static class GizmoOs
         }
 
         terminal.Files.Add(new GizmoOsFile { Name = name, Source = source, Game = game });
-        output.Add("Saved " + name + (game ? " game." : " board."));
+        output.Add("Saved " + name + FileKind(source, game));
         return true;
     }
 
@@ -159,7 +170,7 @@ public static class GizmoOs
             terminal.LoadEpoch++;
             terminal.LoadedName = name;
             terminal.LoadedGame = file.Game;
-            output.Add("Loaded " + name + (file.Game ? " game." : " board."));
+            output.Add("Loaded " + name + FileKind(file.Source, file.Game));
             return;
         }
 

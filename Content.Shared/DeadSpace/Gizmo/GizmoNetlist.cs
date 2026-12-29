@@ -328,6 +328,10 @@ public sealed class GizmoNetlist
 
     public static GizmoLayoutError Validate(GizmoBoardLayout layout, int width, int height, int copper, int maxParts, IPrototypeManager protos)
     {
+        if (layout.Contacts == null || layout.Contacts.Count > 64 ||
+            layout.Contacts.Any(p => p.Key.Length is 0 or > 64 || p.Value == null || p.Value.Length is 0 or > 20 ||
+                p.Key.Any(char.IsControl) || p.Value.Any(c => char.IsControl(c) || c is '[' or ']')))
+            return GizmoLayoutError.InvalidName;
         if (layout.Parts.Count > maxParts)
             return GizmoLayoutError.TooManyParts;
 

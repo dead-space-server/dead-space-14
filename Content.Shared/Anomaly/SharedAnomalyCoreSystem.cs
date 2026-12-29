@@ -51,18 +51,34 @@ public sealed partial class SharedAnomalyCoreSystem : EntitySystem
         if (!TryComp<AnomalyCoreComponent>(slot.Item, out var coreComponent))
             return;
 
-        if (coreComponent.IsDecayed)
-        {
-            if (coreComponent.Charge <= 0)
-                return;
+        // DS14-start
+        if (TryUseCharge((slot.Item!.Value, coreComponent)))
             args.Cancelled = false;
-            coreComponent.Charge--;
-        }
-        else
-        {
-            args.Cancelled = false;
-        }
     }
+
+    /// <summary>Свежее ядро не расходуется, распавшееся тратит заряд.</summary>
+    public bool TryUseCharge(Entity<AnomalyCoreComponent> core)
+    {
+        if (!core.Comp.IsDecayed)
+            return true;
+
+        if (core.Comp.Charge <= 0)
+            return false;
+
+        core.Comp.Charge--;
+        Dirty(core);
+        return true;
+    }
+
+    public void DelayDecay(Entity<AnomalyCoreComponent> core, TimeSpan delay)
+    {
+        if (core.Comp.IsDecayed)
+            return;
+
+        core.Comp.DecayMoment += delay;
+        Dirty(core);
+    }
+    // DS14-end
 
     private void OnCorePoweredExamined(Entity<CorePoweredThrowerComponent> ent, ref ExaminedEvent args)
     {

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "clip"
+    },
+    {
+      "name": "debugger"
+    },
+    {
+      "name": "electrode"
+    },
+    {
+      "name": "forceps"
+    },
+    {
+      "name": "probe"
+    },
+    {
+      "name": "pulse"
+    },
+    {
+      "name": "seal"
+    },
+    {
+      "name": "drain"
+    },
+    {
+      "name": "repair"
+    }
+  ]
+}

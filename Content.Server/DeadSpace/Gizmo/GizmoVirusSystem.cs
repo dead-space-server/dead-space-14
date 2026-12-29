@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Server.Administration.Logs;
+using Content.Server.Power.Components;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DoAfter;
@@ -21,10 +22,10 @@ public sealed partial class GizmoVirusSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
-    private static readonly TimeSpan SpreadInterval = TimeSpan.FromSeconds(90);
-    private static readonly TimeSpan Immunity = TimeSpan.FromMinutes(10);
-    private const float SpreadRange = 12f;
-    private const float SpreadChance = 0.5f;
+    private static readonly TimeSpan SpreadInterval = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan Immunity = TimeSpan.FromMinutes(15);
+    private const float SpreadRange = 10f;
+    private const float SpreadChance = 0.2f;
 
     private readonly HashSet<Entity<GizmoInfectableComponent>> _nearby = new();
     private TimeSpan _nextSpread;
@@ -53,6 +54,7 @@ public sealed partial class GizmoVirusSystem : EntitySystem
 
         var virus = EnsureComp<GizmoVirusComponent>(target);
         virus.Kind = kind;
+        virus.ContagiousAt = _timing.CurTime + SpreadInterval;
         Dirty(target, virus);
         return true;
     }
@@ -145,25 +147,36 @@ public sealed partial class GizmoVirusSystem : EntitySystem
         var infected = new List<(EntityUid Uid, GizmoDiskKind Kind)>();
         var query = EntityQueryEnumerator<GizmoVirusComponent>();
         while (query.MoveNext(out var uid, out var virus))
-            infected.Add((uid, virus.Kind));
+        {
+            if (virus.ContagiousAt <= _timing.CurTime && Powered(uid) && _random.Prob(SpreadChance))
+                infected.Add((uid, virus.Kind));
+        }
 
+        _random.Shuffle(infected);
+        var spread = new HashSet<EntityUid>();
+        var candidates = new List<EntityUid>();
         foreach (var (uid, kind) in infected)
         {
-            if (!_random.Prob(SpreadChance))
+            var xform = Transform(uid);
+            if (xform.GridUid is not { } grid || spread.Contains(grid))
                 continue;
 
-            var xform = Transform(uid);
             _nearby.Clear();
             _lookup.GetEntitiesInRange(xform.Coordinates, SpreadRange, _nearby);
-            var candidates = new List<EntityUid>();
+            candidates.Clear();
             foreach (var other in _nearby)
             {
-                if (other.Owner != uid && !HasComp<GizmoVirusComponent>(other) && Transform(other).GridUid == xform.GridUid)
-                    candidates.Add(other);
+                if (Transform(other).GridUid != grid || HasComp<GizmoVirusComponent>(other) ||
+                    !Powered(other) || TryComp<GizmoVirusImmuneComponent>(other, out var immune) && immune.Until > _timing.CurTime)
+                    continue;
+                candidates.Add(other.Owner);
             }
 
-            if (candidates.Count > 0)
-                Infect(_random.Pick(candidates), kind);
+            if (candidates.Count > 0 && Infect(_random.Pick(candidates), kind))
+                spread.Add(grid);
         }
     }
+
+    private bool Powered(EntityUid uid) =>
+        !TryComp<ApcPowerReceiverComponent>(uid, out var power) || power.Powered;
 }

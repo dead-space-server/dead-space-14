@@ -96,7 +96,9 @@ public static class SurgeryAppendageRules
         if (look.MarkingSet.Markings.TryGetValue(appendage.Category, out var list) && list.Count > 0)
             return true;
 
-        return BaseSprite(look, appendage, prototypes, out _, out _);
+        // A cut off tail of the species leaves the bare anchor in its place.
+        return BaseSprite(look, appendage, prototypes, out var layer, out _)
+               && !(look.CustomBaseLayers.TryGetValue(layer, out var custom) && custom.Id?.Id == MarkingAnchor);
     }
 }
 

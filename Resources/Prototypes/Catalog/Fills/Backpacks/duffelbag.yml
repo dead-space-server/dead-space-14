@@ -4,6 +4,9 @@
   name: surgical duffel bag
   description: "A large duffel bag for holding extra medical supplies - this one seems to be designed for holding surgical tools."
   components:
+  - type: Storage # DS14
+    grid:
+    - 0,0,7,5
   - type: StorageFill
     contents:
         - id: Scalpel
@@ -23,6 +26,7 @@
         - id: SurgerySkinRoll
         - id: ClothingHeadHatBluespaceBald
         - id: SurgeryMannequinCube
+        - id: NeurosurgeryKitFilled
 #ds14-end
 
 - type: entity
@@ -41,6 +45,7 @@
       - id: ScalpelAdvanced
       - id: ClothingHandsGlovesNitrile
       - id: EmergencyRollerBedSpawnFolded
+      - id: NeurosurgeryKitFilled # DS14
 
 - type: entity
   parent: ClothingBackpackDuffelSyndicateMedicalBundle

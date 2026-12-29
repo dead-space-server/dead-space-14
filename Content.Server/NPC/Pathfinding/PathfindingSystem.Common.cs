@@ -61,6 +61,15 @@ public sealed partial class PathfindingSystem
             var isClimb = (end.Data.Flags & PathfindingBreadcrumbFlag.Climb) != 0x0;
 
             // TODO: Handling power + door prying
+            //DS-14 start
+            if (isDoor && request.GizmoDoors != null)
+            {
+                if (!request.GizmoDoors.ContainsKey((end.GraphUid, end.Box.Center.Floored())))
+                    return 0f;
+                modifier += 0.5f;
+            }
+            else
+            //DS-14 end
             // Door we should be able to open
             if (isDoor && !isAccess && (request.Flags & PathFlags.Interact) != 0x0)
             {

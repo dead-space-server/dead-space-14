@@ -98,13 +98,47 @@ public sealed partial class GizmoRuntimeSystem
             HasComp<GizmoWorkbenchComponent>(uid) || HasComp<GizmoCaseComponent>(uid) || HasComp<ConveyorComponent>(uid));
     }
 
+    private const string ToolRack = "gizmo_tools";
+    private const string BinPrefix = "gizmo_bay_";
+
+    private string ActiveBin(EntityUid uid)
+    {
+        if (!TryComp<GizmoRuntimeComponent>(uid, out var r) || r.SelectedBin == "")
+            return "gizmo_bin";
+        return r.SelectedBin == "tools" && r.Hardware.Contains("ToolDrive") ? ToolRack : BinPrefix + r.SelectedBin;
+    }
+
+    private IEnumerable<BaseContainer> Compartments(EntityUid uid)
+    {
+        if (_container.TryGetContainer(uid, "gizmo_bin", out var common))
+            yield return common;
+        if (_container.TryGetContainer(uid, ToolRack, out var tools))
+            yield return tools;
+        if (!TryComp<GizmoCaseComponent>(uid, out var body))
+            yield break;
+        foreach (var name in body.Compartments.Keys)
+            if (_container.TryGetContainer(uid, BinPrefix + name, out var storage))
+                yield return storage;
+    }
+
+    private bool FitsBin(EntityUid uid, EntityUid item, BaseContainer bin)
+    {
+        if (bin.ID == ToolRack)
+            return bin.ContainedEntities.Count < 4 && HasComp<Content.Shared.Tools.Components.ToolComponent>(item);
+        if (bin.ID != "gizmo_bin" && bin.ContainedEntities.Count >= Comp<GizmoCaseComponent>(uid).Compartments
+                .GetValueOrDefault(bin.ID[BinPrefix.Length..]))
+            return false;
+        return Compartments(uid).Where(c => c.ID != ToolRack).Sum(c => c.ContainedEntities.Count) < Capacity(uid);
+    }
+
     private EntityUid? Cargo(EntityUid uid) =>
-        _container.TryGetContainer(uid, "gizmo_bin", out var bin) && bin.ContainedEntities.Count != 0
+        _container.TryGetContainer(uid, ActiveBin(uid), out var bin) && bin.ContainedEntities.Count != 0
             ? bin.ContainedEntities[0] : null;
 
-    private int Capacity(EntityUid uid) => Kind(uid) switch
+    private int Capacity(EntityUid uid) => MetaData(uid).EntityPrototype?.ID == "GizmoCaseSafe" ? 8 : Kind(uid) switch
     {
         KindId.Pack or KindId.Industrial or KindId.Cart => 12,
+        KindId.Robot => Math.Max(1, Comp<GizmoCaseComponent>(uid).CargoSlots),
         _ => 1,
     };
 
@@ -112,13 +146,14 @@ public sealed partial class GizmoRuntimeSystem
     {
         if (uid == item || !Loose(item) || !TryComp<GizmoCaseComponent>(uid, out var body) || body.Locked)
             return false;
-        var bin = _container.EnsureContainer<Container>(uid, "gizmo_bin");
-        return bin.ContainedEntities.Count < Capacity(uid) && _container.Insert(item, bin);
+        var bin = _container.EnsureContainer<Container>(uid, ActiveBin(uid));
+        return FitsBin(uid, item, bin) && _container.Insert(item, bin);
     }
 
     private bool ReleaseCargo(EntityUid uid, EntityUid item, EntityCoordinates pos)
     {
-        if (!_container.TryGetContainer(uid, "gizmo_bin", out var storage) || !_container.Remove(item, storage, destination: pos))
+        if (!_container.TryGetContainingContainer((item, null, null), out var storage) || storage.Owner != uid ||
+            !Compartments(uid).Contains(storage) || !_container.Remove(item, storage, destination: pos))
             return false;
         if (HasComp<Robust.Shared.Physics.Components.PhysicsComponent>(item))
             _physics.WakeBody(item);
@@ -131,6 +166,14 @@ public sealed partial class GizmoRuntimeSystem
             return;
         var item = args.Used;
         Contact((ent, r), args.User, item);
+        if (MetaData(ent).EntityPrototype?.ID == "GizmoCaseSafe" && !ent.Comp.Locked &&
+            !HasComp<GizmoBoardComponent>(item) && !HasComp<GizmoDiskComponent>(item) && Loose(item))
+        {
+            var bin = _container.EnsureContainer<Container>(ent.Owner, ActiveBin(ent.Owner));
+            if (FitsBin(ent, item, bin) && _hands.TryDropIntoContainer(args.User, item, bin))
+                args.Handled = true;
+            return;
+        }
         if (HasComp<GizmoBoardComponent>(item) || HasComp<GizmoDiskComponent>(item) ||
             !r.Roles.ContainsKey(Role.Intake) || !r.IntakeOpen || ent.Comp.Locked)
             return;
@@ -139,8 +182,13 @@ public sealed partial class GizmoRuntimeSystem
         args.Handled = StoreAndNotify((ent, r), item);
     }
 
-    private void StartArm(Device ent, string part, string action)
+    private void StartArm(Device ent, string part, string action, int slot = 1)
     {
+        if (Kind(ent) == KindId.Robot)
+        {
+            StartRobotArm(ent, part, action, slot);
+            return;
+        }
         var r = ent.Comp;
         if (Kind(ent) != KindId.Manipulator || !Operational(ent, Comp<GizmoCaseComponent>(ent)) || r.ArmAction != "")
             return;
@@ -159,6 +207,11 @@ public sealed partial class GizmoRuntimeSystem
         var action = r.ArmAction;
         r.ArmAction = "";
         body.Moving = false;
+        if (body.Kind == KindId.Robot)
+        {
+            CompleteRobotArm(ent, body, action);
+            return;
+        }
         var cargo = Cargo(ent);
         var facing = Array.IndexOf(Directions, action);
         var result = Ev.Failed;

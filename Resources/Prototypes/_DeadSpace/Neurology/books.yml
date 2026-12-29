@@ -1,0 +1,43 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: BookNeurosurgery
+  parent: BookBase
+  name: Neurosurgery. From complaint to focus
+  description: A field guide to EEG readings, memory tests and surgery on an exposed brain.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#24575c"
+    - state: decor_spine
+      color: "#88b7aa"
+    - state: icon_medical
+      color: "#fff1cd"
+    - state: detail_bookmark
+      color: "#c75851"
+  - type: Paper
+    content: book-neurosurgery
+    editingDisabled: true
+
+- type: entity
+  id: BookPositronicDiagnostics
+  parent: BookBase
+  name: The positronic module. Oscilloscope and repair
+  description: A roboticist’s handbook covering seven channels, transmission tests and IPC repairs.
+  components:
+  - type: Sprite
+    layers:
+    - state: paper
+    - state: cover_strong
+      color: "#34385e"
+    - state: decor_spine
+      color: "#eaab57"
+    - state: icon_borg
+      color: "#f6e8cd"
+    - state: detail_bookmark
+      color: "#eaab57"
+  - type: Paper
+    content: book-positronic-diagnostics
+    editingDisabled: true

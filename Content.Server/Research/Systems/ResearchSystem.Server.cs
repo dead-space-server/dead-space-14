@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.DeadSpace.Research.Components; // DS14
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Research.Components;
 using Content.Shared.Power; //DS14
@@ -220,6 +221,16 @@ public sealed partial class ResearchSystem
 
         if (!Resolve(uid, ref component))
             return;
+
+        // DS14-start
+        if (HasComp<ResearchDataStorageComponent>(uid))
+        {
+            if (points > 0)
+                _data.AddPoints(uid, points);
+            return;
+        }
+        // DS14-end
+
         component.Points += points;
         var ev = new ResearchServerPointsChangedEvent(uid, component.Points, points);
         foreach (var client in component.Clients)

@@ -1,0 +1,42 @@
+// Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+uniform sampler2D SCREEN_TEXTURE;
+uniform highp float Fault;
+
+highp float faultNoise(highp vec2 cell)
+{
+    highp vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+void fragment()
+{
+    highp vec2 uv = FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy;
+    highp vec2 cell = floor(uv * vec2(256.0, 160.0));
+    highp float stepTime = floor(TIME * 5.0);
+    highp float band = faultNoise(vec2(floor(cell.y / 2.0), floor(TIME * 3.0)));
+    highp float chunk = faultNoise(floor(cell / vec2(7.0, 3.0)) + vec2(2.0, 13.0));
+    highp float pixel = faultNoise(cell);
+    highp float flash = faultNoise(cell + vec2(stepTime, 0.0));
+    highp float loss = Fault * Fault * 0.016;
+    highp float tear = step(band, Fault * 0.044);
+    highp float dx = (faultNoise(vec2(stepTime, floor(cell.y / 2.0))) - 0.5) * 0.024 * Fault * tear;
+    highp vec2 source = vec2(clamp(uv.x + dx, 0.0, 1.0), uv.y);
+    highp vec4 frame = zTextureSpec(SCREEN_TEXTURE, source);
+    if (tear > 0.0 || chunk < loss + 0.024)
+    {
+        highp float shift = (1.0 + Fault) / 512.0;
+        frame.r = zTextureSpec(SCREEN_TEXTURE, vec2(clamp(source.x + shift, 0.0, 1.0), source.y)).r;
+        frame.b = zTextureSpec(SCREEN_TEXTURE, vec2(clamp(source.x - shift, 0.0, 1.0), source.y)).b;
+    }
+    if (pixel < loss * 0.48 || (chunk < loss && pixel + flash * 0.18 < 0.86))
+    {
+        frame.rgb = vec3(0.001, 0.003, 0.005);
+    }
+    else if (flash < 0.003 * Fault || (tear > 0.0 && flash < 0.07))
+    {
+        frame.rgb = mix(vec3(0.03, 0.36, 0.38), vec3(0.40, 0.055, 0.16), step(0.82, pixel)) * (0.32 + pixel);
+    }
+    COLOR = frame;
+}

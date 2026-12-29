@@ -286,6 +286,14 @@ public sealed class SurgeryField
         _bleeds.Clear();
     }
 
+    internal void StanchInPicker(Vector2? at, float delta)
+    {
+        if (at is not { } position || !Stanching)
+            return;
+        _mouse = position;
+        Stanch(true, delta);
+    }
+
     public bool Update(Vector2 world, bool down, bool pressed, bool picking, float delta, Vector2? picker = null)
     {
         if (!Visible)
@@ -417,6 +425,14 @@ public sealed class SurgeryField
             handle.DrawTextureRect(_lift, _liftBox.Translated(rise), Color.White.WithAlpha(fade));
         }
 
+        DrawBleeds(handle);
+    }
+
+    internal void DrawBleeds(DrawingHandleScreen handle) => DrawBleeds(new Brush(null, handle));
+
+    private void DrawBleeds(Brush handle)
+    {
+        const float scale = 1f;
         for (var i = 0; i < _bleeds.Count; i++)
         {
             var left = _bleeds[i].Left;

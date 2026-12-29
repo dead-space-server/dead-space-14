@@ -18,12 +18,13 @@
   - type: TechnologyDatabase
   - type: ResearchClient
   - type: ResearchConsole
+  - type: ResearchPrinter
   - type: ActivatableUI
-    key: enum.ResearchConsoleUiKey.Key
+    key: enum.ResearchPrinterUiKey.Key
   - type: UserInterface
     interfaces:
-      enum.ResearchConsoleUiKey.Key:
-        type: ResearchConsoleBoundUserInterface
+      enum.ResearchPrinterUiKey.Key:
+        type: ResearchPrinterBoundUserInterface
       enum.ResearchClientUiKey.Key:
         type: ResearchClientBoundUserInterface
   - type: Tag

@@ -135,9 +135,9 @@
         Blunt: 25
         Structural: 45
   - type: MovementSpeedModifier
-    # Slower than a running player (4.5).
-    baseWalkSpeed: 2.8
-    baseSprintSpeed: 4.1
+    # A little faster than a running player (4.5).
+    baseWalkSpeed: 3.6
+    baseSprintSpeed: 5
   - type: StunImmune
   - type: NoSlip
   - type: RequireProjectileTarget

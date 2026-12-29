@@ -51,11 +51,11 @@ public static class GizmoChrome
         Margin = new Thickness(0, 2, 0, 4),
     };
 
-    public static PanelContainer Card(Color stripe, Control body)
+    public static PanelContainer Card(Color stripe, Control body, Color? surface = null)
     {
         var card = new PanelContainer
         {
-            PanelOverride = new StyleBoxFlat(Inset)
+            PanelOverride = new StyleBoxFlat(surface ?? Inset)
             {
                 BorderColor = stripe,
                 BorderThickness = new Thickness(3, 0, 0, 0),

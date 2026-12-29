@@ -78,6 +78,7 @@ public sealed partial class AnomalySystem
             return;
 
         var generating = EnsureComp<GeneratingAnomalyGeneratorComponent>(uid);
+        generating.Anomaly = TakeCoreAnomaly(uid); // DS14
         generating.EndTime = Timing.CurTime + component.GenerationLength;
         generating.AudioStream = Audio.PlayPvs(component.GeneratingSound, uid, AudioParams.Default.WithLoop(true))?.Entity;
 
@@ -177,9 +178,12 @@ public sealed partial class AnomalySystem
             grid = xform.GridUid.Value;
         }
 
-        var author = Comp<GeneratingAnomalyGeneratorComponent>(uid).Author; // DS14
+        // DS14-start
+        var generating = Comp<GeneratingAnomalyGeneratorComponent>(uid);
+        var author = generating.Author;
 
-        SpawnOnRandomGridLocation(grid, component.SpawnerPrototype);
+        SpawnOnRandomGridLocation(grid, generating.Anomaly ?? component.SpawnerPrototype);
+        // DS14-end
         RemComp<GeneratingAnomalyGeneratorComponent>(uid);
         Appearance.SetData(uid, AnomalyGeneratorVisuals.Generating, false);
         Audio.PlayPvs(component.GeneratingFinishedSound, uid);

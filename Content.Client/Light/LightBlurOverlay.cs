@@ -37,8 +37,9 @@ public sealed partial class LightBlurOverlay : Overlay
 
         if (res.BlurTarget?.Size != size)
         {
+            // DS14: same format as the target it blurs, see BeforeLightTargetOverlay.
             res.BlurTarget = _clyde
-                .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "enlarged-light-blur");
+                .CreateRenderTarget(size, new RenderTargetFormatParameters(RenderTargetColorFormat.R11FG11FB10F), name: "enlarged-light-blur");
         }
 
         var target = beforeLightRes.EnlargedLightTarget;

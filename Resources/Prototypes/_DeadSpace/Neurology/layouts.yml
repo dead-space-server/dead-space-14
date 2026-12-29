@@ -1,0 +1,76 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: brainLayout
+  id: Human
+  order: [Voice, Movement, Arousal, Fear, Memory, Hearing, Vision]
+
+- type: brainLayout
+  id: Reptilian
+  order: [Vision, Fear, Memory, Hearing, Voice, Movement, Arousal]
+  shape: Reptile
+
+- type: brainLayout
+  id: Vulpkanin
+  shape: Vulpkanin
+  order: [Hearing, Voice, Fear, Vision, Memory, Movement, Arousal]
+
+- type: brainLayout
+  id: Felinid
+  shape: Felinid
+  order: [Movement, Hearing, Vision, Arousal, Voice, Memory, Fear]
+
+- type: brainLayout
+  id: IPC
+  order: [Memory, Vision, Voice, Fear, Hearing, Movement, Arousal]
+  shape: Processor
+  crossed: false
+
+- type: brainLayout
+  id: Moth
+  shape: Moth
+  order: [Memory, Arousal, Movement, Vision, Hearing, Voice, Fear]
+
+- type: brainLayout
+  id: Diona
+  shape: Diona
+  order: [Arousal, Movement, Fear, Voice, Memory, Vision, Hearing]
+
+- type: brainLayout
+  id: Arachnid
+  shape: Arachnid
+  order: [Hearing, Arousal, Vision, Movement, Fear, Memory, Voice]
+
+- type: brainLayout
+  id: Vox
+  shape: Vox
+  order: [Vision, Fear, Memory, Movement, Voice, Hearing, Arousal]
+
+- type: brainLayout
+  id: Dwarf
+  parent: Human
+  palette: Dwarf
+
+- type: brainLayout
+  id: Tajaran
+  parent: Felinid
+  palette: Tajaran
+
+- type: brainLayout
+  id: Kobolt
+  parent: Reptilian
+  palette: Kobolt
+
+- type: brainLayout
+  id: Shark
+  shape: Shark
+  order: [Vision, Hearing, Arousal, Memory, Movement, Voice, Fear]
+
+- type: brainLayout
+  id: Demon
+  palette: Demon
+  order: [Movement, Fear, Memory, Hearing, Arousal, Voice, Vision]
+
+- type: brainLayout
+  id: Xenomorph
+  shape: Xenomorph
+  order: [Fear, Memory, Voice, Hearing, Vision, Movement, Arousal]

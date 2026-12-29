@@ -144,10 +144,21 @@ public sealed class PvsDetailTest
 
         await server.WaitPost(() => xforms.SetCoordinates(mob, far));
         await pair.RunTicksSync(90);
+        // The client drops what it no longer sees a part at a time, a crowded place takes it longer.
+        for (var i = 0; i < 10 && Seen(cEntMan, netItem); i++)
+        {
+            await pair.RunTicksSync(30);
+        }
+
+        var details = string.Empty;
+        await server.WaitPost(() => details =
+            $"Item {sEntMan.ToPrettyString(item)}, flags {sEntMan.GetComponent<MetaDataComponent>(item).Flags}, " +
+            $"storage {sEntMan.ToPrettyString(locker)} at {sEntMan.GetComponent<TransformComponent>(locker).Coordinates}, " +
+            $"viewer at {sEntMan.GetComponent<TransformComponent>(mob).Coordinates}, sent to {far}.");
         Assert.That(Seen(cEntMan, netLocker), Is.True, "The storage itself left PVS.");
         Assert.That(Seen(cEntMan, netPawn), Is.True, "The other player left PVS.");
         Assert.That(Seen(cEntMan, netGun), Is.True, "The pistol left PVS.");
-        Assert.That(Seen(cEntMan, netItem), Is.False, "Contents were sent from far away.");
+        Assert.That(Seen(cEntMan, netItem), Is.False, $"Contents were sent from far away. {details}");
         Assert.That(Seen(cEntMan, netTool), Is.False, "Belt tools were sent from far away.");
         Assert.That(Seen(cEntMan, netPart), Is.False, "Body parts were sent from far away.");
         Assert.That(Seen(cEntMan, netMagazine), Is.False, "The magazine was sent from far away.");

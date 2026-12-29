@@ -19,7 +19,7 @@
     Snout: MobHumanoidAnyMarking
     Chest: MobTajaranTorso
     HeadTop: MobHumanoidAnyMarking
-    Tail: MobHumanoidAnyMarking
+    Tail: MobTajaranTail
     Hair: MobHumanoidAnyMarking
     FacialHair: MobHumanoidAnyMarking
     Eyes: MobTajaranEyes
@@ -47,8 +47,7 @@
       required: false
     Tail:
       points: 1
-      required: true
-      defaultMarkings: [ TailColor ]
+      required: false
     Head:
       points: 3
       required: false

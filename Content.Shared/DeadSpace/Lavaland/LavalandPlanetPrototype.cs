@@ -199,15 +199,12 @@ public sealed partial class LavalandPlanetPrototype : IPrototype
     [DataField]
     public List<LavalandGuaranteedSpawnEntry> GuaranteedSpawns = new()
     {
-        new()
-        {
-            Prototype = "MobLavalandMadMiner",
-            Count = 1,
-        },
+        // The mad miner is placed by the planet's boss arenas.
         new()
         {
             Prototype = "LavalandEliteTumor",
             Count = 2,
+            MaxDistance = 180,
         },
     };
 

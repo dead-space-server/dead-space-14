@@ -506,6 +506,20 @@ public sealed partial class TTSSystem : EntitySystem
         return text.Length > limit;
     }
 
+    //DS-14 start
+    internal async Task<byte[]?> SynthesizeWhisper(string text, Content.Shared.Humanoid.Sex sex)
+    {
+        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
+        if (!_isEnabled || ExceedsSynthesisTextLimit(text) ||
+            !_prototypeManager.TryIndex<TTSVoicePrototype>(TTSVoices.DefaultVoice(provider, sex), out var voice) ||
+            voice.Provider != provider)
+            return null;
+
+        var audio = await GenerateTTS(text, voice.Speaker, provider, isWhisper: true);
+        return TtsAudioLimits.Bounded(audio);
+    }
+    //DS-14 end
+
     private Task<byte[]?> GenerateTTS(string text, string speaker, string provider,
         TtsAudioProfile profile = TtsAudioProfile.Natural, bool isWhisper = false)
     {

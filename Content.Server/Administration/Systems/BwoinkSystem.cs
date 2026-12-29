@@ -9,6 +9,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.Afk;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Server.DeadSpace.Prison;
 using Content.Server.Discord;
 using Content.Server.GameTicking;
@@ -48,6 +49,7 @@ namespace Content.Server.Administration.Systems
         [Dependency] private PlayerRateLimitManager _rateLimit = default!;
         [Dependency] private IChatManager _chat = default!;
         [Dependency] private PrisonSystem _prison = default!;
+        [Dependency] private CaptchaManager _captcha = default!; // DS14
 
         [GeneratedRegex(@"^https://discord\.com/api/webhooks/(\d+)/((?!.*/).*)$")]
         private static partial Regex DiscordRegex();
@@ -643,6 +645,10 @@ namespace Content.Server.Administration.Systems
         {
             base.OnBwoinkTextMessage(message, eventArgs);
             var senderSession = eventArgs.SenderSession;
+
+            // DS14: no ahelp spam from connections that have not solved the captcha.
+            if (_captcha.IsBlocked(senderSession))
+                return;
 
             if (_prison.IsUserPrisoner(senderSession.UserId))
             {

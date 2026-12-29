@@ -36,7 +36,7 @@
 
 - type: entity
   id: ResearchAndDevelopmentServerTaipan
-  parent: ResearchAndDevelopmentServer
+  parent: BaseResearchAndDevelopmentServer
   name: сервер РнД
   description: Содержит коллективные знания ученых станции. Уничтожив его, они вернулись бы в каменный век. Вы же этого не хотите, не так ли?
   suffix: Тайпан

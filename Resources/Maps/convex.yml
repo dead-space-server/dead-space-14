@@ -183948,13 +183948,6 @@ entities:
       parent: 2
       rot: -1.5707963267948966 rad
       pos: 63.5,156.5
-- proto: GizmoEtchBath
-  entities:
-  - uid: 1764
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,111.5
 - proto: GizmoPrinter
   entities:
   - uid: 30103
@@ -183971,6 +183964,11 @@ entities:
       pos: 29.5,113.5
 - proto: GizmoWorkbench
   entities:
+  - uid: 1764
+    components:
+    - type: Transform
+      parent: 2
+      pos: 29.5,111.5
   - uid: 30108
     components:
     - type: Transform

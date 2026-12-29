@@ -81,7 +81,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <gizmo-bench|gizmo-bath|gizmo-solder|gizmo-vim|gizmo-blocks|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
+    public string Help => "ds14_ui_render <gizmo-dispatch|gizmo-batch|gizmo-pilot|gizmo-wall|gizmo-wall-size|gizmo-panel|gizmo-med|gizmo-beacon|gizmo-demo|gizmo-game|gizmo-bench|gizmo-solder|gizmo-vim|gizmo-blocks|gizmo-help|gizmo-button|gizmo-files|gizmo-save|gizmo-layout|gizmo-save-help|gizmo-library|gizmo-compare|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -117,7 +117,10 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         return fixture switch
         {
             "palette" or "dropdowns" or "list-container" => new DeadSpaceUiFixtureWindow(fixture),
-            "gizmo-bench" or "gizmo-bath" or "gizmo-solder" or "gizmo-vim" or "gizmo-blocks" => CreateGizmoFixture(fixture),
+            "gizmo-wall" or "gizmo-wall-size" or "gizmo-panel" or "gizmo-med" or "gizmo-game" or "gizmo-bench" or "gizmo-solder" or "gizmo-vim" or "gizmo-blocks" or
+                "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot" or
+                "gizmo-beacon" or "gizmo-help" or "gizmo-demo" or "gizmo-button" or "gizmo-files" or "gizmo-save" or "gizmo-layout" or "gizmo-save-help" or
+                "gizmo-library" or "gizmo-compare" => CreateGizmoFixture(fixture),
             "vending" => CreateVendingFixture(),
             "smart-fridge" => CreateSmartFridgeFixture(),
             "store" => new StoreMenu(),
@@ -932,6 +935,116 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static DefaultWindow CreateGizmoFixture(string fixture)
     {
+        if (fixture is "gizmo-help" or "gizmo-demo" or "gizmo-button" or "gizmo-files" or "gizmo-save" or "gizmo-layout" or "gizmo-save-help")
+            return GizmoTerminalFixture(fixture);
+
+        if (fixture is "gizmo-wall" or "gizmo-wall-size")
+        {
+            var tile = fixture == "gizmo-wall" ? 96 : 32;
+            var wall = FixtureWindow($"GizmoUI   {tile} px", new Vector2(tile * 11 + 20, tile * 6 + 56));
+            wall.Contents.AddChild(new GizmoWallFixture(tile));
+            return wall;
+        }
+        if (fixture == "gizmo-game")
+        {
+            var game = new GizmoPanelWindow();
+            game.Display(new GizmoMatchView(1, 1, 4, 12, false, false,
+                [new GizmoFigure(46, 114, "hamster"), new GizmoFigure(88, 52, "apple")], []));
+            return game;
+        }
+
+        if (fixture is "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot")
+        {
+            var sample = GizmoExamples.Library[fixture[6..]];
+            var panelWindow = new GizmoPanelWindow();
+            panelWindow.Display(new GizmoPanelView(sample.Layout, "", new Dictionary<string, string>
+            {
+                ["ready"] = "1", ["area"] = "Грузовой", ["jobs"] = "Склад|Утилизация|Ангар",
+                ["chosen"] = "Ангар", ["picked"] = "1", ["entry"] = "В работе / Склад",
+                ["qty"] = "5", ["boxes"] = "12", ["total"] = "60", ["hint"] = "Итого 60 шт.",
+                ["order"] = "left",
+            }, false, 1));
+            return panelWindow;
+        }
+
+        if (fixture is "gizmo-panel" or "gizmo-med" or "gizmo-beacon")
+        {
+            var panel = new GizmoPanelWindow();
+            var source = fixture == "gizmo-beacon" ? GizmoExamples.BeaconPanel : fixture == "gizmo-panel" ? """
+                <screen theme="engineering" mode="shared">
+                  <column>
+                    <row>
+                      <heading size="22" color="white">Грузовой отсек</heading>
+                      <text value="{state}" size="18" color="green"/>
+                    </row>
+                    <row>
+                      <text>ШАГОХОД 04</text>
+                      <text>ПЛАТФОРМА 2</text>
+                      <text>ЗАРЯД</text>
+                    </row>
+                    <row>
+                      <text value="{task}" color="white" size="18"/>
+                      <text value="{load}" color="white" size="18"/>
+                      <text value="{battery}" color="green" size="18"/>
+                    </row>
+                    <progress value="{level}" max="100"/>
+                    <text size="14">Маршрут</text>
+                    <row>
+                      <text value="{route}" size="18" color="white"/>
+                      <button id="dock">На зарядку</button>
+                    </row>
+                    <row>
+                      <button id="go" color="green">Отправить</button>
+                      <button id="waitbot">Приостановить</button>
+                      <button id="back">Вернуть на склад</button>
+                    </row>
+                  </column>
+                </screen>
+                """ : """
+                <screen theme="medical" mode="shared">
+                  <column>
+                    <heading size="22" color="white">Медблок / приёмный покой</heading>
+                    <row>
+                      <text>НОСИЛКИ 01</text>
+                      <text>НОСИЛКИ 02</text>
+                      <text>ВЫЗОВОВ</text>
+                    </row>
+                    <row>
+                      <text value="{first}" size="18" color="green"/>
+                      <text value="{second}" size="18" color="gold"/>
+                      <text value="{calls}" size="18" color="red"/>
+                    </row>
+                    <text size="16">Следующий вызов</text>
+                    <text value="{where}" size="20" color="white"/>
+                    <row>
+                      <button id="accept" color="green">Отправить санитара</button>
+                      <button id="dismiss">Снять вызов</button>
+                    </row>
+                    <text value="{message}" size="14"/>
+                  </column>
+                </screen>
+                """;
+            if (!GizmoLayout.TryParse(source, out _, out var line))
+                throw new InvalidOperationException($"GizmoUI {line}");
+            panel.Display(new GizmoPanelView(source, "", new Dictionary<string, string>
+            {
+                ["state"] = "В пути",
+                ["lamps"] = "medical",
+                ["sound"] = "security",
+                ["task"] = "Доставка",
+                ["load"] = "7 из 10 мест",
+                ["battery"] = "78 %",
+                ["level"] = "78",
+                ["route"] = "Склад / Медблок",
+                ["first"] = "Свободны",
+                ["second"] = "В пути",
+                ["calls"] = "2",
+                ["where"] = "Инженерный отдел, мастерская",
+                ["message"] = "Ожидает подтверждения оператора",
+            }, false, 1));
+            return panel;
+        }
+
         if (fixture == "gizmo-blocks")
         {
             var window = FixtureWindow("Gizmo", new Vector2(1100, 620));
@@ -964,29 +1077,107 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         var layout = new GizmoBoardLayout();
         layout.Parts.Add(new GizmoPlacedPart("Battery", "bat1", 2, 1));
         layout.Parts.Add(new GizmoPlacedPart("Processor", "cpu1", 2, 3));
-        layout.Parts.Add(new GizmoPlacedPart("Arm", "arm1", 8, 4));
-        layout.Parts.Add(new GizmoPlacedPart("Conveyor", "belt1", 8, 7));
-        layout.Traces.Add(new GizmoTrace(0, 2, 1, 2, 2));
-        layout.Traces.Add(new GizmoTrace(0, 2, 2, 2, 3));
-        layout.Traces.Add(new GizmoTrace(1, 3, 1, 3, 2));
-        layout.Traces.Add(new GizmoTrace(1, 3, 2, 3, 3));
-        if (fixture == "gizmo-bath")
-        {
-            var bath = new GizmoEtchBathWindow();
-            bath.UpdateState(new GizmoEtchBathBoundUserInterfaceState(true, GizmoBoardStage.Drawn, false,
-                TimeSpan.Zero, 0.1f, 20, 10, 0.8f, 0.94f, -1, layout, 14, 10));
-            return bath;
-        }
-
+        layout.Parts.Add(new GizmoPlacedPart("Arm", "arm1", 8, 4) { QuarterTurns = 2 });
+        layout.Parts.Add(new GizmoPlacedPart("Conveyor", "belt1", 8, 7) { QuarterTurns = 2 });
+        Wire(layout, (2, 3), (2, 0), (10, 0), (10, 7));
+        Wire(layout, (3, 1), (9, 1), (9, 7));
+        Wire(layout, (4, 1), (4, 3));
+        Wire(layout, (4, 4), (8, 4));
+        Wire(layout, (4, 5), (5, 5), (5, 7), (8, 7));
         var bench = new GizmoWorkbenchWindow();
-        var stage = fixture == "gizmo-solder" ? GizmoBoardStage.Etched : GizmoBoardStage.Drawn;
-        bench.UpdateState(new GizmoWorkbenchBoundUserInterfaceState(true, 14, 10, 90, 12, stage, layout,
+        var stage = fixture == "gizmo-solder" ? GizmoBoardStage.Soldering : GizmoBoardStage.Drawn;
+        bench.UpdateState(new GizmoWorkbenchBoundUserInterfaceState(true, 16, 12, 120, 8, stage, layout,
             new Dictionary<string, float>(), new Dictionary<string, int>
             {
                 ["Battery"] = 1, ["Processor"] = 1, ["Arm"] = 2, ["Conveyor"] = 2,
                 ["Light"] = 2, ["Button"] = 3, ["Presence"] = 1, ["Display"] = 1,
             }, true, 24));
+        if (fixture == "gizmo-compare")
+        {
+            var next = layout.Clone();
+            next.Parts.Add(new GizmoPlacedPart("Siren", "siren1", 8, 10) { QuarterTurns = 2 });
+            Wire(next, (10, 7), (10, 10));
+            Wire(next, (9, 7), (9, 10));
+            Wire(next, (3, 5), (3, 10), (8, 10));
+            return new GizmoInspectionWindow(next, layout, IoCManager.Resolve<IPrototypeManager>());
+        }
+        if (fixture == "gizmo-library")
+        {
+            bench.SetSchematics(["Погрузчик", "Санитар с маяками"]);
+            bench.SelectSchematic(1);
+        }
         return bench;
+
+        static void Wire(GizmoBoardLayout board, params (int X, int Y)[] path)
+        {
+            var (x, y) = path[0];
+            for (var i = 1; i < path.Length; i++)
+            {
+                var (endX, endY) = path[i];
+                while (x != endX || y != endY)
+                {
+                    var nextX = x + Math.Sign(endX - x);
+                    var nextY = y + Math.Sign(endY - y);
+                    board.Traces.Add(new GizmoTrace(0, x, y, nextX, nextY));
+                    x = nextX;
+                    y = nextY;
+                }
+            }
+        }
+    }
+
+    private static GizmoTerminalWindow GizmoTerminalFixture(string fixture)
+    {
+        const string program = GizmoExamples.BeaconProgram;
+        const string panel = GizmoExamples.BeaconPanel;
+        var parts = new List<GizmoTerminalPartInfo>
+        {
+            new("button1", "Button", GizmoPartRole.Button, true, false),
+            new("siren1", "Siren", GizmoPartRole.Automation, true, false),
+            new("light1", "Light", GizmoPartRole.Light, true, false),
+        };
+        var machine = new GizmoTerminalComponent { Booted = true };
+        var log = new List<string>();
+        GizmoOs.Save(machine, "patrol", program, log);
+        GizmoOs.Save(machine, "patrol_ui", panel, log);
+        if (fixture == "gizmo-files")
+        {
+            log.Add("> ls");
+            log.AddRange(GizmoOs.Command(machine, log, "ls"));
+            log.Add("> help parts");
+            log.AddRange(GizmoPartHelp.Shell("parts", parts, IoCManager.Resolve<IPrototypeManager>()));
+            log.Add("> help save");
+            log.AddRange(GizmoPartHelp.Shell("save", parts, IoCManager.Resolve<IPrototypeManager>()));
+        }
+
+        GizmoTerminalBoundUserInterfaceState State() => new(true, GizmoBoardStage.Soldered, parts, program, "", [],
+            false, false, false, default, false, false, "", true, machine.Files.ConvertAll(file => file.Name), log,
+            machine.LoadEpoch, machine.LoadedName, GizmoOs.Find(machine, machine.LoadedName), machine.LoadedGame)
+        {
+            Interface = panel,
+        };
+        var terminal = new GizmoTerminalWindow();
+        terminal.UpdateState(State(), false);
+        if (fixture == "gizmo-files")
+            return terminal;
+
+        var name = fixture == "gizmo-layout" ? "patrol_ui" : "patrol";
+        log.AddRange(GizmoOs.Command(machine, log, "load " + name));
+        terminal.UpdateState(State(), false);
+        terminal.OnSave += (file, source, game) =>
+        {
+            var saved = GizmoOs.Save(machine, file, source, log, game);
+            terminal.Saved(new GizmoOsSaveResult(saved, log[^1]));
+        };
+        terminal.OnEditor(fixture switch
+        {
+            "gizmo-help" => "help siren1",
+            "gizmo-demo" => "help beacon-demo",
+            "gizmo-button" => "help button1",
+            "gizmo-save-help" => "help save",
+            _ => "w " + name,
+        });
+        return terminal;
     }
 
     private static DefaultWindow FixtureWindow(string title, Vector2 size)

@@ -76,7 +76,7 @@ public sealed class GizmoScriptTest : ContentUnitTest
         public readonly List<string> Log = new();
         public readonly Dictionary<string, double> Inputs = new();
 
-        public double Time => 0;
+        public double Time { get; set; }
         public double Random(double min, double max) => min;
         public double ReadInput(string part) => Inputs.GetValueOrDefault(part);
         public void Output(string part, GizmoValue value) => Log.Add($"out {part} {value}");
@@ -85,7 +85,7 @@ public sealed class GizmoScriptTest : ContentUnitTest
         public void Beep(string part) => Log.Add($"beep {part}");
         public void SetTimer(string name, double seconds) => Log.Add($"timer {name} {seconds}");
         public void Drive(string part, GizmoDriveMode mode) => Log.Add($"drive {part} {mode}");
-        public GizmoValue Read(string part, string field) => new($"{part}:{field}");
+        public GizmoValue Read(string part, string field) => Inputs.TryGetValue(part, out var value) ? new(value) : new($"{part}:{field}");
         public void Send(string part, string text) => Log.Add($"send {part} {text}");
         public void Tune(string part, double frequency) => Log.Add($"tune {part} {frequency}");
         public void Pulse(string part) => Log.Add($"pulse {part}");
@@ -149,6 +149,76 @@ public sealed class GizmoScriptTest : ContentUnitTest
         };
         GizmoParser.Parse(source, roles, new Dictionary<string, bool>(), out var errors);
         Assert.That(errors, Is.Empty, string.Join("\n", errors));
+    }
+
+    [Test]
+    public void FunctionalPanelChecksLiveConditionsAndChoices()
+    {
+        const string layout = """
+            <screen>
+              <grid cols="3">
+                <readout value="{p}" unit="kPa"/>
+                <lamp value="{alarm}" equals="red">SOS</lamp>
+                <log lines="4" value="{event}"/>
+              </grid>
+              <when value="{open}">
+                <when value="{mode}" equals="auto">
+                  <list id="pick" value="{jobs}"/>
+                </when>
+              </when>
+              <row weights="2,1">
+                <number id="depth" min="-50" max="40"/>
+                <stepper id="rate" min="1" step="3" max="9"/>
+              </row>
+              <tabs id="tab" options="A|B"/>
+              <keypad id="code"/>
+              <dpad id="pilot"/>
+            </screen>
+            """;
+        Assert.That(GizmoLayout.TryParse(layout, out var panel, out _), Is.True);
+        var values = new Dictionary<string, string>
+        {
+            ["jobs"] = "One|Two|Two", ["open"] = "0", ["mode"] = "auto",
+            ["p"] = "20", ["alarm"] = "red",
+        };
+        string Read(string key) => values.GetValueOrDefault(key, "");
+        bool Accept(string id, string text) => panel.Inputs[id].Accepts(text, Read);
+        Assert.That(GizmoWallFace.Read(panel, "", Read)?.Value, Is.EqualTo("20 kPa"));
+        Assert.That(Accept("pick", "One"), Is.False);
+        values["open"] = "1";
+        Assert.That(Accept("pick", "One"), Is.True);
+        values["jobs"] = "Two";
+        Assert.That(Accept("pick", "One"), Is.False);
+        Assert.That(Accept("pick", "Two"), Is.True);
+        values["mode"] = "manual";
+        Assert.That(Accept("pick", "Two"), Is.False);
+        Assert.That(Accept("tab", "B"), Is.True);
+        Assert.That(Accept("tab", "C"), Is.False);
+        Assert.That(Accept("pilot", "stop"), Is.True);
+        Assert.That(Accept("pilot", "halt"), Is.False);
+        Assert.That(Accept("code", "enter"), Is.True);
+        Assert.That(Accept("code", "99"), Is.False);
+        Assert.That(Accept("depth", "-50"), Is.True);
+        Assert.That(Accept("depth", "-51"), Is.False);
+        Assert.That(Accept("rate", "7"), Is.True);
+        Assert.That(Accept("rate", "8"), Is.False);
+        Assert.That(Accept("rate", "10"), Is.False);
+        Assert.That(GizmoWidget.Items("1|2|3|4|5|6|7|8|9"), Has.Length.EqualTo(8));
+        Assert.That(GizmoWidget.Items("A|A||B"), Is.EqualTo(new[] { "A", "B" }));
+    }
+
+    [TestCase("""<grid cols="7"/>""")]
+    [TestCase("""<row weights="2,1"><text>A</text></row>""")]
+    [TestCase("""<log lines="13" value="{x}"/>""")]
+    [TestCase("""<scroll height="9999"/>""")]
+    [TestCase("""<when equals="a"/>""")]
+    [TestCase("""<tabs id="tab" options="X|X"/>""")]
+    [TestCase("""<number id="n" min="5" max="4"/>""")]
+    [TestCase("""<stepper id="n" step="0"/>""")]
+    [TestCase("""<list id="job"/>""")]
+    public void RejectsInvalidPanelOptions(string tag)
+    {
+        Assert.That(GizmoLayout.TryParse("<screen>" + tag + "</screen>", out _, out _), Is.False);
     }
 
     [Test]
@@ -431,6 +501,275 @@ end";
         var vm = new GizmoInterpreter(program, new Host());
         for (var i = 0; i < 100; i++)
             Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+    }
+
+    [Test]
+    public void FunctionFramesShareBudgetAndKeepLocalsPrivate()
+    {
+        const string source = """
+            on start
+              x = 20
+              answer = doubleit(sum(1, x))
+              ring()
+            end
+            function sum(a, b)
+              x = a + b
+              return x
+            end
+            function doubleit(n)
+              return 2 * n
+            end
+            function ring()
+              answer = 7
+            end
+            """;
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(vm.Variables["answer"].AsNumber(), Is.EqualTo(42));
+        Assert.That(vm.Variables["x"].AsNumber(), Is.EqualTo(20));
+        Assert.That(vm.Variables.ContainsKey("a"), Is.False);
+        Assert.That(vm.Trace.Count, Is.GreaterThan(4));
+        Assert.That(vm.Fire(GizmoEventKind.Start, budget: 5), Is.Not.Null);
+    }
+
+    [Test]
+    public void DisplayCountsClicksWithoutLosingState()
+    {
+        const string layout = """
+            <screen theme="engineering" mode="shared">
+              <column>
+                <text size="22">Готовых заказов</text>
+                <text value="{orders}"/>
+                <button id="done">Заказ собран</button>
+              </column>
+            </screen>
+            """;
+        const string source = """
+            on start
+              orders = 0
+            end
+            on click "done"
+              orders = orders + 1
+            end
+            """;
+        Assert.That(GizmoLayout.TryParse(layout, out var panel, out _), Is.True);
+        Assert.That(panel.Bindings, Does.Contain("orders"));
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Click, "done"), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Click, "other"), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Click, "done"), Is.Null);
+        Assert.That(vm.Variables["orders"].AsNumber(), Is.EqualTo(2));
+    }
+
+    [TestCase("await \"999\"")]
+    [TestCase("await \"press,tick\"")]
+    [TestCase("await unknown")]
+    public void WaitOnlyAcceptsNamedEvents(string command)
+    {
+        GizmoParser.Parse($"on start {command} end", Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Not.Empty);
+    }
+
+    [Test]
+    public void LargeReplacementStaysWithinStringLimits()
+    {
+        var input = new string('a', GizmoInterpreter.MaxText);
+        var source = $"on start word = \"{input}\" result = replace(word,\"a\",word) end";
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(vm.Variables["result"].ToString(), Is.EqualTo(input));
+    }
+
+    [Test]
+    public void RecordsCallbacksImportsAndEventsShareOneBudget()
+    {
+        const string src = """
+            import helpers v2
+            enum mode idle work end
+            struct job name rank end
+            state nav.idle
+              goto nav.work
+            end
+            state nav.work
+              active = 1
+            end
+            state sensor.watch
+              seen = seen + 1
+            end
+            on start
+              j = job("cargo", 2)
+              j.rank = j.rank + mode.work
+              ids = sort(filter(set(1,2,3),high),reverse)
+              emit deliver(j.name, item(ids,0))
+              try
+                raise("fault")
+              catch
+                recovered = error
+              end
+            end
+            on event deliver(label, number) priority 2
+              output = label + str(number)
+            end
+            """;
+        Assert.That(GizmoLibrary.Resolve(src, name => name == "helpers_v2"
+            ? "function high(x) return x>1 end function reverse(x) return -x end" : "", out var linked, out _), Is.True);
+        Assert.That(GizmoLibrary.Resolve(src, _ => src, out _, out _), Is.False);
+        var program = GizmoParser.Parse(linked, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.Variables["active"].AsNumber(), Is.EqualTo(1));
+        Assert.That(vm.Variables["seen"].AsNumber(), Is.EqualTo(2));
+        Assert.That(vm.Variables["output"].ToString(), Is.EqualTo("cargo3"));
+        Assert.That(vm.Variables["recovered"].ToString(), Is.EqualTo("fault"));
+        Assert.That(vm.Heat, Is.Not.Empty);
+        Assert.That(vm.Priority(GizmoEventKind.Event, "deliver"), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void ConfigSetsAndStatesSurviveAwait()
+    {
+        const string source = """
+            config number speedlimit = 2
+            config bool enabled = true
+            const basevalue = 1
+            state idle
+              goto work
+            end
+            state work
+              emit "go"
+              goto idle
+            end
+            on event "go"
+              total = basevalue
+              items = union(set(1,2,2), set(3))
+              for n in items
+                if n == 2 then
+                  continue
+                end
+                total = total + n
+              end
+              await grabbed
+              switch total
+                case 5
+                  result = speedlimit
+                else
+                  result = 0
+              end
+            end
+            """;
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.SetConfig("speedlimit", "3"), Is.True);
+        Assert.That(vm.SetConfig("speedlimit", "NaN"), Is.False);
+        Assert.That(vm.SetConfig("enabled", "12"), Is.False);
+        Assert.That(vm.SetConfig("basevalue", "2"), Is.False);
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.ActiveState, Is.EqualTo("work"));
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.NeedsClock, Is.True);
+        Assert.That(vm.Variables.ContainsKey("result"), Is.False);
+        Assert.That(vm.Fire(GizmoEventKind.Grabbed), Is.Null);
+        Assert.That(vm.Variables["result"].AsNumber(), Is.EqualTo(3));
+        Assert.That(vm.NeedsClock, Is.False);
+    }
+
+    [TestCase("on start emit \"go\" end on event \"go\" emit \"go\" end")]
+    [TestCase("const n = 2 on start n = 3 end")]
+    public void RunawayEventsAndOverwritingConstantsStop(string source)
+    {
+        var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        Assert.That(new GizmoInterpreter(program, new Host()).Fire(GizmoEventKind.Start), Is.Not.Null);
+    }
+
+    [Test]
+    public void PanelRejectsUnknownWidgetsDuplicateControlsAndUnboundedInput()
+    {
+        Assert.That(GizmoLayout.TryParse(GizmoLayout.Sample, out var panel, out _), Is.True);
+        Assert.That(panel.Bindings, Does.Contain("charge"));
+        Assert.That(GizmoLayout.PlainText("Заряд 81%"), Is.True);
+        Assert.That(GizmoLayout.PlainText("\u534d"), Is.False);
+        Assert.That(GizmoLayout.PlainText("\u2580\u2580"), Is.False);
+        Assert.That(GizmoLayout.PlainText("A\nB"), Is.False);
+        Assert.That(panel.Inputs.ContainsKey("check"), Is.True);
+        Assert.That(GizmoLayout.TryParse("""
+            <screen background="black">
+              <style id="box" background="blue" gap="4"/>
+              <row style="box">
+                <column background="gold" style="box"/>
+                <column style="box" background="green"/>
+              </row>
+            </screen>
+            """, out var grouped, out _), Is.True);
+        Assert.That(grouped.Background, Is.EqualTo("black"));
+        var row = grouped.Root.Children[0].Children[0];
+        Assert.That(row.Background, Is.EqualTo("blue"));
+        Assert.That(row.Gap, Is.EqualTo(4));
+        Assert.That(row.Children[0].Background, Is.EqualTo("gold"));
+        Assert.That(row.Children[1].Background, Is.EqualTo("green"));
+        Assert.That(GizmoLayout.TryParse("<screen><row background=\"custom\"/></screen>", out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse("<screen><canvas/></screen>", out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse("<screen><button id=\"x\"/><button id=\"x\"/></screen>", out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse(new string(' ', GizmoLayout.Limit + 1), out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse("<screen>" + new string('<', 20000), out _, out _), Is.False);
+    }
+
+    [TestCase("function twice(n) return 2*n end on start x = twice() end")]
+    [TestCase("function f(x,x) return x end")]
+    [TestCase("function f() end function f() end")]
+    [TestCase("function abs(x) return x end")]
+    [TestCase("on start return 1 end")]
+    public void InvalidFunctionDefinitionsAreRejected(string text)
+    {
+        GizmoParser.Parse(text, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Not.Empty);
+    }
+
+    [Test]
+    public void RecursiveCallStopsAndNextHandlerStillWorks()
+    {
+        var program = GizmoParser.Parse("function f() f() end on start f() end on tick ok = 1 end", Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var vm = new GizmoInterpreter(program, new Host());
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Not.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.Variables["ok"].AsNumber(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void VisualFunctionsAndBothThrowCommandsCompile()
+    {
+        var blocks = new List<GizmoBlock>
+        {
+            new() { Kind = GizmoBlockKind.Function, A = "moveitem", B = "n" },
+            new() { Kind = GizmoBlockKind.Hand, Depth = 1, A = "arm1", B = "take", C = "n" },
+            new() { Kind = GizmoBlockKind.Return, Depth = 1, A = "n" },
+            new() { Kind = GizmoBlockKind.Event, A = "start" },
+            new() { Kind = GizmoBlockKind.Call, Depth = 1, A = "moveitem", B = "1" },
+            new() { Kind = GizmoBlockKind.Set, Depth = 1, A = "amount", B = "moveitem(2)" },
+            new() { Kind = GizmoBlockKind.Throw, Depth = 1, A = "arm1" },
+            new() { Kind = GizmoBlockKind.Throw, Depth = 1, A = "grab1" },
+        };
+        var parts = new Dictionary<string, GizmoPartRole>(Parts)
+        {
+            ["arm1"] = GizmoPartRole.Arm,
+            ["grab1"] = GizmoPartRole.Puller,
+        };
+        var text = GizmoBlocks.Generate(blocks);
+        Assert.That(text, Does.Contain("amount = moveitem(2)"));
+        GizmoParser.Parse(text, parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty, text);
     }
 
     private static GizmoBoardLayout Flashlight()
@@ -718,5 +1057,62 @@ end";
         public double X(string name) => _actors[name].X;
         public double Y(string name) => _actors[name].Y;
         public int Score { get; private set; }
+    }
+
+    [Test]
+    public void InterruptRestoresSuspendedActionWithoutDiscardingTheDeadline()
+    {
+        const string code = """
+            on start
+              await grabbed
+              result = emergency + 1
+            end
+            on press button1 priority 3
+              emergency = 7
+              await ready
+              emergency = emergency + 1
+            end
+            """;
+        var script = GizmoParser.Parse(code, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var host = new Host();
+        var vm = new GizmoInterpreter(script, host);
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        host.Time = 20;
+        Assert.That(vm.Fire(GizmoEventKind.Press, "button1"), Is.Null);
+        host.Time = 40;
+        Assert.That(vm.Fire(GizmoEventKind.Ready), Is.Null);
+        Assert.That(vm.Variables.ContainsKey("result"), Is.False);
+        host.Time = 45;
+        Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Grabbed), Is.Null);
+        Assert.That(vm.Variables["result"].AsNumber(), Is.EqualTo(9));
+    }
+
+    [Test]
+    public void DeltaAndCooldownAndProfilerShareTheBudget()
+    {
+        const string code = """
+            function square(n)
+              return n * n
+            end
+            on change gps1.x delta 2 cooldown 5
+              total = total + square(2)
+            end
+            """;
+        var script = GizmoParser.Parse(code, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty);
+        var host = new Host();
+        var vm = new GizmoInterpreter(script, host);
+        foreach (var (time, value) in new[] { (0, 5), (1, 6), (2, 7), (3, 10), (6, 12), (7, 13) })
+        {
+            host.Time = time;
+            host.Inputs["gps1"] = value;
+            Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+        }
+        Assert.That(vm.Variables["total"].AsNumber(), Is.EqualTo(8));
+        Assert.That(vm.Reads["gps1"], Is.EqualTo(4));
+        Assert.That(vm.FunctionCosts["square"], Is.GreaterThan(2));
+        Assert.That(vm.Costs[2], Is.GreaterThan(vm.Heat[2]));
     }
 }

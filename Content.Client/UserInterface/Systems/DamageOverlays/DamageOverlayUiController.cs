@@ -165,6 +165,19 @@ public sealed partial class DamageOverlayUiController : UIController
                     : 0f;
                 _overlay.CritLevel = 0f;
                 _overlay.DeadLevel = 0f;
+
+                //DS-14 start
+                if (mobState.CurrentState == MobState.Alive && _playerManager.LocalEntity == entity &&
+                    EntityManager.System<Content.Client.DeadSpace.Psychiatry.PsychiatryClientSystem>() is { ApparentInjury: > 0f } perception)
+                {
+                    _overlay.PainLevel = Math.Max(_overlay.PainLevel, perception.ApparentInjury);
+                    if (perception.ApparentCritical)
+                    {
+                        _overlay.State = MobState.Critical;
+                        _overlay.CritLevel = 0.58f;
+                    }
+                }
+                //DS-14 end
                 break;
             }
             case MobState.Critical:

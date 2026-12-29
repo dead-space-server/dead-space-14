@@ -1,0 +1,113 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: latheRecipePack
+  id: DeadSpaceNeurosurgeryStatic
+  recipes:
+  - NeurosurgeryKit
+  - NeuroElectrode
+  - NeuroForceps
+  - NeuroProbe
+  - NeuroPulse
+  - NeuroSeal
+  - NeuroDrain
+  - NeuroRepair
+  - HandheldEncephalograph
+  - ClothingHeadNeuroMesh
+  - InkblotCardSet
+  - MemoryCardSet
+
+- type: latheRecipe
+  id: NeurosurgeryKit
+  result: NeurosurgeryKit
+  completetime: 2
+  materials:
+    Plastic: 200
+    Steel: 50
+
+- type: latheRecipe
+  id: NeuroElectrode
+  result: NeuroElectrode
+  completetime: 1
+  materials:
+    Steel: 30
+    Plastic: 20
+
+- type: latheRecipe
+  id: NeuroForceps
+  result: NeuroForceps
+  completetime: 2
+  materials:
+    Steel: 100
+
+- type: latheRecipe
+  id: NeuroProbe
+  result: NeuroProbe
+  completetime: 3
+  materials:
+    Steel: 150
+    Plastic: 50
+    Glass: 50
+
+- type: latheRecipe
+  id: NeuroPulse
+  result: NeuroPulse
+  completetime: 3
+  materials:
+    Steel: 150
+    Plastic: 50
+    Glass: 50
+
+- type: latheRecipe
+  id: NeuroSeal
+  result: NeuroSeal
+  completetime: 2
+  materials:
+    Steel: 150
+    Plastic: 50
+
+- type: latheRecipe
+  id: NeuroDrain
+  result: NeuroDrain
+  completetime: 2
+  materials:
+    Steel: 100
+    Plastic: 100
+
+- type: latheRecipe
+  id: NeuroRepair
+  result: NeuroRepair
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: HandheldEncephalograph
+  result: HandheldEncephalograph
+  completetime: 4
+  materials:
+    Steel: 250
+    Glass: 150
+    Plastic: 100
+
+- type: latheRecipe
+  id: ClothingHeadNeuroMesh
+  result: ClothingHeadNeuroMesh
+  completetime: 2
+  materials:
+    Steel: 50
+    Plastic: 100
+
+- type: latheRecipe
+  id: InkblotCardSet
+  result: InkblotCardSet
+  completetime: 2
+  materials:
+    Plastic: 100
+
+- type: latheRecipe
+  id: MemoryCardSet
+  result: MemoryCardSet
+  completetime: 2
+  materials:
+    Plastic: 100

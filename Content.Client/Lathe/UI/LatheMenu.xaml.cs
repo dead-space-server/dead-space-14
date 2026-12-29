@@ -260,7 +260,7 @@ public sealed partial class LatheMenu : DefaultWindow
             }
         }
 
-        if (Categories != null && (Categories.Count == currentCategories.Count || !Categories.All(currentCategories.Contains)))
+        if (Categories != null && Categories.Count == currentCategories.Count && Categories.All(currentCategories.Contains)) //DS-14
             return;
 
         Categories = currentCategories;
@@ -276,8 +276,13 @@ public sealed partial class LatheMenu : DefaultWindow
             FilterOption.AddItem(Loc.GetString(category.Name), Categories.IndexOf(category.ID));
         }
 
-        FilterOption.SelectId(-1);
-        PopulateCategoryButtons(sortedCategories); // DS14
+        //DS-14 start
+        var selected = CurrentCategory is { } categoryId ? Categories.IndexOf(categoryId) : -1;
+        if (selected == -1)
+            CurrentCategory = null;
+        FilterOption.SelectId(selected);
+        PopulateCategoryButtons(sortedCategories, selected);
+        //DS-14 end
     }
 
     /// <summary>
@@ -444,7 +449,7 @@ public sealed partial class LatheMenu : DefaultWindow
             PopulateRecipes();
     }
 
-    private void PopulateCategoryButtons(List<LatheCategoryPrototype> categories)
+    private void PopulateCategoryButtons(List<LatheCategoryPrototype> categories, int selected) //DS-14
     {
         CategoryButtons.RemoveAllChildren();
         _categoryButtons.Clear();
@@ -455,7 +460,7 @@ public sealed partial class LatheMenu : DefaultWindow
             AddCategoryButton(Categories!.IndexOf(category.ID), Loc.GetString(category.Name));
         }
 
-        SelectCategoryButton(-1);
+        SelectCategoryButton(selected); //DS-14
     }
 
     private void AddCategoryButton(int id, string name)

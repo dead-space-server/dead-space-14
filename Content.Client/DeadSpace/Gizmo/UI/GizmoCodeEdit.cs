@@ -1,8 +1,10 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using System.Linq;
 using System.Text;
 using Content.Client.DeadSpace.PdaArcade;
+using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Client.Graphics;
@@ -21,6 +23,7 @@ public sealed class GizmoCodeEdit : Control
 
     private readonly GizmoVimBuffer _buffer = new();
     private readonly List<string> _errors = new();
+    private bool _saveConfirmed;
     private readonly IInputManager _keys;
     private int _top;
     private int _left;
@@ -30,6 +33,11 @@ public sealed class GizmoCodeEdit : Control
     private char _prompt;
     private string _cmdline = "";
     private bool _help;
+    private readonly List<string> _helpLines = new();
+    private readonly List<string> _helpSource = new();
+    private int _helpWidth;
+    private int _helpTop;
+    private int _helpRows = 1;
     private string _file = "";
     private float _blink;
     private int _row => _buffer.Row;
@@ -44,12 +52,19 @@ public sealed class GizmoCodeEdit : Control
     }
 
     public bool Game { get; set; }
+    public bool Panel { get => _buffer.Panel; set => _buffer.Panel = value; }
     public string? WatchPrompt { get; set; }
 
     public GizmoTerminalView Capture(bool empty)
     {
         var prompt = _prompt == '\0' ? "" : $"{_prompt}{_cmdline}";
         return new GizmoTerminalView(1, Text, prompt, _row, _col, Game, File, empty);
+    }
+
+    public (int Top, int Left) ScrollPosition
+    {
+        get => (_top, _left);
+        set => (_top, _left) = value;
     }
 
     public void Mirror(GizmoTerminalView view)
@@ -117,8 +132,15 @@ public sealed class GizmoCodeEdit : Control
         _top = Math.Max(0, _watch - 2);
     }
 
+    public void SetSaveResult(GizmoOsSaveResult result)
+    {
+        SetErrors(new[] { result.Message });
+        _saveConfirmed = result.Success;
+    }
+
     public void SetErrors(IEnumerable<string> errors)
     {
+        _saveConfirmed = false;
         _errors.Clear();
         foreach (var error in errors)
         {
@@ -218,9 +240,176 @@ public sealed class GizmoCodeEdit : Control
         if (prompt != ':')
             _buffer.Find(line, prompt == '?');
         else if (line.Trim() is "h" or "help")
-            _help = true;
-        else if (line.Length > 0 && !_buffer.Ex(line))
+            ShowHelp(new[] { Loc.GetString("gizmo-guide-index") }.Concat(Help));
+        else if (line.Length > 0 && !EditCommand(line) && !_buffer.Ex(line))
             Command?.Invoke(line.Trim());
+    }
+
+    public string[] PartNames = [];
+
+    public readonly Dictionary<string, string[]> PartFields = new();
+    public Func<string, string?>? ValueOf;
+    private readonly Dictionary<int, int> _folds = new();
+    private string? _foldSource;
+    private string _hover = "";
+    private string _hintSource = "";
+    private int _hintColumn = -1;
+    private string _hint = "";
+
+    private int NextLine(int row) => _folds.GetValueOrDefault(row, row) + 1;
+
+    private int ViewLine(int y)
+    {
+        var line = _top;
+        for (var i = 0; i < y && line < _lines.Length; i++)
+            line = NextLine(line);
+        return line;
+    }
+
+    protected override void MouseMove(GUIMouseMoveEventArgs args)
+    {
+        base.MouseMove(args);
+        _hover = "";
+        if (_help || Panel || Game)
+            return;
+        var font = PdaArcadeArt.Font(14);
+        var height = Math.Max(1f, font.GetLineHeight(1f));
+        var pos = args.RelativePixelPosition;
+        var row = ViewLine((int) ((pos.Y - 4) / height));
+        if (row >= _lines.Length || pos.X < Gutter(font))
+            return;
+        var text = _lines[row];
+        var start = _left + (int) ((pos.X - Gutter(font)) / (height * 0.62f));
+        static bool Ident(char c) => char.IsLetterOrDigit(c) || c == '_';
+        if (start >= text.Length || !Ident(text[start]))
+            return;
+        var end = start;
+        while (start > 0 && Ident(text[start - 1]))
+            start--;
+        while (end < text.Length && Ident(text[end]))
+            end++;
+        var name = text[start..end].ToLowerInvariant();
+        if (ValueOf?.Invoke(name) is { } value)
+            _hover = name + " = " + value;
+        else if (PartFields.TryGetValue(name, out var fields))
+            _hover = name + "   " + string.Join(" ", fields);
+        else if (GizmoParser.Functions.Contains(name) || GizmoParser.Extra.Contains(name))
+            _hover = GizmoPartHelp.Signature(name);
+    }
+
+    private string Signature()
+    {
+        var text = _lines[_row];
+        if (ReferenceEquals(text, _hintSource) && _hintColumn == _col)
+            return _hint;
+        _hintSource = text;
+        _hintColumn = _col;
+        var depth = 0;
+        for (var i = Math.Min(text.Length, _col) - 1; i >= 0; i--)
+        {
+            if (text[i] == ')')
+                depth++;
+            if (text[i] != '(' || depth-- > 0)
+                continue;
+            var start = i;
+            while (start > 0 && (char.IsLetterOrDigit(text[start - 1]) || text[start - 1] == '_'))
+                start--;
+            return _hint = GizmoPartHelp.Signature(text[start..i]);
+        }
+        return _hint = "";
+    }
+
+    private bool EditCommand(string line)
+    {
+        var args = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (args.Length == 0 || args[0] is not ("rename" or "format" or "unused" or "fold" or "unfold"))
+            return false;
+        try
+        {
+            if (args[0] == "unfold")
+            {
+                _folds.Clear();
+                return true;
+            }
+            if (Panel || Game)
+            {
+                SetErrors([":board"]);
+                return true;
+            }
+            if (args[0] == "unused")
+            {
+                ShowHelp([":unused", ..GizmoEditorTools.Unused(Text)]);
+                return true;
+            }
+            if (args[0] == "fold")
+            {
+                _foldSource = Text;
+                foreach (var (first, last) in GizmoEditorTools.Format(Text).Blocks)
+                {
+                    if (args.Length == 1 && (_row < first || _row > last))
+                        continue;
+                    _folds[first] = last;
+                    if (_row > first && _row <= last)
+                        GoTo(first + 1);
+                }
+                return true;
+            }
+            var changed = args[0] == "format" ? GizmoEditorTools.Format(Text).Text :
+                args.Length == 3 ? GizmoEditorTools.Rename(Text, args[1].ToLowerInvariant(), args[2].ToLowerInvariant(), PartNames) : null;
+            if (changed == null || !_buffer.Rewrite(changed))
+                SetErrors([Loc.GetString("gizmo-editor-rewrite")]);
+        }
+        catch (GizmoScriptException e)
+        {
+            SetErrors([e.Message]);
+        }
+        return true;
+    }
+
+
+    public void GoTo(int line) => _buffer.Place(Math.Clamp(line, 1, _buffer.Lines.Length) - 1, 0);
+
+    private void CompleteWord()
+    {
+        var line = _buffer.Lines[_buffer.Row];
+        var end = Math.Min(line.Length, _buffer.Column);
+        var start = end;
+        while (start > 0 && (char.IsLetterOrDigit(line[start - 1]) || line[start - 1] == '_'))
+            start--;
+        string[]? fields = null;
+        if (!Panel && !Game && start > 0)
+        {
+            var prefix = line[..start].TrimEnd().TrimEnd('"').TrimEnd();
+            var at = prefix.LastIndexOf("read(", StringComparison.Ordinal);
+            if (at >= 0 && prefix.EndsWith(','))
+                PartFields.TryGetValue(prefix[(at + 5)..^1].Trim(), out fields);
+            else if (prefix.EndsWith('.'))
+            {
+                var j = prefix.Length - 1;
+                while (j > 0 && (char.IsLetterOrDigit(prefix[j - 1]) || prefix[j - 1] == '_'))
+                    j--;
+                PartFields.TryGetValue(prefix[j..^1], out fields);
+            }
+        }
+        if (start == end && fields == null)
+        {
+            _buffer.Type("  ");
+            return;
+        }
+        var word = line[start..end];
+        IEnumerable<string> names = Panel
+            ? new[] { "screen", "row", "column", "button", "text", "progress", "slider", "icon", "switch", "input",
+                "select", "chart", "meter", "page", "style", "theme", "mode", "color", "value", "options" }
+            : GizmoParser.Functions.Concat(GizmoParser.Extra).Concat(PartNames)
+                .Concat(["function", "return", "continue", "switch", "case", "config", "state", "emit", "await",
+                    "after", "const", "repeat", "then", "else", "end", "drive", "grab", "apply", "activate", "throw"]);
+        var matches = (fields ?? names).Where(s => s.StartsWith(word, StringComparison.Ordinal)).Distinct().Order().Take(12).ToArray();
+        if (matches.Length == 1)
+            _buffer.Type(matches[0][word.Length..]);
+        else if (matches.Length > 1)
+            SetErrors([string.Join("  ", matches)]);
+        else
+            _buffer.Type("  ");
     }
 
     private void OnRawKey(KeyEventArgs args, KeyEventType type)
@@ -241,6 +430,17 @@ public sealed class GizmoCodeEdit : Control
         {
             if (key is Keyboard.Key.Q or Keyboard.Key.Return)
                 LeaveMode();
+            else
+                _helpTop = Math.Clamp(key switch
+                {
+                    Keyboard.Key.Up or Keyboard.Key.K => _helpTop - 1,
+                    Keyboard.Key.Down or Keyboard.Key.J => _helpTop + 1,
+                    Keyboard.Key.PageUp => _helpTop - _helpRows,
+                    Keyboard.Key.PageDown => _helpTop + _helpRows,
+                    Keyboard.Key.Home => 0,
+                    Keyboard.Key.End => _helpLines.Count,
+                    _ => _helpTop,
+                }, 0, Math.Max(0, _helpLines.Count - _helpRows));
             _suppressChar = true;
             args.Handle();
             return;
@@ -291,7 +491,7 @@ public sealed class GizmoCodeEdit : Control
         else if (key == Keyboard.Key.Delete)
             _buffer.Delete();
         else if (_insert && key == Keyboard.Key.Tab)
-            _buffer.Type("  ");
+            CompleteWord();
         else if (!_insert && key is >= Keyboard.Key.A and <= Keyboard.Key.Z)
         {
             // Normal commands use physical keys even with a Russian input layout.
@@ -322,12 +522,59 @@ public sealed class GizmoCodeEdit : Control
             var font = PdaArcadeArt.Font(14);
             var height = Math.Max(1f, font.GetLineHeight(1f));
             var pos = args.RelativePixelPosition;
-            _buffer.Place(_top + (int) ((pos.Y - 4) / height), _left + (int) (Math.Max(0, pos.X - Gutter(font)) / (height * 0.62f)));
+            _buffer.Place(ViewLine((int) ((pos.Y - 4) / height)), _left + (int) (Math.Max(0, pos.X - Gutter(font)) / (height * 0.62f)));
         }
         else if (args.Function == EngineKeyFunctions.TextReleaseFocus)
         {
             LeaveMode();
             args.Handle();
+        }
+    }
+
+    public void HideHelp()
+    {
+        if (_help)
+            LeaveMode();
+        _helpLines.Clear();
+        _helpSource.Clear();
+    }
+
+    public void ShowHelp(IEnumerable<string> lines)
+    {
+        _help = true;
+        _helpTop = 0;
+        _helpSource.Clear();
+        _helpSource.AddRange(lines);
+        _helpWidth = -1;
+        WrapHelp();
+    }
+
+    private void WrapHelp()
+    {
+        if (_helpWidth == PixelSize.X)
+            return;
+        _helpWidth = PixelSize.X;
+        _helpLines.Clear();
+        var font = PdaArcadeArt.Font(12);
+        var width = Math.Max(24, (PixelSize.X - 16) / Math.Max(1, font.GetCharMetrics(new Rune('0'), 1f)?.Advance ?? 8));
+        _helpLines.AddRange(WrapLines(_helpSource, width));
+    }
+
+    internal static IEnumerable<string> WrapLines(IEnumerable<string> lines, int width)
+    {
+        width = Math.Max(2, width);
+        foreach (var line in lines)
+        {
+            var rest = line;
+            while (rest.Length > width)
+            {
+                var end = rest.LastIndexOf(' ', width);
+                if (end < 1)
+                    end = char.IsHighSurrogate(rest[width - 1]) ? width - 1 : width;
+                yield return rest[..end];
+                rest = rest[end..].TrimStart();
+            }
+            yield return rest;
         }
     }
 
@@ -366,10 +613,15 @@ public sealed class GizmoCodeEdit : Control
         var advance = lineHeight * 0.62f;
         if (_help)
         {
-            var small = PdaArcadeArt.Font(11);
-            var height = Math.Min(small.GetLineHeight(1f), PixelSize.Y / (float) Help.Length);
-            for (var i = 0; i < Help.Length; i++)
-                handle.DrawString(small, new Vector2(6, i * height), Help[i], i == 0 ? GizmoTermTheme.Accent : GizmoTermTheme.Text);
+            WrapHelp();
+            var small = PdaArcadeArt.Font(12);
+            var height = Math.Max(1, small.GetLineHeight(1f));
+            _helpRows = Math.Max(1, (int) (PixelSize.Y / height) - 1);
+            _helpTop = Math.Min(_helpTop, Math.Max(0, _helpLines.Count - _helpRows));
+            for (var i = 0; i < _helpRows && i + _helpTop < _helpLines.Count; i++)
+                handle.DrawString(small, new Vector2(6, i * height), _helpLines[_helpTop + i],
+                    _helpTop + i == 0 ? GizmoTermTheme.Accent : GizmoTermTheme.Text);
+            handle.DrawString(small, new Vector2(6, PixelSize.Y - height), Loc.GetString("gizmo-guide-keys"), GizmoTermTheme.Muted);
             return;
         }
         var rows = _pageRows = Math.Max(1, (int) ((PixelSize.Y - lineHeight * 4) / lineHeight));
@@ -383,9 +635,11 @@ public sealed class GizmoCodeEdit : Control
         if (_row >= _top + rows)
             _top = _row - rows + 1;
 
-        for (var i = 0; i < rows && _top + i < _lines.Length; i++)
+        if (_folds.Count > 0 && (!ReferenceEquals(_foldSource, Text) ||
+            _folds.Any(p => _row > p.Key && _row <= p.Value || _top > p.Key && _top <= p.Value)))
+            _folds.Clear();
+        for (int i = 0, index = _top; i < rows && index < _lines.Length; i++, index = NextLine(index))
         {
-            var index = _top + i;
             var y = 4 + i * lineHeight;
             if (index == _watch)
                 handle.DrawRect(new UIBox2(0, y, PixelSize.X, y + lineHeight), GizmoTermTheme.Wash);
@@ -396,7 +650,7 @@ public sealed class GizmoCodeEdit : Control
                     handle.DrawRect(new UIBox2(origin + col * advance, y, origin + (col + 1) * advance, y + lineHeight - 1), GizmoTermTheme.Selection);
             }
 
-            DrawLine(handle, font, _lines[index], origin, y, advance);
+            DrawLine(handle, font, _folds.ContainsKey(index) ? _lines[index] + "  [...]" : _lines[index], origin, y, advance);
             if (_left > 0)
                 handle.DrawRect(new UIBox2(0, y, gutter, y + lineHeight), GizmoTermTheme.Background);
             handle.DrawString(font, new Vector2(6, y), (index + 1).ToString().PadLeft(digits), GizmoTermTheme.Muted);
@@ -415,6 +669,13 @@ public sealed class GizmoCodeEdit : Control
         var status = _prompt != '\0'
             ? new string(_prompt, 1) + _cmdline
             : kind + mode + "  " + (_file.Length == 0 ? "[no name]" : _file) + "  " + _buffer.Pending + "  :help";
+        if (_prompt == '\0' && !Panel && !Game)
+        {
+            if (_insert && Signature() is { Length: > 0 } signature)
+                status = signature;
+            else if (_hover.Length > 0)
+                status = _hover;
+        }
         if (WatchPrompt != null)
             status = WatchPrompt.Length > 0 ? WatchPrompt : kind + "VIEW  " + File;
         else if (!HasKeyboardFocus())
@@ -422,7 +683,8 @@ public sealed class GizmoCodeEdit : Control
         handle.DrawRect(new UIBox2(0, PixelSize.Y - lineHeight * 2 - 4, PixelSize.X, PixelSize.Y), GizmoTermTheme.Wash);
         handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight * 2), status, GizmoTermTheme.Accent);
         if (_errors.Count > 0)
-            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight), _errors[0], GizmoTermTheme.Get(GizmoInk.Errors));
+            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight), _errors[0],
+                GizmoTermTheme.Get(_saveConfirmed ? GizmoInk.Code : GizmoInk.Errors));
     }
 
     internal static void DrawLine(DrawingHandleScreen handle, Font font, string line, float x, float y, float advance)
