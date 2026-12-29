@@ -14,6 +14,7 @@ internal sealed class TtsAudioCache<TKey> where TKey : notnull
     private int _maxEntries;
     private int _bytes;
     private int _outstanding;
+    private int _backgroundOutstanding;
     private int _generation;
 
     public int Generation
@@ -40,7 +41,8 @@ internal sealed class TtsAudioCache<TKey> where TKey : notnull
         }
     }
 
-    public Task<byte[]?> GetOrCreate(TKey key, int generation, Func<Task<byte[]?>> generate, out bool reused)
+    public Task<byte[]?> GetOrCreate(TKey key, int generation, Func<Task<byte[]?>> generate, out bool reused,
+        int? backgroundLimit = null)
     {
         TaskCompletionSource<byte[]?> completion;
         lock (_gate)
@@ -61,20 +63,22 @@ internal sealed class TtsAudioCache<TKey> where TKey : notnull
                 return pending;
             }
 
-            if (_outstanding >= MaxOutstanding)
+            if (_outstanding >= MaxOutstanding || _backgroundOutstanding >= backgroundLimit)
                 return Task.FromResult<byte[]?>(null);
 
             completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _pending.Add(key, completion.Task);
             ++_outstanding;
+            if (backgroundLimit.HasValue)
+                ++_backgroundOutstanding;
         }
 
-        _ = CompleteAsync(key, generation, generate, completion);
+        _ = CompleteAsync(key, generation, generate, completion, backgroundLimit.HasValue);
         return completion.Task;
     }
 
     private async Task CompleteAsync(TKey key, int generation, Func<Task<byte[]?>> generate,
-        TaskCompletionSource<byte[]?> completion)
+        TaskCompletionSource<byte[]?> completion, bool background)
     {
         byte[]? result = null;
         Exception? error = null;
@@ -90,6 +94,8 @@ internal sealed class TtsAudioCache<TKey> where TKey : notnull
         lock (_gate)
         {
             --_outstanding;
+            if (background)
+                --_backgroundOutstanding;
             if (generation != _generation)
             {
                 completion.SetResult(null);

@@ -22,7 +22,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
+public sealed class GizmoTerminalBoundUserInterface : GizmoBoundUserInterface
 {
     private GizmoTerminalWindow? _window;
 
@@ -30,10 +30,9 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     {
     }
 
-    protected override void Open()
+    protected override void OpenWindow()
     {
-        base.Open();
-        _window = this.CreateWindow<GizmoTerminalWindow>();
+        _window = CreateGizmoWindow<GizmoTerminalWindow>();
         _window.OnClose += () =>
         {
             if (EntMan.TryGetComponent<GizmoTerminalComponent>(Owner, out var terminal))
@@ -230,7 +229,13 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
         barRow.AddChild(_close);
 
         barRow.AddChild(new GizmoHubButton(() => OpenHub(), true));
-        OnClose += () => _hub?.Close();
+        OnClose += () =>
+        {
+            _hub?.Close();
+            _previewPanel?.Close();
+            foreach (var window in _antivirusWindows.ToArray())
+                window.Close();
+        };
 
         _barAuth = new Label
         {
@@ -325,7 +330,13 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
         {
             var captured = kind;
             var anti = Button("cure " + DiskName(kind), font);
-            anti.OnPressed += () => new GizmoAntivirusWindow(captured, () => OnWriteDisk?.Invoke(AntivirusFor(captured))).OpenCentered();
+            anti.OnPressed += () =>
+            {
+                var window = new GizmoAntivirusWindow(captured, () => OnWriteDisk?.Invoke(AntivirusFor(captured)));
+                _antivirusWindows.Add(window);
+                window.OnClose += () => _antivirusWindows.Remove(window);
+                window.OpenCentered();
+            };
             _antivirusButtons.AddChild(anti);
             var virus = Button("write " + DiskName(kind), font);
             virus.OnPressed += () => OnWriteDisk?.Invoke(captured);
@@ -396,6 +407,7 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
     public string? LayoutUpload => _originalLayout == null || LayoutSource == _originalLayout ? null : LayoutSource;
     public string LayoutSource => _editor.Panel ? _editor.Text : _layout;
     private GizmoPanelWindow? _previewPanel;
+    private readonly List<GizmoAntivirusWindow> _antivirusWindows = new();
 
     private void PanelMode(bool panel)
     {
@@ -420,7 +432,6 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
             terminal.Draft = (epoch, _editor.Capture(false), _blocks.Serialize(), _page,
                 _editor.ScrollPosition.Top, _editor.ScrollPosition.Left);
         }
-        _previewPanel?.Close();
     }
 
     public void UpdateState(GizmoTerminalBoundUserInterfaceState state, bool watching, GizmoTerminalComponent? terminal = null)

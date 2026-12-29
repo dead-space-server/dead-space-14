@@ -4175,7 +4175,7 @@ public sealed partial class GizmoAssemblyTest
             Point(user, 25, 0);
             Assert.That(runtime.Queued, Is.Zero);
         });
-        await server.WaitRunTicks(100);
+        await server.WaitRunTicks(server.Timing.TickRate * GizmoCVars.TtsCooldown.DefaultValue + 1);
         await server.WaitAssertion(() =>
         {
             Point(user, 4, 0);

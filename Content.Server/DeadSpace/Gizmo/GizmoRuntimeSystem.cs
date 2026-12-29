@@ -744,6 +744,24 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
     {
         if (args.Source == ent.Owner || args.Looc)
             return;
+        var fromGizmo = TryComp<GizmoRuntimeComponent>(args.Source, out var source);
+        if (source?.ReplyingToGizmo == true)
+            return;
+
+        var previous = ent.Comp.ReplyingToGizmo;
+        ent.Comp.ReplyingToGizmo |= fromGizmo;
+        try
+        {
+            HearSpeech(ent, args);
+        }
+        finally
+        {
+            ent.Comp.ReplyingToGizmo = previous;
+        }
+    }
+
+    private void HearSpeech(Entity<GizmoRuntimeComponent> ent, ListenEvent args)
+    {
         Noise(ent, args.Source, "speech", 1);
 
         foreach (var (name, i) in ent.Comp.Parts)
@@ -1125,7 +1143,7 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
         }
 
         var mode = limit < 50 || Setting(ent, part, "whisper").Truthy ? InGameICChatType.Whisper : InGameICChatType.Speak;
-        WithVoice(ent, part, () => _chat.TrySendInGameICMessage(ent, text, mode, ChatTransmitRange.Normal,
+        WithVoice(ent, part, text, () => _chat.TrySendInGameICMessage(ent, text, mode, ChatTransmitRange.Normal,
             checkRadioPrefix: false, ignoreActionBlocker: true));
     }
 

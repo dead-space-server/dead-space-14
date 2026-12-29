@@ -37,12 +37,14 @@ public sealed partial class GizmoCrewSprites : EntitySystem
     {
         base.Initialize();
         SubscribeNetworkEvent<GizmoPortraitReply>(OnReply);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Clear());
+        SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => Clear());
     }
 
     private void Clear()
     {
         _pending = null;
+        _next = TimeSpan.Zero;
+        _attempt = 0;
         _queue.Clear();
         _bake.Clear();
         foreach (var owner in _owners)
@@ -162,15 +164,18 @@ public sealed partial class GizmoCrewSprites : EntitySystem
             Color.Transparent);
         texture.CopyPixelsToMemory<Rgba32>(image =>
         {
-            if (_images.GetValueOrDefault(job.Key) == target)
+            using (texture)
+            using (image)
             {
+                if (!_owners.Remove(job.Owner))
+                    return;
+                _dolls.Cancel(job.Owner);
+                if (!ReferenceEquals(_images.GetValueOrDefault(job.Key), target))
+                    return;
                 image.GetPixelSpan().CopyTo(target.Pixels);
                 if (_textures.TryGetValue(job.Key, out var icon))
                     icon.SetSubImage<Rgba32>((0, 0), size, target.Pixels);
             }
-            if (_owners.Remove(job.Owner))
-                _dolls.Cancel(job.Owner);
-            texture.Dispose();
         });
     }
 }

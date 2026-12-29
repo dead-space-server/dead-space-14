@@ -18,14 +18,13 @@ using static Content.Client.DeadSpace.Gizmo.UI.GizmoChrome;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-public sealed class GizmoArcadeTerminalBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
+public sealed class GizmoArcadeTerminalBoundUserInterface(EntityUid owner, Enum uiKey) : GizmoBoundUserInterface(owner, uiKey)
 {
     private GizmoWorkshop? _workshop;
 
-    protected override void Open()
+    protected override void OpenWindow()
     {
-        base.Open();
-        _workshop = this.CreateWindow<GizmoWorkshop>();
+        _workshop = CreateGizmoWindow<GizmoWorkshop>();
         _workshop.Send = message => SendMessage(message);
     }
 

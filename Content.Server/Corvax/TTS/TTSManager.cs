@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Shared.Corvax.CCCVars;
 using Content.Shared.DeadSpace.TTS;
+using Content.Shared.DeadSpace.Gizmo; //DS-14
 using Content.Server.DeadSpace.TTS;
 using Prometheus;
 using Robust.Shared.Configuration;
@@ -36,6 +37,15 @@ public sealed partial class TTSManager
     private static readonly Counter ReusedCount = Metrics.CreateCounter(
         "tts_reused_count",
         "Amount of reused TTS audio from cache.");
+
+    //DS-14 start
+    private static readonly Counter GizmoRequests = Metrics.CreateCounter(
+        "gizmo_tts_requests_total",
+        "HTTP synthesis requests started by gizmos.",
+        new CounterConfiguration { LabelNames = new[] { "provider" } });
+
+    private int? GizmoLimit(bool gizmo) => gizmo ? _cfg.GetCVar(GizmoCVars.TtsMaxConcurrent) : null;
+    //DS-14 end
 
     [Dependency] private IConfigurationManager _cfg = default!;
 
@@ -75,7 +85,7 @@ public sealed partial class TTSManager
     }
 
     // DS14-start
-    public async Task<byte[]?> ConvertSileroTextToSpeech(string speaker, string ssml)
+    public async Task<byte[]?> ConvertSileroTextToSpeech(string speaker, string ssml, bool gizmo = false) //DS-14
     {
         var generation = _cache.Generation;
         var url = _apiUrl;
@@ -89,9 +99,15 @@ public sealed partial class TTSManager
         WantedCount.Inc();
         try
         {
+            //DS-14 start
             var audio = _cache.GetOrCreate(key, generation,
-                () => MeasureAsync(() => RequestSileroAsync(_sileroClient, url, token, speaker, ssml, cancellation),
-                    "Silero", roundCancellation), out var reused);
+                () => MeasureAsync(() =>
+                {
+                    if (gizmo)
+                        GizmoRequests.WithLabels(TTSVoices.Silero).Inc();
+                    return RequestSileroAsync(_sileroClient, url, token, speaker, ssml, cancellation);
+                }, "Silero", roundCancellation), out var reused, GizmoLimit(gizmo));
+            //DS-14 end
             if (reused)
                 ReusedCount.Inc();
             return await audio.WaitAsync(cancellation).ConfigureAwait(false);
@@ -102,7 +118,7 @@ public sealed partial class TTSManager
         }
     }
 
-    public async Task<byte[]?> ConvertNttsTextToSpeech(string speaker, string text, TtsAudioProfile profile)
+    public async Task<byte[]?> ConvertNttsTextToSpeech(string speaker, string text, TtsAudioProfile profile, bool gizmo = false) //DS-14
     {
         var url = _cfg.GetCVar(TTSProviderCVars.NttsApiUrl);
         var token = _cfg.GetCVar(TTSProviderCVars.NttsApiToken);
@@ -120,7 +136,7 @@ public sealed partial class TTSManager
 
             var processedKey = key with { Profile = profile, Executable = executable };
             var audio = _cache.GetOrCreate(processedKey, generation,
-                () => ProcessNttsAsync(key, token, executable, profile, generation, cancellation), out var reused);
+                () => ProcessNttsAsync(key, token, executable, profile, generation, cancellation, gizmo), out var reused); //DS-14
             if (reused)
                 ReusedCount.Inc();
             return await audio.WaitAsync(cancellation).ConfigureAwait(false);
@@ -163,22 +179,13 @@ public sealed partial class TTSManager
     }
 
     private async Task<byte[]?> ProcessNttsAsync(AudioKey key, string token, string executable, TtsAudioProfile profile,
-        int generation, CancellationToken cancellation)
+        int generation, CancellationToken cancellation, bool gizmo) //DS-14
     {
+        //DS-14 start
         var source = await _cache.GetOrCreate(key, generation,
-            () => MeasureAsync(async () =>
-            {
-                await _nttsRequests.WaitAsync(cancellation).ConfigureAwait(false);
-                try
-                {
-                    return await NttsSpeechSynthesis.RequestAsync(_httpClient, key.Url, token, key.Speaker, key.Text, cancellation)
-                        .ConfigureAwait(false);
-                }
-                finally
-                {
-                    _nttsRequests.Release();
-                }
-            }, "NttsHttp"), out _).WaitAsync(cancellation).ConfigureAwait(false);
+            () => RequestNttsAsync(key, token, cancellation, gizmo), out _, GizmoLimit(gizmo))
+            .WaitAsync(cancellation).ConfigureAwait(false);
+        //DS-14 end
         if (source is null)
             return null;
 
@@ -196,6 +203,31 @@ public sealed partial class TTSManager
             }
         }, "NttsFfmpeg").ConfigureAwait(false);
     }
+
+    //DS-14 start
+    private Task<byte[]?> RequestNttsAsync(AudioKey key, string token, CancellationToken cancellation, bool gizmo)
+    {
+        if (gizmo && !_nttsRequests.Wait(0, cancellation))
+            return Task.FromResult<byte[]?>(null);
+
+        return MeasureAsync(async () =>
+        {
+            if (!gizmo)
+                await _nttsRequests.WaitAsync(cancellation).ConfigureAwait(false);
+            try
+            {
+                if (gizmo)
+                    GizmoRequests.WithLabels(TTSVoices.Ntts).Inc();
+                return await NttsSpeechSynthesis.RequestAsync(_httpClient, key.Url, token, key.Speaker, key.Text, cancellation)
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                _nttsRequests.Release();
+            }
+        }, "NttsHttp");
+    }
+    //DS-14 end
 
     internal static async Task<byte[]> RequestSileroAsync(HttpClient client, string url, string token, string speaker,
         string text, CancellationToken cancellation)

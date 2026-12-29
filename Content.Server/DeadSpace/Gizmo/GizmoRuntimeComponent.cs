@@ -36,6 +36,8 @@ public sealed partial class GizmoRuntimeComponent : Component
     public TimeSpan NextSense;
     public TimeSpan NextDrive;
     public TimeSpan NextSpeak;
+    public TimeSpan NextVoice;
+    internal bool ReplyingToGizmo;
     public int Faults;
 
     public readonly Dictionary<string, double> Frequencies = new();
