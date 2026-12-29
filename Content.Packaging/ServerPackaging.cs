@@ -232,7 +232,22 @@ public static class ServerPackaging
         // DS14-secrets-start
         if (UseSecrets)
         {
-            contentAssemblies = contentAssemblies.Concat(new[] { "Content.DeadSpace.Shared", "Content.DeadSpace.Server" });
+            contentAssemblies = contentAssemblies.Concat(new[]
+            {
+                "Content.DeadSpace.Shared",
+                "Content.DeadSpace.Server",
+                "0Harmony",
+            });
+
+            var secretsDepsFile = Path.Combine(sourcePath, "Content.DeadSpace.Server.deps.json");
+            if (File.Exists(secretsDepsFile))
+            {
+                var secretsDeps = DepsHandler.Load(secretsDepsFile);
+                contentAssemblies = contentAssemblies.Concat(
+                    GetContentAssemblyNamesToCopy(secretsDeps, "Content.DeadSpace.Server"));
+            }
+
+            contentAssemblies = contentAssemblies.Distinct(StringComparer.Ordinal);
         }
         // DS14-secrets-end
 
@@ -267,10 +282,12 @@ public static class ServerPackaging
     }
 
     // This returns both content assemblies (e.g. Content.Server.dll) and dependencies (e.g. Npgsql)
-    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps)
+    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps, string start = "Content.Server")
     {
-        var depsContent = deps.RecursiveGetLibrariesFrom("Content.Server").SelectMany(GetLibraryNames);
-        var depsRobust = deps.RecursiveGetLibrariesFrom("Robust.Server").SelectMany(GetLibraryNames);
+        var depsContent = deps.RecursiveGetLibrariesFrom(start).SelectMany(GetLibraryNames);
+        var depsRobust = deps.Libraries.ContainsKey("Robust.Server")
+            ? deps.RecursiveGetLibrariesFrom("Robust.Server").SelectMany(GetLibraryNames)
+            : [];
 
         var depsContentExclusive = depsContent.Except(depsRobust).ToHashSet();
 
