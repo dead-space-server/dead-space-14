@@ -53,6 +53,9 @@
     - id: GasAnalyzerAmaliz
     - id: HolofanProjectorAmaliz
     - id: trayScannerAmaliz
+    - id: ClothingMangledCloakAmaliz
+    - id: ClothingOldBomberAmaliz
+    - id: WeaponPistolCHIMPAmaliz
   - type: TypingIndicatorClothing
     proto: TypingIndicatorAmaliz
   - type: Tag
@@ -265,6 +268,21 @@
       sprite: _DeadSpace/Sponsor/Amaliz/cloak.rsi
     - type: Clothing
       sprite: _DeadSpace/Sponsor/Amaliz/cloak.rsi
+    - type: Tag
+      tags: [] # ignore "WhitelistChameleon" tag
+
+# Cloak
+- type: entity
+  parent: ClothingNeckBase
+  id: ClothingMangledCloakAmaliz
+  name: истерзанный плащ
+  description: Чёрный плащ с эмблемой на спине. Драный, но все ещё можно носить.
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: Sprite
+      sprite: _DeadSpace/Sponsor/Amaliz/cloak2.rsi
+    - type: Clothing
+      sprite: _DeadSpace/Sponsor/Amaliz/cloak2.rsi
     - type: Tag
       tags: [] # ignore "WhitelistChameleon" tag
 
@@ -659,6 +677,7 @@
 # tools_trayscanner.rsi
 - type: entity
   parent: trayScanner
+  categories: [ HideSpawnMenu ]
   id: trayScannerAmaliz
   name: сканер подпольных коммуникаций
   description: Сканер подпольных коммуникаций. Похож на компактный монитор питания, хотя технически это не он.
@@ -670,6 +689,35 @@
       map: ["base"]
   - type: Item
     sprite: _DeadSpace/Sponsor/Amaliz/tools_trayscanner.rsi
+
+# tools_chimp.rsi
+- type: entity
+  parent: WeaponPistolCHIMP
+  categories: [ HideSpawnMenu ]
+  id: WeaponPistolCHIMPAmaliz
+  name: старомодный М.А.Р.Т.Ы.Х 
+  description: Выглядит как игрушечный бластер из старых мультфильмов про пришельцев, но раскрашенный под тёмные тона, странная эстетика.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/Amaliz/tools_chimp.rsi
+    layers:
+    - state: icon
+      map: ["enum.GunVisualLayers.Base"]
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/Amaliz/tools_chimp.rsi
+
+# bomber.rsi
+- type: entity
+  parent: ClothingOuterBase
+  id: ClothingOldBomberAmaliz
+  categories: [ HideSpawnMenu ]
+  name: старый военный бомбер 
+  description: Бомбер, выглядит старомодно. Пахнет сыростью, но все такой же тёплый хоть и полон заплаток.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Sponsor/Amaliz/bomber.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Sponsor/Amaliz/bomber.rsi
 
 # speech.rsi
 - type: typingIndicator
