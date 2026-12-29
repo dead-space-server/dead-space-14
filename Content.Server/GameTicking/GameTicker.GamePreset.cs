@@ -235,11 +235,15 @@ public sealed partial class GameTicker
         // TODO FIXME AAAAAAAAAAAAAAAAAAAH THIS IS BROKEN
         // Task.Run as a terrible dirty workaround to avoid synchronization context deadlock from .Result here.
         // This whole setup logic should be made asynchronous so we can properly wait on the DB AAAAAAAAAAAAAH
-        var task = Task.Run(async () =>
+        //DS-14 start
+        async Task<int> AddRound()
         {
             var server = await _dbEntryManager.ServerEntity;
             return await _db.AddNewRound(server, playerIds);
-        });
+        }
+
+        var task = _cfg.GetCVar(CCVars.DatabaseSynchronous) ? AddRound() : Task.Run(AddRound);
+        //DS-14 end
 
         _taskManager.BlockWaitOnTask(task);
         RoundId = task.GetAwaiter().GetResult();
