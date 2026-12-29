@@ -19,7 +19,7 @@ public sealed partial class GizmoRuntimeSystem
     private bool CopyFirmware(Device target, GizmoBoardComponent from)
     {
         var r = target.Comp;
-        if (from.Harmful || from.Source.Length is 0 or > GizmoGameCartridgeComponent.MaxSource ||
+        if (from.Harmful || from.Source.Length is 0 or > GizmoTerminalComponent.BoardLimit ||
             from.Blocks.Length > GizmoTerminalComponent.MaxBlockText || !TryComp<GizmoBoardComponent>(r.Board, out var to) ||
             to == from || to.Harmful || r.HardwareChanged || r.Tripped || r.Suspended ||
             from.Interface != "" && !GizmoLayout.TryParse(from.Interface, out _, out _, r.Hardware.Contains("GraphicsCpu")))
@@ -33,7 +33,7 @@ public sealed partial class GizmoRuntimeSystem
         var program = GizmoTerminalSystem.Compile(from.Source, info, out var issues);
         if (program.Harmful || issues.Count != 0 || !info.Exists(p => p.Linked && p.Role == GizmoPartRole.Processor))
             return false;
-        if (to.Source.Length is > 0 and <= GizmoGameCartridgeComponent.MaxSource && to.Source != from.Source)
+        if (to.Source.Length is > 0 and <= GizmoTerminalComponent.BoardLimit && to.Source != from.Source)
         {
             to.Versions.Add(to.Source);
             if (to.Versions.Count > 3)

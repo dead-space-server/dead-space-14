@@ -52,6 +52,12 @@ public sealed partial class GizmoRuntimeSystem
         key = key.ToLowerInvariant();
         var id = part + "." + key;
         var text = value.ToString();
+        if (proto.Role == Role.Injector)
+        {
+            if (key == "target")
+                r.Settings[id] = new V(text is "selected" or "holder" or "seat" ? text : "off");
+            return;
+        }
         if (proto.Role == Role.Gps && (key.StartsWith("grid:", StringComparison.Ordinal) || key.StartsWith("map:", StringComparison.Ordinal)))
         {
             r.Settings[part + ".result"] = Flag(!r.Tripped && WriteBeacon(ent, key, value));
@@ -207,6 +213,9 @@ public sealed partial class GizmoRuntimeSystem
         r.Inputs[part] = number;
         switch (role)
         {
+            case Role.Injector:
+                DoseInjector(ent, part, number);
+                return;
             case Role.Arm:
                 StartArm(ent, part, text);
                 return;

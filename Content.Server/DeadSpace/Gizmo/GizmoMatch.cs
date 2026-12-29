@@ -1,6 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Linq;
+using Robust.Shared.ContentPack;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
@@ -23,11 +25,52 @@ public sealed class GizmoMatch : IGizmoHost, IGizmoGameHost
 
     private HashSet<string> _pictures = new();
     private GizmoInterpreter? _vm;
+    private GizmoArcadeGame? _arcade;
+    private readonly IResourceManager? _resources;
+    private TimeSpan _restartAt;
+    public GizmoArcadeGame.Checkpoint? Progress { get; private set; }
+    private readonly HashSet<string> _pressed = new();
+    private readonly GizmoGameHud? _hud;
+    private string[]? _hudValues;
+    public bool Arcade => _arcade != null;
+    public bool SinglePlayer => Arcade || _hud != null;
+    public string PanelSource => _hud?.Text ?? Source;
+    public GizmoWallFace? HudFace(int width, int height)
+    {
+        if (_hud == null || _hud.Layout.Dock != "full" || _hudValues == null)
+            return null;
+        string Read(string key) => Array.IndexOf(_hud.Fields, key) is var i && i >= 0 ? _hudValues[i] : "";
+        var face = GizmoWallFace.Read(_hud.Layout, "", Read);
+        if (!_hud.Layout.PublicWall || _hud.Layout.Mode != "shared")
+            return null;
+        GizmoWallGrid? grid = null;
+        if (_hud.Grid is { } cells && cells.VisibleFor(Read))
+        {
+            var data = Read(cells.Binding);
+            var length = Math.Min(data.Length, cells.Rows * cells.Columns);
+            var selected = int.TryParse(Read(cells.Selection), out var index) ? index : -1;
+            grid = new GizmoWallGrid(cells.Columns, cells.Rows, cells.Group, cells.Tiles, data[..length], selected);
+        }
+        if (face == null && grid != null)
+            face = new GizmoWallFace(_hud.Layout.Theme, "", true, false, "", "", "", "", "", "", -1, false, width, height);
+        return face == null ? null : face with { Width = width, Height = height, Grid = grid };
+    }
+    public bool CustomMap { get; }
     private string _fault = "";
     private bool _over;
     private bool _won;
     private int _score;
     private float _clock;
+    private int _sequence;
+    private byte _sound;
+    private byte _volume;
+
+    public void Sound(byte sound, byte volume)
+    {
+        _sound = sound;
+        _volume = volume;
+        _sequence = unchecked(_sequence + 1);
+    }
 
     public readonly EntityUid Cartridge;
     public readonly string Source;
@@ -37,41 +80,119 @@ public sealed class GizmoMatch : IGizmoHost, IGizmoGameHost
     public bool Failed => _fault != "";
     public bool Ended => _over;
 
-    public GizmoMatch(EntityUid cart, string source, IPrototypeManager prototypes, int revision)
+    public GizmoMatch(EntityUid cart, string source, IPrototypeManager prototypes, int revision, IResourceManager? resources = null, GizmoArcadeGame.Checkpoint? save = null)
     {
+        _resources = resources;
+        Progress = save;
         Cartridge = cart;
         Source = source;
         Revision = revision;
-        _pictures = GizmoGamePictures.Collect(prototypes);
         if (source.Length > GizmoGameCartridgeComponent.MaxSource)
         {
             _fault = "size";
             return;
         }
+        if (GizmoArcadeLevel.Editable(source))
+        {
+            try
+            {
+                _arcade = new GizmoArcadeGame(GizmoArcadeLevel.Compile(source, resources), revision);
+                CustomMap = true;
+            }
+            catch (GizmoScriptException e)
+            {
+                _fault = e.Message;
+            }
+            return;
+        }
+        var map = GizmoArcadeLevel.Identify(source);
+        if (map != GizmoArcadeMap.None)
+        {
+            _arcade = new GizmoArcadeGame(map, resources ?? IoCManager.Resolve<IResourceManager>());
+            return;
+        }
+        _pictures = GizmoGamePictures.Collect(prototypes);
         var program = GizmoParser.Parse(source, NoParts, NoHarm, out var errors, true, _pictures);
         if (errors.Count != 0)
         {
             _fault = errors[0].ToString();
             return;
         }
+        _hud = program.Hud;
+        CustomMap = _hud != null;
         _vm = new GizmoInterpreter(program, this);
         _fault = _vm.Fire(GizmoEventKind.Start)?.ToString() ?? "";
+        _hudValues = _hud?.Values(_vm, Score);
     }
 
     public GizmoMatchView Snapshot(int seat, int best) =>
         new(Revision, seat, Score, best, _over, _won,
             _actors.Where(a => a.Visible).Select(a => new GizmoFigure(a.X, a.Y, a.Picture)).ToArray(),
-            _labels.Select(l => new GizmoFigure(l.X, l.Y, l.Text)).ToArray());
+            _labels.Select(l => new GizmoFigure(l.X, l.Y, l.Text)).ToArray(), _arcade?.Snapshot(), _hudValues, _sequence, _sound, _volume,
+            _arcade != null && CustomMap ? (Progress?.Stage + 1 ?? 0) : -1);
 
     public void Leave(EntityUid viewer)
     {
         if (Seats.Remove(viewer, out var seat) && seat != 0)
             _held.RemoveWhere(k => k.StartsWith("p2", StringComparison.Ordinal) == (seat == 2));
+        if (Arcade && seat == 1)
+        {
+            _pressed.Clear();
+            _held.Clear();
+        }
         NextInput.Remove(viewer);
+    }
+
+    public bool Input(EntityUid user, string id, string value, TimeSpan now)
+    {
+        if (id is "!new" or "!resume")
+        {
+            if (_arcade == null || Failed || !CustomMap || Seats.GetValueOrDefault(user) != 1 ||
+                now < _restartAt || value.Length != 0 || id == "!resume" && Progress == null)
+                return false;
+            _restartAt = now + TimeSpan.FromSeconds(2);
+            var root = GizmoArcadeLevel.Compile(Source, _resources);
+            _arcade = id == "!new" ? new GizmoArcadeGame(root, Revision) : Progress!.Resume(root, Revision);
+            _score = _arcade.Score;
+            _won = _over = false;
+            _pressed.Clear();
+            _held.Clear();
+            return true;
+        }
+        if (_over || Failed || Seats.GetValueOrDefault(user) != 1 || now < NextInput.GetValueOrDefault(user) ||
+            id.Length is < 3 or > 26 || id[0] != '@' || !"0123456789abcdef".Contains(id[1]) || value.Length > 80)
+            return false;
+        NextInput[user] = now + TimeSpan.FromSeconds(0.06);
+        var key = id[2..];
+        if (_arcade != null)
+        {
+            var stage = (byte) "0123456789abcdef".IndexOf(id[1]);
+            return key.StartsWith('#')
+                ? _arcade.BoardInput(stage, key[1..], value)
+                : _arcade.Click(stage, key, value);
+        }
+        if (id[1] != '0' || _vm == null || _hud == null || !_hud.Input(_vm, key, value, _hudValues!))
+            return false;
+        _fault = _vm.Fire(GizmoEventKind.Click, key, 1200)?.ToString() ?? "";
+        _hudValues = _hud.Values(_vm, Score);
+        return !Failed;
     }
 
     public void Key(EntityUid user, string command, bool down, TimeSpan now)
     {
+        if (Arcade)
+        {
+            if (_over || Seats.GetValueOrDefault(user) != 1 || !GizmoArcadeGame.Command(command))
+                return;
+            if (down)
+            {
+                if (_held.Add(command))
+                    _pressed.Add(command);
+            }
+            else
+                _held.Remove(command);
+            return;
+        }
         if (_vm == null || _over || Failed || !Seats.TryGetValue(user, out var seat) || seat == 0 ||
             command is not ("left" or "right" or "up" or "down" or "act"))
             return;
@@ -89,6 +210,24 @@ public sealed class GizmoMatch : IGizmoHost, IGizmoGameHost
 
     public void Advance()
     {
+        if (_arcade != null)
+        {
+            if (!_over && Seats.ContainsValue(1))
+            {
+                foreach (var key in _held)
+                {
+                    if (key is not ("pause" or "use" or "letters" or "torch" or "inventory" or "consume"))
+                        _pressed.Add(key);
+                }
+                _arcade.Advance(_pressed);
+                Progress = _arcade.Save ?? Progress;
+                _pressed.Clear();
+                _over = _arcade.Ended;
+                _won = _arcade.Won;
+                _score = _arcade.Score;
+            }
+            return;
+        }
         if (_vm == null || Failed || _over)
             return;
         _clock += 0.1f;
@@ -115,6 +254,8 @@ public sealed class GizmoMatch : IGizmoHost, IGizmoGameHost
 
         _labels.Clear();
         _fault = _vm.Fire(GizmoEventKind.Tick, budget: 1800)?.ToString() ?? "";
+        if (_hud != null)
+            _hudValues = _hud.Values(_vm, Score);
     }
 
     private Actor? Find(string name)
@@ -229,7 +370,7 @@ public sealed class GizmoMatch : IGizmoHost, IGizmoGameHost
 
     public void Sprite(string name, double x, double y, string picture)
     {
-        if (name.Length == 0 || name.Length > 24 || picture.Length > 32 || !_pictures.Contains(picture))
+        if (name.Length == 0 || name.Length > 24 || picture.Length > 32 || !_pictures.Contains(picture) && !GizmoSpriteCatalog.Portrait(picture))
             return;
         var actor = Find(name);
         if (actor == null)

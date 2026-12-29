@@ -1,5 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Client.DeadSpace.Gizmo.Arcade;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
@@ -27,7 +29,7 @@ public sealed class GizmoPanelBoundUserInterface(EntityUid owner, Enum uiKey) : 
     {
         base.ReceiveMessage(message);
         if (message is GizmoMatchView frame)
-            _window?.Display(frame);
+            _window?.Display(frame, Owner);
         if (message is GizmoPanelView view)
             _window?.Display(view);
     }
@@ -35,7 +37,102 @@ public sealed class GizmoPanelBoundUserInterface(EntityUid owner, Enum uiKey) : 
 
 public sealed class GizmoPanelWindow : GizmoLabWindow
 {
-    private readonly BoxContainer _root = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8 };
+    private readonly GizmoWidgetPane _widgets = new();
+    public event Action<GizmoPanelInput>? Send;
+
+    public GizmoPanelWindow()
+    {
+        Title = "GizmoUI";
+        MinSize = SetSize = new Vector2(680, 426);
+        _widgets.Send += msg => Send?.Invoke(msg);
+        Contents.AddChild(_widgets);
+    }
+
+    private GizmoGameBoard? _game;
+    private Label? _record;
+    private readonly Button _newGame = new() { Text = Loc.GetString("gizmo-work-newgame") };
+    private readonly Button _resume = new();
+    private int _gameSeat = -1;
+    private int _gameRevision = -1;
+
+    public void Display(GizmoMatchView frame, EntityUid owner)
+    {
+        if (_game == null)
+        {
+            Contents.RemoveAllChildren();
+            var box = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, VerticalExpand = true };
+            _record = new Label();
+            _game = new GizmoGameBoard { Panel = owner };
+            var header = new BoxContainer();
+            _record.HorizontalExpand = true;
+            _record.ClipText = true;
+            header.AddChild(_record);
+            header.AddChild(_newGame);
+            header.AddChild(_resume);
+            box.AddChild(header);
+            void Restart(string action)
+            {
+                Send?.Invoke(new GizmoPanelInput(action, "", _gameRevision));
+                _game.GrabKeyboardFocus();
+            }
+            _newGame.OnPressed += _ => Restart("!new");
+            _resume.OnPressed += _ => Restart("!resume");
+            box.AddChild(_game);
+            Contents.AddChild(box);
+            if (frame.Arcade != null)
+            {
+                MinSize = new Vector2(520, 390);
+                SetSize = new Vector2(900, 620);
+            }
+            else
+                MinSize = SetSize = new Vector2(640, 680);
+            _game.GrabKeyboardFocus();
+        }
+        if (_gameSeat != frame.Seat || _gameRevision != frame.Revision)
+        {
+            _gameSeat = frame.Seat;
+            _gameRevision = frame.Revision;
+            _game.HudController = (id, value) => Send?.Invoke(new GizmoPanelInput(id, value, _gameRevision));
+            _game.Controller = frame.Seat == 0 ? null : (key, down) =>
+                Send?.Invoke(new GizmoPanelInput(key, down ? "down" : "up", _gameRevision));
+        }
+        if (frame.Arcade is { } arcade)
+            Title = Loc.GetString("gizmo-arcade-" + arcade.Map.ToString().ToLowerInvariant());
+        _record!.Text = Loc.GetString(frame.Seat == 0 ? "gizmo-match-watch" : "gizmo-match-player",
+            ("seat", frame.Seat), ("best", frame.Best));
+        _newGame.Visible = _resume.Visible = frame.Seat == 1 && frame.Checkpoint >= 0;
+        _resume.Disabled = frame.Checkpoint <= 0;
+        _resume.Text = Loc.GetString("gizmo-work-continue") + (frame.Checkpoint > 0 ? $"  {frame.Checkpoint}" : "");
+        _game.Receive(frame);
+    }
+
+    public void Display(GizmoPanelView view)
+    {
+        _widgets.Display(view);
+        Title = _widgets.PanelTitle;
+    }
+}
+
+internal sealed class GizmoWidgetPane : ScrollContainer
+{
+    private readonly BoxContainer _root = new() { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 8, HorizontalExpand = true };
+    private GizmoCells? Board;
+
+    internal void FitBoard(float height)
+    {
+        if (Board is not { } board || board.DesiredSize.Y <= 0)
+            return;
+        var controls = MathF.Max(0, _root.DesiredSize.Y - board.DesiredSize.Y);
+        board.Fit(height - controls - 3);
+    }
+
+    public string PanelTitle = "GizmoUI";
+    public GizmoWidgetPane()
+    {
+        VerticalExpand = HorizontalExpand = true;
+        AddChild(_root);
+    }
+
     private readonly List<Action<Dictionary<string, string>>> _refresh = new();
     public event Action<GizmoPanelInput>? Send;
     private GizmoPanelView? _view;
@@ -54,46 +151,14 @@ public sealed class GizmoPanelWindow : GizmoLabWindow
         return font;
     }
 
-    public GizmoPanelWindow()
-    {
-        Title = "GizmoUI";
-        MinSize = SetSize = new Vector2(680, 426);
-        var scroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true };
-        scroll.AddChild(_root);
-        Contents.AddChild(scroll);
-    }
-
-    private GizmoGameBoard? _game;
-    private Label? _record;
-
-    public void Display(GizmoMatchView frame)
-    {
-        if (_game == null)
-        {
-            Contents.RemoveAllChildren();
-            var box = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, VerticalExpand = true };
-            _record = new Label();
-            _game = new GizmoGameBoard();
-            if (frame.Seat != 0)
-                _game.Controller = (key, down) => Send?.Invoke(new GizmoPanelInput(key, down ? "down" : "up", frame.Revision));
-            box.AddChild(_record);
-            box.AddChild(_game);
-            Contents.AddChild(box);
-            MinSize = SetSize = new Vector2(640, 680);
-            _game.GrabKeyboardFocus();
-        }
-        _record!.Text = Loc.GetString(frame.Seat == 0 ? "gizmo-match-watch" : "gizmo-match-player",
-            ("seat", frame.Seat), ("best", frame.Best));
-        _game.Receive(frame);
-    }
-
-    public void Display(GizmoPanelView view)
+    public void Display(GizmoPanelView view, GizmoLayout? parsed = null)
     {
         if (view.Layout != "" || _view?.Page != view.Page || _view.Locked != view.Locked || _view.Revision != view.Revision)
         {
             if (view.Layout != "")
                 _source = view.Layout;
-            if (!GizmoLayout.TryParse(_source, out var layout, out _, true))
+            var layout = parsed;
+            if (layout == null && !GizmoLayout.TryParse(_source, out layout, out _, true))
                 return;
             _refresh.Clear();
             _root.RemoveAllChildren();
@@ -105,7 +170,7 @@ public sealed class GizmoPanelWindow : GizmoLabWindow
                 "mono" => Color.White,
                 _ => GizmoChrome.Mint,
             };
-            Title = $"GizmoUI   {layout.Width * 640} × {layout.Height * 360}   {view.Page}" + (view.Locked ? "   [RO]" : "");
+            PanelTitle = $"GizmoUI   {layout.Width * 640} × {layout.Height * 360}   {view.Page}" + (view.Locked ? "   [RO]" : "");
             foreach (var node in layout.Root.Children)
                 Add(_root, node, view);
         }
@@ -195,6 +260,12 @@ public sealed class GizmoPanelWindow : GizmoLabWindow
                     Add(slot, widget.Children[i], view);
                 }
                 break;
+            case "cells":
+                var board = Board = new GizmoCells(widget, view.Locked, Submit);
+                parent.AddChild(board);
+                _refresh.Add(data => board.Update(Read(data), data.GetValueOrDefault(widget.Fixed, ""),
+                    data.GetValueOrDefault(widget.Selection, "")));
+                break;
             case "number":
                 var number = new LineEdit
                 {
@@ -247,12 +318,13 @@ public sealed class GizmoPanelWindow : GizmoLabWindow
             case "keypad" or "dpad":
                 var pad = new GridContainer
                 {
-                    Columns = 3, HorizontalExpand = true,
+                    Columns = widget.InlinePad ? 5 : 3, HorizontalExpand = true,
                     HSeparationOverride = widget.Gap, VSeparationOverride = widget.Gap,
                 };
                 parent.AddChild(pad);
                 foreach (var key in widget.Kind == "keypad"
                              ? new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "enter" }
+                             : widget.InlinePad ? new[] { "left", "up", "stop", "down", "right" }
                              : new[] { "", "up", "", "left", "stop", "right", "", "down", "" })
                 {
                     if (key == "")
@@ -265,6 +337,7 @@ public sealed class GizmoPanelWindow : GizmoLabWindow
                         "up" => "↑", "left" => "←", "down" => "↓", "right" => "→",
                         "stop" => "STOP", "enter" => "OK", "clear" => "C", _ => key,
                     };
+                    caption = widget.Captions?.GetValueOrDefault(key, caption) ?? caption;
                     pad.AddChild(Key(caption, view.Locked, () => Submit(key)));
                 }
                 break;

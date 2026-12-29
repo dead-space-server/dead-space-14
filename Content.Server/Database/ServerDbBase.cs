@@ -30,7 +30,7 @@ using Content.DeadSpace.Interfaces.Server;
 
 namespace Content.Server.Database
 {
-    public abstract class ServerDbBase
+    public abstract partial class ServerDbBase //DS-14
     {
         private readonly ISawmill _opsLog;
 

@@ -132,7 +132,18 @@ public sealed partial class GizmoRuntimeSystem
         if (_queue.Count == 0)
             return;
 
-        _processing.Clear();
+        try
+        {
+            ProcessBatch();
+        }
+        finally
+        {
+            _processing.Clear();
+        }
+    }
+
+    private void ProcessBatch()
+    {
         if (_queue.Count > 1 && _queue.Any(q => q.Runtime.Vm?.Priority(q.Kind, q.Target) > 0))
             _processing.AddRange(_queue.OrderByDescending(q => q.Runtime.Vm?.Priority(q.Kind, q.Target) ?? 0));
         else
@@ -181,7 +192,6 @@ public sealed partial class GizmoRuntimeSystem
             }
             if (item.Variable.Length > 0 && runtime.Vm != null)
                 runtime.Vm.Variables[item.Variable] = item.Value;
-            // Several people may cross one gate before its event queue is drained.
             var latest = runtime.WeaponScan;
             if (item.Kind == GizmoEventKind.Scan)
                 runtime.WeaponScan = item.WeaponScan;
@@ -524,7 +534,7 @@ public sealed partial class GizmoRuntimeSystem
             return;
         }
 
-        if (!MountItem(ent, ref args))
+        if (!TryFillInjector(ent, ref args) && !MountItem(ent, ref args))
             HandleContact(ent, ref args);
     }
 
@@ -654,6 +664,8 @@ public sealed partial class GizmoRuntimeSystem
 
         field = field.ToLowerInvariant();
         var r = ent.Comp;
+        if (proto.Role == GizmoPartRole.Injector)
+            return ReadInjector(ent, part, field);
         if (proto.Role is >= GizmoPartRole.PowerFeed and <= GizmoPartRole.ShiftClock)
             return ReadFeed(ent, proto.Role, index, field);
         if (proto.Role == GizmoPartRole.Automation)

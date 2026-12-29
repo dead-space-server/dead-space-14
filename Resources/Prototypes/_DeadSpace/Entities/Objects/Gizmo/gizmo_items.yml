@@ -319,6 +319,7 @@
       sprite: _DeadSpace/Objects/Gizmo/misc.rsi
       state: game_program
   - type: GizmoGameCartridge
+    source: ""
   - type: StaticPrice
     price: 40
 
@@ -923,3 +924,21 @@
     whitelist:
       components:
       - GizmoCharging
+
+- type: entity
+  parent: GizmoGameCartridge
+  id: GizmoGameCartridgeHangar
+  name: картридж «DOOM»
+  description: Игра от первого лица для настенного дисплея или КПК.
+  components:
+  - type: GizmoGameCartridge
+    source: 'loadmap "E1M1"'
+
+- type: entity
+  parent: GizmoGameCartridge
+  id: GizmoGameCartridgeCastle
+  name: картридж «Wolfenstein 3D»
+  description: Игра от первого лица для настенного дисплея или КПК.
+  components:
+  - type: GizmoGameCartridge
+    source: 'loadmap "WL6"'

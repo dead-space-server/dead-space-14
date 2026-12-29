@@ -192,6 +192,100 @@
         acts: ["Destruction"]
 
 - type: entity
+  id: GizmoArcadeTerminal
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: игровой терминал «Пиксель»
+  description: Тут можно придумать игру, проверить её и записать на картридж.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/terminal.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - sprite: _DeadSpace/Objects/Gizmo/arcade_terminal.rsi
+      state: deck
+    - sprite: _DeadSpace/Objects/Gizmo/arcade_terminal.rsi
+      state: screen
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: GizmoTerminal
+    arcadeOnly: true
+  - type: ActivatableUI
+    key: enum.GizmoTerminalUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.GizmoTerminalUiKey.Key:
+        type: GizmoArcadeTerminalBoundUserInterface
+  - type: ItemSlots
+    slots:
+      gizmo_game:
+        name: gizmo-slot-game
+        whitelist:
+          components:
+          - GizmoGameCartridge
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_game: !type:ContainerSlot
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_game
+  - type: Machine
+    board: GizmoArcadeTerminalMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Malfunctionable
+  - type: GizmoInfectable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassSmash
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+
+- type: entity
+  parent: GizmoTerminalMachineCircuitboard
+  id: GizmoArcadeTerminalMachineCircuitboard
+  name: игровой терминал «Пиксель» (машинная плата)
+  description: Плата для сборки терминала разработки игр.
+  components:
+  - type: MachineBoard
+    prototype: GizmoArcadeTerminal
+
+- type: entity
   id: GizmoPrinter
   parent: BaseLatheLube
   name: 3D-принтер

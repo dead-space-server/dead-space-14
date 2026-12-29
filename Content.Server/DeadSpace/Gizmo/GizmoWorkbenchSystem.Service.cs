@@ -16,11 +16,8 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoWorkbenchSystem
 {
-    [Dependency] private SharedHandsSystem _benchHands = default!;
-    [Dependency] private IResourceManager _resources = default!;
     [Dependency] private MaterialStorageSystem _materials = default!;
 
-    private static readonly ResPath SchematicsRoot = new("/gizmo/schematics");
     private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, IgnoreReadOnlyProperties = true };
 
     private static bool LayoutPresent(GizmoBoardLayout? layout) =>
@@ -33,58 +30,6 @@ public sealed partial class GizmoWorkbenchSystem
         var files = GizmoJson.Read<Dictionary<string, GizmoBoardLayout>>(reader, GizmoBoardTemplate.MaxEncodedLength, Options);
         return files is { Count: <= 16 } && files.All(entry =>
             GizmoBoardTemplate.ValidName(entry.Key) && LayoutPresent(entry.Value)) ? files : null;
-    }
-
-    private GizmoBoardLayout? Schematics(Bench ent, EntityUid user, string name = "", GizmoBoardLayout? save = null)
-    {
-        if (!TryComp<ActorComponent>(user, out var actor))
-            return null;
-
-        var path = SchematicsRoot / (actor.PlayerSession.UserId + ".json");
-        try
-        {
-            var files = new Dictionary<string, GizmoBoardLayout>();
-            if (_resources.UserData.Exists(path))
-            {
-                using var reader = _resources.UserData.OpenText(path);
-                if (ReadSchematics(reader) is not { } loaded)
-                {
-                    _popup.PopupEntity(Loc.GetString("gizmo-template-io-error"), ent, user);
-                    return null;
-                }
-                files = loaded;
-            }
-
-            if (save != null)
-            {
-                if (!GizmoBoardTemplate.ValidName(name) || files.Count >= 16 && !files.ContainsKey(name))
-                {
-                    _popup.PopupEntity(Loc.GetString("gizmo-schematic-limit"), ent, user);
-                    return null;
-                }
-                files[name] = save;
-                var encoded = JsonSerializer.Serialize(files, Options);
-                if (encoded.Length > GizmoBoardTemplate.MaxEncodedLength)
-                {
-                    _popup.PopupEntity(Loc.GetString("gizmo-schematic-size"), ent, user);
-                    return null;
-                }
-                _resources.UserData.CreateDir(SchematicsRoot);
-                using var writer = _resources.UserData.OpenWriteText(path);
-                writer.Write(encoded);
-                _popup.PopupEntity(Loc.GetString("gizmo-schematic-saved", ("name", name)), ent, user);
-            }
-
-            _ui.ServerSendUiMessage(ent.Owner, GizmoWorkbenchUiKey.Key,
-                new GizmoSchematicsMessage(files.Keys.Order().ToArray()), user);
-            return files.GetValueOrDefault(name);
-        }
-        catch (Exception e)
-        {
-            Log.Error($"Failed to access schematics: {e}");
-            _popup.PopupEntity(Loc.GetString("gizmo-template-io-error"), ent, user);
-            return null;
-        }
     }
 
     private bool ApplyLayout(Bench ent, GizmoBoardComponent board, GizmoBoardLayout layout, EntityUid user)
@@ -140,16 +85,9 @@ public sealed partial class GizmoWorkbenchSystem
             Recycle(ent, msg.Key, user);
             return;
         }
-        if (msg.Action == GizmoBenchAction.Preview)
-        {
-            if (_clock.CurTime < ent.Comp.NextSchematicWrite || !GizmoBoardTemplate.ValidName(msg.Key))
-                return;
-            ent.Comp.NextSchematicWrite = _clock.CurTime + TimeSpan.FromSeconds(0.5);
-            if (Schematics(ent, user, msg.Key) is { } preview &&
-                GizmoNetlist.Validate(preview, 32, 24, 560, 32, _proto) == GizmoLayoutError.None)
-                _ui.ServerSendUiMessage(ent.Owner, GizmoWorkbenchUiKey.Key, new GizmoPreviewMessage(preview), user);
+        if (msg.Action is GizmoBenchAction.Preview or GizmoBenchAction.Load or GizmoBenchAction.Import or
+            GizmoBenchAction.Save or GizmoBenchAction.Export)
             return;
-        }
         if (Board(ent) is not { } board)
             return;
 
@@ -157,23 +95,10 @@ public sealed partial class GizmoWorkbenchSystem
         var editable = b.Stage is GizmoBoardStage.Drawn or GizmoBoardStage.Blank;
         switch (msg.Action)
         {
-            case GizmoBenchAction.Export:
-            case GizmoBenchAction.Import:
-            case GizmoBenchAction.Save:
-            case GizmoBenchAction.Load:
             case GizmoBenchAction.Begin:
-                if (!editable && msg.Action is not (GizmoBenchAction.Save or GizmoBenchAction.Export))
+                if (!editable)
                     return;
-                GizmoDiskComponent? disk = null;
-                if (msg.Action is GizmoBenchAction.Import or GizmoBenchAction.Export &&
-                    (_benchHands.GetActiveItem(user) is not { } held || !TryComp(held, out disk) || disk.Kind != GizmoDiskKind.Empty))
-                {
-                    _popup.PopupEntity(Loc.GetString("gizmo-bench-disk-hand"), ent, user);
-                    return;
-                }
-                var layout = msg.Action == GizmoBenchAction.Import ? disk?.Schematic :
-                    msg.Action == GizmoBenchAction.Load ? Schematics(ent, user, msg.Key) :
-                    editable ? msg.Layout : b.Layout;
+                var layout = msg.Layout;
                 if (layout == null || !LayoutPresent(layout) || layout.Parts.Count == 0)
                 {
                     _popup.PopupEntity(Loc.GetString("gizmo-schematic-empty"), ent, user);
@@ -185,23 +110,9 @@ public sealed partial class GizmoWorkbenchSystem
                     _popup.PopupEntity(Loc.GetString("gizmo-layout-error-" + error.ToString().ToLowerInvariant()), ent, user);
                     return;
                 }
-                if (msg.Action is GizmoBenchAction.Export or GizmoBenchAction.Save)
-                {
-                    if (_clock.CurTime < ent.Comp.NextSchematicWrite)
-                        return;
-                    ent.Comp.NextSchematicWrite = _clock.CurTime + TimeSpan.FromSeconds(0.5);
-                    if (disk != null)
-                    {
-                        disk.Schematic = layout.Clone();
-                        _popup.PopupEntity(Loc.GetString("gizmo-bench-exported"), ent, user);
-                    }
-                    else
-                        Schematics(ent, user, msg.Key.Trim(), layout);
-                    return;
-                }
                 if (!ApplyLayout(ent, b, layout, user))
                     return;
-                b.Stage = msg.Action is GizmoBenchAction.Load or GizmoBenchAction.Import ? GizmoBoardStage.Drawn : GizmoBoardStage.Soldering;
+                b.Stage = GizmoBoardStage.Soldering;
                 break;
 
             case GizmoBenchAction.Edit:

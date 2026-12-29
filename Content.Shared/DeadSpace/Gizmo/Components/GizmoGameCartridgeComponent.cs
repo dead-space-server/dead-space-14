@@ -10,7 +10,9 @@ public sealed partial class GizmoGameCartridgeComponent : Component
 {
     [DataField] public int BestScore;
     [DataField] public string BestSource = "";
-    public const int MaxSource = 8000;
+    public Arcade.GizmoArcadeGame.Checkpoint? Checkpoint;
+    public HashSet<string> Portraits = new();
+    public const int MaxSource = 32000;
 
     [DataField]
     public string Source = GizmoGameDocument.Example;

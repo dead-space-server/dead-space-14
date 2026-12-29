@@ -51,7 +51,7 @@ public sealed class GizmoCodeEdit : Control
         set => _file = value;
     }
 
-    public bool Game { get; set; }
+    public bool Game { get => _buffer.Game; set => _buffer.Game = value; }
     public bool Panel { get => _buffer.Panel; set => _buffer.Panel = value; }
     public string? WatchPrompt { get; set; }
 
@@ -69,11 +69,10 @@ public sealed class GizmoCodeEdit : Control
 
     public void Mirror(GizmoTerminalView view)
     {
-        if (Text != view.Text && !SetText(view.Text))
+        if ((Text != view.Text || Game != view.Game) && !SetText(view.Text, view.Game))
             return;
 
         File = view.File;
-        Game = view.Game;
         WatchPrompt = view.Prompt;
         _buffer.Place(view.Row, view.Column);
     }
@@ -113,6 +112,17 @@ public sealed class GizmoCodeEdit : Control
     }
 
     public string Text => _buffer.Text;
+    internal IReadOnlyList<string> Diagnostics => _errors;
+
+    public bool SetText(string text, bool game)
+    {
+        var previous = Game;
+        Game = game;
+        if (SetText(text))
+            return true;
+        Game = previous;
+        return false;
+    }
 
     public bool SetText(string text)
     {
@@ -236,6 +246,11 @@ public sealed class GizmoCodeEdit : Control
         var prompt = _prompt;
         var line = _cmdline;
         LeaveMode();
+        if (prompt == ':' && line.Trim() == "errors" && _errors.Count != 0)
+        {
+            ShowHelp(_errors.ToArray());
+            return;
+        }
         _errors.Clear();
         if (prompt != ':')
             _buffer.Find(line, prompt == '?');
@@ -418,6 +433,12 @@ public sealed class GizmoCodeEdit : Control
             return;
         _suppressChar = false;
         var key = args.Key;
+        if (args.Control && !args.Alt && !args.System && key == Keyboard.Key.S && !_help)
+        {
+            args.Handle();
+            Command?.Invoke("w");
+            return;
+        }
         if (args.Control || args.Alt || args.System)
             return;
         if (key == Keyboard.Key.Escape)
@@ -494,7 +515,6 @@ public sealed class GizmoCodeEdit : Control
             CompleteWord();
         else if (!_insert && key is >= Keyboard.Key.A and <= Keyboard.Key.Z)
         {
-            // Normal commands use physical keys even with a Russian input layout.
             var letter = (char) ((args.Shift ? 'A' : 'a') + (int) key - (int) Keyboard.Key.A);
             _buffer.Key(letter);
             _suppressChar = true;
@@ -595,7 +615,7 @@ public sealed class GizmoCodeEdit : Control
         "u :redo . undo / redo / repeat",
         "/ ? n N   search / repeat",
         ":%s/a/b/g replace literal text",
-        ":w name   :w  :wq  :e name  :q",
+        ":hub  :nuggets  :help git  :learn  :errors  :q",
         ":make  :step  :flash  :flashcart",
     };
 
@@ -683,7 +703,8 @@ public sealed class GizmoCodeEdit : Control
         handle.DrawRect(new UIBox2(0, PixelSize.Y - lineHeight * 2 - 4, PixelSize.X, PixelSize.Y), GizmoTermTheme.Wash);
         handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight * 2), status, GizmoTermTheme.Accent);
         if (_errors.Count > 0)
-            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight), _errors[0],
+            handle.DrawString(font, new Vector2(6, PixelSize.Y - lineHeight),
+                _errors.Count > 1 ? $"[{_errors.Count} :errors] " + _errors[0] : _errors[0],
                 GizmoTermTheme.Get(_saveConfirmed ? GizmoInk.Code : GizmoInk.Errors));
     }
 

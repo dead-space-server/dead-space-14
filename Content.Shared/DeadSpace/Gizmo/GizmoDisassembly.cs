@@ -37,7 +37,7 @@ public sealed class GizmoDisassemblyChoice(int id, int register) : BoundUserInte
 
 public static class GizmoSafety
 {
-    private static readonly string[] Combat = { "shock", "heat", "flash", "charge", "mount", "trigger", "ammo", "servo", "iff", "safety", "fancharge" };
+    private static readonly string[] Combat = { "shock", "heat", "flash", "charge", "mount", "trigger", "ammo", "servo", "iff", "safety", "fancharge", "injector" };
 
     public static bool Restricted(string source)
     {

@@ -29,7 +29,7 @@ public sealed partial class GizmoRuntimeSystem
             _hands.IsHolding(user, scope) && InReach(user, body) &&
             (runtime.Operator == user || _caseAccess.IsOpenFor(body.Comp, user) || Researcher(body, user)) &&
             TryComp<GizmoBoardComponent>(runtime.Board, out var board) &&
-            board.Source.Length <= GizmoGameCartridgeComponent.MaxSource &&
+            board.Source.Length <= GizmoTerminalComponent.BoardLimit &&
             (!board.Harmful && !GizmoSafety.Restricted(board.Source) || _caseAccess.IsOpenFor(body.Comp, user));
     }
 

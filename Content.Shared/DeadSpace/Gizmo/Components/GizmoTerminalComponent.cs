@@ -13,6 +13,11 @@ namespace Content.Shared.DeadSpace.Gizmo.Components;
 public sealed partial class GizmoTerminalComponent : Component
 {
     [DataField]
+    public bool ArcadeOnly;
+
+    public int CartridgeEpoch;
+
+    [DataField]
     public string BoardSlot = "gizmo_board";
 
     [DataField]
@@ -30,8 +35,11 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public float PanelDelay = 3f;
 
+    public const int BoardLimit = 8000;
+    public const int BoardLines = 500;
+
     [DataField]
-    public int MaxSource = GizmoGameCartridgeComponent.MaxSource;
+    public int MaxSource = BoardLimit;
 
     public const int MaxBlockText = 25000;
 
@@ -76,7 +84,6 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public bool LoadedGame;
 
-    [DataField]
     public List<GizmoOsFile> Files = new();
 }
 
@@ -154,6 +161,7 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
     public readonly bool HasDisk;
     public readonly GizmoDiskKind DiskKind;
     public readonly bool Short;
+    public int CartridgeEpoch;
     public readonly bool HasGame;
     public readonly string GameSource;
     public readonly bool Booted;
@@ -231,6 +239,9 @@ public enum GizmoTerminalEject : byte
 public sealed class GizmoTerminalWriteGameMessage : BoundUserInterfaceMessage
 {
     public readonly string Source;
+
+    public int CartridgeEpoch = -1;
+    public bool Overwrite;
 
     public GizmoTerminalWriteGameMessage(string source)
     {

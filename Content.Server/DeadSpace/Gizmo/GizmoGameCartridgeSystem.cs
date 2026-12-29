@@ -26,6 +26,7 @@ public sealed partial class GizmoGameCartridgeSystem : EntitySystem
             return;
 
         ent.Comp.Source = SafeSource(cartridge);
+        ent.Comp.Portraits = new HashSet<string>(cartridge.Portraits);
     }
 
     private void OnReady(Entity<GizmoGameCartridgeComponent> ent, ref CartridgeUiReadyEvent args)
@@ -33,6 +34,6 @@ public sealed partial class GizmoGameCartridgeSystem : EntitySystem
         _loader.UpdateCartridgeUiState(args.Loader, new GizmoGameUiState(SafeSource(ent.Comp)));
     }
 
-    private static string SafeSource(GizmoGameCartridgeComponent cartridge) =>
+    internal static string SafeSource(GizmoGameCartridgeComponent cartridge) =>
         cartridge.Source is { Length: <= GizmoGameCartridgeComponent.MaxSource } source ? source : "";
 }

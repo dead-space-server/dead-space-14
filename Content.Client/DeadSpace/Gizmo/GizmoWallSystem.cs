@@ -1,5 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Client.DeadSpace.Gizmo.Arcade;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.Wall;
@@ -31,10 +33,12 @@ internal readonly record struct GizmoWallView(int Width, int Height, Direction F
 internal sealed class GizmoWallSurface : IDisposable
 {
     private readonly IRenderTexture _target;
+    private GizmoArcadeTexture? _game;
     private readonly Texture[] _sections;
     private readonly List<int> _history;
     private GizmoWallFace? _painted;
     private int _step = -1;
+    public EntityUid Panel;
     public GizmoWallFace Face;
     public bool Visible;
     public bool Ready => _step >= 0;
@@ -71,12 +75,43 @@ internal sealed class GizmoWallSurface : IDisposable
                 _history.RemoveAt(0);
             _history.Add(Face.Percent);
         }
-        handle.RenderInRenderTarget(_target, () => painter.Paint(handle, Face, Size, step, _history), Color.Transparent);
+        Texture? view = null;
+        if (_game != null && (_game.Level.Stage != Face.Arcade?.Stage || _game.Level.Map != Face.Arcade?.Map || _game.Revision != Face.Arcade?.Revision))
+        {
+            _game.Dispose();
+            _game = null;
+        }
+        if (Face.Arcade is { } arcade)
+        {
+            _game ??= IoCManager.Resolve<GizmoArcadeGraphics>().Create(Panel, arcade, true);
+            if (_game == null)
+                return;
+            view = _game.Update(arcade, arcade.Letters);
+        }
+        handle.RenderInRenderTarget(_target, () =>
+        {
+            if (view == null)
+            {
+                painter.Paint(handle, Face, Size, step, _history);
+                return;
+            }
+            var w = Size.Width * GizmoWallPainter.Cell;
+            var h = Size.Height * GizmoWallPainter.Cell;
+            handle.DrawRect(new UIBox2(0, 0, w, h), Color.Black);
+            var height = MathF.Min(h - 4, (w - 4) * 0.75f);
+            var width = MathF.Min(w - 4, height * 16f / 9);
+            handle.DrawTextureRect(view, new UIBox2((w - width) / 2, (h - height) / 2,
+                (w + width) / 2, (h + height) / 2));
+        }, Color.Transparent);
         _painted = Face;
         _step = step;
     }
 
-    public void Dispose() => _target.Dispose();
+    public void Dispose()
+    {
+        _game?.Dispose();
+        _target.Dispose();
+    }
 }
 
 public sealed partial class GizmoWallSystem : EntitySystem
@@ -188,6 +223,7 @@ public sealed partial class GizmoWallSystem : EntitySystem
                 _screens[uid] = surface = new GizmoWallSurface(_clyde, face, view.Size, surface);
             }
             surface.Visible = true;
+            surface.Panel = uid;
             surface.Face = face;
             if (!surface.Ready)
             {

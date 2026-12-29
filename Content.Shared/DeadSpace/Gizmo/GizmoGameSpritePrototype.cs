@@ -21,9 +21,18 @@ public sealed partial class GizmoGameSpritePrototype : IPrototype
 
 public static class GizmoGamePictures
 {
+    public static SpriteSpecifier? Picture(IPrototypeManager prototypes, string id)
+    {
+        if (GizmoSpriteCatalog.Find(id) is { Crew: < 0 } entry)
+            return entry.Picture;
+        return prototypes.TryIndex<GizmoGameSpritePrototype>(id, out var sprite) ? sprite.Sprite : null;
+    }
+
     public static HashSet<string> Collect(IPrototypeManager prototypes)
     {
         var ids = new HashSet<string>();
+        foreach (var item in GizmoSpriteCatalog.All)
+            ids.Add(item.Id);
         foreach (var sprite in prototypes.EnumeratePrototypes<GizmoGameSpritePrototype>())
         {
             if (sprite.ID.Length == 0 || sprite.ID.Length > 32)

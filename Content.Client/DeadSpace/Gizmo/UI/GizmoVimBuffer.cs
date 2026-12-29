@@ -2,16 +2,17 @@
 
 using System.Linq;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Components;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-/// <summary>Local editing only. Terminal commands and file transfers belong to the window.</summary>
 public sealed class GizmoVimBuffer
 {
     public bool Panel;
-    private int MaxText => Panel ? GizmoLayout.Limit : GizmoGameCartridgeComponent.MaxSource;
-    private const int MaxCount = 500;
+    public bool Game;
+    private int MaxText => Panel ? GizmoLayout.Limit : Game ? GizmoProject.MaxSource : GizmoTerminalComponent.BoardLimit;
+    private int MaxCount => Game && !Panel ? GizmoProject.MaxLines : GizmoTerminalComponent.BoardLines;
     private const int HistoryLimit = 64;
     private readonly record struct Snapshot(string Text, int Cursor);
 
@@ -82,7 +83,7 @@ public sealed class GizmoVimBuffer
         }
         if (source.Length > MaxText || rows > MaxCount || width > 200)
         {
-            Message?.Invoke($"Limit: {MaxText} chars, 500 lines, 200 chars per line");
+            Message?.Invoke($"Limit: {MaxText} chars, {MaxCount} lines, 200 chars per line");
             return false;
         }
         if (!CombatUnlocked && GizmoSafety.Restricted(source))
@@ -139,7 +140,6 @@ public sealed class GizmoVimBuffer
         from.RemoveAt(from.Count - 1);
     }
 
-    // Check the entire resulting buffer, including joins, substitutions and pasted fragments.
     private bool Replace(int start, int end, string value, int cursor, bool insert = false)
     {
         if (value.Length > MaxText)

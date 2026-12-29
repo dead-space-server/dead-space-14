@@ -6,11 +6,13 @@ using Content.Client.DeadSpace.PdaArcade;
 using Content.Client.Eye;
 using Content.Client.Viewport;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -37,9 +39,11 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
             if (EntMan.TryGetComponent<GizmoTerminalComponent>(Owner, out var terminal))
                 _window?.SaveDraft(terminal);
             _window?.SetCamera(null);
+            _window?.CloseStudio();
         };
+        _window.OnCrew += request => SendMessage(request);
+        _window.OnHub += request => SendMessage(request);
         _window.OnView += view => SendMessage(new GizmoTerminalViewMessage(view));
-        _window.OnCheck += source => SendMessage(new GizmoTerminalUploadMessage(source, "") { CheckOnly = true });
         _window.OnUpload += (source, blocks) =>
         {
             var layout = _window.LayoutUpload;
@@ -51,18 +55,19 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
         _window.OnCommand += line => SendMessage(new GizmoOsCommandMessage(line));
         _window.OnTraceAnswer += choice => SendMessage(choice);
         _window.OnExamineMemory += request => SendMessage(request);
-        _window.OnSave += (name, source, game) => SendMessage(new GizmoOsSaveMessage(name, source, game));
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);
+        if (message is GizmoCrewMenu crew)
+            _window?.CrewResult(crew);
+        if (message is GizmoHubResult library)
+            _window?.HubResult(library);
         if (message is GizmoCameraFeedMessage feed)
             _window?.SetCamera(feed.Camera);
         if (message is GizmoTerminalViewMessage screen)
             _window?.Mirror(screen.View);
-        if (message is GizmoOsSaveResult result)
-            _window?.Saved(result);
         if (message is GizmoDisassembly challenge)
             _window?.BeginDisassembly(challenge);
         if (message is GizmoMemoryDump dump)
@@ -78,7 +83,7 @@ public sealed class GizmoTerminalBoundUserInterface : BoundUserInterface
     }
 }
 
-public sealed class GizmoTerminalWindow : DefaultWindow
+public sealed partial class GizmoTerminalWindow : DefaultWindow
 {
     private static readonly Color Bg = Color.FromHex("#070a08");
     private static readonly Color Bar = Color.FromHex("#0c120e");
@@ -89,13 +94,11 @@ public sealed class GizmoTerminalWindow : DefaultWindow
 
     private static readonly string[] TagNames = { "sh", "edit", "blocks", "play", "disk", "set" };
 
-    public event Action<string>? OnCheck;
     public event Action<string, string>? OnUpload;
     public event Action<GizmoDiskKind>? OnWriteDisk;
     public event Action<string>? OnWriteGame;
     public event Action<GizmoTerminalEject>? OnEject;
     public event Action<string>? OnCommand;
-    public event Action<string, string, bool>? OnSave;
 
     public event Action<GizmoDisassemblyChoice>? OnTraceAnswer;
     public event Action<GizmoExamineMemory>? OnExamineMemory;
@@ -121,6 +124,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private readonly GizmoTermButton _uploadBlocks;
     private readonly GizmoGameBoard _gameBoard;
     private readonly Label _gameStatus;
+    private string? _previewSource;
     private readonly GizmoTermButton _writeGame;
     private readonly Label _diskStatus;
     private readonly BoxContainer _antivirusButtons;
@@ -225,6 +229,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         };
         barRow.AddChild(_close);
 
+        barRow.AddChild(new GizmoHubButton(() => OpenHub(), true));
+        OnClose += () => _hub?.Close();
+
         _barAuth = new Label
         {
             HorizontalExpand = true,
@@ -273,6 +280,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
 
         var blocksPage = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, VerticalExpand = true, Margin = new Thickness(8) };
         _blocks = new GizmoBlockEditor();
+        _blocks.Learn += () => OpenHub(learn: true);
         _uploadBlocks = Button("flash blocks", font);
         _uploadBlocks.OnPressed += () => OnUpload?.Invoke("", _blocks.Serialize());
         blocksPage.AddChild(_blocks);
@@ -287,10 +295,19 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         var run = Button("run", font);
         run.OnPressed += () => RunGame();
         _writeGame = Button("write cartridge", font);
-        _writeGame.OnPressed += () => OnWriteGame?.Invoke(_editor.Text);
+        _writeGame.OnPressed += () => OnWriteGame?.Invoke(Packed(_previewSource ?? _editor.Text, true));
         var ejectGame = Button("eject cartridge", font);
         ejectGame.OnPressed += () => OnEject?.Invoke(GizmoTerminalEject.Game);
         side.AddChild(run);
+        var studio = Button("mapedit", font);
+        studio.OnPressed += () => StudioCommand("mapedit");
+        side.AddChild(studio);
+        var hud = Button("HUD", font);
+        hud.OnPressed += () => StudioCommand("hud");
+        side.AddChild(hud);
+        var crew = Button("crew", font);
+        crew.OnPressed += () => StudioCommand("crew");
+        side.AddChild(crew);
         side.AddChild(_writeGame);
         side.AddChild(ejectGame);
         var pictures = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
@@ -377,7 +394,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
     private string _layout = "";
     private string? _originalLayout;
     public string? LayoutUpload => _originalLayout == null || LayoutSource == _originalLayout ? null : LayoutSource;
-    private bool _include;
     public string LayoutSource => _editor.Panel ? _editor.Text : _layout;
     private GizmoPanelWindow? _previewPanel;
 
@@ -419,7 +435,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _boardBuffer = "";
             _originalLayout = state.Interface;
             _layout = state.Interface ?? "";
-            _include = false;
         }
         else if (_originalLayout != state.Interface)
         {
@@ -439,7 +454,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _blocks.Load("");
             _stepVm = null;
             _loadedSource = _loadedBlocks = "";
-            _saving = null;
         }
         _boardEpoch = state.BoardEpoch;
         if (terminal != null && terminal.Draft?.Epoch != state.BoardEpoch)
@@ -452,6 +466,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _watching = _cover.Visible = watching;
             if (watching)
             {
+                _hub?.Close();
+                ForgetGit();
+                CloseStudio();
                 _prompt?.ReleaseKeyboardFocus();
                 _editor.ReleaseKeyboardFocus();
                 _bootDone = true;
@@ -539,16 +556,10 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         else if (!watching && state.LoadEpoch != _epoch && state.LoadedName.Length > 0)
         {
             _epoch = state.LoadEpoch;
-            var include = _include;
-            _include = false;
-            if (include)
-                _editor.SetText(state.LoadedSource + "\n" + _editor.Text);
-            else
-                PanelMode(GizmoOs.FileLimit(state.LoadedSource) == GizmoLayout.Limit);
-            if (!include && _editor.SetText(state.LoadedSource))
+            PanelMode(GizmoOs.FileLimit(state.LoadedSource) == GizmoLayout.Limit);
+            if (_editor.SetText(state.LoadedSource, state.LoadedGame))
             {
                 _editor.File = state.LoadedName.StartsWith('#') ? "" : state.LoadedName;
-                _editor.Game = state.LoadedGame;
             }
             Launch(1);
         }
@@ -794,6 +805,26 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
+        if (GitCommand(line))
+            return;
+        if (line == "learn")
+        {
+            OpenHub(learn: true);
+            return;
+        }
+        if (line == "nuggets")
+        {
+            OpenHub("", true);
+            return;
+        }
+        if (line is "hub" or "ls" || line.StartsWith("load ", StringComparison.Ordinal))
+        {
+            OpenHub(line.StartsWith("load ", StringComparison.Ordinal) ? line[5..] : "");
+            return;
+        }
+        if (StudioCommand(line) || OpenSprites(line))
+            return;
+
         if (line is "blocks" or "play" or "disk" or "set")
         {
             Launch(line == "blocks" ? 2 : line == "play" ? 3 : line == "disk" ? 4 : 5);
@@ -884,24 +915,78 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _title.Text = " " + (_page + 1) + ":" + name;
     }
 
-    private (string Name, string Source, bool Game, bool Quit)? _saving;
-
-    public void Saved(GizmoOsSaveResult result)
+    public event Action<GizmoHubRequest>? OnHub;
+    private GizmoHubWindow? _hub;
+    internal void HubResult(GizmoHubResult result)
     {
-        if (_saving is not { } pending)
+        if (_watching)
             return;
-        _saving = null;
-        _editor.SetSaveResult(result);
-        if (!result.Success || pending.Source != _editor.Text || pending.Game != _editor.Game)
+        if (result.Imports != null)
+            _imports = result.Imports;
+        if (result.Packages != null)
+        {
+            _packages = result.Packages;
+            _stepVm = null;
+        }
+        if (GitResult(result))
             return;
-        _editor.File = pending.Name;
+        _hub?.Receive(result);
+        _studio?.ReceiveHub(result);
+    }
+
+    internal bool LoadHubFile(GizmoHubResult result)
+    {
+        if (_watching || result.Item is not { } item || item.Kind == "scheme")
+            return false;
+        var game = item.Kind is "game" or "map";
+        if (game ? !GizmoProject.Fits(result.Text) :
+            result.Text.Length > (item.Kind == "ui" ? GizmoLayout.Limit : GizmoTerminalComponent.BoardLimit))
+            return false;
+        if (result.Action == "learn" && item.Kind == "board" && _originalLayout == null)
+            return false;
+        CloseStudio();
+        PanelMode(item.Kind == "ui");
+        if (!_editor.SetText(result.Text, game))
+            return false;
+        _editor.File = item.Name;
+        if (item.Kind == "board")
+        {
+            _boardBuffer = result.Text;
+            _layout = result.Panel;
+            _blocks.Load(result.Blocks);
+        }
+        _previewSource = null;
         PaintTitle();
-        if (pending.Quit && _page == 1)
-            CloseApp();
+        Launch(result.Action == "learn" && result.Blocks.Length > 0 ? 2 : 1);
+        return true;
+    }
+
+    private void OpenHub(string name = "", bool nuggets = false, bool learn = false)
+    {
+        if (_watching)
+            return;
+        _hub?.Close();
+        string Mode() => _editor.Panel ? "ui" : _editor.Game ? "game" : "code";
+        _hub = new GizmoHubWindow(Mode(), name == "" ? _editor.File : name, q => OnHub?.Invoke(q),
+            kind => kind == "board" ? new GizmoHubRequest("commit") :
+                kind == Mode() || kind == "lib" && !_editor.Panel ? new GizmoHubRequest("commit") { Text = _editor.Text } : null,
+            LoadHubFile);
+        _hub.Saved = q =>
+        {
+            if (q.Kind == Mode() && q.Text == _editor.Text)
+                _editor.File = q.Name;
+            PaintTitle();
+        };
+        _hub.OnClose += () => _hub = null;
+        _hub.OpenCentered();
+        _hub.Parts = _parts;
+        _hub.Start(learn ? "learn" : nuggets ? "lib" : "", nuggets ? name : "");
     }
 
     internal void OnEditor(string line)
     {
+        if (StudioCommand(line))
+            return;
         if (line is "q" or "q!" or "quit")
         {
             CloseApp();
@@ -918,7 +1003,33 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _editor.ShowHelp(GizmoPartHelp.Describe(line[5..], _parts, IoCManager.Resolve<IPrototypeManager>()));
             return;
         }
-        if (line is "example" or "example!" || line.StartsWith("example ") || line.StartsWith("example! "))
+        if (line is "map" or "map!" || line.StartsWith("map ", StringComparison.Ordinal) || line.StartsWith("map! ", StringComparison.Ordinal))
+        {
+            var template = line.Split(' ', 2).ElementAtOrDefault(1)?.Trim().ToUpperInvariant() ?? "";
+            if (template is not ("" or "E1M1" or "WL6"))
+            {
+                _editor.ShowHelp(GizmoPartHelp.Describe("map", _parts, IoCManager.Resolve<IPrototypeManager>()));
+                return;
+            }
+            if (_editor.Panel || !line.StartsWith("map!", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(_editor.Text))
+            {
+                _editor.SetErrors([Loc.GetString("gizmo-map-busy")]);
+                return;
+            }
+            _editor.Game = true;
+            _editor.File = "";
+            _editor.SetText(template == "" ? GizmoArcadeLevel.Example :
+                GizmoArcadeLevel.Template(template == "WL6" ? GizmoArcadeMap.Castle : GizmoArcadeMap.Hangar,
+                    IoCManager.Resolve<IResourceCache>()));
+            PaintTitle();
+            return;
+        }
+        if (line is "learn" or "example")
+        {
+            OpenHub(learn: true);
+            return;
+        }
+        if (line == "example!" || line.StartsWith("example ") || line.StartsWith("example! "))
         {
             var exampleId = line.Split(' ', 2).ElementAtOrDefault(1)?.Trim() ?? "";
             if (!GizmoExamples.Library.TryGetValue(exampleId == "clock" ? "shift" : exampleId, out var pair))
@@ -943,7 +1054,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         }
         if (line is "version 1" or "version 2" or "version 3")
         {
-            _include = false;
             OnCommand?.Invoke(line);
             return;
         }
@@ -966,10 +1076,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _editor.ShowHelp(_stepHost.Scene());
             return;
         }
-        if (line.StartsWith("include ", StringComparison.Ordinal) && GizmoOs.ValidName(line[8..]))
+        if (line == "nuggets")
         {
-            _include = true;
-            OnCommand?.Invoke("load " + line[8..]);
+            OpenHub("", true);
             return;
         }
         if (line == "ui")
@@ -994,9 +1103,16 @@ public sealed class GizmoTerminalWindow : DefaultWindow
                 _previewPanel.OpenCentered();
             }
             else if (line == "flash")
-                OnUpload?.Invoke(_boardBuffer, "");
+                OnUpload?.Invoke(Packed(_boardBuffer, false), "");
             else
                 _editor.SetErrors(["GizmoUI OK"]);
+            return;
+        }
+        if (line is "board" or "make board" && _editor.Game &&
+            (_editor.Text.Length > GizmoTerminalComponent.BoardLimit ||
+                _editor.Text.Count(c => c == '\n') >= GizmoTerminalComponent.BoardLines))
+        {
+            _editor.SetErrors([Loc.GetString("gizmo-script-error-too-long")]);
             return;
         }
         if (line == "game" || line == "board")
@@ -1027,7 +1143,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
                 return;
             }
 
-            OnUpload?.Invoke(_editor.Text, "");
+            OnUpload?.Invoke(Packed(_editor.Text, false), "");
             return;
         }
 
@@ -1039,7 +1155,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
                 return;
             }
 
-            OnWriteGame?.Invoke(_editor.Text);
+            OnWriteGame?.Invoke(Packed(_editor.Text, true));
             return;
         }
 
@@ -1076,11 +1192,8 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
-        if (line == "sprites")
-        {
-            Sprites();
+        if (OpenSprites(line) || GeometryHelp(line))
             return;
-        }
 
         if (line == "cmp")
         {
@@ -1093,24 +1206,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         var args = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         if (args.Length == 0)
             return;
-        var name = args.Length == 2 ? args[1].Trim().ToLowerInvariant() : _editor.File;
-        if (args[0] is "w" or "write" or "wq" or "x" or "e" or "edit")
+        if (args[0] is "hub" or "w" or "write" or "wq" or "x" or "e" or "edit")
         {
-            if (!GizmoOs.ValidName(name))
-            {
-                _editor.SetErrors(new[] { "Name required. Use :w name or :e name" });
-                return;
-            }
-            if (_saving != null)
-                return;
-            if (args[0] is "e" or "edit")
-            {
-                _include = false;
-                OnCommand?.Invoke("load " + name);
-                return;
-            }
-            _saving = (name, _editor.Text, _editor.Game, args[0] is "wq" or "x");
-            OnSave?.Invoke(name, _editor.Text, _editor.Game);
+            OpenHub(args.Length == 2 ? args[1].Trim() : _editor.File);
             return;
         }
         _editor.SetErrors(new[] { "Unknown command. Use :help" });
@@ -1130,7 +1228,8 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         _stepHost.Trace.Clear();
         if (_editor.Game)
         {
-            var result = _gameBoard.Step(_editor.Text);
+            _previewSource = null;
+            var result = _gameBoard.Step(Packed(_editor.Text, true));
             ShowStep(result);
             Launch(3);
             return;
@@ -1141,9 +1240,9 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _stepVm = null;
             _stepText = _editor.Text;
             _stepStarted = false;
-            var program = GizmoParser.Parse(_editor.Text,
+            var program = GizmoParser.Parse(Packed(_editor.Text, false),
                 _parts.Where(p => p.Linked).ToDictionary(p => p.Name, p => p.Role),
-                _parts.Where(p => p.Linked).ToDictionary(p => p.Name, p => p.Harmful), out var errors);
+                _parts.Where(p => p.Linked).ToDictionary(p => p.Name, p => p.Harmful), out var errors, libraries: _imports);
             if (errors.Count > 0)
             {
                 ShowStep(errors[0].ToString());
@@ -1216,35 +1315,19 @@ public sealed class GizmoTerminalWindow : DefaultWindow
             _editor.Mark(line);
     }
 
-    private void Sprites()
-    {
-        var lines = new List<string>();
-        foreach (var picture in GizmoGamePictures.Collect(IoCManager.Resolve<IPrototypeManager>()).OrderBy(id => id))
-        {
-            if (lines.Count >= 12)
-                break;
-            lines.Add(picture);
-        }
-
-        if (lines.Count == 0)
-            lines.Add("no pictures");
-        _editor.SetErrors(lines);
-    }
-
     private void RunGame()
     {
-        _gameStatus.Text = _gameBoard.Play(_editor.Text);
+        _previewSource = null;
+        _gameStatus.Text = _gameBoard.Play(Packed(_editor.Text, true));
         if (_gameStatus.Text.Length == 0)
-            _gameStatus.Text = "running. arrows move, click acts.";
+            _gameStatus.Text = _gameBoard.ArcadeActive
+                ? Loc.GetString("gizmo-arcade-focus")
+                : "running. arrows move, click acts.";
     }
 
+    internal IReadOnlyList<string> Diagnostics => _editor.Diagnostics;
     private void Make(bool game)
     {
-        if (!game && _editor.Text.Contains("import ", StringComparison.Ordinal))
-        {
-            OnCheck?.Invoke(_editor.Text);
-            return;
-        }
         var roles = new Dictionary<string, GizmoPartRole>();
         var harm = new Dictionary<string, bool>();
         if (!game)
@@ -1259,7 +1342,7 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         }
 
         var pictures = game ? GizmoGamePictures.Collect(IoCManager.Resolve<IPrototypeManager>()) : null;
-        GizmoParser.Parse(_editor.Text, roles, harm, out var errors, game, pictures);
+        GizmoParser.Parse(Packed(_editor.Text, game), roles, harm, out var errors, game, pictures, libraries: _imports);
         var lines = new List<string>();
         foreach (var error in errors)
             lines.Add(error.Line + ": " + error.Message);
@@ -1363,31 +1446,6 @@ public sealed class GizmoTerminalWindow : DefaultWindow
         var advance = _font.GetCharMetrics(new System.Text.Rune('0'), _shellScale)?.Advance ?? 12;
         var columns = Math.Max(24, (_shellWidth - (int) (24 * _shellScale)) / Math.Max(1, advance));
         _shell.Text = string.Join("\n", GizmoCodeEdit.WrapLines(_shellSource.Split('\n'), columns));
-    }
-
-    private Control PictureList(Font font)
-    {
-        var list = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        var prototypes = IoCManager.Resolve<IPrototypeManager>();
-        foreach (var picture in prototypes.EnumeratePrototypes<GizmoGameSpritePrototype>().OrderBy(sprite => sprite.ID))
-        {
-            if (picture.ID.Length == 0 || picture.ID.Length > 32)
-                continue;
-            var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, Margin = new Thickness(0, 2) };
-            row.AddChild(new TextureRect
-            {
-                Texture = _gameBoard.GetFrame(picture.Sprite),
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                MinSize = new Vector2(28, 28),
-            });
-            var id = picture.ID;
-            var button = Button(id, font) ;
-            button.OnPressed += () => _editor.Insert(id + " ");
-            row.AddChild(button);
-            list.AddChild(row);
-        }
-
-        return list;
     }
 
     private Label Ink(string text, Font font, bool gold = false)
@@ -1603,6 +1661,8 @@ public sealed class GizmoTermButton : PanelContainer
             Paint();
         }
     }
+
+    public void Caption(string text) => _label.Text = " " + text;
 
     public GizmoTermButton(string text, Font font)
     {

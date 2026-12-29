@@ -57,6 +57,8 @@
   - GizmoRobotChassisWheel
   - GizmoDataDisk
   - GizmoGameCartridge
+  - GizmoGameCartridgeHangar
+  - GizmoGameCartridgeCastle
   - GizmoSolderingIron
   - HandheldOscilloscope
   - NeuroClip
@@ -128,6 +130,7 @@
   recipes:
   - GizmoWorkbenchMachineCircuitboard
   - GizmoTerminalMachineCircuitboard
+  - GizmoArcadeTerminalMachineCircuitboard
   - GizmoPrinterMachineCircuitboard
 
 - type: latheRecipe
@@ -399,6 +402,11 @@
   parent: BaseCircuitboardRecipe
   id: GizmoTerminalMachineCircuitboard
   result: GizmoTerminalMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: GizmoArcadeTerminalMachineCircuitboard
+  result: GizmoArcadeTerminalMachineCircuitboard
 
 - type: latheRecipe
   parent: BaseCircuitboardRecipe
@@ -1119,3 +1127,21 @@
     Glass: 150
     Plastic: 100
     Gold: 50
+
+- type: latheRecipe
+  id: GizmoGameCartridgeHangar
+  categories: [ GizmoMemory ]
+  result: GizmoGameCartridgeHangar
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50
+
+- type: latheRecipe
+  id: GizmoGameCartridgeCastle
+  categories: [ GizmoMemory ]
+  result: GizmoGameCartridgeCastle
+  completetime: 2
+  materials:
+    Plastic: 100
+    Glass: 50

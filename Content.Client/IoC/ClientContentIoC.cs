@@ -49,6 +49,8 @@ namespace Content.Client.IoC
             collection.Register<IScreenshotHook, ScreenshotHook>();
             collection.Register<FullscreenHook, FullscreenHook>();
             collection.Register<IClickMapManager, ClickMapManager>();
+            collection.Register<Content.Client.DeadSpace.Gizmo.Arcade.GizmoStationSprites>(); //DS-14
+            collection.Register<Content.Client.DeadSpace.Gizmo.Arcade.GizmoArcadeGraphics>(); //DS-14
             collection.Register<IClientAdminManager, ClientAdminManager>();
             collection.Register<ISharedAdminManager, ClientAdminManager>();
             collection.Register<EuiManager, EuiManager>();

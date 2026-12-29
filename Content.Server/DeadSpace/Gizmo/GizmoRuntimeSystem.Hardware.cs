@@ -170,7 +170,7 @@ public sealed partial class GizmoRuntimeSystem
             {
                 r.WatchMode = "";
                 if (TryComp<GizmoBoardComponent>(r.Board, out var saved) && saved.Versions.Count > 0 &&
-                    saved.Versions[^1].Length <= GizmoGameCartridgeComponent.MaxSource)
+                    saved.Versions[^1].Length <= GizmoTerminalComponent.BoardLimit)
                 {
                     var info = r.Parts.Select(p => new GizmoTerminalPartInfo(p.Key, r.Net.Protos[p.Value]!.ID,
                         r.Net.Protos[p.Value]!.Role, r.Net.LinkedToProcessor(p.Value), r.Net.Protos[p.Value]!.Harmful)).ToList();

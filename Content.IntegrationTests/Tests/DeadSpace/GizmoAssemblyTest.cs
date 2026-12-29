@@ -706,7 +706,7 @@ public sealed partial class GizmoAssemblyTest
                 return entities.GetComponent<GizmoRuntimeComponent>(shell);
             }
 
-            var valid = "on start done = 1 end".PadRight(GizmoGameCartridgeComponent.MaxSource);
+            var valid = "on start done = 1 end".PadRight(GizmoTerminalComponent.BoardLimit);
             var active = Boot(valid);
             Assert.That(active.Vm, Is.Not.Null, active.LastError);
             Assert.That(active.Vm.Variables["done"].Truthy, Is.True);
@@ -719,8 +719,8 @@ public sealed partial class GizmoAssemblyTest
 
     [TestCase(true, 0)]
     [TestCase(false, 0)]
-    [TestCase(true, GizmoGameCartridgeComponent.MaxSource)]
-    [TestCase(true, GizmoGameCartridgeComponent.MaxSource + 1)]
+    [TestCase(true, GizmoTerminalComponent.BoardLimit)]
+    [TestCase(true, GizmoTerminalComponent.BoardLimit + 1)]
     public async Task GizmoFirmwareRequiresNamedSender(bool allowed, int size)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
@@ -748,7 +748,7 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(slots.TryInsert(rack, "gizmo_board", Board(entities, at, "on start x = 1 end"), user), Is.True);
             source = source.PadRight(size);
             entities.GetComponent<GizmoBoardComponent>(main).Source = source;
-            var accepted = allowed && size <= GizmoGameCartridgeComponent.MaxSource;
+            var accepted = allowed && size <= GizmoTerminalComponent.BoardLimit;
             receiver.UpdateSource = allowed ? sender : rack;
             receiver.UpdateUntil = TimeSpan.MaxValue;
             entities.EventBus.RaiseLocalEvent(sender, new ActivateInWorldEvent(user, sender, true));
@@ -1205,12 +1205,16 @@ public sealed partial class GizmoAssemblyTest
                 new GizmoWorkbenchSolderMessage(SolderStep.Finish, "") { Actor = user });
 
             var first = Insert();
+            Assert.That(ui.TryGetUiState<GizmoWorkbenchBoundUserInterfaceState>(bench, GizmoWorkbenchUiKey.Key, out _), Is.False);
+            ui.OpenUi(bench, GizmoWorkbenchUiKey.Key, user);
             Assert.That(State().Stored.Count, Is.EqualTo(5));
             Finish();
             Assert.That(first.Stage, Is.EqualTo(GizmoBoardStage.Soldered));
             Assert.That(State().Stored, Is.Empty);
             Assert.That(State().Solder, Is.EqualTo(5));
             Assert.That(parts.All(id => !entities.EntityExists(id)), Is.True);
+            ui.CloseUi(bench, GizmoWorkbenchUiKey.Key, user);
+            Assert.That(ui.TryGetUiState<GizmoWorkbenchBoundUserInterfaceState>(bench, GizmoWorkbenchUiKey.Key, out _), Is.False);
             Assert.That(slots.TryEject(bench, "gizmo_board", null, out _), Is.True);
             var second = Insert();
             Finish();
@@ -1292,7 +1296,7 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
-    public async Task SchematicsCopyOnlyTheLayoutToAnotherBench()
+    public async Task GizmoHubTestLegacyBenchMessagesCannotLoadLayouts()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -1322,12 +1326,12 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, disk), Is.True);
             var source = Workbench(out _);
             entities.EventBus.RaiseLocalEvent(source, new GizmoBenchMessage(GizmoBenchAction.Export, "", layout) { Actor = user });
-            Assert.That(entities.GetComponent<GizmoDiskComponent>(disk).Schematic, Is.Not.Null);
+            Assert.That(entities.GetComponent<GizmoDiskComponent>(disk).Schematic, Is.Null);
             ui.CloseUi(source, GizmoWorkbenchUiKey.Key, user);
             var dest = Workbench(out var copy);
             entities.EventBus.RaiseLocalEvent(dest, new GizmoBenchMessage(GizmoBenchAction.Import, "") { Actor = user });
-            Assert.That(copy.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
-            Assert.That(copy.Layout.Parts.Single().Name, Is.EqualTo("bat1"));
+            Assert.That(copy.Stage, Is.EqualTo(GizmoBoardStage.Blank));
+            Assert.That(copy.Layout.Parts, Is.Empty);
             Assert.That(copy.Installed, Is.Empty);
             ui.CloseUi(dest, GizmoWorkbenchUiKey.Key, user);
             var first = Workbench(out _);
@@ -1335,7 +1339,8 @@ public sealed partial class GizmoAssemblyTest
             ui.CloseUi(first, GizmoWorkbenchUiKey.Key, user);
             var next = Workbench(out var board);
             entities.EventBus.RaiseLocalEvent(next, new GizmoBenchMessage(GizmoBenchAction.Load, name) { Actor = user });
-            Assert.That(board.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
+            Assert.That(board.Stage, Is.EqualTo(GizmoBoardStage.Blank));
+            entities.EventBus.RaiseLocalEvent(next, new GizmoBenchMessage(GizmoBenchAction.Begin, "", layout) { Actor = user });
             Assert.That(board.Layout.Parts.Single().QuarterTurns, Is.EqualTo(1));
             Assert.That(board.Layout.Traces, Is.EqualTo(layout.Traces));
             Assert.That(board.Layout.Vias, Is.EqualTo(layout.Vias));
@@ -1378,10 +1383,6 @@ public sealed partial class GizmoAssemblyTest
             entities.EventBus.RaiseLocalEvent(terminal, new GizmoTemplateSave("Судья") { Actor = user });
             entities.DeleteEntity(terminal);
             entities.DeleteEntity(original);
-            entities.EventBus.RaiseEvent(EventSource.Local, new Content.Shared.GameTicking.RoundRestartCleanupEvent());
-            user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
-            server.System<MindSystem>().ControlMob(player.UserId, user);
-            Assert.That(player.AttachedEntity, Is.EqualTo(user));
             var other = entities.SpawnAtPosition("GizmoAdminTerminal", map.GridCoords);
             Assert.That(ui.TryOpenUi(other, GizmoTemplateUiKey.Key, user), Is.True);
             Assert.That(ui.TryGetUiState<GizmoTemplateList>(other, GizmoTemplateUiKey.Key, out var state), Is.True);
@@ -1414,7 +1415,7 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
-    public async Task FullTemplateDirectoryLimitsLoadingAndRejectsNewSaves()
+    public async Task GizmoHubTestAdminTemplatesAreRoundLocalAndBounded()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Fresh = true, Dirty = true });
         var server = pair.Server;
@@ -1449,12 +1450,25 @@ public sealed partial class GizmoAssemblyTest
             var ui = server.System<UserInterfaceSystem>();
             Assert.That(ui.TryOpenUi(terminal, GizmoTemplateUiKey.Key, user), Is.True);
             Assert.That(ui.TryGetUiState<GizmoTemplateList>(terminal, GizmoTemplateUiKey.Key, out var state), Is.True);
+            Assert.That(state.Names, Is.Empty);
+            for (var i = 0; i < limit; i++)
+                entities.EventBus.RaiseLocalEvent(terminal, new GizmoTemplateSave($"Temp {i}") { Actor = user });
+            Assert.That(ui.TryGetUiState<GizmoTemplateList>(terminal, GizmoTemplateUiKey.Key, out state), Is.True);
             Assert.That(state.Names.Count, Is.EqualTo(limit));
             entities.EventBus.RaiseLocalEvent(terminal, new GizmoTemplateSave("Extra") { Actor = user });
             Assert.That(data.DirectoryEntries(dir).Count(), Is.EqualTo(limit + 1));
             var before = entities.Count<GizmoBoardComponent>();
             entities.EventBus.RaiseLocalEvent(terminal, new GizmoTemplatePrint(state.Names.Keys.First()) { Actor = user });
             Assert.That(entities.Count<GizmoBoardComponent>(), Is.EqualTo(before + 1));
+            entities.EventBus.RaiseEvent(EventSource.Local, new Content.Shared.GameTicking.RoundRestartCleanupEvent());
+            user = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            server.System<MindSystem>().ControlMob(player.UserId, user);
+            var second = entities.SpawnAtPosition("GizmoAdminTerminal", map.GridCoords);
+            Assert.That(ui.TryOpenUi(second, GizmoTemplateUiKey.Key, user), Is.True);
+            Assert.That(ui.TryGetUiState<GizmoTemplateList>(second, GizmoTemplateUiKey.Key, out state), Is.True);
+            Assert.That(state.Names, Is.Empty);
+            ui.CloseUi(second, GizmoTemplateUiKey.Key, user);
+            Assert.That(ui.TryGetUiState<GizmoTemplateList>(second, GizmoTemplateUiKey.Key, out _), Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -1678,11 +1692,17 @@ public sealed partial class GizmoAssemblyTest
             ui.CloseUi(terminal, key, first);
             Assert.That(comp.Operator, Is.EqualTo(second));
             Assert.That(comp.View, Is.Null);
+            Assert.That(ui.TryGetUiState<GizmoTerminalBoundUserInterfaceState>(terminal, key, out _), Is.True);
             ui.CloseUi(terminal, key, second);
             Assert.That(comp.Operator, Is.Null);
+            Assert.That(ui.TryGetUiState<GizmoTerminalBoundUserInterfaceState>(terminal, key, out _), Is.False);
             Assert.That(comp.BoardEpoch, Is.EqualTo(epoch));
             Assert.That(slots.TryEject(terminal, "gizmo_board", null, out _), Is.True);
             Assert.That(comp.BoardEpoch, Is.EqualTo(epoch + 1));
+            Assert.That(ui.TryGetUiState<GizmoTerminalBoundUserInterfaceState>(terminal, key, out _), Is.False);
+            ui.OpenUi(terminal, key, first);
+            Assert.That(ui.TryGetUiState<GizmoTerminalBoundUserInterfaceState>(terminal, key, out state), Is.True);
+            Assert.That(state.HasBoard, Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -1814,7 +1834,6 @@ public sealed partial class GizmoAssemblyTest
             Check(2, 0, 0, 0, 0, 1, 1);
             Check(3, 1, 0, 1, 1, 1, 3);
 
-            // A second group crosses the same gate in one tick. Only one of them carries a weapon.
             var crossing = new EntityCoordinates(map.Grid.Owner, 9.5f, 0.5f);
             for (var i = 0; i < 2; i++)
             {
@@ -1835,7 +1854,7 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
-    public async Task GizmoPersonalFilesAndWorkbenchRoundTrip()
+    public async Task GizmoHubTestLegacySavesDisabled()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -1863,21 +1882,10 @@ public sealed partial class GizmoAssemblyTest
             Save("patrol_ui", GizmoExamples.BeaconPanel);
             Save("patrol", GizmoExamples.BeaconProgram);
             var file = new ResPath($"/gizmo/files/{pair.Player.UserId}.json");
-            Assert.That(data.Exists(file), Is.True);
-            using (var reader = data.OpenText(file))
-            {
-                var saved = reader.ReadToEnd();
-                Assert.That(saved, Does.Contain("patrol_ui"));
-                Assert.That(saved, Does.Contain("siren1"));
-            }
+            Assert.That(data.Exists(file), Is.False);
             var other = Terminal();
-            var state = entities.GetComponent<GizmoTerminalComponent>(other);
-            foreach (var (name, text) in new[] { ("patrol", GizmoExamples.BeaconProgram), ("patrol_ui", GizmoExamples.BeaconPanel) })
-            {
-                entities.EventBus.RaiseLocalEvent(other, new GizmoOsCommandMessage("load " + name) { Actor = user });
-                Assert.That(state.LoadedName, Is.EqualTo(name));
-                Assert.That(GizmoOs.Find(state, name), Is.EqualTo(text));
-            }
+            entities.EventBus.RaiseLocalEvent(other, new GizmoOsCommandMessage("load patrol") { Actor = user });
+            Assert.That(entities.GetComponent<GizmoTerminalComponent>(other).Files, Is.Empty);
 
             var bench = entities.SpawnAtPosition("GizmoWorkbench", at);
             var board = entities.SpawnAtPosition("GizmoBoardSmall", at);
@@ -1889,16 +1897,14 @@ public sealed partial class GizmoAssemblyTest
             layout.Traces.Add(new GizmoTrace(1, 0, 2, 0, 3));
             layout.Vias.Add(new Robust.Shared.Maths.Vector2i(0, 3));
             entities.EventBus.RaiseLocalEvent(bench, new GizmoBenchMessage(GizmoBenchAction.Save, "Патруль", layout) { Actor = user });
-            Assert.That(data.Exists(new ResPath($"/gizmo/schematics/{pair.Player.UserId}.json")), Is.True);
+            Assert.That(data.Exists(new ResPath($"/gizmo/schematics/{pair.Player.UserId}.json")), Is.False);
             var library = entities.SpawnAtPosition("GizmoWorkbench", at);
             var blank = entities.SpawnAtPosition("GizmoBoardSmall", at);
             Assert.That(slots.TryInsert(library, "gizmo_board", blank, user), Is.True);
             entities.EventBus.RaiseLocalEvent(library, new GizmoBenchMessage(GizmoBenchAction.Load, "Патруль") { Actor = user });
             var copy = entities.GetComponent<GizmoBoardComponent>(blank);
-            Assert.That(copy.Stage, Is.EqualTo(GizmoBoardStage.Drawn));
-            Assert.That(copy.Layout.Parts.Select(p => p.Name), Is.EquivalentTo(new[] { "bat1", "cpu1" }));
-            Assert.That(copy.Layout.Traces.Count, Is.EqualTo(1));
-            Assert.That(copy.Layout.Vias, Is.EqualTo(layout.Vias));
+            Assert.That(copy.Stage, Is.EqualTo(GizmoBoardStage.Blank));
+            Assert.That(copy.Layout.Parts, Is.Empty);
             Assert.That(copy.Source, Is.Empty);
         });
         await pair.CleanReturnAsync();
@@ -2044,7 +2050,29 @@ public sealed partial class GizmoAssemblyTest
             var books = entities.GetComponent<StorageComponent>(box).Container.ContainedEntities;
             Assert.That(books.Select(id => entities.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID),
                 Is.EquivalentTo(new[] { "BookGizmoCircuits", "BookGizmoLanguage", "BookGizmoReference", "BookGizmoViruses",
-                    "BookGizmoParts", "BookGizmoSensors", "BookGizmoFunctions", "BookGizmoRobots", "BookGizmoUI" }));
+                    "BookGizmoParts", "BookGizmoSensors", "BookGizmoFunctions", "BookGizmoRobots", "BookGizmoUI",
+                    "BookGizmoHub", "BookGizmoVim" }));
+
+            var vimBook = books.Single(id => entities.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID == "BookGizmoVim");
+            var sample = entities.GetComponent<PaperComponent>(vimBook).Content.Split("[mono]")[1].Split("[/mono]")[0].ReplaceLineEndings("\n");
+            var editor = new GizmoVimBuffer();
+            Assert.That(editor.Load(sample), Is.True);
+            Assert.That(editor.Ex("2"), Is.True);
+            foreach (var key in "$r0")
+                editor.Key(key);
+            Assert.That(editor.Lines[1].Trim(), Is.EqualTo("out light1 0"));
+            editor.Key('u');
+            Assert.That(editor.Text, Is.EqualTo(sample));
+            foreach (var key in "ggVGd")
+                editor.Key(key);
+            Assert.That(editor.Text, Is.Empty);
+            editor.Key('u');
+            Assert.That(editor.Text, Is.EqualTo(sample));
+            Assert.That(editor.Ex("clear"), Is.True);
+            Assert.That(editor.Text, Is.Empty);
+            editor.Key('u');
+            Assert.That(editor.Text, Is.EqualTo(sample));
+
             var modules = prototypes.EnumeratePrototypes<GizmoPartPrototype>().ToArray();
             var parts = modules.ToDictionary(p => p.Prefix + "1", p => p.Role);
             var harmful = modules.ToDictionary(p => p.Prefix + "1", p => p.Harmful);
@@ -2096,7 +2124,7 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(hints, Does.Contain("sirensound=medical"));
             Assert.That(hints, Does.Contain("read(siren3,\"light\")"));
             Assert.That(hints, Does.Contain("read(siren3,\"sound\")"));
-            foreach (var topic in new[] { "save", "bench", "siren", "robots", "eyes", "radio", "multitool", "editor",
+            foreach (var topic in new[] { "save", "hub", "nuggets", "bench", "siren", "robots", "eyes", "radio", "multitool", "editor",
                          "photo", "network", "motion", "dock", "machine", "station", "beacon-demo" })
             {
                 var query = topic switch { "photo" => "picture", "motion" => "move", _ => topic };
@@ -2122,15 +2150,11 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(GizmoLayout.TryParse(GizmoExamples.BeaconPanel, out _, out _), Is.True);
             var storage = new GizmoTerminalComponent { Booted = true };
             var log = new List<string>();
-            Assert.That(GizmoOs.Save(storage, "patrol", GizmoExamples.BeaconProgram, log), Is.True);
-            Assert.That(GizmoOs.Save(storage, "patrol_ui", GizmoExamples.BeaconPanel, log), Is.True);
-            Assert.That(log.Last(), Is.EqualTo("Saved patrol_ui ui."));
-            Assert.That(GizmoOs.Command(storage, log, "ls").Single(), Does.Contain("patrol_ui ui"));
-            Assert.That(GizmoOs.Command(storage, log, "load patrol_ui").Single(), Is.EqualTo("Loaded patrol_ui ui."));
-            Assert.That(GizmoOs.Find(storage, storage.LoadedName), Is.EqualTo(GizmoExamples.BeaconPanel));
-            Assert.That(GizmoOs.Save(storage, "patrol", "on start end", log), Is.True);
-            Assert.That(storage.Files.Count, Is.EqualTo(2));
-            Assert.That(GizmoOs.Find(storage, "patrol_ui"), Is.EqualTo(GizmoExamples.BeaconPanel));
+            storage.Files.Add(new GizmoOsFile { Name = "helpers", Source = "function f(x) return x end" });
+            Assert.That(GizmoOs.Command(storage, log, "ls").Single(), Does.Not.Contain("helpers"));
+            Assert.That(GizmoOs.Command(storage, log, "load helpers").Single(), Does.Not.Contain("Loaded"));
+            Assert.That(storage.LoadedName, Is.Empty);
+            Assert.That(GizmoOs.Find(storage, "helpers"), Does.Contain("function f"));
             Assert.That(GizmoExamples.Library.Count, Is.EqualTo(9));
             foreach (var (name, example) in GizmoExamples.Library)
             {
@@ -2914,7 +2938,7 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
-    public async Task RobotServiceAndDiskBackupRequireBoot()
+    public async Task GizmoHubTestRobotServiceAndLegacyDiskCommands()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var server = pair.Server;
@@ -2943,10 +2967,10 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(b.Source, Is.EqualTo(source));
             Command("boot");
             Command("backup");
-            Assert.That(data.ProgramSource, Is.EqualTo(source));
+            Assert.That(data.ProgramSource, Is.EqualTo("on start end"));
             b.Source = "";
             Command("restore");
-            Assert.That(b.Source, Is.EqualTo(source));
+            Assert.That(b.Source, Is.Empty);
 
             var robot = Spawn("GizmoRobot");
             var circuit = Board(entities, map.GridCoords, "on start\n  p = read(charger1)\nend", ("Charger", "charger1"));
@@ -3101,7 +3125,7 @@ public sealed partial class GizmoAssemblyTest
             Press();
             Assert.That(live.Vm.Variables["n"].AsNumber(), Is.EqualTo(2));
             var stored = entities.GetComponent<GizmoBoardComponent>(board);
-            stored.Source = stored.Source.PadRight(GizmoGameCartridgeComponent.MaxSource + 1);
+            stored.Source = stored.Source.PadRight(GizmoTerminalComponent.BoardLimit + 1);
             entities.EventBus.RaiseLocalEvent(robot, new InteractUsingEvent(user, scope, robot, map.GridCoords));
             Assert.That(live.DebugScope, Is.Null);
         });
@@ -3572,6 +3596,15 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(camera.ActiveViewers, Does.Contain(recipient));
             ui.CloseUi(terminal, GizmoTerminalUiKey.Key, recipient);
             Assert.That(camera.ActiveViewers, Is.Empty);
+            ui.OpenUi(terminal, GizmoTerminalUiKey.Key, recipient);
+            Command("cam 1");
+            Assert.That(player.ViewSubscriptions, Does.Contain(robot));
+            server.System<MindSystem>().ControlMob(player.UserId, user);
+            Assert.That(player.ViewSubscriptions, Does.Not.Contain(robot));
+            Assert.That(camera.ActiveViewers, Is.Empty);
+            Assert.That(camera.ActiveMonitors, Is.Empty);
+            Assert.That(ui.IsUiOpen(terminal, GizmoTerminalUiKey.Key), Is.False);
+            Assert.That(ui.TryGetUiState<GizmoTerminalBoundUserInterfaceState>(terminal, GizmoTerminalUiKey.Key, out _), Is.False);
         });
         await pair.CleanReturnAsync();
     }
@@ -3877,6 +3910,7 @@ public sealed partial class GizmoAssemblyTest
         await server.WaitAssertion(() =>
         {
             var cart = entities.SpawnAtPosition("GizmoGameCartridge", map.GridCoords);
+            entities.GetComponent<GizmoGameCartridgeComponent>(cart).Source = GizmoGameDocument.Example;
             var user = pair.Player.AttachedEntity.Value;
             Assert.That(server.System<ItemSlotsSystem>().TryInsert(main, "gizmo_game", cart, user), Is.True);
             entities.EventBus.RaiseLocalEvent(main, new ActivateInWorldEvent(user, main, true));
@@ -3997,6 +4031,7 @@ public sealed partial class GizmoAssemblyTest
             var component = server.EntMan.GetComponent<Content.Shared.Lathe.LatheComponent>(printer);
             var system = server.System<LatheSystem>();
             normal = system.GetAvailableRecipes(printer, component);
+            Assert.That(normal.Any(id => id.Id == "GizmoPartInjector"), Is.True);
             unlocked = system.GetAvailableRecipes(printer, component, getUnavailable: true);
         });
 

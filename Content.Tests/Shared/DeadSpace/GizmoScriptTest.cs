@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using NUnit.Framework;
@@ -1013,6 +1014,20 @@ end";
         Assert.That(host.Score, Is.EqualTo(1));
     }
 
+    [TestCase("", 80)]
+    [TestCase("-1", 0)]
+    [TestCase("37", 37)]
+    [TestCase("101", 100)]
+    public void GameSoundUsesCatalogAndClampsVolume(string volume, int expected)
+    {
+        var program = GizmoParser.Parse($"on start\n  sound beep {volume}\nend", Parts, Harmful, out var errors, true);
+        Assert.That(errors, Is.Empty);
+        var host = new GameHost();
+        var vm = new GizmoInterpreter(program, host);
+        Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null);
+        Assert.That(host.LastSound, Is.EqualTo((GizmoAudioCatalog.Find("beep"), (byte) expected)));
+    }
+
     private sealed class GameHost : IGizmoHost, IGizmoGameHost
     {
         public readonly HashSet<string> HeldKeys = new();
@@ -1040,6 +1055,8 @@ end";
         public void Target(string mode) { }
         public void Throw(string part) { }
 
+        public (byte Id, byte Volume) LastSound { get; private set; }
+        public void Sound(byte sound, byte volume) => LastSound = (sound, volume);
         public void Sprite(string name, double x, double y, string picture) => _actors[name] = (x, y);
         public void Move(string name, double dx, double dy)
         {

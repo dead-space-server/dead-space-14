@@ -82,10 +82,16 @@ public static class GizmoPartHelp
         var signatures = GizmoParser.Functions.Concat(GizmoParser.Extra);
         switch (query)
         {
-            case "save" or "files" or "flash":
+            case "hub" or "gizmohub" or "save" or "files" or "flash":
                 return Topic("save").ToList();
+            case "git" or "push" or "pull" or "init" or "add":
+                return Topic("git").ToList();
+            case "nuggets" or "include" or "lib":
+                return Topic("nuggets").ToList();
             case "bench" or "schemes":
                 return Topic("bench").ToList();
+            case "injector":
+                return Topic("injector").ToList();
             case "gps" or "patrol":
                 return Topic("gps").ToList();
             case "robots" or "medic" or "seat":
@@ -115,9 +121,59 @@ public static class GizmoPartHelp
                 result.Add(Loc.GetString("gizmo-guide-functions"));
                 result.AddRange(signatures.Distinct().Order().Select(Signature));
                 return result;
+            case "sprite":
+            case "sprites":
+            case "skin":
+            case "decor":
+                result.AddRange(Topic("sprites"));
+                return result;
+            case "actors":
+            case "puzzle":
+            case "lamps":
+            case "enemy":
+            case "gamecode":
+                return Loc.GetString("gizmo-work-cookbook").Split('\n').ToList();
+            case "platform":
+            case "platforms":
+            case "side":
+            case "fx":
+                return Topic("platform").ToList();
+            case "rooms":
+            case "room":
+                return Topic("rooms").ToList();
+            case "mapedit":
+            case "studio":
+            case "rules":
+            case "sounds":
+            case "inspect":
+            case "script":
+                return Topic("studio").ToList();
+            case "hud":
+            case "sudoku":
+            case "snake":
+            case "crew":
+            case "cells":
+                return Topic("game-ui").ToList();
+            case "config":
+                return Topic("settings").ToList();
+            case "vertex":
+            case "sector":
+            case "geo":
+            case "map":
+            case "design":
+            case "tile":
+                result.AddRange(Topic("map"));
+                result.Add(":mapedit   :help rooms   :help rules   :inspect");
+                return result;
+            case "loadmap":
             case "game":
                 result.Add(":game    :make game    :run    :pause    :sprites    :flashcart");
                 result.Add(Loc.GetString("gizmo-guide-game"));
+                result.Add(":hud    :crew    :sudoku    :snake    :help hud");
+                result.Add(Loc.GetString("gizmo-arcade-help"));
+                result.Add(":mapedit   :help rooms   :map   :map E1M1   :map WL6   :help map   :help rules");
+                result.AddRange(new[] { "loadmap \"E1M1\"", "loadmap \"WL6\"" });
+                result.Add(Loc.GetString("gizmo-arcade-keys"));
                 return result;
             case "errors":
                 result.Add(Loc.GetString("gizmo-guide-errors"));
@@ -225,6 +281,7 @@ public static class GizmoPartHelp
 
     private static string[] Details(string topic) => topic switch
     {
+        "injector" => Topic("injector"),
         "siren" => Topic("siren"),
         "alarm" => Topic("alarm"),
         "picture" or "photo" => Topic("photo"),
@@ -343,6 +400,7 @@ public static class GizmoPartHelp
         Role.ScienceFeed => "ready status source mode points data data:FieldEnergy experiments unlocked recipes last tech:ID loaded report cooldown busy linked rate active",
         Role.CrewFeed => "ready status source total count:Science vacant:Science fill:Science unlimited:Science",
         Role.ShiftClock => "time duration shift hour minute second evac shuttle phase",
+        Role.Injector => "volume capacity reagents target result last status",
         Role.Arm => "holding item id count busy error direction result",
         Role.Motor => "speed arrived flying charge capacity error seat occupied reclined result",
         Role.DoorControl => "state auto open bolted powered welded access",
@@ -403,6 +461,7 @@ public static class GizmoPartHelp
         Role.SoundBank => $"play {name} \"ding\"",
         Role.Pointer => $"on point {name}",
         Role.Keyboard => $"on type {name}",
+        Role.Injector => $"out {name} 5   write {name} \"target\" \"seat\"",
         Role.Arm => string.Join("  ", GizmoBlocks.HandCommands.Select(command => $"{command} {name}")) +
             $"  throw {name}  equip(\"KitchenKnife\")  offer()  cancel()  actions()  alternate()  touch()",
         Role.Puller => $"pull {name}   release {name}   throw {name}",
@@ -454,6 +513,8 @@ public static class GizmoPartHelp
             var action = light == null ? "presses = presses + 1" : $"out {light} 1";
             return $"on press {name}\n  {action}\nend";
         }
+        if (p.Role == Role.Injector)
+            return $"on start\n  amount = read({name},\"volume\")\nend";
         if (p.ID == "Siren")
             return $"on start\n  ok = siren(\"medical\",\"security\",6)\n  lamps = read({name},\"light\")\n  sound = read({name},\"sound\")\nend";
         if (p.ID == "Photo")
