@@ -20,6 +20,10 @@ public sealed class GizmoHubRequest(string action) : BoundUserInterfaceMessage
     public string Text = "";
     public const int MaxDescription = 800;
     public const int IssuePage = 8;
+    public const int FilesPerPage = 24;
+    public const int RevisionsPerPage = 20;
+    public const int PushBatch = 12;
+    public int HistoryPage;
     public int Number;
     public string State = "";
     public int Page;
@@ -53,8 +57,12 @@ public sealed class GizmoHubResult(string action, string error = "") : BoundUser
 {
     public readonly string Action = action;
     public GizmoNugget[]? Packages;
+    public bool AppendPackages;
+    public bool MorePackages;
     public Dictionary<string, string>? Imports;
     public readonly string Error = error;
+    public int RequiredScienceHours;
+    public string ImportNotice = "";
     public int Token;
     public string[] Stations = [];
     public GizmoStationPoint[] Points = [];
@@ -65,6 +73,11 @@ public sealed class GizmoHubResult(string action, string error = "") : BoundUser
     public GizmoHubIssue[] Issues = [];
     public GizmoHubCard[] Cards = [];
     public GizmoHubFile[] Files = [];
+    public int FilePage;
+    public bool MoreFiles;
+    public GizmoHubFile[] History = [];
+    public int HistoryPage;
+    public bool MoreHistory;
     public GizmoHubFile? Item;
     public string Text = "";
     public string Panel = "";

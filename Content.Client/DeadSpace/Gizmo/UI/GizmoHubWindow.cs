@@ -47,7 +47,7 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
     private string _category = "";
     private int _page;
     private string _confirm = "";
-    private GizmoNugget[] _packages = [];
+    private readonly List<GizmoNugget> _packages = [];
     private bool _synced;
     private bool _curator;
     internal Action<GizmoHubRequest>? Saved;
@@ -256,17 +256,33 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
         _detail.AddChild(new Control { VerticalExpand = true });
     }
 
+    internal static string ErrorText(GizmoHubResult result) =>
+        result.Error == "hours"
+            ? Loc.GetString("gizmo-hub-hours", ("hours", result.RequiredScienceHours))
+            : L(result.Error);
+
     internal void Receive(GizmoHubResult result)
     {
         if (_pending is not { } sent || result.Token != sent.Token || sent.Action != result.Action)
             return;
+        if (result.Packages != null)
+        {
+            if (!result.AppendPackages)
+                _packages.Clear();
+            _packages.AddRange(result.Packages);
+            if (result.MorePackages)
+                return;
+            _synced = true;
+        }
         _pending = null;
         _status.Text = "";
         if (result.Error != "")
         {
-            _status.Text = L(result.Error);
+            _status.Text = ErrorText(result);
             _curator = false;
-            if (result.Error is "discord" or "hours" or "offline" or "missing" || _main.ChildCount == 0)
+            if (result.Error is "disabled" or "login" or "invalid-hours" or "rules-changed" or
+                "discord-disabled" or "discord" or "hours" or "offline" or "missing" ||
+                _main.ChildCount == 0)
             {
                 ResetView();
                 _cards = [];
@@ -281,11 +297,6 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
         {
             Stations(result, sent.Page);
             return;
-        }
-        if (result.Packages != null)
-        {
-            _packages = result.Packages;
-            _synced = true;
         }
         if (sent.Action is "pull" or "drop" or "libs")
         {
@@ -341,6 +352,8 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
             Description(card, result);
         else
             Details(card, result);
+        if (result.ImportNotice != "")
+            _status.Text = L(result.ImportNotice);
         if (sent.Action == "feature")
             _status.Text = L("featured-ok");
         if (sent.Action == "commit")
@@ -407,7 +420,7 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
             bar.Margin = new Thickness(11, 0, 11, 0);
             bar.AddChild(new Glyph("lib", 40));
             bar.AddChild(Line(L("installed"), Paper, true, _bold));
-            bar.AddChild(Line(_packages.Length + " / 12", Orange, false, _mono));
+            bar.AddChild(Line(_packages.Count.ToString(), Orange, false, _mono));
             installed.OnPressed += _ => Installed("");
             results.AddChild(installed);
         }
@@ -450,7 +463,7 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
         Surface(_main, _detail, Tile, 16, true);
     }
 
-    private void Installed(string selected)
+    private void Installed(string selected, int page = 0)
     {
         _detail.RemoveAllChildren();
         _confirm = "";
@@ -460,22 +473,32 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
         Add(title, L("refresh"), () => Ask(new("libs")));
         Add(title, L("back"), () => Browse(_tab, _category, _page));
         _status.Text = L("howpull");
-        if (_packages.Length == 0)
+        if (_packages.Count == 0)
         {
             _detail.AddChild(Line(L("nolibs"), Soft));
             return;
         }
-        var item = _packages.FirstOrDefault(p => p.Name == selected) ?? _packages[0];
+
+        const int size = GizmoHubRequest.FilesPerPage;
+        var index = _packages.FindIndex(p => p.Name == selected);
+        if (index >= 0)
+            page = index / size;
+        var first = page * size;
+        var item = _packages[index >= 0 ? index : first];
         var choose = new OptionButton { HorizontalExpand = true };
-        for (var i = 0; i < _packages.Length; i++)
+        for (var i = first; i < Math.Min(first + size, _packages.Count); i++)
         {
             var p = _packages[i];
             choose.AddItem($"{p.Name}   v{p.Revision}    /    {p.Author} / {p.Title}", i);
         }
-        choose.SelectId(Array.IndexOf(_packages, item));
+        choose.SelectId(index >= 0 ? index : first);
         choose.OnItemSelected += e => Installed(_packages[e.Id].Name);
         var line = Row(_detail);
+        if (page > 0)
+            Add(line, "<", () => Installed("", page - 1));
         line.AddChild(choose);
+        if (first + size < _packages.Count)
+            Add(line, ">", () => Installed("", page + 1));
         Add(line, L("drop"), () =>
         {
             if (Confirm("drop", "dropask"))

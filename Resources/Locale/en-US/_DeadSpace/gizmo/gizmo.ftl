@@ -970,13 +970,13 @@ gizmo-dock-swap = Replace robot board
 gizmo-part-siren = rotating beacon module
 
 gizmo-guide-save =
-    Use GizmoHUB or :hub. In the shell, enter hub. Access requires a linked Discord account and 10 hours in Science.
+    Use GizmoHUB or :hub. In the shell, enter hub. Sign in to your SS14 account. The server may also require a linked Discord account and time in Science jobs.
     You can assemble, program, flash and play without HUB access.
     Open Mine, create a private repository and enter a file name. Save below the preview.
     :w lamp opens the save dialog with the name lamp. Confirm the repository. Use :board for code, :ui for markup or :game for a game.
     Copy inserted board stores its layout, firmware, blocks and panel. Flash your changes first.
     Explore lists public projects. Top ranks by likes. A fork copies the latest files into a private repository.
-    Pick a file and version. Check the preview and confirm replacement of your draft. Up to 16 repositories, 12 files each, 4 versions per file.
+    Pick a file and version. Check the preview and confirm replacement of your draft. Publishing a repository makes the full file history visible to HUB members.
     Publishing exposes all retained versions. Open games and maps in Pixel, schematics at a bench. See :help nuggets.
     Community contains work selected by admins. Open Learn or type :learn for built-in examples.
     In Stations choose a map, department and GPS slot. Copy the command into an event.

@@ -126,7 +126,7 @@ gizmo-book-language =
     Use on change gps1.x delta 1 cooldown 2 for a one-unit threshold with a two-second delay. listen("backup") enables watchdog fallback.
 
     { "[" }bold]Boards in GizmoHUB[/bold]
-    Link Discord and play 10 hours in Science to access HUB. New repositories are private. Enter the commands separately and confirm each save in HUB.
+    Sign in to your SS14 account. Check the HUB window for any additional requirements. New repositories are private. Enter the commands separately and confirm each save in HUB.
     :board
     :w patrol
     :ui
@@ -187,7 +187,7 @@ gizmo-book-reference =
     In an empty editor, enter :mapedit. Approach the medical bot in the lab and press E. Check the route and place objects. Save the map through GizmoHUB inside the map editor. In Pixel, add a level and load its map through the HUB on the Maps tab.
     Use From scratch in :mapedit to draw sectors. Click to set corners, right click to undo a corner. Click the first point to close a room. Shared walls become passages. Draw a narrow door sector between two rooms.
     Place start in Objects. Angle 0 faces right and 90 faces up. Click Exit and choose an outer wall. Walk up to the switch and press E. Save stores unfinished plans too. See :help rooms.
-    GizmoHUB stores up to 16 repositories, 12 files per repository and 4 versions per file.
+    Select a version next to the file name to load it in the editor. Use the arrows to browse files and earlier versions.
     Enter :run 4 6 to start from a tile. Use :inspect to pause the test and read variables. See :help rules for items, events and enemy settings. Q selects items, X uses them and F toggles the torch.
     Enter :map in an empty file to make a level. Edit the castle grid with :map WL6 or change hangar enemies and supplies with :map E1M1. Read :help map, check with :make game, play with :run and write with :flashcart.
     Type sprites in sh or :sprites fox in the editor to find a fox. Click a name to insert it or click # to insert a full reference.
@@ -1111,7 +1111,9 @@ gizmo-book-hub =
     3. Open Workshop. Choose Add file if needed, enter a name and pick what to save. On the assembly table choose Save schematic.
     4. Open the saved version. Can you see the button and the LED in the right places? You can take the board off the table now.
 
-    Access requires a linked Discord account and ten hours in Science. You can still build, program, flash boards and play games without access. Saving to the HUB and getting projects from it require access.
+    HUB uses the same SS14 account you signed into in the launcher. If you need more time in Science jobs or a linked Discord account, the HUB window will tell you. You can still build, program, flash boards and play games without access. Saving to the HUB and getting projects from it require access.
+
+    Saved something on this server before HUB arrived? Look for Archive under My repositories. It holds your old programs, games, panels and schematics. Only you can see this archive until you share it.
 
     { "[" }bold]Schematic or board?[/bold]
     A schematic shows the parts, traces, vias and pin labels. You can preview it even with an empty table. To build a copy, put a suitable blank board on the table, load the schematic and confirm the layout. Bring your own parts, copper and solder.
@@ -1131,7 +1133,7 @@ gizmo-book-hub =
     { "[" }bold]Going back to the version that worked[/bold]
     Open Mine. Choose a repository, file and version. Check the preview. If loading would replace your draft, save anything you want to keep under a separate name before confirming.
 
-    You have 16 repositories with up to 12 files each. The four latest versions of each file are kept. Save your first working light under its own name before experimenting.
+    Did your light stop working after a change? Open its history, load a working version and save it again to make it the latest. Deleting a file removes its entire history.
 
     { "[" }bold]Saving code and UI together[/bold]
     Prepare the program and panel in the editor. Return to sh with :q. Enter these commands one at a time.

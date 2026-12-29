@@ -715,6 +715,8 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        if (_pushDelay > 0 && (_pushDelay -= args.DeltaSeconds) <= 0)
+            PushBatch();
         UpdateCamera();
         if (_page == 0 && _shellScroll.PixelSize.X > 0 &&
             (_shellWidth != _shellScroll.PixelSize.X || _shellScale != UIScale))
@@ -936,7 +938,9 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
             _imports = result.Imports;
         if (result.Packages != null)
         {
-            _packages = result.Packages;
+            if (!result.AppendPackages)
+                _packages.Clear();
+            _packages.AddRange(result.Packages);
             _stepVm = null;
         }
         if (GitResult(result))

@@ -565,6 +565,20 @@ public sealed class CCCCVars
     public static readonly CVarDef<int> DiscordAuthTime =
         CVarDef.Create("discord_auth.time", 300, CVar.SERVERONLY);
 
+    [CVarControl(AdminFlags.Server)]
+    public static readonly CVarDef<bool> GizmoHubEnabled =
+        CVarDef.Create("gizmo_hub.enabled", true, CVar.SERVERONLY);
+
+    [CVarControl(AdminFlags.Server)]
+    public static readonly CVarDef<bool> GizmoHubRequireDiscord =
+        CVarDef.Create("gizmo_hub.require_discord", false, CVar.SERVERONLY);
+
+    public const int GizmoHubMaxScienceHours = (int) (long.MaxValue / TimeSpan.TicksPerHour);
+
+    [CVarControl(AdminFlags.Server, min: 0, max: GizmoHubMaxScienceHours)]
+    public static readonly CVarDef<int> GizmoHubRequiredScienceHours =
+        CVarDef.Create("gizmo_hub.required_science_hours", 10, CVar.SERVERONLY);
+
     /// <summary>
     /// The new hitscan mode: bullets are drawn from the muzzle, and players' shots are checked against mobs where the
     /// shooter saw them, by the shooter's ping. Off: drawn a tile ahead and checked against current positions.

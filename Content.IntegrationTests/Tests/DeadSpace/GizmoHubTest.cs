@@ -99,9 +99,10 @@ public sealed partial class GizmoAssemblyTest
                 [jobs[0]] = TimeSpan.FromHours(6),
                 [jobs[1]] = TimeSpan.FromHours(4) - TimeSpan.FromSeconds(1),
             };
-            Assert.That(GizmoHubSystem.Science(proto, times), Is.False);
+            var system = server.System<GizmoHubSystem>();
+            Assert.That(system.Rules.HasScienceTime(proto, times), Is.False);
             times[jobs[1]] += TimeSpan.FromSeconds(1);
-            Assert.That(GizmoHubSystem.Science(proto, times), Is.True);
+            Assert.That(system.Rules.HasScienceTime(proto, times), Is.True);
             Assert.That(GizmoHubSystem.Design(layout, proto), Is.True);
             Assert.That(GizmoHubSystem.Valid(new("mine") { Page = -1 }), Is.False);
             Assert.That(GizmoHubSystem.Valid(new("new") { Name = "[color]" }), Is.False);
@@ -160,7 +161,7 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(saved.Error, Is.Empty);
             repo = saved.Cards.Single();
         }
-        await Commit("board", "bot", new() { Layout = layout, Text = "on start end", Panel = "panel" });
+        await Commit("board", "bot", new() { Layout = layout, Text = "import test\non start end", Panel = "panel" });
         await Commit("ui", "bot", new() { Text = "ui" });
         await Commit("game", "lab", new() { Text = GizmoStudioExamples.Snake });
         for (var i = 0; i < 6; i++)
@@ -180,13 +181,16 @@ public sealed partial class GizmoAssemblyTest
         Assert.That(liked.Cards.Single().Likes, Is.EqualTo(1));
         Assert.That((await Send(visitor, new("liked"))).Cards.Single().Id, Is.EqualTo(repo.Id));
         Assert.That((await Send(visitor, Act("unlike"))).Cards.Single().Likes, Is.Zero);
-        var history = liked.Files.Where(f => f.Kind == "code").ToArray();
-        Assert.That(history.Length, Is.EqualTo(4));
+        var preview = Act("preview");
+        preview.Kind = "code";
+        preview.Name = "test";
+        var history = (await Send(visitor, preview)).History;
+        Assert.That(history.Length, Is.EqualTo(6));
         GizmoHubRequest Take(GizmoHubFile item) => new("take")
         {
             Repo = repo.Id, Version = repo.Version, Kind = item.Kind, Name = item.Name, Revision = item.Revision,
         };
-        Assert.That((await Send(visitor, Take(history.Last()))).Text, Is.EqualTo("test2"));
+        Assert.That((await Send(visitor, Take(history.Last()))).Text, Is.EqualTo("test0"));
         var libraries = new GizmoHubContent();
         var chip = await Send(visitor, Take(liked.Files.Single(i => i.Kind == "board")), libraries);
         Assert.That(chip.Panel, Is.EqualTo("panel"));
@@ -205,9 +209,10 @@ public sealed partial class GizmoAssemblyTest
         await CheckPublicCatalog(db);
         for (var i = 0; i < 16; i++)
             Assert.That((await Send(owner, new("new") { Name = "R" + i })).Error, Is.Empty);
+        Assert.That((await Send(owner, new("new") { Name = "overflow" })).Error, Is.Empty);
         Assert.That((await Send(owner, new("new") { Name = "overflow" })).Error, Is.EqualTo("quota"));
         Assert.That((await Send(owner, new("mine"))).Cards.Length, Is.EqualTo(7));
-        Assert.That((await Send(owner, new("mine") { Page = 2 })).Cards.Length, Is.EqualTo(2));
+        Assert.That((await Send(owner, new("mine") { Page = 2 })).Cards.Length, Is.EqualTo(3));
         await pair.CleanReturnAsync();
     }
 
