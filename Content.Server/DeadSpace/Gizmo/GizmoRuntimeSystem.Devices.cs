@@ -92,7 +92,7 @@ public sealed partial class GizmoRuntimeSystem
         ["boop"] = new SoundPathSpecifier("/Audio/Machines/beep.ogg"),
     };
 
-    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence, GizmoWeaponScan WeaponScan, bool FromOperator, EntityCoordinates? Position);
+    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence, GizmoWeaponScan WeaponScan, bool FromOperator, EntityCoordinates? Position, bool FromGizmo);
 
     private readonly List<Queued> _queue = new();
     private readonly List<Queued> _processing = new();
@@ -111,7 +111,7 @@ public sealed partial class GizmoRuntimeSystem
         SubscribeLocalEvent<GizmoCaseComponent, ActivateImplantEvent>(OnImplantActivated);
     }
 
-    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default, EntityUid? subject = null, string sender = "", int sequence = 0, bool fromOperator = false, EntityCoordinates? position = null)
+    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default, EntityUid? subject = null, string sender = "", int sequence = 0, bool fromOperator = false, EntityCoordinates? position = null, bool fromGizmo = false)
     {
         if (!TryComp<GizmoRuntimeComponent>(gizmo, out var r) || r.Vm == null || !r.Vm.Has(kind, target))
             return;
@@ -124,7 +124,7 @@ public sealed partial class GizmoRuntimeSystem
             value = new GizmoValue(GizmoInterpreter.Clip(text));
         sender = GizmoInterpreter.Clip(sender);
         r.Queued++;
-        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence, r.WeaponScan, fromOperator, position));
+        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence, r.WeaponScan, fromOperator, position, fromGizmo || r.ReplyingToGizmo));
     }
 
     private void ProcessQueue()
@@ -195,8 +195,16 @@ public sealed partial class GizmoRuntimeSystem
             var latest = runtime.WeaponScan;
             if (item.Kind == GizmoEventKind.Scan)
                 runtime.WeaponScan = item.WeaponScan;
-            Fire((item.Gizmo, runtime), item.Kind, item.Target);
-            runtime.WeaponScan = latest;
+            runtime.ReplyingToGizmo = item.FromGizmo;
+            try
+            {
+                Fire((item.Gizmo, runtime), item.Kind, item.Target);
+            }
+            finally
+            {
+                runtime.ReplyingToGizmo = false;
+                runtime.WeaponScan = latest;
+            }
         }
     }
 

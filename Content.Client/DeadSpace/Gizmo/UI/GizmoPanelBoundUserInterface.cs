@@ -14,14 +14,13 @@ using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-public sealed class GizmoPanelBoundUserInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
+public sealed class GizmoPanelBoundUserInterface(EntityUid owner, Enum uiKey) : GizmoBoundUserInterface(owner, uiKey)
 {
     private GizmoPanelWindow? _window;
 
-    protected override void Open()
+    protected override void OpenWindow()
     {
-        base.Open();
-        _window = this.CreateWindow<GizmoPanelWindow>();
+        _window = CreateGizmoWindow<GizmoPanelWindow>();
         _window.Send += msg => SendMessage(msg);
     }
 

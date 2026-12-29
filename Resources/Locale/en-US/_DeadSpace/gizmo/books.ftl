@@ -275,7 +275,7 @@ gizmo-book-reference =
       say tts1 "Starting my shift!"
     end[/mono]
     Use female for the station AI, male for the security borg and robot for the standard borg. In the block editor, choose Write, tts1 and a voice from the menu. read(tts1, "voice") returns the current preset.
-    Use write tts1 "whisper" 1 to whisper, or write tts1 "mute" 1 to keep only the text. Set either to 0 to turn it off. Leave two seconds between lines.
+    Use write tts1 "whisper" 1 to whisper, or write tts1 "mute" 1 to keep only the text. Set either to 0 to turn it off. Local and radio speech share a cooldown. By default, the synthesizer speaks once every 5 seconds and reads up to 100 characters. Longer lines and lines sent during the cooldown appear as text only. Devices ignore automatic replies to other gizmos.
     Link the module to station radio with write com1 "tts" "tts1". You still need the right encryption key and channel. Speech playback depends on server and listener settings.
 
     { "[" }bold]Patrol routes[/bold]

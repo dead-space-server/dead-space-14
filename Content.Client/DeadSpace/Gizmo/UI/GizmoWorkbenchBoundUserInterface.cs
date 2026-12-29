@@ -14,7 +14,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client.DeadSpace.Gizmo.UI;
 
-public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
+public sealed class GizmoWorkbenchBoundUserInterface : GizmoBoundUserInterface
 {
     private GizmoWorkbenchWindow? _window;
 
@@ -22,10 +22,9 @@ public sealed class GizmoWorkbenchBoundUserInterface : BoundUserInterface
     {
     }
 
-    protected override void Open()
+    protected override void OpenWindow()
     {
-        base.Open();
-        _window = this.CreateWindow<GizmoWorkbenchWindow>();
+        _window = CreateGizmoWindow<GizmoWorkbenchWindow>();
         _window.OnSave += layout => SendMessage(new GizmoWorkbenchSaveLayoutMessage(layout));
         _window.OnHub += request => SendMessage(request);
         _window.OnBench += message => SendMessage(message);
@@ -117,7 +116,11 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
         top.AddChild(Btn("gizmo-workbench-eject-parts", () => OnEject?.Invoke(GizmoWorkbenchEject.Parts)));
         root.AddChild(GizmoChrome.Card(GizmoChrome.Mint, top));
 
-        OnClose += () => _hub?.Close();
+        OnClose += () =>
+        {
+            _hub?.Close();
+            _inspection?.Close();
+        };
         _recycle = Btn("gizmo-bench-recycle", () =>
         {
             if (_scrap.SelectedId >= 0 && _scrap.SelectedId < _stored.Length)

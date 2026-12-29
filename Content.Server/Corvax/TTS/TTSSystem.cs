@@ -1,4 +1,6 @@
 using Content.Server.DeadSpace.TTS;
+using Content.Server.DeadSpace.Gizmo; //DS-14
+using Content.Shared.DeadSpace.Gizmo; //DS-14
 using Content.Shared.DeadSpace.TTS;
 using CancellationTokenSource = System.Threading.CancellationTokenSource;
 using System.Threading.Tasks;
@@ -251,6 +253,11 @@ public sealed partial class TTSSystem : EntitySystem
     {
         // DS14-start
         var recipientData = GetExpandedVoiceRecipients(uid, SharedChatSystem.VoiceRange);
+        //DS-14 start
+        var gizmo = HasComp<GizmoRuntimeComponent>(uid);
+        if (gizmo && recipientData.Count == 0)
+            return;
+        //DS-14 end
         var recipients = recipientData.Keys;
         var suitRecipients = new HashSet<ICommonSession>();
         foreach (var (session, data) in recipientData)
@@ -259,15 +266,15 @@ public sealed partial class TTSSystem : EntitySystem
                 suitRecipients.Add(session);
         }
         // DS14-end
-        var soundData = await GenerateTTS(message, speaker, provider); // DS14
+        var soundData = await GenerateTTS(message, speaker, provider, gizmo: gizmo); //DS-14
+
+        if (soundData is null) return; //DS-14
 
         byte[]? soundLexiconData = null;
         var understanding = new HashSet<ICommonSession>(_language.GetUnderstanding(languageId));
 
         if (NeedsLexiconTTS(languageId, recipients, understanding))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
-
-        if (soundData is null) return;
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider, gizmo: gizmo); //DS-14
 
         // DS14-start: carry recipient-specific remote hearing attenuation and source.
         foreach (var (session, data) in recipientData)
@@ -314,13 +321,19 @@ public sealed partial class TTSSystem : EntitySystem
 
     private async void HandleRadio(EntityUid source, EntityUid[] uids, string message, string lexiconMessage, ProtoId<LanguagePrototype> languageId, string speaker, string provider) // DS14
     {
+        //DS-14 start
+        var gizmo = HasComp<GizmoRuntimeComponent>(source);
+        if (gizmo)
+        {
+            if (HasComp<ActorComponent>(source))
+                SendRadioCues([source]);
+            uids = Array.FindAll(uids, uid => uid != source && HasComp<ActorComponent>(uid));
+            if (uids.Length == 0)
+                return;
+        }
+        //DS-14 end
         var radioFiltered = provider == TTSVoices.Ntts; // DS14
-        var soundData = await GenerateTTS(message, speaker, provider, profile: TtsAudioProfile.Radio); // DS14
-
-        byte[]? soundLexiconData = null;
-
-        if (_language.NeedGenerateRadioTTS(languageId, uids, out var understandings, out var notUnderstandings))
-            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider, profile: TtsAudioProfile.Radio); // DS14
+        var soundData = await GenerateTTS(message, speaker, provider, profile: TtsAudioProfile.Radio, gizmo: gizmo); //DS-14
 
         // DS14-start
         if (soundData is null)
@@ -329,6 +342,11 @@ public sealed partial class TTSSystem : EntitySystem
             return;
         }
         // DS14-end
+
+        byte[]? soundLexiconData = null;
+
+        if (_language.NeedGenerateRadioTTS(languageId, uids, out var understandings, out var notUnderstandings))
+            soundLexiconData = await GenerateTTS(lexiconMessage, speaker, provider, profile: TtsAudioProfile.Radio, gizmo: gizmo); //DS-14
 
         foreach (var uid in understandings)
         {
@@ -381,6 +399,11 @@ public sealed partial class TTSSystem : EntitySystem
     {
         // DS14-start
         var recipientData = GetExpandedVoiceRecipients(uid, SpatialAudio.WhisperRange);
+        //DS-14 start
+        var gizmo = HasComp<GizmoRuntimeComponent>(uid);
+        if (gizmo && recipientData.Count == 0)
+            return;
+        //DS-14 end
         var recipients = recipientData.Keys;
         var suitRecipients = new HashSet<ICommonSession>();
         foreach (var (session, data) in recipientData)
@@ -389,26 +412,28 @@ public sealed partial class TTSSystem : EntitySystem
                 suitRecipients.Add(session);
         }
         // DS14-end
-        var fullSoundData = await GenerateTTS(message, speaker, provider, isWhisper: true); // DS14
+        var fullSoundData = await GenerateTTS(message, speaker, provider, isWhisper: true, gizmo: gizmo); //DS-14
+
+        if (fullSoundData is null) return; //DS-14
 
         byte[]? lexiconSoundData = null;
         var understanding = new HashSet<ICommonSession>(_language.GetUnderstanding(languageId));
 
         if (NeedsLexiconTTS(languageId, recipients, understanding))
-            lexiconSoundData = await GenerateTTS(lexiconMessage, speaker, provider); // DS14
+            lexiconSoundData = await GenerateTTS(lexiconMessage, speaker, provider, gizmo: gizmo); //DS-14
 
         // DS14-start: beyond clear whisper range, never deliver the full spoken text as audio.
         byte[]? obfuscatedSoundData = null;
-        foreach (var data in recipientData.Values)
+        foreach (var (listener, data) in recipientData) //DS-14
         {
+            if (gizmo && !understanding.Contains(listener)) //DS-14
+                continue; //DS-14
             if ((data.AudioRangeOverride ?? data.Range) <= SharedChatSystem.WhisperClearRange)
                 continue;
-            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, provider, isWhisper: true);
+            obfuscatedSoundData = await GenerateTTS(obfMessage, speaker, provider, isWhisper: true, gizmo: gizmo); //DS-14
             break;
         }
         // DS14-end
-
-        if (fullSoundData is null) return;
 
         // DS14-start: carry recipient-specific remote hearing attenuation and source.
         foreach (var (session, data) in recipientData)
@@ -521,14 +546,19 @@ public sealed partial class TTSSystem : EntitySystem
     //DS-14 end
 
     private Task<byte[]?> GenerateTTS(string text, string speaker, string provider,
-        TtsAudioProfile profile = TtsAudioProfile.Natural, bool isWhisper = false)
+        TtsAudioProfile profile = TtsAudioProfile.Natural, bool isWhisper = false, bool gizmo = false) //DS-14
     {
+        //DS-14 start
+        if (gizmo && text.Length > _cfg.GetCVar(GizmoCVars.TtsMaxChars))
+            return Task.FromResult<byte[]?>(null);
+        //DS-14 end
+
         if (provider == TTSVoices.Silero)
         {
             var ssml = PrepareSileroText(text, isWhisper);
             return ssml is null
                 ? Task.FromResult<byte[]?>(null)
-                : _ttsManager.ConvertSileroTextToSpeech(speaker, ssml);
+                : _ttsManager.ConvertSileroTextToSpeech(speaker, ssml, gizmo); //DS-14
         }
 
         if (provider != TTSVoices.Ntts)
@@ -537,7 +567,7 @@ public sealed partial class TTSSystem : EntitySystem
         text = NttsTextSanitizer.Prepare(text);
         return string.IsNullOrWhiteSpace(text)
             ? Task.FromResult<byte[]?>(null)
-            : _ttsManager.ConvertNttsTextToSpeech(speaker, text, profile);
+            : _ttsManager.ConvertNttsTextToSpeech(speaker, text, profile, gizmo); //DS-14
     }
     // DS14-end
 }
