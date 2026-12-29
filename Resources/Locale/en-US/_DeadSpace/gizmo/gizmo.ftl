@@ -203,6 +203,8 @@ gizmo-terminal-help =
     say <speaker> "text"
     write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
     write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
+    write gps1 "grid:1" vector(12.5, 5.5) · :help gps
+    write motor1 "seat" "bed" · :help seat
     show <display> value
     beep <speaker>
     timer <name> seconds
@@ -757,6 +759,8 @@ gizmo-bench-edit = Back to layout
 gizmo-bench-repair = Reheat joints
 gizmo-bench-remove = Desolder part
 gizmo-bench-strip = Desolder all
+gizmo-bench-fixed = Desolder { $part } first. A teal line marks each installed part.
+gizmo-bench-strip-first = Desolder the remaining parts before clearing the board.
 gizmo-bench-recycle = Recycle part
 gizmo-recycled = Recycled { $part }. The bench releases materials in whole sheets.
 gizmo-schematic-name = Schematic name
@@ -980,6 +984,8 @@ gizmo-guide-save =
 
 gizmo-guide-bench =
     Assembly bench schematics
+    Desolder a part to free its space and return to layout editing. Put the new part on the bench, select it and route the traces.
+    A teal line marks installed parts. Use Back to layout to change traces or add a new part without removing any components.
     Place parts and route the traces. Enter a name, then save the schematic.
     Choose a file in your library. Preview works without a blank board. Insert a board to compare both designs.
     Load a design on a compatible editable board. Check stock and copper before soldering.
@@ -1000,6 +1006,8 @@ gizmo-guide-siren =
 
 gizmo-guide-robots =
     Chassis and patient transport
+    On a medic chassis write motor1 "seat" "bed" reclines even an empty seat. Use "chair" to sit up or "auto" to restore automatic operation.
+    Critical or dead passengers always lie flat. read(motor1, "seat") returns the mode. Read occupied for a rider and reclined for the actual position.
     Install a motor to move. Drones fly. Insert an ID for doors. The arm holds one item.
     On a medic select a critical or dead patient. The arm supports strap() and unstrap().
     The hat hides while occupied. The seat folds flat across the chassis for critical or dead patients and rises when they recover.
@@ -1048,8 +1056,20 @@ gizmo-guide-watchdog =
 gizmo-guide-note =
     Sounds   ding, beep, boop, chime, click. Duration is 0.05 to 2 seconds. The volume setting caps loudness.
 
+gizmo-guide-gps =
+    GPS routes by coordinates
+    write gps1 "grid:1" vector(12.5, 5.5) stores waypoint 1 on the current grid. It moves with the station.
+    write gps1 "map:2" vector(40, -7) stores waypoint 2 at a fixed map position.
+    Use slots 1 to 16 and coordinates from -8192 to 8192. Check read(gps1, "result") after writing.
+    read(gps1, "exists:1") checks the slot. Use grid:1 or map:1 for a vector, gridx:1, gridy:1, x:1 or y:1 for one coordinate.
+    For a single trip use write gps1 "select" 1 followed by drive motor1 beacon.
+    drive motor1 patrol visits waypoints in order and skips unreachable stops. Edit them in transit. write gps1 "clear" 2 deletes waypoint 2.
+gizmo-guide-seat =
+    On a medic chassis write motor1 "seat" "bed" reclines even an empty seat. Use "chair" to sit up or "auto" to restore automatic operation.
+    Critical or dead passengers always lie flat. read(motor1, "seat") returns the mode. Read occupied for a rider and reclined for the actual position.
 gizmo-guide-motion =
     Pass an object, a position vector, or a direction and distance. Try move("forward",1).
+    move(vector(x, y)) works within 15 tiles. Use GPS for longer trips. See :help gps.
 
 gizmo-guide-machine =
     Use recipes, materials, queue or jobs for a lathe. Mail supports destinations, address, recipient, mail and forward. Disposal units expose pressure, count, ready. Subscribe with machine("watch").
@@ -1258,7 +1278,7 @@ gizmo-guide-ui-wall =
 
 gizmo-guide-ui-tiles =
     tiles   Tile size
-    The default size is 1x1. Also accepts 2x1, 2x2, 3x2 and 4x2. Mount adjacent panels. Put a board in the top left and leave the rest empty. An incomplete array falls back to one tile.
+    The default size is 1x1. Also accepts 2x1, 1x2, 2x2, 3x2 and 4x2. Mount adjacent panels. With north up, put a board in the top left and leave the rest empty. The display adapts to your view and keeps text upright as you rotate the camera. An incomplete array falls back to one tile.
     <screen tiles="2x1"><text>OK</text></screen>
     :help ui wall   :help ui mount
 
@@ -1404,3 +1424,22 @@ gizmo-guide-ui-network =
     network   Networking
     Connect wifi1 on both boards. Set the same channel, different address fields and the destination to. Receive with on signal wifi1. Range 10 tiles or the whole grid with a powered anchored server. An address does not verify permissions.
     :help ui mount
+
+lathe-category-gizmo-boards = Boards
+lathe-category-gizmo-cases = Cases
+lathe-category-gizmo-chassis = Chassis
+lathe-category-gizmo-tools = Tools
+lathe-category-gizmo-processors = Processors
+lathe-category-gizmo-power = Power
+lathe-category-gizmo-sensors = Sensors
+lathe-category-gizmo-scanners = Scanners
+lathe-category-gizmo-navigation = Navigation
+lathe-category-gizmo-logic = Logic
+lathe-category-gizmo-memory = Storage
+lathe-category-gizmo-radio = Communications
+lathe-category-gizmo-station = Station
+lathe-category-gizmo-controls = Controls
+lathe-category-gizmo-media = Light and sound
+lathe-category-gizmo-drives = Mechanisms
+lathe-category-gizmo-cargo = Cargo
+lathe-category-gizmo-weapons = Weapons

@@ -7,6 +7,7 @@ using Content.Shared.DeadSpace.Body.Neurology;
 using Content.Server.DeadSpace.Body.Neurology;
 using System.Numerics;
 using Content.Server.Popups;
+using Content.Shared.Body.Components;
 using Content.Shared.Chat;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -108,6 +109,9 @@ public sealed partial class EncephalographSystem : EntitySystem
     private void OnAfterInteract(Entity<EncephalographComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target)
+            return;
+
+        if (ent.Comp.Oscilloscope && !HasComp<BodyComponent>(target))
             return;
 
         if (ConnectionError(target, ent.Comp) is { } error)

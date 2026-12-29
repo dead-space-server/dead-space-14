@@ -14,35 +14,54 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Gizmo;
 
+internal readonly record struct GizmoWallView(int Width, int Height, Direction Facing)
+{
+    public (int Width, int Height) Size =>
+        Facing is Direction.East or Direction.West ? (Height, Width) : (Width, Height);
+
+    public (int X, int Y) Project(int x, int y) => Facing switch
+    {
+        Direction.East => (y, Width - 1 - x),
+        Direction.North => (Width - 1 - x, Height - 1 - y),
+        Direction.West => (Height - 1 - y, x),
+        _ => (x, y),
+    };
+}
+
 internal sealed class GizmoWallSurface : IDisposable
 {
     private readonly IRenderTexture _target;
     private readonly Texture[] _sections;
-    private readonly List<int> _history = new(32);
+    private readonly List<int> _history;
     private GizmoWallFace? _painted;
     private int _step = -1;
     public GizmoWallFace Face;
     public bool Visible;
-    public bool Ready => _painted != null;
+    public bool Ready => _step >= 0;
+    public readonly (int Width, int Height) Size;
 
-    public GizmoWallSurface(IClyde clyde, GizmoWallFace face)
+    public GizmoWallSurface(IClyde clyde, GizmoWallFace face, (int Width, int Height)? dimensions = null,
+        GizmoWallSurface? previous = null)
     {
         Face = face;
+        Size = dimensions ?? (face.Width, face.Height);
+        _history = previous?._history ?? new List<int>(32);
+        _painted = previous?._painted;
         const int size = GizmoWallPainter.Cell;
-        _target = clyde.CreateRenderTarget((face.Width * size + 1, face.Height * size + 1),
+        _target = clyde.CreateRenderTarget((Size.Width * size + 1, Size.Height * size + 1),
             new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8Srgb), name: "gizmo-display");
-        _sections = new Texture[face.Width * face.Height];
-        for (var y = 0; y < face.Height; y++)
-        for (var x = 0; x < face.Width; x++)
-            _sections[y * face.Width + x] = new AtlasTexture(_target.Texture,
+        _sections = new Texture[Size.Width * Size.Height];
+        for (var y = 0; y < Size.Height; y++)
+        for (var x = 0; x < Size.Width; x++)
+            _sections[y * Size.Width + x] = new AtlasTexture(_target.Texture,
                 new UIBox2(x * size, y * size, (x + 1) * size, (y + 1) * size));
     }
 
-    public Texture Section(int x, int y) => _sections[y * Face.Width + x];
+    public Texture Section(int x, int y) => _sections[y * Size.Width + x];
 
     public void Render(DrawingHandleScreen handle, GizmoWallPainter painter, int step)
     {
-        if (ReferenceEquals(Face, _painted) && (!Face.Marquee || _step == step))
+        if (Ready && ReferenceEquals(Face, _painted) && (!Face.Marquee || _step == step))
             return;
         if (!Face.Chart || _painted?.Heading != Face.Heading)
             _history.Clear();
@@ -52,7 +71,7 @@ internal sealed class GizmoWallSurface : IDisposable
                 _history.RemoveAt(0);
             _history.Add(Face.Percent);
         }
-        handle.RenderInRenderTarget(_target, () => painter.Paint(handle, Face, step, _history), Color.Transparent);
+        handle.RenderInRenderTarget(_target, () => painter.Paint(handle, Face, Size, step, _history), Color.Transparent);
         _painted = Face;
         _step = step;
     }
@@ -117,11 +136,11 @@ public sealed partial class GizmoWallSystem : EntitySystem
         _sprites.LayerSetTexture((uid, sprite), layer, (Texture?) null);
     }
 
-    private void Bind(EntityUid uid, GizmoWallSurface surface, int x, int y)
+    private void Bind(EntityUid uid, GizmoWallSurface surface, (int X, int Y) section)
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite))
             return;
-        var texture = surface.Section(x, y);
+        var texture = surface.Section(section.X, section.Y);
         _seen.Add(uid);
         if (_bound.TryGetValue(uid, out var last) && last.Texture == texture && last.Glow == surface.Face.Glow)
             return;
@@ -155,21 +174,28 @@ public sealed partial class GizmoWallSystem : EntitySystem
                 !sprite.Visible || panel.Wall && !HasComp<WallMountComponent>(uid) ||
                 !bounds.Contains(_transform.GetWorldPosition(transform)))
                 continue;
-            if (!_screens.TryGetValue(uid, out var surface) ||
-                surface.Face.Width != face.Width || surface.Face.Height != face.Height)
+            var single = face.Width == 1 && face.Height == 1;
+            var facing = !single && transform.GridUid is { } parent
+                ? (_transform.GetWorldRotation(parent) + _eye.CurrentEye.Rotation).GetCardinalDir()
+                : Direction.South;
+            var view = new GizmoWallView(face.Width, face.Height, facing);
+            if (!_screens.TryGetValue(uid, out var surface) || surface.Size != view.Size)
             {
                 if (surface != null)
                     _retired.Add(surface);
                 else if (_screens.Count >= 128)
                     continue;
-                _screens[uid] = surface = new GizmoWallSurface(_clyde, face);
+                _screens[uid] = surface = new GizmoWallSurface(_clyde, face, view.Size, surface);
             }
             surface.Visible = true;
             surface.Face = face;
             if (!surface.Ready)
+            {
+                _next = now;
                 continue;
-            Bind(uid, surface, 0, 0);
-            if (face.Width == 1 || transform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var map))
+            }
+            Bind(uid, surface, view.Project(0, 0));
+            if (single || transform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var map))
                 continue;
             for (var y = 0; y < face.Height; y++)
             for (var x = 0; x < face.Width; x++)
@@ -181,7 +207,7 @@ public sealed partial class GizmoWallSystem : EntitySystem
                 {
                     if (TryComp<GizmoPanelComponent>(tile, out var neighbor) && neighbor.Face == null &&
                         (!neighbor.Wall || HasComp<WallMountComponent>(tile)))
-                        Bind(tile, surface, x, y);
+                        Bind(tile, surface, view.Project(x, y));
                 }
             }
         }

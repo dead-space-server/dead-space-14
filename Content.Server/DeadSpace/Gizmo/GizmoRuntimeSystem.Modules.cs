@@ -311,7 +311,70 @@ public sealed partial class GizmoRuntimeSystem
         return 0;
     }
 
-    private bool EditBeacon(Device ent, string operation, double number)
+    private EntityCoordinates NavigationPoint(MapCoordinates point) =>
+        _map.TryFindGridAt(point, out var grid, out _)
+            ? _transform.ToCoordinates(grid, point)
+            : _transform.ToCoordinates(point);
+
+    private static bool BeaconSlot(string key, out int index)
+    {
+        index = 0;
+        var separator = key.IndexOf(':');
+        return separator > 0 && int.TryParse(key.AsSpan(separator + 1), out index) &&
+               index is >= 1 and <= GizmoRuntimeComponent.MaxBeacons;
+    }
+
+    private V ReadBeacon(Device ent, string field)
+    {
+        if (!BeaconSlot(field, out var index) || !ent.Comp.Beacons.TryGetValue(index, out var point) ||
+            !point.IsValid(EntityManager))
+            return V.Zero;
+        var map = _transform.ToMapCoordinates(point);
+        var transform = Transform(ent);
+        if (map.MapId != transform.MapID)
+            return V.Zero;
+
+        var key = field[..field.IndexOf(':')];
+        var position = map.Position;
+        if (key is "grid" or "gridx" or "gridy")
+        {
+            if (transform.GridUid is not { } grid)
+                return V.Zero;
+            position = _transform.ToCoordinates(grid, map).Position;
+        }
+
+        return key switch
+        {
+            "grid" or "map" => Vector(position),
+            "gridx" or "x" => new V(position.X),
+            "gridy" or "y" => new V(position.Y),
+            "exists" => V.One,
+            _ => V.Zero,
+        };
+    }
+
+    private bool WriteBeacon(Device ent, string key, V value)
+    {
+        if (!BeaconSlot(key, out var slot) || value.List is not { Length: 2 } pair || !AccessWorld(ent.Comp))
+            return false;
+        var point = new Vector2((float) pair.Cells[0].AsNumber(), (float) pair.Cells[1].AsNumber());
+        if (!float.IsFinite(point.X) || !float.IsFinite(point.Y) || Math.Abs(point.X) > 8192 || Math.Abs(point.Y) > 8192)
+            return false;
+
+        EntityCoordinates destination;
+        if (key.StartsWith("grid:", StringComparison.Ordinal))
+        {
+            if (Transform(ent).GridUid is not { } grid)
+                return false;
+            destination = new EntityCoordinates(grid, point);
+        }
+        else
+            destination = _transform.ToCoordinates(new MapCoordinates(point, Transform(ent).MapID));
+
+        return EditBeacon(ent, "coordinates", slot, destination);
+    }
+
+    private bool EditBeacon(Device ent, string operation, double number, EntityCoordinates? coordinates = null)
     {
         if (!double.IsFinite(number) || number != Math.Truncate(number) || number is < 1 or > GizmoRuntimeComponent.MaxBeacons)
             return false;
@@ -320,6 +383,11 @@ public sealed partial class GizmoRuntimeSystem
         var r = ent.Comp;
         switch (operation)
         {
+            case "coordinates" when coordinates is { } destination:
+                if (r.Beacons.TryGetValue(index, out var old) && old == destination && r.BeaconIndex == index)
+                    return true;
+                r.Beacons[index] = destination;
+                break;
             case "save":
                 r.Beacons[index] = _transform.GetMoverCoordinates(ent);
                 break;
@@ -349,7 +417,8 @@ public sealed partial class GizmoRuntimeSystem
                 return false;
         }
 
-        if (r.Drive == GizmoDriveMode.Patrol && operation is "save" or "point" or "receive" && r.Beacon != null && r.BeaconIndex != index)
+        if (r.Drive == GizmoDriveMode.Patrol && operation is "save" or "point" or "receive" or "coordinates" &&
+            r.Beacon != null && (r.BeaconIndex != index || r.Arrived))
             return true;
         r.MissedStops = 0;
         r.BeaconIndex = index;
@@ -357,7 +426,9 @@ public sealed partial class GizmoRuntimeSystem
         {
             _steering.Unregister(ent);
             r.Arrived = false;
-            r.NextDrive = TimeSpan.Zero;
+            r.NavigationError = "";
+            if (operation != "coordinates")
+                r.NextDrive = TimeSpan.Zero;
         }
         return true;
     }
@@ -382,12 +453,17 @@ public sealed partial class GizmoRuntimeSystem
             GizmoDriveMode.Beacon or GizmoDriveMode.Patrol => r.Beacon,
             _ => r.Home,
         };
-        if (dest == null || !dest.Value.IsValid(EntityManager) ||
+        if (r.Drive is GizmoDriveMode.Beacon or GizmoDriveMode.Patrol && dest is { } beacon &&
+            beacon.EntityId == Transform(ent).MapUid)
+            dest = NavigationPoint(_transform.ToMapCoordinates(beacon));
+
+        var outside = dest is { } location && !WithinFence(ent, location);
+        if (dest == null || !dest.Value.IsValid(EntityManager) || outside ||
             TryComp<NPCSteeringComponent>(ent, out var steering) && steering.Status == SteeringStatus.NoPath ||
             _transform.ToMapCoordinates(dest.Value).MapId != Transform(ent).MapID)
         {
             _steering.Unregister(ent);
-            r.NavigationError = dest == null ? "NO_TARGET" : r.NavigationError == "" ? "NO_PATH" : r.NavigationError;
+            r.NavigationError = dest == null ? "NO_TARGET" : outside ? "BOUNDARY" : r.NavigationError == "" ? "NO_PATH" : r.NavigationError;
             Enqueue(ent, Ev.Lost, r.Motor, "result", new V(r.NavigationError));
             if (r.Drive == GizmoDriveMode.Patrol && ++r.MissedStops < r.Beacons.Count)
             {

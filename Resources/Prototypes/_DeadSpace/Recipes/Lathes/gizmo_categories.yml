@@ -1,0 +1,73 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: latheCategory
+  id: GizmoBoards
+  name: lathe-category-gizmo-boards
+
+- type: latheCategory
+  id: GizmoCases
+  name: lathe-category-gizmo-cases
+
+- type: latheCategory
+  id: GizmoChassis
+  name: lathe-category-gizmo-chassis
+
+- type: latheCategory
+  id: GizmoTools
+  name: lathe-category-gizmo-tools
+
+- type: latheCategory
+  id: GizmoProcessors
+  name: lathe-category-gizmo-processors
+
+- type: latheCategory
+  id: GizmoPower
+  name: lathe-category-gizmo-power
+
+- type: latheCategory
+  id: GizmoSensors
+  name: lathe-category-gizmo-sensors
+
+- type: latheCategory
+  id: GizmoScanners
+  name: lathe-category-gizmo-scanners
+
+- type: latheCategory
+  id: GizmoNavigation
+  name: lathe-category-gizmo-navigation
+
+- type: latheCategory
+  id: GizmoLogic
+  name: lathe-category-gizmo-logic
+
+- type: latheCategory
+  id: GizmoMemory
+  name: lathe-category-gizmo-memory
+
+- type: latheCategory
+  id: GizmoRadio
+  name: lathe-category-gizmo-radio
+
+- type: latheCategory
+  id: GizmoStation
+  name: lathe-category-gizmo-station
+
+- type: latheCategory
+  id: GizmoControls
+  name: lathe-category-gizmo-controls
+
+- type: latheCategory
+  id: GizmoMedia
+  name: lathe-category-gizmo-media
+
+- type: latheCategory
+  id: GizmoDrives
+  name: lathe-category-gizmo-drives
+
+- type: latheCategory
+  id: GizmoCargo
+  name: lathe-category-gizmo-cargo
+
+- type: latheCategory
+  id: GizmoWeapons
+  name: lathe-category-gizmo-weapons

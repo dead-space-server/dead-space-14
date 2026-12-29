@@ -27,7 +27,7 @@ gizmo-book-circuits =
 
     Check the back of the board for missed joints before you finish. Each part uses one unit of solder regardless of its pin count. Examine the board to confirm it is soldered. Take it to the programming terminal with volume two.
 
-    Alt-click the bench to take the board first. For repairs choose Reheat joints or desolder a single part and replace it. Desolder all to edit the layout again. Load spare parts into the bench and select one for recycling to recover 70% of its materials. The bench keeps smaller amounts until it can dispense a whole sheet.
+    Alt-click the bench to take the board first. For repairs choose Reheat joints or desolder a single part and replace it. Desoldering frees the slot and leaves the traces in place. Choose Back to layout to add a part or change traces. A teal line marks installed parts. The bench only consumes new parts. Solder the unfinished joints. Load spare parts into the bench and select one for recycling to recover 70% of its materials. The bench keeps smaller amounts until it can dispense a whole sheet.
 
     Find a part by name or prefix. Use Lock parts to keep the layout in place and hover over a node to highlight its circuit.
     Hold a data disk in your active hand and click To disk. This replaces the previous schematic on that disk. The program stays on the board. Insert a suitable blank board and click From disk. Supply the components and solder for the copy.
@@ -266,6 +266,14 @@ gizmo-book-reference =
     end[/mono]
     The robot visits each saved number in order, skips gaps and loops back to the first. Each arrival triggers on arrive motor1. An unreachable point triggers on lost motor1.
     write gps1 "save" 2 stores the current robot position in slot 2. Use write gps1 "select" 2 followed by drive motor1 beacon to visit it once. write gps1 "clear" 2 removes it. Use drive motor1 stop to stop patrolling.
+
+    GPS routes by coordinates
+    write gps1 "grid:1" vector(12.5, 5.5) stores waypoint 1 on the current grid. It moves with the station.
+    write gps1 "map:2" vector(40, -7) stores waypoint 2 at a fixed map position.
+    Use slots 1 to 16 and coordinates from -8192 to 8192. Check read(gps1, "result") after writing.
+    read(gps1, "exists:1") checks the slot. Use grid:1 or map:1 for a vector, gridx:1, gridy:1, x:1 or y:1 for one coordinate.
+    For a single trip use write gps1 "select" 1 followed by drive motor1 beacon.
+    drive motor1 patrol visits waypoints in order and skips unreachable stops. Edit them in transit. write gps1 "clear" 2 deletes waypoint 2.
     read(gps1, "beacon") returns the selected number. read(gps1, "result") returns 1 if the last GPS command succeeded. Folding keeps waypoints on the board. Flashing erases them. Patrol skips inaccessible stops and halts after a full pass without reaching any stop.
 
     { "[" }bold]Copying a program[/bold]
@@ -515,7 +523,7 @@ gizmo-book-parts =
     Print a dock circuit board and assemble the charger. The operator can inspect or unload a docked robot and copy firmware from a safe board in hand. A board swap changes the mounted parts as well.
 
     { "[" }bold]Choosing a signal[/bold]
-    A navigation beacon guides your robot. Flashing beacons warn people nearby. Wire +, - and s on siren1. The module works on all eight chassis, the scanner gate, cargo cart and alarm. Other cases cannot produce light or sound with this module.
+    A navigation beacon guides your robot. Flashing beacons warn people nearby. Wire +, - and s on siren1. The module works on all eight chassis, the scanner gate, programmable cart and alarm. Other cases cannot produce light or sound with this module.
 
     For a quiet cart, try siren("amber","silent",5). To set defaults without editing code, use a multitool to enter sirenlight=security and sirensound=medical separately. Call siren(1) from the program.
 
@@ -633,7 +641,7 @@ gizmo-book-functions =
       status = "OK"
     end[/mono]
     Check access(actor(), "Research") inside the handler before operating restricted equipment. Hiding a button is insufficient. Use row or column to arrange controls. Try text, progress, select, slider and input. Read the user entry with input(). Use theme and named GizmoUI styles. The icon widget uses built-in symbols such as alert and power.
-    Set mode="personal" for independent pages. shared keeps everyone on the same page. exclusive admits one user. observe lets others watch. Set tiles="2x1", "2x2", "3x2" or "4x2" on the top left panel. Mount panels without boards to the right and below it.
+    Set mode="personal" for independent pages. shared keeps everyone on the same page. exclusive admits one user. observe lets others watch. Set tiles="2x1", "1x2", "2x2", "3x2" or "4x2" on the top left panel. Mount panels without boards to the right and below it.
     Look at the wall with the window closed. In shared mode, the display shows the current heading, icon and first value. Large panels have room for another line. Use progress for a bar or chart for recent changes while you are nearby. Open the window to use buttons and input fields.
     Add marquee="on" to screen to scroll a long heading. Set background to blue, green, red, gold or black. Set glow="off" to disable backlighting or wall="off" to keep the contents in the window. The personal, exclusive and observe modes do not show pages on the wall. Never display passwords on a shared page.
     Insert a game cartridge into the top left panel to show the playfield and score while someone plays. A board in that panel sets the screen size. If a section is removed, the display fits on the main panel.
@@ -716,7 +724,7 @@ gizmo-book-robots =
     Use a handheld device fitted with clip1 on a loose item. Handlers on carrier "pickup", "drop" and "move" track the item. Detach it from the item menu.
     Click a deployed robot with a hat. Take it back from the robot menu. Hats leave the hand free. Try face("happy") for a smile or task("Delivery") for a job label.
 
-    Select a knife and grab arm1. Select bread and apply arm1. Check "busy" and "error". Use cancel() to stop a long action. Try touch(), alternate(), actions() or verb(name). A recipient has ten seconds to accept offer(). bay("tools") selects a shared cargo compartment. equip("Wrench") exchanges the item in hand. Call hitch() or unhitch() with a puller. Select an incapacitated patient and use strap() to secure them in the medic chair. Select them again and call unstrap() to release them. pilot() identifies a pAI or MMI. magnet(1) anchors a ground robot. shield(1) halves speed and absorbs 60 percent of frontal damage up to 40 points.
+    Select a knife and grab arm1. Select bread and apply arm1. Check "busy" and "error". Use cancel() to stop a long action. Try touch(), alternate(), actions() or verb(name). A recipient has ten seconds to accept offer(). bay("tools") selects a shared cargo compartment. equip("Wrench") exchanges the item in hand. With a puller, select a nearby closed cargo trailer and call hitch(). Use unhitch() to release it. The programmable cart takes a 32-part board and cannot be hitched. Select an incapacitated patient and use strap() to secure them in the medic chair. Select them again and call unstrap() to release them. pilot() identifies a pAI or MMI. magnet(1) anchors a ground robot. shield(1) halves speed and absorbs 60 percent of frontal damage up to 40 points.
     Hold a multitool to configure deny=arm,weapons or allow=arm. Other keys include move, people, station, radio and audio. Set zone=mark at two corners and zone=on to enable bounds. Use zone=off to clear enforcement.
     Try eyes("happy"), emote("wave"), paint("science"), stage("heart") or pet("feed"). Use mood() and react to pet, hug, hit, hat or pickup. Match clocks with rhythm(120) and sound a short note with note(0). For races select a nearby racer on a fixed judge and call finish("start"). At each checkpoint call finish("check",number). At the same starting post call finish("end",count) or finish("top").
 
@@ -727,7 +735,7 @@ gizmo-book-robots =
     The medic seat carries one patient. The arm can secure a critical or dead patient. Conscious passengers sit upright. If a patient is critical or dead, the seat folds flat across the centre of the chassis. The straps hold the patient in place. The seat comes back up when the patient recovers. The medic's hat is visible only with the seat empty.
 
     Beacons and sirens
-    The eight robot and drone chassis, scanner gate, cargo cart and alarm support beacons. Other cases cannot turn on either the light or the sound. Connect the module to power and signal. Try siren("medical","security",6) for medical lights and the security helmet sound. The arguments select the lights, sound and duration in seconds.
+    The eight robot and drone chassis, scanner gate, programmable cart and alarm support beacons. Other cases cannot turn on either the light or the sound. Connect the module to power and signal. Try siren("medical","security",6) for medical lights and the security helmet sound. The arguments select the lights, sound and duration in seconds.
     Use medical, security or amber for lights. For sound, use medical, security or silent. Try siren("amber","silent",5) for lights only. Call siren("off") to stop immediately.
     Enter sirenlight=security and sirensound=medical separately with a multitool. Then siren(1) uses those defaults for six seconds. Read the current modes with read(siren1,"light") and read(siren1,"sound"). Type :help siren1 for details.
     Duration is limited to 1 to 10 seconds. Wait three seconds after stopping. Repeated calls cannot keep a beacon running for over ten seconds. Setting volume=0 or deny=audio leaves the lights on without sound.
@@ -738,7 +746,10 @@ gizmo-book-robots =
     { "[" }bold]The medic in motion[/bold]
     The near light is visible from the side. The two colors swap sides when the medic turns around. Gates, carts and alarms have a single view. See :help siren and :help multitool for configuration.
 
-    The hat stays hidden while the chair is occupied and returns when the rider gets off. If the patient enters critical condition or dies in transit, the chair reclines over the center of the chassis. Leave the patient strapped in. The backrest comes up when the patient recovers. Try :help robots and :help dock.
+    The hat stays hidden while the chair is occupied and returns when the rider gets off. If the patient enters critical condition or dies in transit, the chair reclines over the center of the chassis. Leave the patient strapped in. In auto mode the backrest comes up when the patient recovers. Try :help robots and :help dock.
+
+    On a medic chassis write motor1 "seat" "bed" reclines even an empty seat. Use "chair" to sit up or "auto" to restore automatic operation.
+    Critical or dead passengers always lie flat. read(motor1, "seat") returns the mode. Read occupied for a rider and reclined for the actual position.
 
 gizmo-book-ui =
     { "[" }bold]Robotics handbook · 9. GizmoUI panels and styles[/bold]
@@ -810,7 +821,7 @@ gizmo-book-ui =
     { "[" }bold]6. Viewers, wall and network[/bold]
     • [bold]mode[/bold]   The default shared mode shares the page. In personal each viewer turns pages independently but shares data. exclusive admits one operator. In observe the first controls and the rest watch. Up to 8 viewers.
     • [bold]wall[/bold]   Defaults to on. Wall output requires shared. With off the window remains available. The wall shows a heading, main reading, detail, icon and bar. Use controls in the window.
-    • [bold]tiles[/bold]   The default size is 1x1. Also accepts 2x1, 2x2, 3x2 and 4x2. Mount adjacent panels. Put a board in the top left and leave the rest empty. An incomplete array falls back to one tile.
+    • [bold]tiles[/bold]   The default size is 1x1. Also accepts 2x1, 1x2, 2x2, 3x2 and 4x2. Mount adjacent panels. With north up, put a board in the top left and leave the rest empty. The display adapts to your view and keeps text upright as you rotate the camera. An incomplete array falls back to one tile.
     • [bold]glow[/bold]   Controls the glow of the wall image. Default on. Set off to disable. The board still needs power.
     • [bold]marquee[/bold]   Defaults to off.
     • [bold]mount[/bold]   Hold the display and click an empty wall section. Remove it with a wrench. Place a multi-tile board at top left.

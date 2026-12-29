@@ -331,10 +331,11 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
 
     private void Send(GizmoBenchAction action, string key = "")
     {
-        if (action is GizmoBenchAction.Load or GizmoBenchAction.Import)
+        var sendDraft = action == GizmoBenchAction.Remove && _board.Editable && _dirty;
+        if (sendDraft || action is GizmoBenchAction.Load or GizmoBenchAction.Import)
             _dirty = false;
         OnBench?.Invoke(new GizmoBenchMessage(action, key,
-            action is GizmoBenchAction.Save or GizmoBenchAction.Begin or GizmoBenchAction.Export ? _board.Layout.Clone() : null));
+            sendDraft || action is GizmoBenchAction.Save or GizmoBenchAction.Begin or GizmoBenchAction.Export ? _board.Layout.Clone() : null));
     }
 
     public void SetSchematics(string[] names)
@@ -398,7 +399,13 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
     {
         var previous = _state;
         _state = state;
-        _board.Stock = state.Stored;
+        _board.Installed = state.Installed.ToHashSet();
+        _board.Stock = new Dictionary<string, int>(state.Stored);
+        foreach (var part in state.Layout.Parts)
+        {
+            if (_board.Installed.Contains(part.Name))
+                _board.Stock[part.Part] = _board.Stock.GetValueOrDefault(part.Part) + 1;
+        }
         var editable = state.HasBoard && state.Stage is GizmoBoardStage.Blank or GizmoBoardStage.Drawn;
         var soldering = state.HasBoard && state.Stage == GizmoBoardStage.Soldering;
 
@@ -407,11 +414,13 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
             : Loc.GetString("gizmo-workbench-status", ("stage", Loc.GetString("gizmo-stage-" + state.Stage.ToString().ToLowerInvariant())),
                 ("iron", Loc.GetString(state.HasIron ? "gizmo-yes" : "gizmo-no")), ("solder", state.Solder));
 
-        var reload = previous == null || !_dirty || previous.Stage != state.Stage || previous.HasBoard != state.HasBoard || !editable;
+        var reset = previous == null || previous.Stage != state.Stage || previous.HasBoard != state.HasBoard ||
+                    !_board.Installed.SetEquals(previous.Installed);
+        var reload = reset || !_dirty || !editable;
         if (reload && !soldering)
         {
             _board.Joints = state.Stage == GizmoBoardStage.Soldered ? state.Joints : null;
-            _board.SetLayout(state.Layout, state.Width, state.Height, state.Copper, state.MaxParts, previous?.Stage != state.Stage);
+            _board.SetLayout(state.Layout, state.Width, state.Height, state.Copper, state.MaxParts, reset);
             _dirty = false;
         }
 
@@ -427,13 +436,13 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
         _side.Visible = editable || soldering;
         _tools.Visible = editable;
         _drawButtons.Visible = editable;
-        _service.Visible = state.HasBoard && (soldering || state.Stage == GizmoBoardStage.Soldered);
+        _service.Visible = state.HasBoard && (soldering || state.Stage == GizmoBoardStage.Soldered || state.Installed.Length > 0);
         _load.Disabled = !editable;
         var selected = _installed.Length > 0 ? _installed.ElementAtOrDefault(_parts.SelectedId) : null;
         var scrap = _stored.Length > 0 ? _stored.ElementAtOrDefault(_scrap.SelectedId) : null;
-        _installed = soldering ? state.Installed : state.Layout.Parts.Select(p => p.Name).ToArray();
-        _edit.Visible = soldering && _installed.Length == 0;
-        _repair.Visible = !soldering;
+        _installed = state.Stage == GizmoBoardStage.Soldered ? state.Layout.Parts.Select(p => p.Name).ToArray() : state.Installed;
+        _edit.Visible = !editable;
+        _repair.Visible = state.Stage == GizmoBoardStage.Soldered;
         _parts.Visible = _remove.Visible = _strip.Visible = _installed.Length > 0;
         _parts.Clear();
         for (var i = 0; i < _installed.Length; i++)
@@ -629,7 +638,7 @@ public sealed partial class GizmoWorkbenchWindow : GizmoLabWindow
 
     private int Remaining(string id)
     {
-        var stored = _state?.Stored.GetValueOrDefault(id) ?? 0;
+        var stored = _board.Stock.GetValueOrDefault(id);
         return stored - _board.Layout.Parts.Count(part => part.Part == id);
     }
 

@@ -87,6 +87,49 @@ public sealed partial class GizmoWorkbenchSystem
         }
     }
 
+    private bool ApplyLayout(Bench ent, GizmoBoardComponent board, GizmoBoardLayout layout, EntityUid user)
+    {
+        foreach (var part in board.Layout.Parts)
+        {
+            if (!board.Installed.Contains(part.Name))
+                continue;
+            if (layout.Parts.Any(p => p.Name == part.Name && p.Part == part.Part &&
+                p.X == part.X && p.Y == part.Y && p.QuarterTurns == part.QuarterTurns))
+                continue;
+            _popup.PopupEntity(Loc.GetString("gizmo-bench-fixed", ("part", part.Name)), ent, user);
+            return false;
+        }
+
+        board.Layout = layout.Clone();
+        if (board.Joints.Count > 0)
+        {
+            var plan = new GizmoSolderPlan(board.Layout, _proto);
+            foreach (var key in board.Joints.Keys.ToArray())
+            {
+                if (!plan.Sides.ContainsKey(key))
+                    board.Joints.Remove(key);
+            }
+        }
+        ent.Comp.Plan = null;
+        ent.Comp.Operator = null;
+        return true;
+    }
+
+    private void KeepInstalledJoints(GizmoBoardComponent board)
+    {
+        foreach (var part in board.Layout.Parts)
+        {
+            if (board.Installed.Contains(part.Name))
+                continue;
+            foreach (var pin in _proto.Index<GizmoPartPrototype>(part.Part).Pins)
+            {
+                var key = GizmoNetlist.JointKey(part, pin);
+                board.Joints.Remove(key);
+                board.Joints.Remove(GizmoSolderPlan.Back(key));
+            }
+        }
+    }
+
     private void OnBenchAction(Bench ent, ref GizmoBenchMessage msg)
     {
         if (msg.Key is not { Length: <= 40 })
@@ -156,47 +199,66 @@ public sealed partial class GizmoWorkbenchSystem
                         Schematics(ent, user, msg.Key.Trim(), layout);
                     return;
                 }
-                b.Layout = layout.Clone();
-                b.Joints.Clear();
+                if (!ApplyLayout(ent, b, layout, user))
+                    return;
                 b.Stage = msg.Action is GizmoBenchAction.Load or GizmoBenchAction.Import ? GizmoBoardStage.Drawn : GizmoBoardStage.Soldering;
                 break;
 
-            case GizmoBenchAction.Edit when b.Stage == GizmoBoardStage.Soldering && b.Installed.Count == 0:
-                b.Joints.Clear();
+            case GizmoBenchAction.Edit:
+                if (b.Stage is not (GizmoBoardStage.Soldered or GizmoBoardStage.Soldering))
+                    return;
+                if (b.Stage == GizmoBoardStage.Soldered)
+                    b.Installed = b.Layout.Parts.Select(part => part.Name).ToHashSet();
+                KeepInstalledJoints(b);
                 b.Stage = GizmoBoardStage.Drawn;
                 break;
 
-            case GizmoBenchAction.Remove:
             case GizmoBenchAction.Repair:
-                if (b.Stage is not (GizmoBoardStage.Soldered or GizmoBoardStage.Soldering))
+            case GizmoBenchAction.Remove:
+                if (b.Stage != GizmoBoardStage.Soldered && (msg.Action == GizmoBenchAction.Repair ||
+                    b.Stage is not (GizmoBoardStage.Drawn or GizmoBoardStage.Soldering) || b.Installed.Count == 0))
                     return;
                 if (_itemSlots.GetItemOrNull(ent, ent.Comp.IronSlot) == null)
                 {
                     _popup.PopupEntity(Loc.GetString("gizmo-workbench-no-iron"), ent, user);
                     return;
                 }
+                if (msg.Action == GizmoBenchAction.Repair)
+                {
+                    b.Installed = b.Layout.Parts.Select(part => part.Name).ToHashSet();
+                    b.Stage = GizmoBoardStage.Soldering;
+                    break;
+                }
+
+                var name = msg.Key;
+                if (name.Length > 0 && (b.Stage == GizmoBoardStage.Soldered
+                    ? !b.Layout.Parts.Any(p => p.Name == name)
+                    : !b.Installed.Contains(name)))
+                    return;
+                if (b.Stage == GizmoBoardStage.Drawn && msg.Layout is { } draft &&
+                    (!LayoutPresent(draft) || GizmoNetlist.Validate(draft, b.Width, b.Height, b.Copper, b.MaxParts, _proto) != GizmoLayoutError.None ||
+                     !ApplyLayout(ent, b, draft, user)))
+                    return;
                 if (b.Stage == GizmoBoardStage.Soldered)
                     b.Installed = b.Layout.Parts.Select(part => part.Name).ToHashSet();
-                if (msg.Action == GizmoBenchAction.Remove)
+                foreach (var part in b.Layout.Parts.ToArray())
                 {
-                    foreach (var part in b.Layout.Parts)
+                    if (name.Length != 0 && name != part.Name || !b.Installed.Remove(part.Name))
+                        continue;
+                    b.Condition.Remove(part.Name);
+                    var proto = _proto.Index<GizmoPartPrototype>(part.Part);
+                    foreach (var pin in proto.Pins)
                     {
-                        if (msg.Key.Length != 0 && msg.Key != part.Name || !b.Installed.Remove(part.Name))
-                            continue;
-                        b.Condition.Remove(part.Name);
-                        var proto = _proto.Index<GizmoPartPrototype>(part.Part);
-                        foreach (var pin in proto.Pins)
-                        {
-                            var key = GizmoNetlist.JointKey(part, pin);
-                            b.Joints.Remove(key);
-                            b.Joints.Remove(GizmoSolderPlan.Back(key));
-                        }
-                        SpawnAtPosition(proto.Item, Transform(ent).Coordinates);
+                        var key = GizmoNetlist.JointKey(part, pin);
+                        b.Joints.Remove(key);
+                        b.Joints.Remove(GizmoSolderPlan.Back(key));
+                        b.Layout.Contacts.Remove(key);
                     }
+                    b.Layout.Parts.Remove(part);
+                    SpawnAtPosition(proto.Item, Transform(ent).Coordinates);
                 }
-                b.Stage = b.Installed.Count == 0 ? GizmoBoardStage.Drawn : GizmoBoardStage.Soldering;
-                if (b.Installed.Count == 0)
-                    b.Joints.Clear();
+                KeepInstalledJoints(b);
+                b.Stage = GizmoBoardStage.Drawn;
                 break;
 
             default:

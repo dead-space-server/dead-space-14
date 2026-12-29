@@ -243,6 +243,8 @@ public sealed partial class GizmoRuntimeSystem : EntitySystem
             return;
         }
 
+        if (ent.Comp.SeatMode != "auto")
+            SetSeatMode(ent, "auto");
         _light.SetEnabled(ent, false);
         _steering.Unregister(ent);
         RemComp<ActiveListenerComponent>(ent);

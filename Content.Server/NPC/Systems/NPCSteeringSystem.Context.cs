@@ -141,7 +141,7 @@ public sealed partial class NPCSteeringSystem
         }
 
         // Grab the target position, either the next path node or our end goal..
-        var targetCoordinates = GetTargetCoordinates(steering);
+        var targetCoordinates = GetTargetCoordinates(uid, steering); //DS-14
 
         if (!targetCoordinates.IsValid(EntityManager))
         {
@@ -159,7 +159,7 @@ public sealed partial class NPCSteeringSystem
             {
                 steering.CurrentPath.Dequeue();
                 // Try to get the next node temporarily.
-                targetCoordinates = GetTargetCoordinates(steering);
+                targetCoordinates = GetTargetCoordinates(uid, steering); //DS-14
                 needsPath = true;
                 ResetStuck(steering, ourCoordinates);
             }
@@ -213,10 +213,15 @@ public sealed partial class NPCSteeringSystem
                 lock (_obstacles)
                 {
                     // We're still coming to a stop so wait for the do_after.
-                    if (body.LinearVelocity.LengthSquared() > 0.01f)
+                    //DS-14 start
+                    if (body.LinearVelocity.LengthSquared() > 0.01f &&
+                        ((node.Data.Flags & PathfindingBreadcrumbFlag.Door) == 0 ||
+                         !TryComp<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>(uid, out var robot) ||
+                         !robot.AutoDoors || robot.Doors == null))
                     {
                         return true;
                     }
+                    //DS-14 end
 
                     status = TryHandleFlags(uid, steering, node);
                 }
@@ -249,7 +254,7 @@ public sealed partial class NPCSteeringSystem
 
                 // Alright just adjust slightly and grab the next node so we don't stop moving for a tick.
                 // TODO: If it's the last node just grab the target instead.
-                targetCoordinates = GetTargetCoordinates(steering);
+                targetCoordinates = GetTargetCoordinates(uid, steering); //DS-14
 
                 if (!targetCoordinates.IsValid(EntityManager))
                 {
@@ -459,13 +464,20 @@ public sealed partial class NPCSteeringSystem
     /// <summary>
     /// Get the coordinates we should be heading towards.
     /// </summary>
-    private EntityCoordinates GetTargetCoordinates(NPCSteeringComponent steering)
+    private EntityCoordinates GetTargetCoordinates(EntityUid uid, NPCSteeringComponent steering) //DS-14
     {
         // Depending on what's going on we may return the target or a pathfind node.
 
         // Even if we're at the last node may not be able to head to target in case we get stuck on a corner or the likes.
         if (_pathfinding && steering.CurrentPath.Count >= 1 && steering.CurrentPath.TryPeek(out var nextTarget))
         {
+            //DS-14 start
+            if (!nextTarget.IsValid() && HasComp<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>(uid))
+            {
+                steering.CurrentPath.Clear();
+                return steering.Coordinates;
+            }
+            //DS-14 end
             return GetCoordinates(nextTarget);
         }
 
