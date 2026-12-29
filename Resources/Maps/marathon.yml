@@ -158184,8 +158184,6 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - 122
-      configurators:
-      - invalid
   - uid: 32741
     components:
     - type: Transform
