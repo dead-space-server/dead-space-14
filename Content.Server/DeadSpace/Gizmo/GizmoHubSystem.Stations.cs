@@ -10,10 +10,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Maps;
 using Content.Shared.CCVar;
+using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.Maps;
 using Content.Shared.Pinpointer;
-using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 
@@ -22,7 +22,6 @@ namespace Content.Server.DeadSpace.Gizmo;
 public sealed partial class GizmoHubSystem
 {
     [Dependency] private IResourceManager _resources = default!;
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IComponentFactory _factory = default!;
 
     internal sealed record Marker(string Prototype, string Label, float X, float Y, int Parent);
@@ -32,7 +31,7 @@ public sealed partial class GizmoHubSystem
 
     public override void Update(float frameTime)
     {
-        if (_started)
+        if (_started || !_cfg.GetCVar(CCCCVars.GizmoHubEnabled))
             return;
         _started = true;
         IndexStations(_stop.Token);

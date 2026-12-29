@@ -10,6 +10,8 @@ namespace Content.Client.DeadSpace.Gizmo.UI;
 
 internal sealed partial class GizmoHubWindow
 {
+    private bool _manageAfterOpen;
+
     private void Details(GizmoHubCard card, GizmoHubResult result)
     {
         _detail.RemoveAllChildren();
@@ -50,7 +52,29 @@ internal sealed partial class GizmoHubWindow
             q.Name = f.Name;
             q.Revision = f.Revision;
             q.Replace = replace;
+            q.Page = result.FilePage;
+            if (action == "preview" && result.Item?.Name == f.Name && result.Item.Kind == f.Kind)
+                q.HistoryPage = result.HistoryPage;
             Ask(q);
+        }
+
+        void FilePage(int page, bool manage)
+        {
+            var query = Query("open");
+            query.Page = page;
+            _manageAfterOpen = manage;
+            Ask(query);
+        }
+
+        void FilePager(BoxContainer line, bool manage)
+        {
+            if (result.FilePage > 0)
+                Add(line, "<", () => FilePage(result.FilePage - 1, manage));
+            if (result.MoreFiles || result.FilePage > 0)
+                line.AddChild(Line(L("files") + "   " + (result.FilePage + 1) + "/" +
+                    ((card.Files - 1) / GizmoHubRequest.FilesPerPage + 1), Soft));
+            if (result.MoreFiles)
+                Add(line, ">", () => FilePage(result.FilePage + 1, manage));
         }
 
         void Manage()
@@ -67,6 +91,7 @@ internal sealed partial class GizmoHubWindow
             }, true);
             Add(buttons, L("refresh"), () => Ask(Query("open")));
             Add(buttons, L("back"), () => Details(card, result));
+            FilePager(buttons, true);
             var files = Column(7);
             Scroll(_detail, files);
             foreach (var f in result.Files.DistinctBy(f => (f.Name, f.Kind)))
@@ -129,6 +154,14 @@ internal sealed partial class GizmoHubWindow
             Add(_detail, L("back"), () => Details(card, result));
         }
 
+        if (result.Action == "open" && _manageAfterOpen && card.Mine)
+        {
+            _manageAfterOpen = false;
+            Manage();
+            return;
+        }
+        _manageAfterOpen = false;
+
         if (result.Item is not { } item)
         {
             if (_mode != "" && card.Mine)
@@ -142,6 +175,27 @@ internal sealed partial class GizmoHubWindow
             return;
         }
 
+        if (result.MoreFiles || result.FilePage > 0 || result.MoreHistory || result.HistoryPage > 0)
+        {
+            var pager = Row(_detail, 8);
+            FilePager(pager, false);
+            pager.AddChild(new Control { HorizontalExpand = true });
+            void History(int page)
+            {
+                var query = Query("preview");
+                query.Kind = item.Kind;
+                query.Name = item.Name;
+                query.Page = result.FilePage;
+                query.HistoryPage = page;
+                Ask(query);
+            }
+            if (result.HistoryPage > 0)
+                Add(pager, "<", () => History(result.HistoryPage - 1));
+            if (result.MoreHistory || result.HistoryPage > 0)
+                pager.AddChild(Line(L("history") + "   " + (result.HistoryPage + 1), Soft));
+            if (result.MoreHistory)
+                Add(pager, ">", () => History(result.HistoryPage + 1));
+        }
         var select = Row(_detail, 8);
         var entries = result.Files.DistinctBy(f => (f.Name, f.Kind)).ToArray();
         var options = new OptionButton { HorizontalExpand = true, RectClipContent = true };
@@ -150,10 +204,10 @@ internal sealed partial class GizmoHubWindow
         options.SelectId(Array.FindIndex(entries, f => f.Kind == item.Kind && f.Name == item.Name));
         options.OnItemSelected += e => File("preview", entries[e.Id]);
         select.AddChild(options);
-        var history = result.Files.Where(f => f.Kind == item.Kind && f.Name == item.Name).ToArray();
+        var history = result.History.Length == 0 ? new[] { item } : result.History;
         var versions = new OptionButton { MinWidth = 136 };
         for (var i = 0; i < history.Length; i++)
-            versions.AddItem("v" + history[i].Revision + (i == 0 ? "   " + L("latest") + "    " : ""), i);
+            versions.AddItem("v" + history[i].Revision + (i == 0 && result.HistoryPage == 0 ? "   " + L("latest") + "    " : ""), i);
         versions.SelectId(Array.FindIndex(history, f => f.Revision == item.Revision));
         versions.OnItemSelected += e => File("preview", history[e.Id]);
         select.AddChild(versions);

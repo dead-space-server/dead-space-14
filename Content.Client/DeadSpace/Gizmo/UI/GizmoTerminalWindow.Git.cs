@@ -12,7 +12,8 @@ public sealed partial class GizmoTerminalWindow
     private static int _gitSerial;
     private GizmoHubCard? _remote;
     private GizmoHubRequest? _gitPending;
-    private GizmoNugget[] _packages = [];
+    private readonly List<GizmoNugget> _packages = [];
+    private float _pushDelay;
     private Dictionary<string, string> _imports = new();
     private readonly List<GizmoHubChange> _stage = new();
     private string _pullDraft = "";
@@ -27,7 +28,8 @@ public sealed partial class GizmoTerminalWindow
         _remote = null;
         _stage.Clear();
         _gitPending = null;
-        _packages = [];
+        _packages.Clear();
+        _pushDelay = 0;
         _imports.Clear();
         _pullDraft = "";
         _pullMode = "";
@@ -38,6 +40,22 @@ public sealed partial class GizmoTerminalWindow
         request.Token = --_gitSerial;
         _gitPending = request;
         OnHub?.Invoke(request);
+    }
+
+    private void PushBatch()
+    {
+        if (_remote == null || _stage.Count == 0 || _watching)
+            return;
+        var count = 0;
+        var size = 0;
+        foreach (var file in _stage)
+        {
+            if (count == GizmoHubRequest.PushBatch || size + file.Text.Length > GizmoProject.MaxSource)
+                break;
+            size += file.Text.Length;
+            count++;
+        }
+        GitSend(new("push") { Repo = _remote.Id, Version = _remote.Version, Changes = _stage.Take(count).ToArray() });
     }
 
     internal bool GitCommand(string line)
@@ -70,7 +88,7 @@ public sealed partial class GizmoTerminalWindow
             return false;
         if (_watching)
             return true;
-        if (_gitPending != null)
+        if (_gitPending != null || _pushDelay > 0)
         {
             Echo(GitText("waiting"));
             return true;
@@ -126,15 +144,13 @@ public sealed partial class GizmoTerminalWindow
                     Echo(GitText("liberror"));
                     break;
                 }
-                var next = _stage.Where(f => f.Kind != kind || f.Name != name).ToList();
                 if (name.Length is 0 or > 40 || !GizmoLayout.PlainText(name) || string.IsNullOrWhiteSpace(text) ||
-                    next.Count >= 12 || next.Sum(c => c.Text.Length) + text.Length > GizmoProject.MaxSource)
+                    text.Length > GizmoProject.MaxSource)
                 {
                     Echo(GitText("invalid"));
                     break;
                 }
-                _stage.Clear();
-                _stage.AddRange(next);
+                _stage.RemoveAll(f => f.Kind == kind && f.Name == name);
                 _stage.Add(new(name, kind, text));
                 Echo($"+ {kind}  {name}  ({text.Length})");
                 break;
@@ -147,7 +163,7 @@ public sealed partial class GizmoTerminalWindow
                 else if (_remote.Shared && verb != "push!")
                     Echo(GitText("push-public"));
                 else
-                    GitSend(new("push") { Repo = _remote.Id, Version = _remote.Version, Changes = _stage.ToArray() });
+                    PushBatch();
                 break;
             case "libs" when words.Count == 1:
                 GitSend(new("libs"));
@@ -213,17 +229,23 @@ public sealed partial class GizmoTerminalWindow
     {
         if (_gitPending is not { } sent || result.Token != sent.Token || result.Action != sent.Action)
             return false;
+        if (result.MorePackages)
+            return true;
         _gitPending = null;
         if (result.Error != "")
         {
-            Echo(GitText(result.Error));
+            Echo(GizmoHubWindow.ErrorText(result));
             return true;
         }
         if (sent.Action is "new" or "use" or "push")
         {
             _remote = result.Cards.Single();
             if (sent.Action == "push")
-                _stage.Clear();
+            {
+                _stage.RemoveRange(0, sent.Changes.Length);
+                if (_stage.Count != 0)
+                    _pushDelay = 0.4f;
+            }
             Echo($"{_remote.Author}/{_remote.Title}   r{_remote.Version}   {_remote.Files} {GitText("files")}");
         }
         else if (sent.Action == "fetch" && sent.Kind != "lib")
@@ -233,7 +255,7 @@ public sealed partial class GizmoTerminalWindow
         }
         else if (sent.Action == "drop")
             Echo("drop " + sent.Name);
-        else if (_packages.Length == 0)
+        else if (_packages.Count == 0)
             Echo(GitText("nolibs"));
         else
         {

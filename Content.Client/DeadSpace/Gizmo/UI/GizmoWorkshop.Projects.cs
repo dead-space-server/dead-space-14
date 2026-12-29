@@ -30,7 +30,7 @@ internal sealed partial class GizmoWorkshop
         if (!active)
         {
             _hub?.Close();
-            _packages = [];
+            _packages.Clear();
             Note(L("occupied"), true);
             return;
         }
@@ -42,14 +42,16 @@ internal sealed partial class GizmoWorkshop
     }
 
     private GizmoHubWindow? _hub;
-    private GizmoNugget[] _packages = [];
+    private readonly List<GizmoNugget> _packages = [];
     private string Packed(string text) => GizmoLibrary.Pack(text, _packages, true);
 
     internal void Receive(GizmoHubResult result)
     {
         if (_ready && result.Packages != null)
         {
-            _packages = result.Packages;
+            if (!result.AppendPackages)
+                _packages.Clear();
+            _packages.AddRange(result.Packages);
             if (_work.Visible)
                 _refresh = 0.1f;
         }

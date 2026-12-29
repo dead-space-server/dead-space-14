@@ -10,6 +10,7 @@ using Content.Server.Corvax.DiscordAuth;
 using Content.Server.Database;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Components;
@@ -18,6 +19,7 @@ using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.Interaction;
 using Content.Shared.Roles;
 using Robust.Server.GameObjects;
+using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -27,6 +29,7 @@ namespace Content.Server.DeadSpace.Gizmo;
 
 public sealed partial class GizmoHubSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private PlayTimeTrackingManager _time = default!;
@@ -40,6 +43,7 @@ public sealed partial class GizmoHubSystem : EntitySystem
     private static readonly ProtoId<DepartmentPrototype> ScienceDepartment = "Science";
     private readonly Dictionary<NetUserId, TimeSpan> _next = new();
     private readonly HashSet<NetUserId> _pending = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _archiveNext = new();
     private readonly CancellationTokenSource _stop = new();
 
     public override void Initialize()
@@ -47,7 +51,11 @@ public sealed partial class GizmoHubSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<GizmoTerminalComponent, GizmoHubRequest>(OnTerminal);
         SubscribeLocalEvent<GizmoWorkbenchComponent, GizmoHubRequest>(OnBench);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _next.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _next.Clear();
+            _archiveNext.Clear();
+        });
     }
 
     public override void Shutdown()
@@ -70,31 +78,56 @@ public sealed partial class GizmoHubSystem : EntitySystem
             TryComp<GizmoTerminalComponent>(uid, out var terminal) && terminal.Operator == player) &&
         _interaction.InRangeUnobstructed(player, uid);
 
-    internal static bool Science(IPrototypeManager proto, IReadOnlyDictionary<string, TimeSpan> times)
+    internal AccessRules Rules => new(
+        _cfg.GetCVar(CCCCVars.GizmoHubEnabled),
+        _cfg.GetCVar(CCCCVars.GizmoHubRequireDiscord),
+        _cfg.GetCVar(CCCCVars.GizmoHubRequiredScienceHours));
+
+    internal readonly record struct AccessRules(bool Enabled, bool RequireDiscord, int ScienceHours)
     {
-        var required = TimeSpan.FromHours(10);
-        var counted = new HashSet<string>();
-        foreach (var job in proto.Index(ScienceDepartment).Roles)
+        public string? SessionError(LoginType login, bool discordEnabled)
         {
-            var tracker = proto.Index(job).PlayTimeTracker;
-            if (!counted.Add(tracker) || !times.TryGetValue(tracker, out var worked) || worked <= TimeSpan.Zero)
-                continue;
-            if (worked >= required)
-                return true;
-            required -= worked;
+            if (!Enabled)
+                return "disabled";
+            if (login != LoginType.LoggedIn)
+                return "login";
+            if (ScienceHours is < 0 or > CCCCVars.GizmoHubMaxScienceHours)
+                return "invalid-hours";
+
+            return RequireDiscord && !discordEnabled ? "discord-disabled" : null;
         }
-        return false;
+
+        public bool HasScienceTime(IPrototypeManager proto, IReadOnlyDictionary<string, TimeSpan>? times)
+        {
+            if (ScienceHours == 0)
+                return true;
+            if (times == null || ScienceHours is < 0 or > CCCCVars.GizmoHubMaxScienceHours)
+                return false;
+
+            var required = TimeSpan.FromHours(ScienceHours);
+            var counted = new HashSet<string>();
+            foreach (var job in proto.Index(ScienceDepartment).Roles)
+            {
+                var tracker = proto.Index(job).PlayTimeTracker;
+                if (!counted.Add(tracker) || !times.TryGetValue(tracker, out var worked) || worked <= TimeSpan.Zero)
+                    continue;
+                if (worked >= required)
+                    return true;
+                required -= worked;
+            }
+            return false;
+        }
     }
 
     internal static bool Valid(GizmoHubRequest q)
     {
         if (q.Remote is not { Length: <= 40 } || q.Author is not { Length: <= 64 } ||
-            q.Changes is not { Length: <= 12 } || (q.Changes.Length > 0) != (q.Action == "push") ||
+            q.Changes is not { Length: <= GizmoHubRequest.PushBatch } || (q.Changes.Length > 0) != (q.Action == "push") ||
             q.Remote != "" && (!GizmoBoardTemplate.ValidName(q.Remote) || !GizmoLayout.PlainText(q.Remote)) ||
             !GizmoLayout.PlainText(q.Author) || q.Sync && q.Action is not ("mine" or "feed" or "new") ||
-            q.Page is < 0 or > 10000 || q.Version < 0 || q.Revision < 0 ||
+            q.Page < 0 || q.HistoryPage < 0 || q.Version < 0 || q.Revision < 0 ||
             q.Name is not { Length: <= 40 } || q.Description is not { Length: <= GizmoHubRequest.MaxDescription } ||
-            q.State is not ("" or "open" or "closed" or "rejected") || q.Number is < 0 or > 128 ||
+            q.State is not ("" or "open" or "closed" or "rejected") || q.Number < 0 ||
             q.Repo is not { Length: <= 32 } || q.Kind is not ("" or "game" or "code" or "ui" or "scheme" or "board" or "lib" or "map") ||
             q.Text is not { Length: <= GizmoProject.MaxSource } ||
             q.Name.Length > 0 && (!GizmoBoardTemplate.ValidName(q.Name) || !GizmoLayout.PlainText(q.Name)) ||
@@ -109,7 +142,7 @@ public sealed partial class GizmoHubSystem : EntitySystem
         if (q.Action == "stations")
             return q.Page < 128;
         if (q.Action == "libs")
-            return true;
+            return q.Remote == "";
         if (q.Action == "drop")
             return GizmoOs.ValidName(q.Name);
         if (q.Action == "use")
@@ -124,9 +157,9 @@ public sealed partial class GizmoHubSystem : EntitySystem
             "feature" => q.Name != "" && q.Kind != "" && q.Version > 0 && q.Revision > 0,
             "unfeature" => q.Version > 0,
             "describe" => q.Version > 0,
-            "issues" => q.Page < 16,
+            "issues" => true,
             "report" => !string.IsNullOrWhiteSpace(q.Name) && !string.IsNullOrWhiteSpace(q.Description),
-            "resolve" => q.Number > 0 && q.Version > 0 && q.Page < 16 && q.State != "",
+            "resolve" => q.Number > 0 && q.Version > 0 && q.State != "",
             "fork" => q.Name.Length > 0,
             "pull" => q.Kind == "lib" && GizmoOs.ValidName(q.Name) && q.Revision > 0,
             "push" => q.Changes.All(c => c is { Name.Length: > 0 and <= 40, Text.Length: > 0 and <= GizmoProject.MaxSource } &&
@@ -200,35 +233,52 @@ public sealed partial class GizmoHubSystem : EntitySystem
                 Reply(new(q.Action, "invalid"));
                 return;
             }
-            if (session.Channel.AuthType != LoginType.LoggedIn || !_discord.IsEnabled)
+            var rules = Rules;
+            if (rules.SessionError(session.Channel.AuthType, _discord.IsEnabled) is { } error)
             {
-                Reply(new(q.Action, "discord"));
+                Reply(new(q.Action, error));
                 return;
             }
-            if (!_time.TryGetTrackerTimes(session, out var times) || !Science(_proto, times))
+            if (rules.ScienceHours > 0 &&
+                (!_time.TryGetTrackerTimes(session, out var times) || !rules.HasScienceTime(_proto, times)))
             {
-                Reply(new(q.Action, "hours"));
+                Reply(new(q.Action, "hours") { RequiredScienceHours = rules.ScienceHours });
                 return;
             }
 
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            bool linked;
-            try
+            bool StillAllowed()
             {
-                linked = await _discord.IsVerified(id, timeout.Token);
+                if (_stop.IsCancellationRequested || !Present(uid, user, key, session))
+                    return false;
+                var current = Rules;
+                if (current == rules && (!rules.RequireDiscord || _discord.IsEnabled))
+                    return true;
+
+                Reply(new(q.Action, current.SessionError(session.Channel.AuthType, _discord.IsEnabled) ?? "rules-changed"));
+                return false;
             }
-            catch (Exception)
+
+            if (rules.RequireDiscord)
             {
-                Reply(new(q.Action, "offline"));
-                return;
-            }
-            if (_stop.IsCancellationRequested || !Present(uid, user, key, session))
-                return;
-            if (!linked)
-            {
-                Reply(new(q.Action, "discord"));
-                return;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                bool linked;
+                try
+                {
+                    linked = await _discord.IsVerified(id, timeout.Token);
+                }
+                catch (Exception)
+                {
+                    Reply(new(q.Action, "offline"));
+                    return;
+                }
+                if (!StillAllowed())
+                    return;
+                if (!linked)
+                {
+                    Reply(new(q.Action, "discord"));
+                    return;
+                }
             }
             if (q.Action == "stations")
             {
@@ -248,6 +298,15 @@ public sealed partial class GizmoHubSystem : EntitySystem
                 "take" or "fetch" or "push" => new GizmoHubContent(),
                 _ => null,
             };
+            GizmoLegacyArchive? archive = null;
+            if (q.Action == "mine" && q.Page == 0 && _clock.RealTime >= _archiveNext.GetValueOrDefault(id))
+            {
+                var data = _resources.UserData;
+                archive = await Task.Run(() => GizmoLegacyArchive.Read(data, id), _stop.Token);
+                if (!StillAllowed())
+                    return;
+                draft = archive.Prepare(_proto);
+            }
             if (draft != null && q.Action == "push")
             {
                 foreach (var change in q.Changes)
@@ -275,6 +334,14 @@ public sealed partial class GizmoHubSystem : EntitySystem
             var result = await _db.GizmoHubAsync(id.UserId, session.Name, q, draft);
             if (_stop.IsCancellationRequested || !Present(uid, user, key, session))
                 return;
+            if (archive != null)
+            {
+                _archiveNext[id] = result.ImportNotice == "import-retry"
+                    ? _clock.RealTime + TimeSpan.FromMinutes(1)
+                    : TimeSpan.MaxValue;
+                if (archive.Skipped && result.ImportNotice is "" or "imported")
+                    result.ImportNotice = "import-skipped";
+            }
             if (result.Layout != null && !Design(result.Layout, _proto))
             {
                 Reply(new(q.Action, "invalid"));
@@ -305,7 +372,28 @@ public sealed partial class GizmoHubSystem : EntitySystem
             }
             if (result.Error == "" && q.Action is "push" or "pull" or "fetch" or "commit" or "publish" or "private" or "remove" or "delete" or "new" or "fork" or "describe" or "report" or "resolve" or "feature" or "unfeature")
                 _admin.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(user):user} GizmoHUB {q.Action} {result.Cards.FirstOrDefault()?.Id ?? q.Repo} {q.Kind} {q.Name}");
+            while (result.MorePackages && result.Packages is { Length: > 0 } batch)
+            {
+                Reply(new(q.Action)
+                {
+                    Packages = batch,
+                    AppendPackages = result.AppendPackages,
+                    MorePackages = true,
+                });
+                await Task.Delay(150, _stop.Token);
+                if (!StillAllowed())
+                    return;
+                var next = await _db.GizmoHubAsync(id.UserId, session.Name, new("libs") { Remote = batch[^1].Name });
+                if (!StillAllowed())
+                    return;
+                result.Packages = next.Packages;
+                result.MorePackages = next.MorePackages;
+                result.AppendPackages = true;
+            }
             Reply(result);
+        }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        {
         }
         catch (Exception e)
         {
