@@ -11929,3 +11929,10 @@ Entries:
   changes:
   - type: Add
     message: Длинный кошачий хвост для спонсоров (Метеор+)
+- id: 1129
+  author: MrAstolfo
+  time: '2026-12-30T08:17:56.988640+00:00'
+  pr: 3043
+  changes:
+  - type: Tweak
+    message: Актуализация Barratry. Полный ремапп Paper
