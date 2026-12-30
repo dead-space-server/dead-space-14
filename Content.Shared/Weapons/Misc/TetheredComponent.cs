@@ -5,7 +5,7 @@ namespace Content.Shared.Weapons.Misc;
 /// <summary>
 /// Added to entities tethered by a tethergun.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)] //DS14
 public sealed partial class TetheredComponent : Component
 {
     [DataField("tetherer"), AutoNetworkedField]
@@ -13,4 +13,12 @@ public sealed partial class TetheredComponent : Component
 
     [ViewVariables(VVAccess.ReadWrite), DataField("originalAngularDamping"), AutoNetworkedField]
     public float OriginalAngularDamping;
+
+    //DS14-start
+    [ViewVariables(VVAccess.ReadWrite)]
+    public Color OriginalColor = Color.White;
+
+    [ViewVariables(VVAccess.ReadWrite)]
+    public bool ColorHanged = false;
+    //DS14-end
 }
