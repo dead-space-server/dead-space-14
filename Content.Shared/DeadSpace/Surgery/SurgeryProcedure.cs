@@ -64,7 +64,7 @@ public static class SurgeryProcedure
         if (verb == SurgeryVerbKind.Insert)
             return result.PlaceOrgan || result.PlaceImplant;
 
-        if (verb is SurgeryVerbKind.Graft or SurgeryVerbKind.MendBone or SurgeryVerbKind.Stanch or SurgeryVerbKind.Bandage or SurgeryVerbKind.Inject or SurgeryVerbKind.Append or SurgeryVerbKind.Shock or SurgeryVerbKind.SealSap)
+        if (verb is SurgeryVerbKind.Graft or SurgeryVerbKind.MendBone or SurgeryVerbKind.Stanch or SurgeryVerbKind.Bandage or SurgeryVerbKind.Inject or SurgeryVerbKind.Append or SurgeryVerbKind.SealSap)
             return result.Finished;
 
         if (verb == SurgeryVerbKind.Drill && layer.Kind == SurgeryLayerKind.Cavity)
@@ -164,7 +164,6 @@ public static class SurgeryProcedure
             SurgeryVerbKind.Bandage => SurgeryGameKind.Hold,
             SurgeryVerbKind.Inject => SurgeryGameKind.Inject,
             SurgeryVerbKind.Append => SurgeryGameKind.Hold,
-            SurgeryVerbKind.Shock => SurgeryGameKind.Tap,
             _ => SurgeryGameKind.Cut,
         };
     }

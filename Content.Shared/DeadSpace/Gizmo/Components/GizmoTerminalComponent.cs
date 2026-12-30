@@ -31,10 +31,12 @@ public sealed partial class GizmoTerminalComponent : Component
     public float PanelDelay = 3f;
 
     [DataField]
-    public int MaxSource = 6000;
+    public int MaxSource = GizmoGameCartridgeComponent.MaxSource;
+
+    public const int MaxBlockText = 25000;
 
     [DataField]
-    public int MaxBlocks = 20000;
+    public int MaxBlocks = MaxBlockText;
 
     [DataField]
     public SoundSpecifier UploadSound = new SoundPathSpecifier("/Audio/Machines/terminal_insert_disc.ogg");
@@ -42,9 +44,12 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public SoundSpecifier ErrorSound = new SoundPathSpecifier("/Audio/Machines/buzz-sigh.ogg");
 
+    public int BoardEpoch;
+    public (int Epoch, GizmoTerminalView View, string Blocks, int Page, int Top, int Left)? Draft;
     public EntityUid? Operator;
     public GizmoTerminalView? View;
     public TimeSpan NextView;
+    public TimeSpan NextUpload;
 
     public bool CombatUnlocked;
     public NetUserId? LastUnlockedBy;
@@ -65,6 +70,7 @@ public sealed partial class GizmoTerminalComponent : Component
     public int LoadEpoch;
 
     [DataField]
+    public (bool Active, string Board, string Layout, string? Original)? PanelDraft;
     public string LoadedName = "";
 
     [DataField]
@@ -135,6 +141,8 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
     public NetEntity? Operator;
     public bool Sharing;
     public GizmoTerminalView? View;
+    public string? Interface;
+    public int BoardEpoch;
     public readonly bool HasBoard;
     public readonly GizmoBoardStage Stage;
     public readonly List<GizmoTerminalPartInfo> Parts;
@@ -190,6 +198,9 @@ public sealed class GizmoTerminalUploadMessage : BoundUserInterfaceMessage
     public readonly string Source;
     public readonly string Blocks;
 
+    public string? Layout;
+    public bool CheckOnly;
+    public bool ClearLayout;
     public GizmoTerminalUploadMessage(string source, string blocks)
     {
         Source = source;

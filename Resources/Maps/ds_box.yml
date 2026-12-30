@@ -200864,13 +200864,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 82.5,-19.5
-- proto: GizmoEtchBath
-  entities:
-  - uid: 30026
-    components:
-    - type: Transform
-      parent: 2
-      pos: 51.5,-18.5
 - proto: GizmoPrinter
   entities:
   - uid: 8727
@@ -200887,6 +200880,11 @@ entities:
       pos: 53.5,-16.5
 - proto: GizmoWorkbench
   entities:
+  - uid: 30026
+    components:
+    - type: Transform
+      parent: 2
+      pos: 51.5,-18.5
   - uid: 8723
     components:
     - type: Transform

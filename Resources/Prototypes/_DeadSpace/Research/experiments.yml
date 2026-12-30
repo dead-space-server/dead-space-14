@@ -1,0 +1,233 @@
+# Эксперименты. Учёные сканируют образцы, без завершённого эксперимента зависящие от него технологии закрыты.
+
+- type: researchExperiment
+  id: ExperimentArtifactSurvey
+  name: research-experiment-artifact-survey
+  description: research-experiment-artifact-survey-desc
+  whitelist:
+    components:
+    - XenoArtifact
+  count: 3
+  reward:
+    FieldTime: 20
+    FieldCausality: 10
+
+- type: researchExperiment
+  id: ExperimentAnomalySurvey
+  name: research-experiment-anomaly-survey
+  description: research-experiment-anomaly-survey-desc
+  whitelist:
+    components:
+    - Anomaly
+  count: 2
+  uniqueKinds: true
+  reward:
+    FieldSpace: 20
+    FieldQuantumMechanics: 10
+
+- type: researchExperiment
+  id: ExperimentCropSurvey
+  name: research-experiment-crop-survey
+  description: research-experiment-crop-survey-desc
+  whitelist:
+    components:
+    - Produce
+  count: 6
+  uniqueKinds: true
+  reward:
+    FieldBiology: 20
+    FieldChemistry: 10
+
+- type: researchExperiment
+  id: ExperimentXenofaunaAutopsy
+  name: research-experiment-xenofauna-autopsy
+  description: research-experiment-xenofauna-autopsy-desc
+  whitelist:
+    components:
+    - MobState
+  state: Dead
+  count: 4
+  uniqueKinds: true
+  reward:
+    FieldBiology: 25
+    FieldBluespace: 5
+
+- type: researchExperiment
+  id: ExperimentImplantStudy
+  name: research-experiment-implant-study
+  description: research-experiment-implant-study-desc
+  whitelist:
+    components:
+    - Implanted
+  count: 3
+  reward:
+    FieldCybernetics: 15
+    FieldBiology: 10
+
+- type: researchExperiment
+  id: ExperimentCyborgStudy
+  name: research-experiment-cyborg-study
+  description: research-experiment-cyborg-study-desc
+  whitelist:
+    components:
+    - BorgChassis
+  count: 2
+  reward:
+    FieldCybernetics: 15
+    FieldTech: 10
+
+- type: researchExperiment
+  id: ExperimentEnergyWeaponStudy
+  name: research-experiment-energy-weapon-study
+  description: research-experiment-energy-weapon-study-desc
+  whitelist:
+    components:
+    - BatteryAmmoProvider
+  count: 4
+  uniqueKinds: true
+  reward:
+    FieldEnergy: 20
+    FieldElectromagnetism: 10
+
+- type: researchExperiment
+  id: ExperimentExplosiveStudy
+  name: research-experiment-explosive-study
+  description: research-experiment-explosive-study-desc
+  whitelist:
+    components:
+    - Explosive
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldThermodynamics: 15
+    FieldChemistry: 10
+
+- type: researchExperiment
+  id: ExperimentThrusterStudy
+  name: research-experiment-thruster-study
+  description: research-experiment-thruster-study-desc
+  whitelist:
+    components:
+    - Thruster
+  count: 4
+  reward:
+    FieldGravity: 15
+    FieldThermodynamics: 10
+
+- type: researchExperiment
+  id: ExperimentOreSurvey
+  name: research-experiment-ore-survey
+  description: research-experiment-ore-survey-desc
+  whitelist:
+    tags:
+    - Ore
+  count: 5
+  uniqueKinds: true
+  reward:
+    FieldMatter: 20
+    FieldCrystallography: 10
+
+- type: researchExperiment
+  id: ExperimentAnomalyCoreStudy
+  name: research-experiment-anomaly-core-study
+  description: research-experiment-anomaly-core-study-desc
+  whitelist:
+    components:
+    - AnomalyCore
+  count: 2
+  uniqueKinds: true
+  reward:
+    FieldRelativity: 15
+    FieldSpace: 10
+
+- type: researchExperiment
+  id: ExperimentCrewDiversity
+  name: research-experiment-crew-diversity
+  description: research-experiment-crew-diversity-desc
+  whitelist:
+    components:
+    - HumanoidAppearance
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldBiology: 20
+    FieldInformation: 10
+
+- type: researchExperiment
+  id: ExperimentPowerStudy
+  name: research-experiment-power-study
+  description: research-experiment-power-study-desc
+  whitelist:
+    components:
+    - PowerSupplier
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldEnergy: 20
+    FieldElectromagnetism: 10
+
+# Опыты в поле резонирующей аномалии
+
+- type: researchExperiment
+  id: ExperimentHeavyGravity
+  name: research-experiment-heavy-gravity
+  description: research-experiment-heavy-gravity-desc
+  whitelist:
+    tags:
+    - Ore
+  resonance:
+    components:
+    - GravityAnomaly
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldGravity: 25
+    FieldRelativity: 15
+
+- type: researchExperiment
+  id: ExperimentThermalStress
+  name: research-experiment-thermal-stress
+  description: research-experiment-thermal-stress-desc
+  whitelist:
+    tags:
+    - Sheet
+  resonance:
+    components:
+    - PyroclasticAnomaly
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldThermodynamics: 25
+    FieldCrystallography: 10
+
+- type: researchExperiment
+  id: ExperimentFieldInduction
+  name: research-experiment-field-induction
+  description: research-experiment-field-induction-desc
+  whitelist:
+    components:
+    - PowerCell
+  resonance:
+    components:
+    - ElectricityAnomaly
+  count: 3
+  uniqueKinds: true
+  reward:
+    FieldElectromagnetism: 25
+    FieldEnergy: 15
+
+- type: researchExperiment
+  id: ExperimentFrozenDecay
+  name: research-experiment-frozen-decay
+  description: research-experiment-frozen-decay-desc
+  whitelist:
+    components:
+    - AnomalyCore
+  resonance:
+    tags:
+    - SpookyFog
+  count: 2
+  uniqueKinds: true
+  reward:
+    FieldTime: 25
+    FieldCausality: 15

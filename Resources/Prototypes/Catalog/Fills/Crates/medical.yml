@@ -85,6 +85,7 @@
         - id: SurgerySkinRoll # DS14
         - id: ClothingHeadHatBluespaceBald # DS14
         - id: SurgeryMannequinCube # DS14
+        - id: NeurosurgeryKitFilled # DS14
 
 - type: entity
   parent: CrateMedical

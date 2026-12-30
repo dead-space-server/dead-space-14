@@ -78,3 +78,8 @@
     lightColor: "#ffffff"
     low: 0.05
     high: 0.25
+
+- type: shader
+  id: DeadSpaceProcessorVision
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/processor_vision.swsl"

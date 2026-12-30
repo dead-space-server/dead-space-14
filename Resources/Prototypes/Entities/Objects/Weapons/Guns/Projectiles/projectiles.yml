@@ -546,7 +546,7 @@
   - type: Projectile
     damage:
       types:
-        Heat: 5
+        Heat: 1 # DS14: заражённого облучают десятки раз
   - type: TimedDespawn
     lifetime: 3
   - type: Reflective

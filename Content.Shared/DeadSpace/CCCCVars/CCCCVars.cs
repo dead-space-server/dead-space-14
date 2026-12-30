@@ -1,3 +1,5 @@
+using Content.Shared.Administration;
+using Content.Shared.CCVar.CVarAccess;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared.DeadSpace.CCCCVars;
@@ -322,11 +324,8 @@ public sealed class CCCCVars
     public static readonly CVarDef<float> PsychiatryOnsetCooldownSec =
         CVarDef.Create("deadspace.psychiatry_onset_cooldown_sec", 120f, CVar.SERVER | CVar.REPLICATED);
 
-    public static readonly CVarDef<float> PsychiatryAutoEscalateMinSec =
-        CVarDef.Create("deadspace.psychiatry_auto_escalate_min_sec", 600f, CVar.SERVER | CVar.REPLICATED);
-
-    public static readonly CVarDef<float> PsychiatryAutoEscalateMaxSec =
-        CVarDef.Create("deadspace.psychiatry_auto_escalate_max_sec", 600f, CVar.SERVER | CVar.REPLICATED);
+    public static readonly CVarDef<float> PsychiatryStageDurationSec =
+        CVarDef.Create("deadspace.psychiatry_stage_duration_sec", 600f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryScareMinSec =
         CVarDef.Create("deadspace.psychiatry_scare_min_sec", 30f, CVar.CLIENTONLY | CVar.ARCHIVE);
@@ -364,17 +363,17 @@ public sealed class CCCCVars
 
     // Шанс от падения. Луж и бананов много, поэтому он маленький.
     public static readonly CVarDef<float> PsychiatrySlipChance =
-        CVarDef.Create("deadspace.psychiatry_slip_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_slip_chance", 0.02f, CVar.SERVER | CVar.REPLICATED);
 
     // Если асфиксия выше этого числа, дефиб сажает болезнь сильнее.
     public static readonly CVarDef<float> PsychiatryDefibAsphyxiation =
         CVarDef.Create("deadspace.psychiatry_defib_asphyxiation", 60f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryDefibHighChance =
-        CVarDef.Create("deadspace.psychiatry_defib_high_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_defib_high_chance", 0.20f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryDefibLowChance =
-        CVarDef.Create("deadspace.psychiatry_defib_low_chance", 0.01f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_defib_low_chance", 0.02f, CVar.SERVER | CVar.REPLICATED);
 
     // 0.5 значит две стадии поровну.
     public static readonly CVarDef<float> PsychiatryDefibStageSplit =
@@ -435,13 +434,8 @@ public sealed class CCCCVars
     public static readonly CVarDef<float> PsychiatryCoursePillUnits =
         CVarDef.Create("deadspace.psychiatry_course_pill_units", 15f, CVar.SERVER | CVar.REPLICATED);
 
-    // Шанс слепоты, глухоты или немоты у шока и зонда.
     public static readonly CVarDef<float> PsychiatryShockFaultChance =
         CVarDef.Create("deadspace.psychiatry_shock_fault_chance", 0.25f, CVar.SERVER | CVar.REPLICATED);
-
-    // Сколько луж максимум зацепит один удар, чтобы не залить всю палубу.
-    public static readonly CVarDef<int> PsychiatryPuddleChainCap =
-        CVarDef.Create("deadspace.psychiatry_puddle_chain_cap", 48, CVar.SERVER | CVar.REPLICATED);
 
     // Как часто энцефалограф принимает пугалку. Не чаще самого короткого интервала между ними.
     public static readonly CVarDef<float> PsychiatryUnrealSoundCooldownSec =
@@ -486,7 +480,7 @@ public sealed class CCCCVars
         CVarDef.Create("deadspace.psychiatry_remap_mob_acute", 0.6f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryRemapMobHumanoid =
-        CVarDef.Create("deadspace.psychiatry_remap_mob_humanoid", 0.3f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("deadspace.psychiatry_remap_mob_humanoid", 0.001f, CVar.SERVER | CVar.REPLICATED);
 
     public static readonly CVarDef<float> PsychiatryRemapItemLatent =
         CVarDef.Create("deadspace.psychiatry_remap_item_latent", 0.35f, CVar.SERVER | CVar.REPLICATED);
@@ -545,4 +539,41 @@ public sealed class CCCCVars
 
     public static readonly CVarDef<bool> RoundEndCreditsPauseMaps =
         CVarDef.Create("deadspace.round_end_credits.pause_maps", true, CVar.SERVERONLY);
+
+    /*
+     * Captcha
+     */
+
+    /// <summary>
+    ///     Ask new connections to solve a picture before they are let into the game.
+    /// </summary>
+    [CVarControl(AdminFlags.Server)]
+    public static readonly CVarDef<bool> CaptchaEnabled =
+        CVarDef.Create("captcha.enabled", false, CVar.SERVERONLY);
+
+    /// <summary>
+    ///     Seconds to solve the captcha before the player is kicked.
+    /// </summary>
+    [CVarControl(AdminFlags.Server, min: 5, max: 300)]
+    public static readonly CVarDef<int> CaptchaTime =
+        CVarDef.Create("captcha.time", 15, CVar.SERVERONLY);
+
+    /// <summary>
+    ///     Seconds to link Discord, when the server requires it, before the player is kicked. 0 turns the limit off.
+    /// </summary>
+    [CVarControl(AdminFlags.Server, min: 0, max: 3600)]
+    public static readonly CVarDef<int> DiscordAuthTime =
+        CVarDef.Create("discord_auth.time", 300, CVar.SERVERONLY);
+
+    /// <summary>
+    /// The new hitscan mode: bullets are drawn from the muzzle, and players' shots are checked against mobs where the
+    /// shooter saw them, by the shooter's ping. Off: drawn a tile ahead and checked against current positions.
+    /// Switched mid-round by the "hitscanmode" command.
+    /// </summary>
+    public static readonly CVarDef<bool> HitscanNewMode =
+        CVarDef.Create("deadspace.hitscan_new_mode", false, CVar.SERVER | CVar.REPLICATED);
+
+    /// <summary>How far back a shot may look at most, in milliseconds, so a high ping gives no edge.</summary>
+    public static readonly CVarDef<float> HitscanLagCompensationMax =
+        CVarDef.Create("deadspace.hitscan_lag_compensation_max", 300f, CVar.SERVERONLY);
 }

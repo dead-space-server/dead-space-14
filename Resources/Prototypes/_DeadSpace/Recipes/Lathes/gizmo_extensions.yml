@@ -14,6 +14,12 @@
   - GizmoPartFloorSensor
   - GizmoPartMetalDetector
   - GizmoPartStationRadio
+  - GizmoPartPowerFeed
+  - GizmoPartAirFeed
+  - GizmoPartSecurityFeed
+  - GizmoPartScienceFeed
+  - GizmoPartCrewFeed
+  - GizmoPartShiftClock
   - GizmoPartSpeechSynthesizer
   - GizmoPartPointer
   - GizmoPartItemScanner
@@ -75,300 +81,360 @@
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartIlluminance
+  categories: [ GizmoSensors ]
   result: GizmoPartIlluminance
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartAcoustic
+  categories: [ GizmoSensors ]
   result: GizmoPartAcoustic
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartAccelerometer
+  categories: [ GizmoNavigation ]
   result: GizmoPartAccelerometer
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartGyroscope
+  categories: [ GizmoNavigation ]
   result: GizmoPartGyroscope
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDosimeter
+  categories: [ GizmoSensors ]
   result: GizmoPartDosimeter
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartLiquidSensor
+  categories: [ GizmoSensors ]
   result: GizmoPartLiquidSensor
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartEmpSensor
+  categories: [ GizmoSensors ]
   result: GizmoPartEmpSensor
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartEnergy
+  categories: [ GizmoPower ]
   result: GizmoPartEnergy
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartFloorSensor
+  categories: [ GizmoSensors ]
   result: GizmoPartFloorSensor
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartMetalDetector
+  categories: [ GizmoScanners ]
   result: GizmoPartMetalDetector
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartItemScanner
+  categories: [ GizmoScanners ]
   result: GizmoPartItemScanner
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartTouch
+  categories: [ GizmoSensors ]
   result: GizmoPartTouch
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartRangefinder
+  categories: [ GizmoNavigation ]
   result: GizmoPartRangefinder
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDiagnostics
+  categories: [ GizmoScanners ]
   result: GizmoPartDiagnostics
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPressurePlate
+  categories: [ GizmoSensors ]
   result: GizmoPartPressurePlate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartContents
+  categories: [ GizmoSensors ]
   result: GizmoPartContents
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPresence
+  categories: [ GizmoSensors ]
   result: GizmoPartPresence
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartMagnet
+  categories: [ GizmoDrives ]
   result: GizmoPartMagnet
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartArm
+  categories: [ GizmoDrives ]
   result: GizmoPartArm
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPump
+  categories: [ GizmoDrives ]
   result: GizmoPartPump
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartSprinkler
+  categories: [ GizmoDrives ]
   result: GizmoPartSprinkler
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDoser
+  categories: [ GizmoDrives ]
   result: GizmoPartDoser
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartVacuum
+  categories: [ GizmoDrives ]
   result: GizmoPartVacuum
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPusher
+  categories: [ GizmoDrives ]
   result: GizmoPartPusher
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartLatch
+  categories: [ GizmoDrives ]
   result: GizmoPartLatch
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartRelay
+  categories: [ GizmoPower ]
   result: GizmoPartRelay
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartRotor
+  categories: [ GizmoDrives ]
   result: GizmoPartRotor
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPrinter
+  categories: [ GizmoCargo ]
   result: GizmoPartPrinter
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartProjector
+  categories: [ GizmoMedia ]
   result: GizmoPartProjector
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartCollector
+  categories: [ GizmoCargo ]
   result: GizmoPartCollector
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartFuse
+  categories: [ GizmoPower ]
   result: GizmoPartFuse
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartIntake
+  categories: [ GizmoCargo ]
   result: GizmoPartIntake
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartEjector
+  categories: [ GizmoCargo ]
   result: GizmoPartEjector
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartSorter
+  categories: [ GizmoCargo ]
   result: GizmoPartSorter
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartCounter
+  categories: [ GizmoLogic ]
   result: GizmoPartCounter
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartBarcode
+  categories: [ GizmoScanners ]
   result: GizmoPartBarcode
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartMarker
+  categories: [ GizmoCargo ]
   result: GizmoPartMarker
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartEeprom
+  categories: [ GizmoMemory ]
   result: GizmoPartEeprom
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartRam
+  categories: [ GizmoMemory ]
   result: GizmoPartRam
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartClock
+  categories: [ GizmoLogic ]
   result: GizmoPartClock
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartLogger
+  categories: [ GizmoMemory ]
   result: GizmoPartLogger
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDisk
+  categories: [ GizmoMemory ]
   result: GizmoPartDisk
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartOscillator
+  categories: [ GizmoLogic ]
   result: GizmoPartOscillator
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartMux
+  categories: [ GizmoLogic ]
   result: GizmoPartMux
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartAdc
+  categories: [ GizmoLogic ]
   result: GizmoPartAdc
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartAndGate
+  categories: [ GizmoLogic ]
   result: GizmoPartAndGate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartOrGate
+  categories: [ GizmoLogic ]
   result: GizmoPartOrGate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartNotGate
+  categories: [ GizmoLogic ]
   result: GizmoPartNotGate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartXorGate
+  categories: [ GizmoLogic ]
   result: GizmoPartXorGate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartNandGate
+  categories: [ GizmoLogic ]
   result: GizmoPartNandGate
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartFlipFlop
+  categories: [ GizmoLogic ]
   result: GizmoPartFlipFlop
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPulseCounter
+  categories: [ GizmoLogic ]
   result: GizmoPartPulseCounter
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDelay
+  categories: [ GizmoLogic ]
   result: GizmoPartDelay
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartDoorControl
+  categories: [ GizmoStation ]
   result: GizmoPartDoorControl
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartConveyor
+  categories: [ GizmoStation ]
   result: GizmoPartConveyor
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartMachine
+  categories: [ GizmoStation ]
   result: GizmoPartMachine
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartStackControl
+  categories: [ GizmoStation ]
   result: GizmoPartStackControl
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartHud
+  categories: [ GizmoControls ]
   result: GizmoPartHud
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPeripheral
+  categories: [ GizmoControls ]
   result: GizmoPartPeripheral
 
 - type: latheRecipe
   id: GizmoCaseEmbedded
+  categories: [ GizmoCases ]
   result: GizmoCaseEmbedded
   completetime: 3
   materials:
@@ -378,6 +444,7 @@
 
 - type: latheRecipe
   id: GizmoCaseIndustrial
+  categories: [ GizmoCases ]
   result: GizmoCaseIndustrial
   completetime: 3
   materials:
@@ -387,6 +454,7 @@
 
 - type: latheRecipe
   id: GizmoCaseCart
+  categories: [ GizmoCases ]
   result: GizmoCaseCart
   completetime: 3
   materials:
@@ -396,6 +464,7 @@
 
 - type: latheRecipe
   id: GizmoCaseBall
+  categories: [ GizmoCases ]
   result: GizmoCaseBall
   completetime: 3
   materials:
@@ -405,6 +474,7 @@
 
 - type: latheRecipe
   id: GizmoCaseCassette
+  categories: [ GizmoCases ]
   result: GizmoCaseCassette
   completetime: 3
   materials:
@@ -414,6 +484,7 @@
 
 - type: latheRecipe
   id: GizmoCaseManipulator
+  categories: [ GizmoCases ]
   result: GizmoCaseManipulator
   completetime: 3
   materials:
@@ -424,14 +495,53 @@
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartPointer
+  categories: [ GizmoControls ]
   result: GizmoPartPointer
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartStationRadio
+  categories: [ GizmoRadio ]
   result: GizmoPartStationRadio
 
 - type: latheRecipe
   parent: BaseGizmoPartRecipe
   id: GizmoPartSpeechSynthesizer
+  categories: [ GizmoMedia ]
   result: GizmoPartSpeechSynthesizer
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartPowerFeed
+  categories: [ GizmoStation ]
+  result: GizmoPartPowerFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartAirFeed
+  categories: [ GizmoStation ]
+  result: GizmoPartAirFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartSecurityFeed
+  categories: [ GizmoStation ]
+  result: GizmoPartSecurityFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartScienceFeed
+  categories: [ GizmoStation ]
+  result: GizmoPartScienceFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartCrewFeed
+  categories: [ GizmoStation ]
+  result: GizmoPartCrewFeed
+
+- type: latheRecipe
+  parent: BaseGizmoPartRecipe
+  id: GizmoPartShiftClock
+  categories: [ GizmoStation ]
+  result: GizmoPartShiftClock

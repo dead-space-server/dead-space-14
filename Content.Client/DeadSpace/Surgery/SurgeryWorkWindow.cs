@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Shared.DeadSpace.Gizmo.Components;
+using Content.Shared.DeadSpace.Body.Neurology;
+using Content.Client.DeadSpace.Body.Neurology;
 using System.Numerics;
 using Content.Shared.DeadSpace.Surgery;
 using Robust.Client.GameObjects;
@@ -18,12 +21,27 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.Surgery;
 
-public sealed class SurgeryOrganPicker : Control
+public sealed partial class SurgeryOrganPicker : Control
 {
     private readonly SurgeryField _field;
     private readonly Font _header = SurgeryHint.Type(12);
     private readonly Font _readout = SurgeryHint.Type(11);
     private static readonly Vector2 Inset = new(10, 34);
+    private static readonly Vector2 BrainSize = new(280, 320);
+    private static readonly Vector2 Rim = new(35);
+    private static readonly UIBox2 BrainArea = UIBox2.FromDimensions(Rim, BrainSize);
+    private static readonly UIBox2 BrainCanvas = UIBox2.FromDimensions(Vector2.Zero, BrainSize + 2 * Rim);
+    private BrainView? _brain;
+    private string _brainFrame = "skull";
+    private string _brainTool = "";
+    public bool Switchable { get; set; }
+    public event Action? SwitchTool;
+    public event Action<BrainPoint>? Touched;
+    public event Action<BrainPoint, SolderStep>? Solder;
+    private bool _iron;
+    private BrainPoint? _joint;
+    private float _elapsed;
+    private bool _feeding;
     private const float HeaderHeight = 32f;
     private Vector2? _dragOffset;
     private Vector2? _manualPosition;
@@ -36,6 +54,40 @@ public sealed class SurgeryOrganPicker : Control
         MouseFilter = MouseFilterMode.Stop;
         MinSize = new Vector2(260, 268);
         SetSize = MinSize;
+    }
+
+    public void SetBrain(BrainView? brain, string tool, bool solder = false, string? frame = null)
+    {
+        if (brain == null)
+            SetInstrument(null, null, default);
+        _iron = solder && brain?.Shape == BrainShape.Processor;
+        if (!_iron || _brain?.Shape != brain?.Shape)
+            _joint = null;
+        if ((_brain == null) != (brain == null))
+        {
+            _dragOffset = null;
+            MinSize = SetSize = brain == null ? new Vector2(260, 268) : BrainCanvas.Size + new Vector2(20, 68);
+        }
+
+        _brain = brain;
+        _brainFrame = frame ?? (brain?.Shape switch
+        {
+            BrainShape.Processor => "socket",
+            BrainShape.Reptile => "crest",
+            _ => "skull",
+        });
+        _brainTool = tool;
+    }
+
+    internal static BrainPoint? ContactAt(Vector2 position, BrainShape shape)
+    {
+        var local = position - Inset;
+        if (!BrainArea.Contains(local))
+            return null;
+
+        var point = (local - Rim) * 255f / BrainSize;
+        var contact = new BrainPoint((byte) MathF.Round(point.X), (byte) MathF.Round(point.Y));
+        return BrainMap.Locate(contact, shape) >= 0 ? contact : null;
     }
 
     public void Place(Vector2 preferred, Vector2 view)
@@ -54,8 +106,47 @@ public sealed class SurgeryOrganPicker : Control
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
     {
         base.KeyBindDown(args);
-        if (args.Function != EngineKeyFunctions.UIClick || args.RelativePosition.Y >= HeaderHeight)
+        if (_joint is { } joint && args.Function == EngineKeyFunctions.UIRightClick)
+        {
+            args.Handle();
+            if (!_feeding)
+            {
+                _elapsed = 0;
+                _feeding = true;
+                Solder?.Invoke(joint, SolderStep.Feed);
+            }
             return;
+        }
+        if (args.Function != EngineKeyFunctions.UIClick)
+            return;
+
+        if (Switchable && _brain != null && args.RelativePosition.Y >= Height - 32)
+        {
+            args.Handle();
+            SwitchTool?.Invoke();
+            return;
+        }
+
+        if (args.RelativePosition.Y >= HeaderHeight)
+        {
+            if (_brain != null && ContactAt(args.RelativePosition, _brain.Shape) is { } point)
+            {
+                var i = BrainMap.Locate(point, _brain.Shape);
+                if (_iron && _brain.Damage[i] is 1 or 2 && ((_brain.Shorts | _brain.Hot) & BrainMap.Bit(i)) == 0)
+                {
+                    _joint = point;
+                    _elapsed = 0;
+                    _feeding = false;
+                    Solder?.Invoke(point, SolderStep.Heat);
+                }
+                else if (_mode is { } mode && NeuroStroke.Required(mode, (_brain.Shorts & BrainMap.Bit(i)) != 0))
+                    BeginStroke(mode, point, args.RelativePosition);
+                else
+                    Touched?.Invoke(point);
+                args.Handle();
+            }
+            return;
+        }
 
         _dragOffset = args.RelativePosition;
         args.Handle();
@@ -64,8 +155,10 @@ public sealed class SurgeryOrganPicker : Control
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
         base.MouseMove(args);
-        DefaultCursorShape = Dragging || args.RelativePosition.Y < HeaderHeight ? CursorShape.Move : CursorShape.Arrow;
+        DefaultCursorShape = Dragging || args.RelativePosition.Y < HeaderHeight ? CursorShape.Move
+            : Switchable && _brain != null && args.RelativePosition.Y >= Height - 32 ? CursorShape.Hand : CursorShape.Arrow;
         DragTo(args.GlobalPosition);
+        MoveStroke(args.RelativePosition);
     }
 
     internal void DragTo(Vector2 pointer)
@@ -81,14 +174,30 @@ public sealed class SurgeryOrganPicker : Control
     protected override void KeyBindUp(GUIBoundKeyEventArgs args)
     {
         base.KeyBindUp(args);
-        if (args.Function == EngineKeyFunctions.UIClick)
-            _dragOffset = null;
+        if (args.Function != EngineKeyFunctions.UIClick)
+            return;
+
+        _dragOffset = null;
+        if (_stroke != null)
+        {
+            MoveStroke(args.RelativePosition);
+            ReleaseStroke(args.RelativePosition);
+            args.Handle();
+            return;
+        }
+        if (_joint is not { } point)
+            return;
+        _joint = null;
+        Solder?.Invoke(point, SolderStep.Lift);
+        args.Handle();
     }
 
     protected override void ControlFocusExited()
     {
         base.ControlFocusExited();
+        _stroke = null;
         _dragOffset = null;
+        _joint = null;
     }
 
     public Vector2? Local(Vector2 screen)
@@ -118,31 +227,137 @@ public sealed class SurgeryOrganPicker : Control
         }
     }
 
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        if (_joint != null || _stroke != null)
+            _elapsed += args.DeltaSeconds;
+        if (_stroke is { } stroke && _elapsed > (stroke.Steps == 0 ? stroke.Window.Max + 0.25f : NeuroStroke.Timeout))
+            ReleaseStroke(_origin + new Vector2(100));
+    }
+
+    private void DrawSolderGauge(DrawingHandleScreen handle)
+    {
+        var label = Loc.GetString(_feeding ? "gizmo-solder-feed" : "gizmo-solder-heat");
+        var scale = Math.Min(1f, 190f / Math.Max(1f, handle.GetDimensions(_readout, label, 1f).X));
+        handle.DrawString(_readout, new Vector2(14, Height - 27), label, scale, Color.White);
+        var rate = 140f / (_feeding ? 0.8f : 1.6f);
+        var x = Width - 155;
+        var y = Height - 22;
+        handle.DrawRect(new UIBox2(x, y, x + 140, y + 12), Color.FromHex("#763746"));
+        var start = x + (_feeding ? 0.22f : 0.48f) * rate;
+        var end = x + (_feeding ? 0.54f : 0.85f) * rate;
+        handle.DrawRect(new UIBox2(start, y, end, y + 12), Color.FromHex("#259771"));
+        var at = x + Math.Min(140, _elapsed * rate);
+        handle.DrawRect(new UIBox2(at - 2, y - 3, at + 2, y + 15), Color.White);
+    }
+
+    private void DrawBrain(DrawingHandleScreen brush, BrainView brain)
+    {
+        brush.DrawTextureRect(BrainTextures.Frame(_brainFrame), BrainCanvas);
+        brush.DrawTextureRect(BrainTextures.Plate(brain.Shape, brain.Palette), BrainArea);
+        for (var i = 0; i < BrainMap.Count; i++)
+        {
+            var center = BrainMap.Center(i, brain.Shape);
+            var position = Rim + new Vector2(center.X, center.Y) * BrainSize / 255f;
+            void Spot(Texture texture, float diameter)
+            {
+                var size = new Vector2(diameter);
+                brush.DrawTextureRect(texture, UIBox2.FromDimensions(position - size / 2, size));
+            }
+
+            if (brain.Shape == BrainShape.Processor)
+            {
+                var bit = BrainMap.Bit(i);
+                if ((brain.EmptySockets & bit) != 0)
+                    Spot(BrainTextures.Mark("socket-empty"), 40);
+                else if (brain.Damage[i] == BrainMap.Destroyed)
+                    Spot(BrainTextures.Mark("scorch"), 48);
+                else if ((brain.Shorts & bit) != 0)
+                {
+                    var size = BrainTextures.FaultRegion.Size * (brain.Damage[i] == 1 ? 1f : 1.5f);
+                    brush.DrawTextureRectRegion(BrainTextures.Fault, UIBox2.FromDimensions(position - size / 2, size),
+                        BrainTextures.FaultRegion);
+                }
+                else if (brain.Damage[i] > 0)
+                    Spot(BrainTextures.Mark("joint"), brain.Damage[i] == 1 ? 32 : 48);
+                if ((brain.Hot & bit) != 0)
+                    Spot(BrainTextures.Mark("heat"), 48);
+                continue;
+            }
+
+            if (brain.Swelling[i] > 0)
+                Spot(BrainTextures.Mark("edema"), 48);
+            if (brain.Blood[i] > 0)
+                Spot(BrainTextures.Mark("clot"), brain.Blood[i] >= 45 ? 64 : 48);
+            if (brain.Damage[i] > 0)
+                Spot(BrainTextures.Mark(brain.Damage[i] == BrainMap.Destroyed ? "necrosis" : "bruise"),
+                    brain.Damage[i] == 1 ? 32 : 48);
+            if ((brain.Bleeding & BrainMap.Bit(i)) != 0)
+                Spot(BrainTextures.Mark("vessel"), 48);
+        }
+
+        foreach (var p in brain.Contacts)
+        {
+            var at = Rim + new Vector2(p.X, p.Y) * BrainSize / 255f;
+            var edge = p.X < 128 ? 0f : BrainCanvas.Width;
+            var start = Math.Min(edge, at.X);
+            var end = Math.Max(edge, at.X);
+            brush.DrawRect(new UIBox2(start, at.Y - 3, end, at.Y + 3), Color.FromHex("#172034"));
+            brush.DrawRect(new UIBox2(start, at.Y - 2, end, at.Y), Color.FromHex("#9EACB9"));
+            brush.DrawTextureRect(BrainTextures.Mark(brain.Shape == BrainShape.Processor ? "clamp" : "lead"), UIBox2.FromDimensions(at - new Vector2(12), new Vector2(24)));
+        }
+    }
+
     private void DrawPanel(DrawingHandleScreen handle)
     {
         var accent = _field.Stanching ? Color.FromHex("#EF958A") : Color.FromHex("#7FDAC6");
         SurgeryHint.Plate(handle, Vector2.Zero, Size, accent);
         handle.DrawRect(new UIBox2(14, 14, 28, 20), accent);
         handle.DrawRect(new UIBox2(18, 10, 24, 24), accent);
-        handle.DrawString(_header, new Vector2(36, 7), _field.Title, Color.White);
-        handle.DrawRect(new UIBox2(236, 13, 244, 21), _field.Alive ? accent : Color.Gray);
-        handle.DrawRect(new UIBox2(8, 32, 252, 236), Color.FromHex("#354259"));
-        handle.DrawRect(new UIBox2(10, 34, 250, 234), Color.FromHex("#110E18"));
+        var title = _brain == null ? _field.Title : Loc.GetString(_brain.Shape == BrainShape.Processor ? "neuro-field-cpu" : "neuro-field");
+        handle.DrawString(_header, new Vector2(36, 7), title, Color.White);
+        handle.DrawRect(new UIBox2(Width - 24, 13, Width - 16, 21), _field.Alive ? accent : Color.Gray);
+        handle.DrawRect(new UIBox2(8, 32, Width - 8, Height - 32), Color.FromHex("#354259"));
+        handle.DrawRect(new UIBox2(Inset, Size - Inset), Color.FromHex("#110E18"));
         var transform = handle.GetTransform();
         handle.SetTransform(Matrix3x2.CreateTranslation(Inset) * transform);
         try
         {
-            _field.DrawPicker(handle);
+            if (_brain != null)
+            {
+                DrawBrain(handle, _brain);
+                if (_field.Stanching)
+                {
+                    handle.SetTransform(Matrix3x2.CreateTranslation(VesselInset) * handle.GetTransform());
+                    _field.DrawBleeds(handle);
+                }
+            }
+            else
+                _field.DrawPicker(handle);
         }
         finally
         {
             handle.SetTransform(transform);
         }
 
-        var label = _field.Readout(ForeignName);
-        var scale = Math.Min(1f, 222f / Math.Max(1f, handle.GetDimensions(_readout, label, 1f).X));
-        handle.DrawRect(new UIBox2(14, 245, 18, 257), accent);
-        handle.DrawString(_readout, new Vector2(25, 241), label, scale, accent);
+        if (_joint != null)
+        {
+            DrawSolderGauge(handle);
+            return;
+        }
+
+        if (_stroke is { } stroke)
+        {
+            DrawStroke(handle, stroke);
+            return;
+        }
+        var label = _brain == null ? _field.Readout(ForeignName) : _brainTool;
+        if (_mode is { } mode && NeuroStroke.Required(mode) && mode != NeuroTool.Iron)
+            label += " · " + Loc.GetString(mode is NeuroTool.Pulse or NeuroTool.Seal ? "neuro-hold" : "neuro-trace");
+        var scale = Math.Min(1f, (Width - 38f) / Math.Max(1f, handle.GetDimensions(_readout, label, 1f).X));
+        handle.DrawRect(new UIBox2(14, Height - 23, 18, Height - 11), accent);
+        handle.DrawString(_readout, new Vector2(25, Height - 27), label, scale, accent);
     }
 }
 

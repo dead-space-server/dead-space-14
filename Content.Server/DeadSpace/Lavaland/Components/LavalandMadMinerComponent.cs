@@ -1,7 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Damage;
-using System.Numerics;
 using Robust.Shared.Audio;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -63,17 +62,12 @@ public sealed partial class LavalandMadMinerComponent : Component
     [DataField] public float HookForce = 5f;
     [DataField] public float HookMaxLength = 10f;
     [DataField] public float HookStretchForce = 0.5f;
-    [DataField] public float HookRetreatDistance = 9f;
+    [DataField] public float HookRetreatDistance = 6f;
     [DataField] public float HookSplashRadius = 3.5f;
     [DataField] public TimeSpan HookRemoveTime = TimeSpan.FromSeconds(1);
     [DataField] public float HookImpactRange = 1.35f;
     [DataField] public float HookKnockback = 9f;
     [DataField] public float HookRetaliationSpeed = 1.3f;
-    [DataField] public float SplitPursuitNearRadius = 8f;
-    [DataField] public float SplitPursuitFarDistance = 14f;
-    [DataField] public float SplitPursuitDistanceGap = 8f;
-    [DataField] public float SplitPursuitVeryFarDistance = 25f;
-    [DataField] public TimeSpan SplitPursuitCooldown = TimeSpan.FromSeconds(10);
     [DataField] public DamageSpecifier HookImpactDamage = new();
     [DataField] public EntProtoId Projectile = "LavalandMadMinerKineticBolt";
     /// <summary>Its shotgun spread: weak pellets, as all of them hit point blank.</summary>
@@ -126,9 +120,8 @@ public sealed partial class LavalandMadMinerComponent : Component
     [ViewVariables] public EntityUid? Target;
     [ViewVariables] public readonly Dictionary<EntityUid, EntityUid> HookTargets = new();
     [ViewVariables] public EntityUid? HookAttacker;
-    public readonly Dictionary<EntityUid, Vector2> SplitDragOffsets = new();
-    public TimeSpan SplitDragUntil;
-    public TimeSpan NextSplitPursuit;
+    /// <summary>Who took part in this fight: only they are chased across the planet.</summary>
+    public readonly HashSet<EntityUid> Hunted = new();
     [ViewVariables] public bool Active;
     [ViewVariables] public bool RewardsSpawned;
     [ViewVariables] public TimeSpan NextThink;

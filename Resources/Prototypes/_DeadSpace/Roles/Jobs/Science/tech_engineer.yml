@@ -36,14 +36,14 @@
     - GizmoPartButton
     - GizmoPartLight
     - GizmoWorkbenchMachineCircuitboard
-    - GizmoEtchBathMachineCircuitboard
+    - HandheldOscilloscope
     - GizmoTerminalMachineCircuitboard
     - GizmoPrinterMachineCircuitboard
 
 - type: entity
   parent: ClothingHeadsetScience
   id: ClothingHeadsetTechEngineer
-  name: гарнитура учёного-технолога
+  name: гарнитура робототехника
   description: Научная гарнитура с дополнительным ключом инженерного отдела.
   components:
   - type: ContainerFill
@@ -67,7 +67,7 @@
 - type: entity
   parent: SciencePDA
   id: TechEngineerPDA
-  name: КПК учёного-технолога
+  name: КПК робототехника
   description: Пахнет канифолью.
   components:
   - type: Pda
@@ -76,7 +76,7 @@
 - type: entity
   parent: ResearchIDCard
   id: TechEngineerIDCard
-  name: ID-карта учёного-технолога
+  name: ID-карта робототехника
   components:
   - type: PresetIdCard
     job: TechEngineer
@@ -112,7 +112,7 @@
 - type: entity
   id: SpawnPointTechEngineer
   parent: SpawnPointJobBase
-  name: учёный-технолог
+  name: робототехник
   components:
   - type: SpawnPoint
     job_id: TechEngineer

@@ -224,14 +224,6 @@
 
 - type: entity
   parent: BaseGizmoFlatpack
-  id: GizmoEtchBathFlatpack
-  name: упаковка травильной ванны
-  components:
-  - type: Flatpack
-    entity: GizmoEtchBath
-
-- type: entity
-  parent: BaseGizmoFlatpack
   id: GizmoWorkbenchFlatpack
   name: упаковка монтажного стола
   components:

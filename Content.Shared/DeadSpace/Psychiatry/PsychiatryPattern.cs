@@ -18,8 +18,8 @@ public static class PsychiatryPattern
         if (stage < SchizophreniaStage.Acute)
             return false;
 
-        var v = (HashCode.Combine(entityHash, seed) & 255) / 255f;
-        return v <= acute;
+        var sample = (uint) HashCode.Combine(entityHash, seed) >> 8;
+        return sample < acute * (1 << 24);
     }
 
     public static bool ShouldRemapItem(int entityHash, int seed, SchizophreniaStage stage, float latent = 0.35f, float simple = 0.45f, float acute = 0.55f)

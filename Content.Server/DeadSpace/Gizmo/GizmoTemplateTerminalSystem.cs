@@ -248,7 +248,6 @@ public sealed class GizmoBoardTemplate
     public string Board = "";
     public GizmoBoardLayout Layout = new();
     public Dictionary<string, float> Joints = new();
-    public float EtchQuality;
     public string Source = "";
     public string Blocks = "";
     public bool Harmful;
@@ -262,7 +261,6 @@ public sealed class GizmoBoardTemplate
         Board = prototype,
         Layout = board.Layout.Clone(),
         Joints = new Dictionary<string, float>(board.Joints),
-        EtchQuality = board.EtchQuality,
         Source = board.Source,
         Blocks = board.Blocks,
         Harmful = board.Harmful,
@@ -270,29 +268,15 @@ public sealed class GizmoBoardTemplate
 
     public string Encode() => JsonSerializer.Serialize(this, Options);
 
-    public static GizmoBoardTemplate? Decode(TextReader reader)
-    {
-        var buffer = ArrayPool<char>.Shared.Rent(MaxEncodedLength);
-        try
-        {
-            var length = reader.ReadBlock(buffer, 0, MaxEncodedLength);
-            if (length == MaxEncodedLength && reader.Read() != -1)
-                return null;
-
-            return JsonSerializer.Deserialize<GizmoBoardTemplate>(buffer.AsSpan(0, length), Options);
-        }
-        finally
-        {
-            ArrayPool<char>.Shared.Return(buffer);
-        }
-    }
+    public static GizmoBoardTemplate? Decode(TextReader reader) =>
+        GizmoJson.Read<GizmoBoardTemplate>(reader, MaxEncodedLength, Options);
 
     public bool Valid(IPrototypeManager prototypes, IComponentFactory factory)
     {
         if (!ValidName(Name) || Board is not ("GizmoBoardSmall" or "GizmoBoardLarge" or "GizmoBoardThirtyTwo") ||
             !prototypes.TryIndex<EntityPrototype>(Board, out var entity) ||
             !entity.TryComp<GizmoBoardComponent>(out var board, factory) ||
-            Source is not { Length: <= 6000 } || Blocks is not { Length: <= 20000 } || Joints == null ||
+            Source is not { Length: <= GizmoGameCartridgeComponent.MaxSource } || Blocks is not { Length: <= GizmoTerminalComponent.MaxBlockText } || Joints == null ||
             Layout?.Parts is not { Count: > 0 } || Layout.Traces == null || Layout.Vias == null ||
             Layout.Parts.Any(p => p == null || string.IsNullOrEmpty(p.Part) || string.IsNullOrEmpty(p.Name)) ||
             GizmoNetlist.Validate(Layout, board.Width, board.Height, board.Copper, board.MaxParts, prototypes) != GizmoLayoutError.None)
@@ -306,10 +290,29 @@ public sealed class GizmoBoardTemplate
     {
         board.Layout = Layout.Clone();
         board.Joints = new Dictionary<string, float>(Joints);
-        board.EtchQuality = EtchQuality;
         board.Source = Source;
         board.Blocks = Blocks;
         board.Harmful = Harmful;
         board.Stage = GizmoBoardStage.Soldered;
+    }
+}
+
+internal static class GizmoJson
+{
+    internal static T? Read<T>(TextReader reader, int limit, JsonSerializerOptions? options = null) where T : class
+    {
+        var buffer = ArrayPool<char>.Shared.Rent(limit);
+        try
+        {
+            var length = reader.ReadBlock(buffer, 0, limit);
+            if (length == limit && reader.Read() != -1)
+                return null;
+
+            return JsonSerializer.Deserialize<T>(buffer.AsSpan(0, length), options);
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer, clearArray: true);
+        }
     }
 }

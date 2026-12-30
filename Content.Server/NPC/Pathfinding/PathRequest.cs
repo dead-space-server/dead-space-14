@@ -34,6 +34,7 @@ public abstract class PathRequest
     #region Data
 
     public readonly PathFlags Flags;
+    public IReadOnlyDictionary<(EntityUid Grid, Vector2i Tile), EntityUid>? GizmoDoors; //DS-14
     public readonly int CollisionLayer;
     public readonly int CollisionMask;
 

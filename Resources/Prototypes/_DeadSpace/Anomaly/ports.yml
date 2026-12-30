@@ -1,0 +1,81 @@
+# Порты МАКАК для новых частиц.
+
+- type: sinkPort
+  id: SetParticleAlpha
+  name: signal-port-name-set-particle-alpha
+  description: signal-port-description-set-particle-alpha
+
+- type: sinkPort
+  id: SetParticleBeta
+  name: signal-port-name-set-particle-beta
+  description: signal-port-description-set-particle-beta
+
+- type: sinkPort
+  id: SetParticleGamma
+  name: signal-port-name-set-particle-gamma
+  description: signal-port-description-set-particle-gamma
+
+- type: sinkPort
+  id: SetParticleEta
+  name: signal-port-name-set-particle-eta
+  description: signal-port-description-set-particle-eta
+
+- type: sinkPort
+  id: SetParticleTheta
+  name: signal-port-name-set-particle-theta
+  description: signal-port-description-set-particle-theta
+
+- type: sinkPort
+  id: SetParticleIota
+  name: signal-port-name-set-particle-iota
+  description: signal-port-description-set-particle-iota
+
+- type: sinkPort
+  id: SetParticleKappa
+  name: signal-port-name-set-particle-kappa
+  description: signal-port-description-set-particle-kappa
+
+- type: sinkPort
+  id: SetParticleLambda
+  name: signal-port-name-set-particle-lambda
+  description: signal-port-description-set-particle-lambda
+
+- type: sinkPort
+  id: SetParticleMu
+  name: signal-port-name-set-particle-mu
+  description: signal-port-description-set-particle-mu
+
+- type: sinkPort
+  id: SetParticleNu
+  name: signal-port-name-set-particle-nu
+  description: signal-port-description-set-particle-nu
+
+- type: sinkPort
+  id: SetParticleXi
+  name: signal-port-name-set-particle-xi
+  description: signal-port-description-set-particle-xi
+
+- type: sinkPort
+  id: SetParticleOmicron
+  name: signal-port-name-set-particle-omicron
+  description: signal-port-description-set-particle-omicron
+
+- type: sinkPort
+  id: SetParticlePi
+  name: signal-port-name-set-particle-pi
+  description: signal-port-description-set-particle-pi
+
+- type: sinkPort
+  id: SetParticleRho
+  name: signal-port-name-set-particle-rho
+  description: signal-port-description-set-particle-rho
+
+- type: sinkPort
+  id: SetParticleTau
+  name: signal-port-name-set-particle-tau
+  description: signal-port-description-set-particle-tau
+
+- type: sinkPort
+  id: SetParticleUpsilon
+  name: signal-port-name-set-particle-upsilon
+  description: signal-port-description-set-particle-upsilon

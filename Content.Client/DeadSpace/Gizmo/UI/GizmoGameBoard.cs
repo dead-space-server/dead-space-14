@@ -9,6 +9,9 @@ using Content.Shared.Input;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
+using Robust.Client.ResourceManagement;
+using Robust.Shared.Serialization.TypeSerializers.Implementations;
+using Robust.Shared.Utility;
 using Robust.Client.UserInterface;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -36,7 +39,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     private readonly Random _random = new();
 
     private IPrototypeManager? _prototypes;
-    private SpriteSystem? _sprites;
+    private IResourceCache? _resources;
     private SharedAudioSystem? _audio;
     private HashSet<string> _pictures = new();
     private GizmoInterpreter? _vm;
@@ -49,6 +52,21 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
     private int _score;
     private float _clock;
     private float _tick;
+
+    public Action<string, bool>? Controller;
+
+    public void Receive(GizmoMatchView frame)
+    {
+        _score = frame.Score;
+        _over = frame.Over;
+        _won = frame.Won;
+        _actors.Clear();
+        _labels.Clear();
+        foreach (var f in frame.Figures)
+            _actors.Add(new Actor { Picture = f.Image, X = f.X, Y = f.Y });
+        foreach (var label in frame.Labels)
+            _labels.Add(new LabelMark(label.X, label.Y, label.Image));
+    }
 
     public GizmoGameBoard()
     {
@@ -65,6 +83,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
             if (!TryCommand(args.Function, out var command))
                 return;
             args.Handle();
+            Controller?.Invoke(command, false);
             _held.Remove(command);
         };
     }
@@ -139,6 +158,12 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
             return;
 
         args.Handle();
+        if (Controller != null)
+        {
+            if (_held.Add(command))
+                Controller(command, true);
+            return;
+        }
         if (_over || _vm == null)
             return;
 
@@ -150,6 +175,8 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
 
     protected override void KeyboardFocusExited()
     {
+        foreach (var key in _held)
+            Controller?.Invoke(key, false);
         _held.Clear();
         base.KeyboardFocusExited();
     }
@@ -194,6 +221,19 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
             _fault = tickFailed.ToString();
     }
 
+    internal Texture GetFrame(SpriteSpecifier sprite)
+    {
+        if (sprite is SpriteSpecifier.Rsi rsi)
+        {
+            _resources ??= IoCManager.Resolve<IResourceCache>();
+            if (_resources.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / rsi.RsiPath, out var resource) &&
+                resource.RSI.TryGetState(rsi.RsiState, out var state))
+                return state.Frame0;
+        }
+
+        return IoCManager.Resolve<IEntityManager>().System<SpriteSystem>().Frame0(sprite);
+    }
+
     protected override void Draw(DrawingHandleScreen handle)
     {
         handle.DrawRect(new UIBox2(0, 0, PixelSize.X, PixelSize.Y), Color.FromHex("#12141c"));
@@ -204,7 +244,6 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
         var originX = (PixelSize.X - side) / 2f;
         var originY = (PixelSize.Y - side) / 2f;
         var cell = side / Field;
-        _sprites ??= IoCManager.Resolve<IEntityManager>().System<SpriteSystem>();
         _prototypes ??= IoCManager.Resolve<IPrototypeManager>();
 
         foreach (var actor in _actors)
@@ -215,7 +254,7 @@ public sealed class GizmoGameBoard : Control, IGizmoHost, IGizmoGameHost
             var x = originX + actor.X * cell;
             var y = originY + actor.Y * cell;
             var span = Box * cell;
-            handle.DrawTextureRect(_sprites.Frame0(picture.Sprite), new UIBox2(x, y, x + span, y + span));
+            handle.DrawTextureRect(GetFrame(picture.Sprite), new UIBox2(x, y, x + span, y + span));
         }
 
         var font = PdaArcadeArt.Font(12);

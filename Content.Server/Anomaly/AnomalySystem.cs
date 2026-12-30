@@ -1,6 +1,7 @@
 using Content.Server.Anomaly.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Audio;
+using Content.Server.DeadSpace.Anomaly; // DS14
 using Content.Server.Explosion.EntitySystems;
 using Content.Server.Materials;
 using Content.Server.Radiation.Systems;
@@ -57,6 +58,7 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         InitializeGenerator();
         InitializeVessel();
         InitializeCommands();
+        InitializeParticles(); // DS14
     }
 
     private void OnMapInit(Entity<AnomalyComponent> anomaly, ref MapInitEvent args)
@@ -66,12 +68,21 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         ChangeAnomalySeverity(anomaly, Random.NextFloat(anomaly.Comp.InitialSeverityRange.Item1, anomaly.Comp.InitialSeverityRange.Item2), anomaly.Comp);
 
         ShuffleParticlesEffect(anomaly);
+        InitializeProfile(anomaly); // DS14
         anomaly.Comp.Continuity = _random.NextFloat(anomaly.Comp.MinContituty, anomaly.Comp.MaxContituty);
         SetBehavior(anomaly, GetRandomBehavior());
     }
 
     public void ShuffleParticlesEffect(Entity<AnomalyComponent> anomaly)
     {
+        // DS14-start
+        if (TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile))
+        {
+            SwapParticles(profile);
+            return;
+        }
+        // DS14-end
+
         var particles = new List<AnomalousParticleType>
             { AnomalousParticleType.Delta, AnomalousParticleType.Epsilon, AnomalousParticleType.Zeta, AnomalousParticleType.Sigma };
 
@@ -106,6 +117,17 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         }
         // small function to randomize because it's easier to read like this
         float VaryValue(float v) => v * behaviorMod * Random.NextFloat(MinParticleVariation, MaxParticleVariation);
+
+        // DS14-start
+        if (TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile) &&
+            profile.Effects.TryGetValue(particle.ParticleType, out var effect))
+        {
+            ApplyParticle(anomaly, profile, particle, effect, VaryValue);
+            var affected = new AnomalyAffectedByParticleEvent(anomaly, args.OtherEntity);
+            RaiseLocalEvent(anomaly, ref affected);
+            return;
+        }
+        // DS14-end
 
         if (particle.ParticleType == anomaly.Comp.DestabilizingParticleType || particle.DestabilzingOverride)
         {
@@ -234,6 +256,11 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         }
 
         TryComp<SecretDataAnomalyComponent>(anomaly, out var secret);
+
+        // DS14-start
+        if (TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile))
+            return GetProfileMessage((anomaly, anomalyComp, profile), secret, component.IgnoreSecret);
+        // DS14-end
 
         //Severity
         if (secret != null && secret.Secret.Contains(AnomalySecretData.Severity) && !component.IgnoreSecret)

@@ -524,17 +524,6 @@
   name: Токсиколог
   description: Специализация учёного на реагентах и токсинах.
 
-- type: entity
-  parent: BaseLoadoutScientistSpecialization
-  id: LoadoutScientistRoboticist
-  categories: [ HideSpawnMenu ]
-  name: Робототехник
-  description: Специализация учёного на сборке и обслуживании киборгов.
-  components:
-  - type: Sprite
-    sprite: Interface/Misc/job_icons.rsi
-    state: Roboticist
-
 - type: loadout
   id: ScientistTitleAnomalist
   dummyEntity: LoadoutScientistAnomalist
@@ -571,19 +560,6 @@
       role: JobScientist
       time: 18000
 
-- type: loadout
-  id: ScientistTitleRoboticist
-  dummyEntity: LoadoutScientistRoboticist
-  effects:
-  - !type:JobTitleLoadoutEffect
-    title: job-title-scientist-roboticist
-    icon: JobIconRoboticist
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobScientist
-      time: 36000
-
 - type: loadoutGroup
   id: ScientistSpecialization
   name: loadout-group-scientist-specialization
@@ -593,7 +569,6 @@
   - ScientistTitleAnomalist
   - ScientistTitleXenoarchaeologist
   - ScientistTitleToxicologist
-  - ScientistTitleRoboticist
 
 # Инженер
 - type: entity

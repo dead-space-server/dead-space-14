@@ -1,0 +1,24 @@
+<Control xmlns="https://spacestation14.io"
+         xmlns:parallax="clr-namespace:Content.Client.Parallax"
+         xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls">
+    <parallax:ParallaxControl />
+    <Control HorizontalAlignment="Center" VerticalAlignment="Center">
+        <PanelContainer StyleClasses="BackgroundPanel" />
+        <BoxContainer Orientation="Vertical" MinSize="360 0">
+            <BoxContainer Orientation="Horizontal">
+                <Label Margin="8 0 0 0" Text="{Loc 'captcha-title'}"
+                       StyleClasses="LabelHeading" VAlign="Center" />
+                <Button Name="QuitButton" Text="{Loc 'captcha-quit'}"
+                        HorizontalAlignment="Right" HorizontalExpand="True" />
+            </BoxContainer>
+            <controls:HighDivider />
+            <BoxContainer Orientation="Vertical" Margin="20 15 20 15" SeparationOverride="10">
+                <Label Name="InfoLabel" Align="Center" />
+                <TextureRect Name="Picture" MinSize="300 100" HorizontalAlignment="Center" />
+                <LineEdit Name="AnswerInput" PlaceHolder="{Loc 'captcha-placeholder'}" />
+                <Button Name="SubmitButton" Text="{Loc 'captcha-submit'}" />
+                <Label Name="TimeLabel" StyleClasses="LabelHeading" Align="Center" />
+            </BoxContainer>
+        </BoxContainer>
+    </Control>
+</Control>

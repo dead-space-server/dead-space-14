@@ -64,6 +64,7 @@
 
 - type: surgerySpecies
   id: Diona
+  brainFrame: skull-diona
   limb: Plant
   torso: Plant
   head: Plant
@@ -134,6 +135,7 @@
 
 - type: surgerySpecies
   id: IPC
+  brainFrame: socket
   wounds: true
   woundSprite: /Textures/_DeadSpace/Mobs/Surgery/ipc.rsi
   graft: false
@@ -214,6 +216,7 @@
 
 - type: surgerySpecies
   id: Xenomorph
+  brainFrame: skull-xenomorph
   woundSprite: /Textures/_DeadSpace/Mobs/Surgery/xeno.rsi
   ink: Acid
   graft: false
@@ -256,10 +259,13 @@
 
 - type: surgerySpecies
   id: Dwarf
+  brainFrame: skull-dwarf
   lineage: Human
 
 - type: surgerySpecies
   id: Arachnid
+  brainFrame: skull-arachnid
+  graftBrainFrame: skull-arachnid-wide
   lineage: Arachnid
   organSprite: /Textures/Mobs/Species/Arachnid/organs.rsi
   organSpots:
@@ -301,35 +307,51 @@
 
 - type: surgerySpecies
   id: Felinid
+  brainFrame: skull-felinid
+  graftBrainFrame: skull-felinid-wide
   lineage: Feline
 
 - type: surgerySpecies
   id: Tajaran
+  brainFrame: skull-tajaran
+  graftBrainFrame: skull-tajaran-wide
   lineage: Feline
 
 - type: surgerySpecies
   id: Vulpkanin
+  brainFrame: skull-vulpkanin
+  graftBrainFrame: skull-vulpkanin-wide
   lineage: Canine
 
 - type: surgerySpecies
   id: Reptilian
+  brainFrame: crest
+  graftBrainFrame: crest-wide
   lineage: Reptile
 
 - type: surgerySpecies
   id: Kobolt
+  brainFrame: skull-kobolt
+  graftBrainFrame: skull-kobolt-wide
   lineage: Reptile
 
 - type: surgerySpecies
   id: Moth
+  brainFrame: skull-moth
+  graftBrainFrame: skull-moth-wide
   lineage: Moth
 
 - type: surgerySpecies
   id: Vox
+  brainFrame: skull-vox
+  graftBrainFrame: skull-vox-wide
   lineage: Vox
   breathingGas: Nitrogen
 
 - type: surgerySpecies
   id: Shark
+  brainFrame: skull-shark
+  graftBrainFrame: skull-shark-wide
   lineage: Shark
 
 - type: surgerySpecies
@@ -338,6 +360,7 @@
 
 - type: surgerySpecies
   id: Demon
+  brainFrame: skull-demon
   lineage: Demon
 
 - type: surgerySpecies
@@ -1089,14 +1112,6 @@
     state: gauze
 
 - type: surgeryHint
-  id: Shock
-  name: surgery-hint-shock
-  color: "#ffd84a"
-  icons:
-  - sprite: /Textures/_DeadSpace/Psychiatry/shock_paddles.rsi
-    state: off-3
-
-- type: surgeryHint
   id: Inject
   name: surgery-hint-inject
   color: "#5ccf6a"
@@ -1211,6 +1226,10 @@
 - type: surgeryOperation
   id: OpenHead
   side: Front
+  order: 0
+  icon:
+    sprite: /Textures/Objects/Specific/Medical/Surgery/scalpel.rsi
+    state: scalpel
   zone: Head
   name: surgery-op-open-head
   steps:
@@ -1564,38 +1583,6 @@
     layer: Cavity
     undo: Insert
     organ: Brain
-  close:
-  - verb: MendBone
-    layer: Bone
-  - verb: Cauterize
-    layer: Skin
-    undo: Incise
-
-- type: surgeryOperation
-  id: BrainShock
-  side: Front
-  zone: Head
-  name: surgery-op-brain-shock
-  order: 2
-  nearby:
-  - ShockTherapy
-  icon:
-    sprite: /Textures/_DeadSpace/Psychiatry/shock_paddles.rsi
-    state: off-3
-  steps:
-  - verb: Incise
-    layer: Skin
-    undo: Cauterize
-  - verb: Retract
-    layer: Skin
-  - verb: SawBone
-    layer: Bone
-    undo: MendBone
-  - verb: Retract
-    layer: Bone
-  - verb: Shock
-    layer: Cavity
-    effect: HeadTrauma
   close:
   - verb: MendBone
     layer: Bone
@@ -2792,4 +2779,3 @@
   - Diphenhydramine
   - Omnizine
   - Stellibinin
-

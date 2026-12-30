@@ -26,7 +26,12 @@ using Content.Shared.Materials;
 using Content.Shared.Medical;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.PowerCell;
+using Content.Shared.Paper;
 using Content.Shared.Research.Prototypes;
+using Content.Shared.Roles;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.VendingMachines;
+using Content.Shared.Storage;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -37,6 +42,116 @@ namespace Content.IntegrationTests.Tests.DeadSpace.Limbs;
 [TestFixture]
 public sealed class SurgerySupportTest
 {
+    private static readonly ProtoId<StartingGearPrototype> Psychologist = "PsychologistGear";
+    private static readonly ProtoId<VendingMachineInventoryPrototype> Robotics = "RoboticsInventory";
+    private static readonly string[] NeuralTools =
+    [
+        "NeuroElectrode", "NeuroForceps", "NeuroProbe", "NeuroPulse", "NeuroSeal",
+        "NeuroDrain", "NeuroRepair", "HandheldEncephalograph", "ClothingHeadNeuroMesh",
+    ];
+
+    [TestCase("ClothingBackpackDuffelSurgeryFilled", 17)]
+    [TestCase("ClothingBackpackDuffelSyndicateFilledMedical", 9)]
+    [TestCase("CrateMedicalSurgery", 17)]
+    public async Task SurgicalSuppliesContainAnIntactNeurosurgeryKit(string prototype, int expected)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var bag = entities.SpawnAtPosition(prototype, map.GridCoords);
+            string Id(EntityUid uid) => entities.GetComponent<MetaDataComponent>(uid).EntityPrototype.ID;
+            var contents = prototype == "CrateMedicalSurgery"
+                ? entities.System<SharedContainerSystem>().GetContainer(bag, "entity_storage").ContainedEntities.ToArray()
+                : entities.GetComponent<StorageComponent>(bag).StoredItems.Keys.ToArray();
+            Assert.That(contents, Has.Length.EqualTo(expected));
+            var kit = contents.Single(uid => Id(uid) == "NeurosurgeryKitFilled");
+            var tools = entities.GetComponent<StorageComponent>(kit).StoredItems.Keys.Select(Id).ToArray();
+            Assert.That(tools, Is.EquivalentTo(NeuralTools.Concat(new[] { "NeuroElectrode", "NeuroRepair", "NeuroRepair" })));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PsychiatryAndRoboticsReceiveTheirManualsAndDiagnosticGear()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            var gear = prototypes.Index(Psychologist).Storage["back"];
+            var items = gear.Select(item => item.Id).ToArray();
+            Assert.That(items, Does.Contain("BookNeurosurgery"));
+            Assert.That(items, Does.Contain("HandheldOscilloscope"));
+            Assert.That(items, Does.Not.Contain("NeuroDebugger"));
+            var pack = entities.SpawnAtPosition("ClothingBackpackMedical", map.GridCoords);
+            var storage = entities.System<SharedStorageSystem>();
+            foreach (var id in gear)
+            {
+                var item = entities.SpawnAtPosition(id, map.GridCoords);
+                Assert.That(storage.Insert(pack, item, out _), Is.True, id.Id);
+            }
+            var robotics = prototypes.Index(Robotics).StartingInventory;
+            Assert.That(robotics["BookPositronicDiagnostics"], Is.Positive);
+            Assert.That(robotics["HandheldOscilloscope"], Is.Positive);
+            foreach (var id in new[] { "BookNeurosurgery", "BookPositronicDiagnostics" })
+            {
+                var book = entities.SpawnAtPosition(id, map.GridCoords);
+                var paper = entities.GetComponent<PaperComponent>(book);
+                Assert.That(paper.EditingDisabled, Is.True);
+                Assert.That(paper.Content.Length, Is.InRange(1500, paper.ContentSize));
+                Assert.That(paper.Content, Does.Contain("[bold]").And.Contain("[/bold]"));
+                if (id == "BookPositronicDiagnostics")
+                    Assert.That(paper.Content, Does.Contain("CH1").And.Contain("CH7"));
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MedicalTechFab")]
+    [TestCase("MedicalTechFabTaipan")]
+    public async Task MedicalTechFabPrintsNeuralTools(string prototype)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var fab = entities.SpawnAtPosition(prototype, map.GridCoords);
+            var lathe = entities.System<LatheSystem>();
+            var materials = entities.System<SharedMaterialStorageSystem>();
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            entities.GetComponent<ApcPowerReceiverComponent>(fab).Powered = true;
+            Assert.That(lathe.TryGetAvailableRecipes(fab, out var available), Is.True);
+            foreach (var id in new[] { "HandheldOscilloscope", "NeuroClip", "NeuroDebugger" })
+                Assert.That(available.Any(entry => entry.Id == id), Is.False, id);
+            foreach (var id in NeuralTools.Concat(new[] { "NeurosurgeryKit", "MemoryCardSet", "InkblotCardSet" }))
+            {
+                Assert.That(available.Any(entry => entry.Id == id), Is.True, id);
+                var recipe = prototypes.Index<LatheRecipePrototype>(id);
+                Assert.That(recipe.Result?.Id, Is.EqualTo(id));
+                Assert.That(recipe.Materials, Is.Not.Empty);
+                foreach (var (material, amount) in recipe.Materials)
+                    Assert.That(materials.TryChangeMaterialAmount(fab, material.Id, amount), Is.True, id);
+                Assert.That(lathe.TryAddToQueue(fab, recipe, 1), Is.True, id);
+                Assert.That(lathe.TryStartProducing(fab), Is.True, id);
+                lathe.FinishProducing(fab);
+                var item = entities.AllEntities<MetaDataComponent>().Single(meta => meta.Comp.EntityPrototype?.ID == id).Owner;
+                if (id is "MemoryCardSet" or "InkblotCardSet")
+                    Assert.That(entities.GetComponent<StorageComponent>(item).StoredItems, Has.Count.EqualTo(16));
+                if (id == "NeurosurgeryKit")
+                    Assert.That(entities.GetComponent<StorageComponent>(item).StoredItems, Is.Empty);
+            }
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task ParamedicLockerIncludesChargedPocketDevices()
     {

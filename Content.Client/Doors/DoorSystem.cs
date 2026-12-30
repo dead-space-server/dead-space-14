@@ -99,6 +99,20 @@ public sealed partial class DoorSystem : SharedDoorSystem
         UpdateAppearanceForDoorState(entity, args.Sprite, state);
     }
 
+    //DS-14 start
+    internal void DisplayLocalPassage(EntityUid uid, DoorState visual)
+    {
+        if (!TryComp<DoorComponent>(uid, out var panel) || panel.State != DoorState.Closed ||
+            !TryComp<SpriteComponent>(uid, out var sprite) ||
+            !_sprite.TryGetLayer((uid, sprite), DoorVisualLayers.Base, out _, false))
+            return;
+
+        if (_animationSystem.HasRunningAnimation(uid, DoorComponent.AnimationKey))
+            _animationSystem.Stop(uid, DoorComponent.AnimationKey);
+        UpdateAppearanceForDoorState((uid, panel), sprite, visual);
+    }
+    //DS-14 end
+
     private void UpdateAppearanceForDoorState(Entity<DoorComponent> entity, SpriteComponent sprite, DoorState state)
     {
         _sprite.SetDrawDepth((entity.Owner, sprite), state is DoorState.Open ? entity.Comp.OpenDrawDepth : entity.Comp.ClosedDrawDepth);

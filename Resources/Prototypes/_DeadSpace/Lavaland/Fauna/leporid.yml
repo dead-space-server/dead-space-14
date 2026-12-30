@@ -99,7 +99,7 @@
       300: Dead
   - type: MovementSpeedModifier
     baseWalkSpeed: 3.52
-    baseSprintSpeed: 5.72
+    baseSprintSpeed: 7 # it loses ground on turns and after every bite, so it needs a real margin over boots
   # Heavy, so that a biomass reclaimer makes a fair amount of it.
   - type: Fixtures
     fixtures:

@@ -1,7 +1,7 @@
 department-Cargo-description = Выполняйте запросы, зарабатывайте кредиты и доставляйте экипажу полезные припасы.
 department-Civilian-description = Выполняйте небольшие полезные задания для поддержания нормальной и сытой работы станции.
 department-Command-description = Управляйте экипажем и обеспечивайте его эффективную работу.
-department-CentralCommand-description = Руководите станцией и обеспечивайте ёё эффективную работу.
+department-CentralCommand-description = Руководите станцией и обеспечивайте её эффективную работу.
 department-Engineering-description = Поддерживайте наличие электроэнергии и целостность станции.
 department-Medical-description = Поддерживайте здоровье экипажа.
 department-Security-description = Поддерживайте законность и порядок на станции.
