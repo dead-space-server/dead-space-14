@@ -19,6 +19,6 @@ public sealed partial class TetheredComponent : Component
     public Color OriginalColor = Color.White;
 
     [ViewVariables(VVAccess.ReadWrite)]
-    public bool ColorHanged = false;
+    public bool ColorChanged = false;
     //DS14-end
 }
