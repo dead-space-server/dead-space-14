@@ -5,6 +5,7 @@ using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
+using Content.Shared.Effects; //DS14
 
 namespace Content.Client.Weapons.Misc;
 
@@ -34,19 +35,19 @@ public sealed partial class TetherGunSystem : SharedTetherGunSystem
             return;
         }
 
-        if (!component.ColorHanged)
+        if (!component.ColorChanged)
         {
             component.OriginalColor = sprite.Color;
         }
 
         if (TryComp<ForceGunComponent>(component.Tetherer, out var force))
         {
-            component.ColorHanged = true;
+            component.ColorChanged = true;
             _sprite.SetColor((uid, sprite), force.LineColor);
         }
         else if (TryComp<TetherGunComponent>(component.Tetherer, out var tether))
         {
-            component.ColorHanged = true;
+            component.ColorChanged = true;
             _sprite.SetColor((uid, sprite), tether.LineColor);
         }
     }
@@ -118,5 +119,8 @@ public sealed partial class TetherGunSystem : SharedTetherGunSystem
             return;
 
         _sprite.SetColor((uid, sprite), component.OriginalColor); //DS14
+
+        if (TryComp<ColorFlashEffectComponent>(uid, out var flash)) //DS14
+            flash.Color = component.OriginalColor; //DS14
     }
 }
