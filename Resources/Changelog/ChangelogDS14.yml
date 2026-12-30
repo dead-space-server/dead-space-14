@@ -11936,3 +11936,10 @@ Entries:
   changes:
   - type: Tweak
     message: Актуализация Barratry. Полный ремапп Paper
+- id: 1130
+  author: vv210410-bit
+  time: '2026-12-30T08:24:39.617915+00:00'
+  pr: 3042
+  changes:
+  - type: Fix
+    message: Баг, когда ИИ покупает в автоматах и вещи спавнятся на рядом с ним.
