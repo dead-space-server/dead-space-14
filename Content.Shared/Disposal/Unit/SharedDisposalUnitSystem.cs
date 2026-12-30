@@ -532,36 +532,45 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
             return false;
     }
 
-    public void DoInsertDisposalUnit(EntityUid uid,
+    public bool DoInsertDisposalUnit(EntityUid uid, // DS14
         EntityUid toInsert,
         EntityUid user,
-        DisposalUnitComponent? disposal = null)
+        DisposalUnitComponent? disposal = null,
+        bool playSound = true) // DS14
     {
         // DS14-start
         if (IsDemonShadowDisposalUser(user) ||
             HasComp<DemonShadowComponent>(toInsert))
         {
-            return;
+            return false;
         }
         // DS14-end
 
         if (!Resolve(uid, ref disposal))
-            return;
+            return false; // DS14
 
         if (!Containers.Insert(toInsert, disposal.Container))
-            return;
+            return false; // DS14
 
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(user):player} inserted {ToPrettyString(toInsert)} into {ToPrettyString(uid)}");
-        AfterInsert(uid, disposal, toInsert, user);
+        // DS14-start
+        AfterInsert(uid, disposal, toInsert, user, playSound: playSound);
+        return true;
+        // DS14-end
     }
 
     public virtual void AfterInsert(EntityUid uid,
-        DisposalUnitComponent component,
-        EntityUid inserted,
-        EntityUid? user = null,
-        bool doInsert = false)
+       DisposalUnitComponent component,
+       EntityUid inserted,
+       EntityUid? user = null,
+       bool doInsert = false,
+       bool playSound = true) // DS14
     {
-        Audio.PlayPredicted(component.InsertSound, uid, user: user);
+        // DS14-start
+        if (playSound)
+            Audio.PlayPredicted(component.InsertSound, uid, user: user);
+        // DS14-end
+
         if (doInsert && !Containers.Insert(inserted, component.Container))
             return;
 
@@ -916,9 +925,16 @@ public abstract partial class SharedDisposalUnitSystem : EntitySystem
         args.Handled = true;
         args.PlaySound = true;
 
+        // DS14-start
+        var insertedAny = false;
         foreach (var entity in args.DumpQueue)
         {
-            DoInsertDisposalUnit(ent, entity, args.User);
+            if (DoInsertDisposalUnit(ent, entity, args.User, ent.Comp, playSound: false))
+                insertedAny = true;
         }
+
+        if (insertedAny)
+            Audio.PlayPredicted(ent.Comp.InsertSound, ent, user: args.User);
+        // DS14-end
     }
 }
