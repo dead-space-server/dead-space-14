@@ -240,7 +240,7 @@ public sealed partial class RadioSystem : EntitySystem
                 ("fontType", speech.FontId),
                 ("fontSize", speech.FontSize),
                 ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
-                ("language", Loc.GetString(langName)),
+                ("language", langName),
                 ("channel", $"\\[{channel.LocalizedName}\\]"),
                 ("name", name),
                 ("message", content),

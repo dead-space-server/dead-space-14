@@ -665,13 +665,6 @@ public sealed partial class ChatSystem : SharedChatSystem
         var escapedMessage = FormattedMessage.EscapeText(message);
         var escapedLexiconMessage = FormattedMessage.EscapeText(lexiconMessage);
 
-        if (language != null && _prototypeManager.TryIndex<LanguagePrototype>(language.SelectedLanguage, out var langProto) && langProto.Color != null)
-        {
-            var hex = langProto.Color.Value.ToHex();
-            escapedMessage = $"[color={hex}]{escapedMessage}[/color]";
-            escapedLexiconMessage = $"[color={hex}]{escapedLexiconMessage}[/color]";
-        }
-
         var wrappedMessage = Loc.GetString(speech.Bold
                 ? showLanguage ? "chat-manager-entity-say-bold-wrap-message-lang" : "chat-manager-entity-say-bold-wrap-message"
                 : showLanguage ? "chat-manager-entity-say-wrap-message-lang" : "chat-manager-entity-say-wrap-message",
@@ -781,15 +774,6 @@ public sealed partial class ChatSystem : SharedChatSystem
         var escapedLexicon = FormattedMessage.EscapeText(lexiconMessage);
         var escapedNewObfuscated = FormattedMessage.EscapeText(newObfuscatedMessage);
 
-        if (language != null && _prototypeManager.TryIndex<LanguagePrototype>(language.SelectedLanguage, out var langProto) && langProto.Color != null)
-        {
-            var hex = langProto.Color.Value.ToHex();
-            escapedMessage = $"[color={hex}]{escapedMessage}[/color]";
-            escapedObfuscated = $"[color={hex}]{escapedObfuscated}[/color]";
-            escapedLexicon = $"[color={hex}]{escapedLexicon}[/color]";
-            escapedNewObfuscated = $"[color={hex}]{escapedNewObfuscated}[/color]";
-        }
-
         var wrappedMessage = Loc.GetString(whisperWrap,
             ("entityName", name), ("language", langName), ("message", escapedMessage));
 
@@ -821,7 +805,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             listener = session.AttachedEntity.Value;
 
             if (MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full)
-                continue; // Won't get logged to chat, and ghosts are too far away to see the pop-up, so we just won't send it to them.
+                continue;
 
             string recipientMessage;
             string recipientWrappedMessage;
@@ -841,12 +825,10 @@ public sealed partial class ChatSystem : SharedChatSystem
             {
                 (recipientMessage, recipientWrappedMessage) = (message, wrappedMessage);
             }
-            //If listener is too far, they only hear fragments of the message
             else if (_examineSystem.InRangeUnOccluded(source, listener, WhisperMuffledRange))
             {
                 (recipientMessage, recipientWrappedMessage) = (obfuscatedMessage, wrappedobfuscatedMessage);
             }
-            //If listener is too far and has no line of sight, they can't identify the whisperer's identity
             else
             {
                 (recipientMessage, recipientWrappedMessage) = (obfuscatedMessage, wrappedUnknownMessage);
@@ -864,6 +846,22 @@ public sealed partial class ChatSystem : SharedChatSystem
                     session.Channel);
                 continue;
             }
+
+            // DS14-start
+            if (language != null
+                && _prototypeManager.TryIndex<LanguagePrototype>(language.SelectedLanguage, out var whisperLangProto)
+                && whisperLangProto.Color != null)
+            {
+                var hex = whisperLangProto.Color.Value.ToHex();
+                var escapedRecipient = FormattedMessage.EscapeText(recipientMessage);
+                var coloredRecipient = $"[color={hex}]{escapedRecipient}[/color]";
+
+                if (!string.IsNullOrEmpty(escapedRecipient) && recipientWrappedMessage.Contains(escapedRecipient))
+                    recipientWrappedMessage = recipientWrappedMessage.Replace(escapedRecipient, coloredRecipient);
+
+                recipientMessage = coloredRecipient;
+            }
+            // DS14-end
 
             _chatManager.ChatMessageToOne(
                 ChatChannel.Whisper,
@@ -1102,6 +1100,23 @@ public sealed partial class ChatSystem : SharedChatSystem
                     author: author);
                 continue;
             }
+
+            // DS14-start
+            if (channel is ChatChannel.Local or ChatChannel.Whisper
+                && !string.IsNullOrEmpty(selectedLanguage)
+                && _prototypeManager.TryIndex<LanguagePrototype>(selectedLanguage, out var langProto)
+                && langProto.Color != null)
+            {
+                var hex = langProto.Color.Value.ToHex();
+                var escapedHeard = FormattedMessage.EscapeText(totalMessage);
+                var coloredHeard = $"[color={hex}]{escapedHeard}[/color]";
+
+                if (!string.IsNullOrEmpty(escapedHeard) && totalWrappedMessage.Contains(escapedHeard))
+                    totalWrappedMessage = totalWrappedMessage.Replace(escapedHeard, coloredHeard);
+
+                totalMessage = coloredHeard;
+            }
+            // DS14-end
 
             _chatManager.ChatMessageToOne(channel, totalMessage, totalWrappedMessage, source, entHideChat, session.Channel, author: author);
         }
