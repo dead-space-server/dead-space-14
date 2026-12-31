@@ -8,6 +8,9 @@
     Loop:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -62,52
+          crate: -61,52
         - type: StationNameSetup
           mapNameTemplate: '{0} Loop {1}'
           nameGenerator:

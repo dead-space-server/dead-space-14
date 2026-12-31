@@ -4,6 +4,8 @@
   name: рождественская ель
   description: Установлено центкомом для создания новогоднего настроения на станции.
   components:
+  - type: NewYearTree
+  - type: InteractionOutline
   - type: Sprite
     noRot: true
     sprite: _DeadSpace/Objects/Decoration/new-year-tree.rsi

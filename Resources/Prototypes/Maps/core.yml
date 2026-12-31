@@ -8,6 +8,9 @@
     Core:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -20,0
+          crate: -20,2
         - type: StationNameSetup
           mapNameTemplate: '{0} Core {1}'
           nameGenerator:

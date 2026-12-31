@@ -8,6 +8,9 @@
     Plasma:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -64,-31
+          crate: -64,-32
         - type: StationNameSetup
           mapNameTemplate: '{0} Plasma {1}'
           nameGenerator:

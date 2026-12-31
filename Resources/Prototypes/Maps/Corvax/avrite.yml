@@ -7,6 +7,9 @@
     Avrit:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -33,38
+          crate: -31,38
         - type: StationNameSetup
           mapNameTemplate: '{0} Avrite {1}'
           nameGenerator:

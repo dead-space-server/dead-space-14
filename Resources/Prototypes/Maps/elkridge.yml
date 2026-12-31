@@ -8,6 +8,9 @@
     Elkridge:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -1,-2
+          crate: -3,-2
         - type: StationNameSetup
           mapNameTemplate: '{0} Elkridge Depot {1}'
           nameGenerator:

@@ -37,6 +37,17 @@ public sealed partial class GameTicker
 
     private void RandomizeLobbyBackground()
     {
+        //DS-14 start
+        if (_lobbyBackgrounds != null && DeadSpace.NewYear.NewYearSeason.Enabled(_cfg))
+        {
+            var festive = _lobbyBackgrounds.Where(id => Content.Shared.DeadSpace.NewYear.NewYearDisplay.IsFestiveArt(id.Id)).ToList();
+            if (festive.Count > 0)
+            {
+                LobbyBackground = _robustRandom.Pick(festive);
+                return;
+            }
+        }
+        //DS-14 end
         if (_lobbyBackgrounds != null && _lobbyBackgrounds.Count != 0)
             LobbyBackground = _robustRandom.Pick(_lobbyBackgrounds);
         else

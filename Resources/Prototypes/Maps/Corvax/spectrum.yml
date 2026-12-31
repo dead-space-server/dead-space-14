@@ -7,6 +7,9 @@
     Spectrum:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 5,61
+          crate: 4,60
         - type: StationNameSetup
           mapNameTemplate: '{0} Spectrum {1}'
           nameGenerator:

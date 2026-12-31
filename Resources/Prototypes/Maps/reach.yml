@@ -8,6 +8,9 @@
     Reach:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 2,-6
+          crate: 3,-4
         - type: StationNameSetup
           mapNameTemplate: '{0} Reach Transport {1}'
           nameGenerator:

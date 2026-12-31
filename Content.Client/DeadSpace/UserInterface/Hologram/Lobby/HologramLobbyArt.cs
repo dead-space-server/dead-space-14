@@ -3,6 +3,8 @@
 using System.Linq;
 using System.Numerics;
 using Content.Shared.GameTicking.Prototypes;
+using Content.Shared.DeadSpace.NewYear;
+using Robust.Shared.Configuration;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -28,6 +30,8 @@ public sealed partial class HologramLobbyArt : Control
     private static readonly Color Dim = Color.Black.WithAlpha(0.35f);
 
     private readonly List<ResPath> _arts = new();
+    [Dependency] private IConfigurationManager _cfg = default!;
+    private bool _festive;
     private int _index;
     private float _time;
 
@@ -41,10 +45,16 @@ public sealed partial class HologramLobbyArt : Control
     {
         base.EnteredTree();
 
-        if (_arts.Count > 0)
-            return;
+        ReloadArt();
+    }
 
+    private void ReloadArt()
+    {
+        _festive = _cfg.GetCVar(NewYearDisplay.Active);
+        _arts.Clear();
+        _time = 0f;
         _arts.AddRange(_prototypes.EnumeratePrototypes<LobbyBackgroundPrototype>()
+            .Where(proto => !_festive || NewYearDisplay.IsFestiveArt(proto.ID))
             .Select(proto => proto.Background)
             .OrderBy(path => path.ToString()));
 
@@ -55,6 +65,9 @@ public sealed partial class HologramLobbyArt : Control
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+
+        if (_festive != _cfg.GetCVar(NewYearDisplay.Active))
+            ReloadArt();
 
         if (!VisibleInTree || _arts.Count < 2)
             return;

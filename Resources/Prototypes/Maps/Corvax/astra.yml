@@ -7,6 +7,9 @@
     Astra:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 31,2
+          crate: 31,0
         - type: StationNameSetup
           mapNameTemplate: '{0} Astra {1}'
           nameGenerator:

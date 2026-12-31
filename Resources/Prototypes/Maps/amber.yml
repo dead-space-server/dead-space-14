@@ -8,6 +8,9 @@
     Amber:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -7,-37
+          crate: -8,-37
         - type: StationNameSetup
           mapNameTemplate: '{0} Amber {1}'
           nameGenerator:
