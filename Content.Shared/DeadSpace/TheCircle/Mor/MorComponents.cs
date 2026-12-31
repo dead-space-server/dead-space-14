@@ -125,6 +125,10 @@ public sealed partial class MorChargeComponent : Component
     [DataField]
     public TimeSpan Cooldown = TimeSpan.FromSeconds(20);
 
+    /// <summary>Dealt to everyone crushed against a wall.</summary>
+    [DataField]
+    public DamageSpecifier CrushDamage = new() { DamageDict = { ["Blunt"] = 30 } };
+
     [DataField]
     public int VictimFractures = 2;
 
@@ -133,6 +137,10 @@ public sealed partial class MorChargeComponent : Component
 
     [DataField]
     public TimeSpan StunTime = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long a crushed victim stays on the floor.</summary>
+    [DataField]
+    public TimeSpan KnockdownTime = TimeSpan.FromSeconds(3);
 
     [DataField]
     public TimeSpan SlowTime = TimeSpan.FromSeconds(5);

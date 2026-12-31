@@ -44,7 +44,8 @@
         layer:
         - MobLayer
   - type: StatusIcon
-    bounds: -0.5,-0.5,0.5,0.5
+    # Шире и выше обычных: иначе значки ложатся на плечи и чёрный нарост.
+    bounds: -0.625,-0.75,0.625,0.75
   - type: JobStatus
   # Тело и здоровье
   - type: Mor
@@ -88,6 +89,14 @@
     - Adrenaline
   - type: StandingState
   - type: Crawler
+  - type: SpeedSliding
+    # Обычный порог 4.6 выше его собственной скорости бега.
+    minSlideSpeed: 4
+  - type: NoSlip
+  # StunImmune не подходит: с ним нельзя лечь и, значит, сделать подкат.
+  - type: StaminaResistance
+    worn: false
+    damageCoefficient: 0.3
   # Руки и слоты
   - type: Hands
     leftHandDisplacement:
@@ -208,7 +217,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: IdCard
-    jobIcon: JobIconUnitologyGeist
+    jobIcon: JobIconUnitologyMor
 
 - type: entity
   parent: BaseAction
@@ -237,7 +246,7 @@
   parent: BaseAction
   id: ActionMorCharge
   name: Разгон
-  description: Рвануть вперёд, унося всех на пути, пока не остановитесь сами или не врежетесь в стену. Впечатанным в стену ломает кости; без жертвы кость сломаете себе вы.
+  description: Рвануть вперёд, унося всех на пути, пока не остановитесь сами или не врежетесь в стену. Впечатанных в стену калечит и валит с ног; без жертвы кость сломаете себе вы.
   categories: [ HideSpawnMenu ]
   components:
   - type: Action

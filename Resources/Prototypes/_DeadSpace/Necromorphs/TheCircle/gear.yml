@@ -376,6 +376,14 @@
     state: circle_legion
   allowSelection: false
 
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconUnitologyMor
+  icon:
+    sprite: /Textures/_DeadSpace/Necromorfs/TheCircle/Mics/etc/icon.rsi
+    state: circle_mor
+  allowSelection: false
+
 ## РПС
 - type: entity
   parent: ClothingBeltMilitaryWebbing

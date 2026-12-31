@@ -59,6 +59,10 @@ public sealed class CircleObeliskFleshTest
             Feed("LegsAnimal");
             Assert.That(comp.Stored.ContainsKey("Leg"), Is.False);
 
+            // Arkans: their parts are called "Demon" in the prototypes.
+            Feed("LeftLegDemon");
+            Assert.That(comp.Stored.GetValueOrDefault("Leg"), Is.EqualTo(1));
+
             entities.DeleteEntity(obelisk);
             entities.DeleteEntity(user);
         });

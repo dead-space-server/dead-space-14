@@ -153,20 +153,16 @@ public sealed partial class LegionSystem : EntitySystem
         if (!args.IsHit || args.HitEntities.Count == 0 || !TryComp<LegionComponent>(args.User, out var legion))
             return;
 
-        var victimsHit = 0;
         var organicVictimsHit = 0;
         foreach (var target in args.HitEntities)
         {
             if (target == args.User || !HasComp<DamageableComponent>(target))
                 continue;
 
-            if (!IsValidRageVictim(args.User, target))
-                continue;
-
-            victimsHit++;
-            if (!IsSynthetic(target))
+            if (IsBloodSource(args.User, target))
                 organicVictimsHit++;
-            if (!legion.Active)
+
+            if (!legion.Active || !IsValidRageVictim(args.User, target))
                 continue;
 
             CountPerkHit(args.User);
@@ -196,13 +192,13 @@ public sealed partial class LegionSystem : EntitySystem
 
         if (organicVictimsHit > 0)
         {
-            MendInsides(args.User);
-
             var vampirism = knife.Comp.Vampirism;
             if (TryComp<LegionPredatorPerkComponent>(args.User, out var predator) && predator.Activated)
                 vampirism += predator.VampirismBonus;
 
-            _damage.HealDistributed(args.User, FixedPoint2.New(-25f * vampirism * organicVictimsHit), origin: args.User);
+            var heal = 25f * vampirism * organicVictimsHit;
+            _damage.HealDistributed(args.User, FixedPoint2.New(-heal), origin: args.User);
+            MendInsides(args.User, heal);
 
             if (TryComp<BloodstreamComponent>(args.User, out var bloodstream))
             {
@@ -212,16 +208,20 @@ public sealed partial class LegionSystem : EntitySystem
         }
     }
 
-    /// <summary>Knits every broken bone and every organ that is still in place.</summary>
-    private void MendInsides(EntityUid uid)
+    /// <summary>
+    /// Knits every broken bone and every organ that is still in place, stops the bleeding
+    /// and closes wounds by <paramref name="heal"/>.
+    /// </summary>
+    private void MendInsides(EntityUid uid, float heal)
     {
         if (!TryComp<LimbBodyComponent>(uid, out var limbs))
             return;
 
         for (var i = 0; i < Math.Min(limbs.Zones.Count, LimbWoundRules.BodyZoneCount); i++)
         {
-            if (limbs.Zones[i].Bone > 0f)
-                _limbs.ApplyEdit(uid, (LimbZone) i, new LimbEdit { SetBone = true, KeepLedger = true });
+            var zone = limbs.Zones[i];
+            if (zone.Bone > 0f || zone.Flesh > 0f || zone.Bleed > 0f)
+                _limbs.ApplyEdit(uid, (LimbZone) i, new LimbEdit { SetBone = true, SetBleed = true, Flesh = -heal, KeepLedger = true });
         }
 
         for (var i = 0; i < Math.Min(limbs.Organs.Count, LimbOrganRules.Count); i++)
@@ -237,6 +237,19 @@ public sealed partial class LegionSystem : EntitySystem
         return TryComp<DamageableComponent>(target, out var damageable) &&
                damageable.DamageContainerID is { } container &&
                SyntheticDamageContainers.Contains(container);
+    }
+
+    /// <summary>
+    /// Anyone living whose blood heals the knife's owner. Wounded limbs put people into critical state early,
+    /// so it counts as well; mindless animals do not, or they would be carried around as medicine.
+    /// </summary>
+    private bool IsBloodSource(EntityUid user, EntityUid target)
+    {
+        return HasComp<MobStateComponent>(target) &&
+               !_mobState.IsDead(target) &&
+               !IsSynthetic(target) &&
+               (HasComp<LimbBodyComponent>(target) || TryComp<MindContainerComponent>(target, out var mind) && mind.HasMind) &&
+               !_factions.IsEntityFriendly(user, target);
     }
 
     private bool IsValidRageVictim(EntityUid user, EntityUid target)

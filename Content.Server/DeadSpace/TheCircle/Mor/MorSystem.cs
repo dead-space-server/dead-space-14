@@ -373,8 +373,10 @@ public sealed partial class MorSystem : EntitySystem
     private void Crush(Entity<MorChargeComponent> ent, EntityUid victim)
     {
         ent.Comp.Crushed = true;
+        _damageable.TryChangeDamage(victim, ent.Comp.CrushDamage, origin: ent);
         Fracture(victim, ent.Comp.VictimFractures);
         _stun.TryUpdateStunDuration(victim, ent.Comp.StunTime);
+        _stun.TryKnockdown(victim, ent.Comp.KnockdownTime);
         _movementStatus.TryUpdateMovementSpeedModDuration(victim, MovementModStatusSystem.TaserSlowdown, ent.Comp.SlowTime, ent.Comp.SlowModifier);
         _audio.PlayPvs(ent.Comp.CrashSound, victim);
         _popup.PopupEntity(Loc.GetString("mor-charge-crushed"), victim, victim, PopupType.LargeCaution);
