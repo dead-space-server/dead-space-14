@@ -87,6 +87,8 @@ namespace Content.Server.Cargo.Systems
                 return;
             }
 
+            if (!DeadSpace.NewYear.NewYearSeason.Available(product.ID, _cfg)) //DS-14
+                return; //DS-14
             if (!ent.Comp.AllowedGroups.Contains(product.Group))
                 return;
 
@@ -876,6 +878,8 @@ namespace Content.Server.Cargo.Systems
             var markets = ent.Comp.AllowedGroups.Intersect(db.Markets).ToList();
             foreach (var product in _protoMan.EnumeratePrototypes<CargoProductPrototype>())
             {
+                if (!DeadSpace.NewYear.NewYearSeason.Available(product.ID, _cfg)) //DS-14
+                    continue; //DS-14
                 if (!markets.Contains(product.Group))
                     continue;
 

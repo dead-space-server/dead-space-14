@@ -3,6 +3,9 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client.Parallax;
+using Content.Client.DeadSpace.NewYear;
+using Content.Shared.DeadSpace.NewYear;
+using Robust.Shared.Configuration;
 using Content.Client.Resources;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.DeadSpace.Arena;
@@ -53,6 +56,8 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
     private readonly IRobustRandom _random;
     private readonly IInputManager _input;
     private readonly string _style;
+    private readonly NewYearBackdrop? _holiday;
+    private bool Festive => _holiday != null;
     private readonly ILocalizationManager _loc = IoCManager.Resolve<ILocalizationManager>();
     private readonly RoundEndDollPreviewSystem _dollPreviews;
     private readonly RoundEndMessageEvent _round;
@@ -147,6 +152,14 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
                     random.NextFloat(0f, MathF.Tau),
                     random.NextFloat(0.2f, 1f));
             }
+        }
+
+        var cfg = IoCManager.Resolve<IConfigurationManager>();
+        if (cfg.GetCVar(NewYearDisplay.Active))
+        {
+            _holiday = new NewYearBackdrop(cfg, cache, true) { Modulate = Color.Transparent };
+            AddChild(_holiday);
+            SetAnchorPreset(_holiday, LayoutPreset.Wide);
         }
 
         _scrollHost = new CreditsScrollHost { MouseFilter = MouseFilterMode.Ignore };
@@ -323,6 +336,8 @@ public sealed partial class RoundEndCreditsOverlay : LayoutContainer
         }
 
         _chatPanel.Modulate = Color.White.WithAlpha(_blackAlpha);
+        if (_holiday != null)
+            _holiday.Modulate = Color.White.WithAlpha(_blackAlpha);
 
         var playbackSpeed = UpdateFastForward(now);
         var playbackDelta = args.DeltaSeconds * playbackSpeed;

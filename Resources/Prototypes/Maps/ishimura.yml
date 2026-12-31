@@ -8,6 +8,9 @@
     Ishimura:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -23,-6
+          crate: -21,-6
         - type: StationNameSetup
           mapNameTemplate: '{0} Ishimura {1}'
           nameGenerator:

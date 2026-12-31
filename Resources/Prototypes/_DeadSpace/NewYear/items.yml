@@ -1,0 +1,218 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: playTimeTracker
+  id: NewYear2027
+
+- type: loadout
+  id: NewYearGlobe2027
+  effects:
+  - !type:NewYearGlobeLoadoutEffect
+  storage:
+    back:
+    - NewYearGlobe2027
+
+- type: entity
+  id: NewYearGlobe2027
+  parent: BaseItem
+  name: снежный шар «Мёртвый Космос 2027»
+  description: В одном из окон станции всё ещё горит свет. На основании выгравировано «Спасибо, что встретили этот год вместе с нами». Встряхните шар в руке.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/globe.rsi
+    layers:
+    - state: still
+      map: [ "enum.NewYearGlobeVisuals.Snow" ]
+  - type: Item
+    size: Small
+    sprite: _DeadSpace/Objects/NewYear/globe.rsi
+  - type: NewYearGlobe
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.NewYearGlobeVisuals.Snow:
+        enum.NewYearGlobeVisuals.Snow:
+          True: { state: snow }
+          False: { state: still }
+
+- type: entity
+  id: NewYearCard
+  parent: Paper
+  name: новогодняя открытка
+  description: Подпишите ручкой и прикрепите к подарку. Желание для Деда Мороза можно отправить по факсу в ЦК.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    layers:
+    - sprite: _DeadSpace/Objects/NewYear/festive.rsi
+      state: card
+    - state: paper_words
+      map: ["enum.PaperVisualLayers.Writing"]
+      visible: false
+    - state: paper_stamp-generic
+      map: ["enum.PaperVisualLayers.Stamp"]
+      visible: false
+
+- type: entity
+  id: NewYearWrap
+  parent: ParcelWrap
+  name: подарочная бумага с лентой
+  description: Оберните один предмет и прикрепите к свёртку открытку.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/festive.rsi
+    state: wrap
+  - type: Item
+    size: Tiny
+  - type: ParcelWrap
+    parcelPrototype: NewYearParcel
+    whitelist:
+      components:
+      - Item
+  - type: LimitedCharges
+    maxCharges: 1
+
+- type: entity
+  id: NewYearParcel
+  parent: WrappedParcel
+  name: подарок от Тайного Санты
+  description: Кто-то долго выбирал подарок, а потом ещё дольше завязывал этот бант.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/parcel.rsi
+  - type: Item
+    sprite: _DeadSpace/Objects/NewYear/parcel.rsi
+
+- type: entity
+  id: NewYearPresent
+  parent: BaseItem
+  name: подарок с ёлки
+  description: Пахнет хвоей и мандаринами. Раскройте в руке.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/parcel.rsi
+    state: parcel-small
+  - type: Item
+    sprite: _DeadSpace/Objects/NewYear/parcel.rsi
+    size: Small
+  - type: SpawnItemsOnUse
+    items:
+    - id: Sparkler
+    - id: NewYearCookie
+    - id: BlockSnow10
+    - id: NewYearMandarin
+    sound:
+      path: /Audio/Effects/unwrap.ogg
+
+- type: entity
+  id: NewYearDecoration
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/festive.rsi
+    drawdepth: Overdoors
+    noRot: true
+
+- type: entity
+  id: ClothingHeadHatNewYearFrost
+  parent: ClothingHeadBase
+  name: голубой колпак Деда Мороза
+  description: На мягкой опушке ещё держатся снежинки. Интересно, как они пережили стыковку?
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/NewYear/frost_hat.rsi
+  - type: Item
+    sprite: _DeadSpace/Objects/NewYear/frost_hat.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Objects/NewYear/frost_hat.rsi
+  - type: Tag
+    tags: [ ClothMade, PetWearable ]
+
+- type: entity
+  id: NewYearHat
+  parent: NewYearDecoration
+  name: праздничный колпак
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: bot
+    drawdepth: OverMobs
+    offset: 0,-0.09
+
+- type: entity
+  id: NewYearPuppyHat
+  parent: NewYearHat
+  components:
+  - type: Sprite
+    state: dog
+    offset: 0,0
+
+- type: entity
+  id: NewYearCatHat
+  parent: NewYearHat
+  components:
+  - type: Sprite
+    state: cat
+    offset: 0,0
+
+- type: entity
+  id: NewYearMistletoe
+  parent: NewYearDecoration
+  name: веточка омелы
+  description: Нажмите на веточку, чтобы поздравить тех, кто рядом.
+  components:
+  - type: NewYearMistletoe
+  - type: Sprite
+    state: mistletoe
+    offset: 0,0.12
+  - type: Clickable
+  - type: InteractionOutline
+  - type: UseDelay
+    delay: 6
+
+- type: entity
+  id: NewYearGarland
+  parent: NewYearDecoration
+  name: гирлянда
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: garland
+    offset: 0,0.23
+
+- type: entity
+  id: NewYearFlakes
+  parent: NewYearDecoration
+  name: снежная пыль
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - state: flakes
+      shader: unshaded
+
+- type: entity
+  id: NewYearBurst
+  parent: NewYearDecoration
+  name: праздничный салют
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    layers:
+    - state: burst
+      shader: unshaded
+  - type: TimedDespawn
+    lifetime: 1.14
+
+- type: entity
+  id: NewYearConfetti
+  parent: NewYearDecoration
+  name: конфетти
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    state: confetti
+  - type: TimedDespawn
+    lifetime: 1.14

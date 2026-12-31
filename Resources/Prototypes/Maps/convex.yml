@@ -7,6 +7,9 @@
     Convex:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 111,112
+          crate: 112,113
         - type: StationNameSetup
           mapNameTemplate: '{0} Convex Recreational Complex {1}'
           nameGenerator:

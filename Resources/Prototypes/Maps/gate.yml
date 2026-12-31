@@ -7,6 +7,9 @@
     Gate:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -28,67
+          crate: -29,67
         - type: StationNameSetup
           mapNameTemplate: '{0} Gate {1}'
           nameGenerator:

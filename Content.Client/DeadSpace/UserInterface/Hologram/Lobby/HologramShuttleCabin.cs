@@ -7,6 +7,7 @@ using Content.Client.Lobby;
 using Content.Shared.CCVar;
 using Content.Shared.DeadSpace.CCCCVars;
 using Content.Shared.DeadSpace.Lobby;
+using Content.Shared.DeadSpace.NewYear;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
@@ -111,6 +112,9 @@ public sealed partial class HologramShuttleCabin : Control
     private Texture? _chair;
     private Texture? _lamp;
     private Texture? _lampGlow;
+    private Texture? _festiveLights;
+    private Texture? _festiveTree;
+    private Texture? _festiveParcel;
     private readonly List<(Texture Texture, Vector2 Tile, Color Modulate)> _wallDecor = new();
     private readonly List<(Texture Texture, Vector2 Tile, Color Modulate)> _floorDecor = new();
 
@@ -405,6 +409,10 @@ public sealed partial class HologramShuttleCabin : Control
         _lamp = Rsi("/Textures/Structures/Wallmounts/Lighting/light_small.rsi", "base", RsiDirection.South);
         _lampGlow = Rsi("/Textures/Structures/Wallmounts/Lighting/light_small.rsi", "glow", RsiDirection.South);
 
+        _festiveLights = Rsi("/Textures/_DeadSpace/Objects/NewYear/festive.rsi", "garland", RsiDirection.South);
+        _festiveTree = Rsi("/Textures/_DeadSpace/Objects/Decoration/new-year-tree.rsi", "base", RsiDirection.South);
+        _festiveParcel = Rsi("/Textures/_DeadSpace/Objects/NewYear/parcel.rsi", "parcel-medium", RsiDirection.South);
+
         const string posters = "/Textures/Structures/Wallmounts/posters.rsi";
         const string crayon = "/Textures/Effects/crayondecals.rsi";
         AddDecor(_wallDecor, posters, "poster5_legit", 2.75f, 0.45f, Color.White);
@@ -610,6 +618,14 @@ public sealed partial class HologramShuttleCabin : Control
         // The viewport frame: dark metal, a lighter inner lip; the sky itself is the child behind the front layer.
         var window = WindowPixels();
         var s = (float) _scale;
+        if (_cfg.GetCVar(NewYearDisplay.Active) && _festiveTree != null)
+        {
+            var corner = _origin + new Vector2(102, 39) * s;
+            handle.DrawTextureRect(_festiveTree, UIBox2.FromDimensions(corner, new Vector2(56 * s)));
+            if (_festiveParcel != null)
+                handle.DrawTextureRect(_festiveParcel, TileBox(3.625f, 2.0625f));
+        }
+
         Ring(handle, window, 3f * s, Color.FromHex("#464C54"));
         Ring(handle, window, 1f * s, Color.FromHex("#78808A"));
         handle.DrawRect(window, Page);
@@ -648,9 +664,29 @@ public sealed partial class HologramShuttleCabin : Control
         if (_lampGlow != null)
             handle.DrawTextureRect(_lampGlow, lamp, Color.FromHex("#FFF1D6"));
 
+        if (_cfg.GetCVar(NewYearDisplay.Active))
+            DrawHolidayWindow(handle);
+
         // Extras are plain dark silhouettes over the shading.
         DrawWalkers(render, players: false);
         _veil.Draw(handle);
+    }
+
+    private void DrawHolidayWindow(DrawingHandleScreen handle)
+    {
+        var window = WindowPixels();
+        for (var i = 0; i < 20; i++)
+        {
+            var x = window.Left + _scale * (2 + (int)((i * 13 + MathF.Sin(i + _time)) % 58 + 1));
+            var y = window.Top + _scale * (2 + (int)((i * 11 + _time * (6 + i % 4)) % 55));
+            handle.DrawRect(new UIBox2(x, y, x + _scale, y + _scale), Color.White.WithAlpha(0.55f));
+        }
+
+        if (_festiveLights != null)
+        {
+            for (var i = 0; i < 5; i++)
+                handle.DrawTextureRect(_festiveLights, TileBox(0.08f + 0.97f * i, 0.1f));
+        }
     }
 
     private void DrawWalkers(IRenderHandle render, bool players)

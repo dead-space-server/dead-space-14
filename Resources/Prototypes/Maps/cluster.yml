@@ -8,6 +8,9 @@
     Cluster:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 4,9
+          crate: -3,9
         - type: StationNameSetup
           mapNameTemplate: '{0} Cluster {1}'
           nameGenerator:
