@@ -257,7 +257,7 @@ public sealed partial class ContinuousFlamethrowerSystem : EntitySystem
             var ray = new CollisionRay(
                 origin.Position + side * offset,
                 direction,
-                (int) CollisionGroup.FullTileMask);
+                (int) (CollisionGroup.FullTileMask | CollisionGroup.BlobImpassable)); // DS14
             var hit = _physics.IntersectRay(origin.MapId, ray, distance, user, true).FirstOrNull();
             if (hit != null)
                 mainDistance = Math.Min(mainDistance, hit.Value.Distance);
@@ -299,7 +299,7 @@ public sealed partial class ContinuousFlamethrowerSystem : EntitySystem
                     var targetRay = new CollisionRay(
                         point,
                         Vector2.Normalize(fromFlame),
-                        (int) CollisionGroup.FullTileMask);
+                        (int) (CollisionGroup.FullTileMask | CollisionGroup.BlobImpassable)); // DS14
                     var obstruction = _physics.IntersectRay(
                         coords.MapId,
                         targetRay,
