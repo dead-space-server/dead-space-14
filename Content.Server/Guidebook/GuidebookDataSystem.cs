@@ -1,6 +1,11 @@
 using System.Reflection;
 using Content.Shared.Guidebook;
+using Robust.Server.Player; // DS14
+using Robust.Shared.Enums; // DS14
+using Robust.Shared.Network; // DS14
+using Robust.Shared.Player; // DS14
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing; // DS14
 using Robust.Shared.Utility;
 
 namespace Content.Server.Guidebook;
@@ -12,8 +17,13 @@ namespace Content.Server.Guidebook;
 public sealed partial class GuidebookDataSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _protoMan = default!;
+    [Dependency] private IGameTiming _timing = default!; // DS14
+    [Dependency] private IPlayerManager _playerManager = default!; // DS14
+
+    private static readonly TimeSpan RequestCooldown = TimeSpan.FromSeconds(2); // DS14
 
     private readonly Dictionary<string, List<MemberInfo>> _tagged = [];
+    private readonly Dictionary<NetUserId, TimeSpan> _lastRequest = new(); // DS14
     private GuidebookData _cachedData = new();
 
     public override void Initialize()
@@ -22,13 +32,30 @@ public sealed partial class GuidebookDataSystem : EntitySystem
 
         SubscribeNetworkEvent<RequestGuidebookDataEvent>(OnRequestRules);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
+        _playerManager.PlayerStatusChanged += OnPlayerStatusChanged; // DS14
 
         // Build initial cache
         GatherData(ref _cachedData);
     }
 
+    // DS14-start
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
+    {
+        if (e.NewStatus == SessionStatus.Disconnected)
+            _lastRequest.Remove(e.Session.UserId);
+    }
+    // DS14-end
+
     private void OnRequestRules(RequestGuidebookDataEvent ev, EntitySessionEventArgs args)
     {
+        // DS14-start
+        var now = _timing.CurTime;
+        if (_lastRequest.TryGetValue(args.SenderSession.UserId, out var last) && now - last < RequestCooldown)
+            return;
+
+        _lastRequest[args.SenderSession.UserId] = now;
+        // DS14-end
+
         // Send cached data to requesting client
         var sendEv = new UpdateGuidebookDataEvent(_cachedData);
         RaiseNetworkEvent(sendEv, args.SenderSession);

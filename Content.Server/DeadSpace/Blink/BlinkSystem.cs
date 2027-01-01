@@ -104,6 +104,9 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
             return;
 
         var target = GetCoordinates(msg.Target);
+        if (!float.IsFinite(target.X) || !float.IsFinite(target.Y))
+            return;
+
         var origin = _transform.GetMapCoordinates(user);
         var targetMap = _transform.ToMapCoordinates(target);
         var damage = EnsureComp<BlinkUserComponent>(user);

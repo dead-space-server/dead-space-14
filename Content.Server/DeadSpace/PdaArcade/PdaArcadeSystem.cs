@@ -16,6 +16,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server.DeadSpace.PdaArcade;
@@ -23,6 +24,8 @@ namespace Content.Server.DeadSpace.PdaArcade;
 public sealed partial class PdaArcadeSystem : EntitySystem
 {
     private const int MaxPerGame = 20;
+    private const int MessageBudgetPerSecond = 30;
+    private static readonly TimeSpan SaveCooldown = TimeSpan.FromSeconds(2);
     private static readonly ResPath ScoresPath = new("/pda_arcade_scores.json");
     private static readonly JsonSerializerOptions JsonOpts = new() { IncludeFields = true };
 
@@ -31,10 +34,14 @@ public sealed partial class PdaArcadeSystem : EntitySystem
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private readonly List<StoredScore> _scores = new();
     private readonly List<Match> _matches = new();
     private readonly List<Invite> _invites = new();
+    private readonly Dictionary<NetUserId, (TimeSpan Start, int Count)> _messageBudget = new();
+    private bool _scoresDirty;
+    private TimeSpan _nextSave;
     private int _nextInvite = 1;
     private int _nextMatch = 1;
 
@@ -50,6 +57,14 @@ public sealed partial class PdaArcadeSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        if (_scoresDirty && _timing.CurTime >= _nextSave)
+        {
+            _scoresDirty = false;
+            _nextSave = _timing.CurTime + SaveCooldown;
+            Save();
+        }
+
         for (var i = _matches.Count - 1; i >= 0; i--)
         {
             var match = _matches[i];
@@ -77,6 +92,9 @@ public sealed partial class PdaArcadeSystem : EntitySystem
 
     private void OnMessage(Entity<PdaArcadeCartridgeComponent> ent, ref CartridgeMessageEvent args)
     {
+        if (!AllowMessage(args.Actor))
+            return;
+
         switch (args)
         {
             case PdaArcadeScoreMessage score:
@@ -397,9 +415,30 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         return null;
     }
 
+    private bool AllowMessage(EntityUid actor)
+    {
+        if (!TryComp(actor, out ActorComponent? player))
+            return true;
+
+        var userId = player.PlayerSession.UserId;
+        var now = _timing.CurTime;
+        if (!_messageBudget.TryGetValue(userId, out var bucket) || now - bucket.Start >= TimeSpan.FromSeconds(1))
+        {
+            _messageBudget[userId] = (now, 1);
+            return true;
+        }
+
+        if (bucket.Count >= MessageBudgetPerSecond)
+            return false;
+
+        _messageBudget[userId] = (bucket.Start, bucket.Count + 1);
+        return true;
+    }
+
     private void Record(string game, EntityUid actor, int score)
     {
-        if (score <= 0 || score > 1000000 || string.IsNullOrEmpty(game))
+        if (score <= 0 || score > 1000000 || string.IsNullOrEmpty(game) ||
+            !_prototypes.HasIndex<PdaArcadeGamePrototype>(game))
             return;
 
         var user = UserKey(actor);
@@ -422,13 +461,13 @@ public sealed partial class PdaArcadeSystem : EntitySystem
             if (entry.User == "")
                 entry.User = user;
 
-            Save();
+            _scoresDirty = true;
             return;
         }
 
         _scores.Add(new StoredScore { Game = game, Name = name, Score = score, User = user });
         Trim(game);
-        Save();
+        _scoresDirty = true;
     }
 
     private static bool SamePlayer(StoredScore entry, string user, string name)

@@ -242,6 +242,8 @@ public sealed partial class RuneCasterSystem : SharedRuneCasterSystem
         }
 
         var target = GetCoordinates(msg.Target);
+        if (!float.IsFinite(target.X) || !float.IsFinite(target.Y))
+            return;
 
         if (!CanWeave(caster))
         {

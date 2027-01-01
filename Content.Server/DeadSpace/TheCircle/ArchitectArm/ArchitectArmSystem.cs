@@ -95,6 +95,9 @@ public sealed partial class ArchitectArmSystem : EntitySystem
 
         var origin = _transform.GetMapCoordinates(user);
         var target = _transform.ToMapCoordinates(GetCoordinates(msg.Target));
+        if (!float.IsFinite(target.Position.X) || !float.IsFinite(target.Position.Y))
+            return;
+
         var offset = target.Position - origin.Position;
         if (origin.MapId != target.MapId || offset.LengthSquared() < 0.01f)
             return;

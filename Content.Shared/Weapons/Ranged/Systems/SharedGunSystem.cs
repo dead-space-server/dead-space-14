@@ -201,7 +201,13 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
         // DS14-end
 
-        gun.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
+        // DS14-start
+        var shootCoordinates = GetCoordinates(msg.Coordinates);
+        if (!float.IsFinite(shootCoordinates.X) || !float.IsFinite(shootCoordinates.Y))
+            return;
+
+        gun.Comp.ShootCoordinates = shootCoordinates;
+        // DS14-end
         gun.Comp.Target = GetEntity(msg.Target);
         AttemptShoot(user.Value, gun);
     }

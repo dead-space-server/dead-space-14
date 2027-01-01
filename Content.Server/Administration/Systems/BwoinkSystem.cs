@@ -667,7 +667,13 @@ namespace Content.Server.Administration.Systems
             if (_rateLimit.CountAction(eventArgs.SenderSession, RateLimitKey) != RateLimitStatus.Allowed)
                 return;
 
-            var escapedText = FormattedMessage.EscapeText(message.Text);
+            // DS14-start
+            var rawText = message.Text.Length > MessageLengthCap
+                ? message.Text[..MessageLengthCap]
+                : message.Text;
+            // DS14-end
+
+            var escapedText = FormattedMessage.EscapeText(rawText); // DS14
 
             // DS14-color-depends-on-the-admin-color
             var prefManager = IoCManager.Resolve<IServerPreferencesManager>();
@@ -740,7 +746,7 @@ namespace Content.Server.Administration.Systems
                 if (!_messageQueues.ContainsKey(msg.UserId))
                     _messageQueues[msg.UserId] = new Queue<DiscordRelayedData>();
 
-                var str = message.Text;
+                var str = rawText; // DS14
 
                 // DS14-start
                 var nameForWebhook = senderSession.Name;

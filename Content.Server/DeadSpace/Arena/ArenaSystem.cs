@@ -314,9 +314,10 @@ public sealed partial class ArenaSystem : EntitySystem
         var equipped = GetEquipped(session.UserId);
 
         equipped.Clear();
+        var seen = new HashSet<int>();
         foreach (var index in costumeIndexes)
         {
-            if (index < 0 || index >= _costumes.Count)
+            if (index < 0 || index >= _costumes.Count || !seen.Add(index))
                 continue;
 
             var costume = _costumes[index];

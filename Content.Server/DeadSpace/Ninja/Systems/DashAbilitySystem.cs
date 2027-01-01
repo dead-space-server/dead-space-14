@@ -26,7 +26,11 @@ public sealed partial class DashAbilitySystem : SharedDashAbilitySystem
             !TryComp<DashAbilityComponent>(item, out var comp))
             return;
 
-        TryDash((item, comp), user, GetCoordinates(msg.Target), predicted: false);
+        var target = GetCoordinates(msg.Target);
+        if (!float.IsFinite(target.X) || !float.IsFinite(target.Y))
+            return;
+
+        TryDash((item, comp), user, target, predicted: false);
     }
 
     protected override void DoTeleport(EntityUid user, EntityCoordinates target, string? beam = null, EntityUid? pulled = null, SoundSpecifier? sound = null)

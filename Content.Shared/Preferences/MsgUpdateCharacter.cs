@@ -15,10 +15,17 @@ namespace Content.Shared.Preferences
         public int Slot;
         public ICharacterProfile Profile = default!;
 
+        private const int MaxProfileSize = 256 * 1024; // DS14
+
         public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
         {
             Slot = buffer.ReadInt32();
             var length = buffer.ReadVariableInt32();
+            // DS14-start
+            if (length is < 0 or > MaxProfileSize)
+                throw new InvalidDataException($"Invalid character profile size: {length}");
+            // DS14-end
+
             buffer.AssertAtLeastSize(length);
             using var stream = new MemoryStream(length);
             buffer.ReadAlignedMemory(stream, length);

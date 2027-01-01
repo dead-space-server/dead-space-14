@@ -210,6 +210,11 @@ namespace Content.Server.Preferences.Managers
             var validatedSet = new HashSet<ProtoId<ConstructionPrototype>>();
             foreach (var favorite in message.Favorites)
             {
+                // DS14-start
+                if (validatedSet.Count >= 512)
+                    break;
+                // DS14-end
+
                 if (_prototypeManager.HasIndex(favorite))
                     validatedSet.Add(favorite);
             }

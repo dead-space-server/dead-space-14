@@ -1,3 +1,4 @@
+using System.IO; // DS14
 using Content.Shared.Construction.Prototypes;
 using Lidgren.Network;
 using Robust.Shared.Network;
@@ -11,6 +12,8 @@ namespace Content.Shared.Preferences;
 /// </summary>
 public sealed class MsgUpdateConstructionFavorites : NetMessage
 {
+    private const int MaxFavorites = 512; // DS14
+
     public override MsgGroups MsgGroup => MsgGroups.Command;
 
     public List<ProtoId<ConstructionPrototype>> Favorites = [];
@@ -18,6 +21,11 @@ public sealed class MsgUpdateConstructionFavorites : NetMessage
     public override void ReadFromBuffer(NetIncomingMessage buffer, IRobustSerializer serializer)
     {
         var length = buffer.ReadVariableInt32();
+        // DS14-start
+        if (length is < 0 or > MaxFavorites)
+            throw new InvalidDataException($"Invalid construction favorites count: {length}");
+        // DS14-end
+
         buffer.AssertAtLeastSize(length * NetMessageExt.MinSizeOfString);
         Favorites.Clear();
         for (var i = 0; i < length; i++)

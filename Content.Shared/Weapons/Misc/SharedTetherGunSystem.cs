@@ -117,6 +117,10 @@ public abstract partial class SharedTetherGunSystem : EntitySystem
         }
 
         var coords = GetCoordinates(msg.Coordinates);
+        // DS14-start
+        if (!float.IsFinite(coords.X) || !float.IsFinite(coords.Y))
+            return;
+        // DS14-end
 
         if (!coords.TryDistance(EntityManager, TransformSystem, Transform(gunUid.Value).Coordinates,
                 out var distance) ||

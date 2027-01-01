@@ -111,12 +111,26 @@ public sealed partial class SpaceHeaterSystem : EntitySystem
 
     private void OnTemperatureChanged(EntityUid uid, SpaceHeaterComponent spaceHeater, SpaceHeaterChangeTemperatureMessage args)
     {
+        // DS14-start
+        if (!float.IsFinite(args.Temperature))
+            return;
+        // DS14-end
+
         if (!TryComp<GasThermoMachineComponent>(uid, out var thermoMachine))
             return;
 
-        thermoMachine.TargetTemperature = float.Clamp(thermoMachine.TargetTemperature + args.Temperature,
+        // DS14-start
+        var current = float.IsFinite(thermoMachine.TargetTemperature)
+            ? thermoMachine.TargetTemperature
+            : spaceHeater.MinTemperature;
+        var requested = current + args.Temperature;
+        if (!float.IsFinite(requested))
+            return;
+
+        thermoMachine.TargetTemperature = float.Clamp(requested,
                                                       spaceHeater.MinTemperature,
                                                       spaceHeater.MaxTemperature);
+        // DS14-end
 
         UpdateAppearance(uid);
         DirtyUI(uid, spaceHeater);
