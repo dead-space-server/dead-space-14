@@ -57,7 +57,7 @@ public sealed partial class CircleObeliskWindow : BaseWindow
     private readonly ProgressBar _progressBar;
     private readonly ObeliskButton _make;
 
-    private CircleObeliskState _state = new(new(), new(), new());
+    private CircleObeliskState _state = new(new(), new(), new(), new());
     private CircleObeliskPath _path = CircleObeliskPath.Blood;
     private CircleObeliskRecipePrototype? _selected;
 
@@ -308,7 +308,8 @@ public sealed partial class CircleObeliskWindow : BaseWindow
         foreach (var (id, node) in _nodes)
         {
             var recipe = _prototypes.Index<CircleObeliskRecipePrototype>(id);
-            var open = CircleObeliskRules.IsOpen(recipe.Requires, _state.Made);
+            var open = CircleObeliskRules.IsOpen(recipe.Requires, _state.Made) &&
+                       CircleObeliskRules.Left(recipe, _state.Ordered) != 0;
             node.Refresh(open, CircleObeliskRules.Gathered(_state.Stored, recipe.Cost), recipe == _selected);
             _tree.SetLive(node, open);
         }
@@ -323,14 +324,20 @@ public sealed partial class CircleObeliskWindow : BaseWindow
 
         var opened = CircleObeliskRules.IsOpen(selected.Requires, _state.Made);
         var paid = CircleObeliskRules.Gathered(_state.Stored, selected.Cost) >= 1f;
-        _make.Disabled = !opened || !paid;
+        var left = CircleObeliskRules.Left(selected, _state.Ordered);
+        _make.Disabled = !opened || !paid || left == 0;
         var status = string.Empty;
         if (!opened && selected.Requires is { } required)
             status = Loc.GetString("circle-obelisk-locked", ("name", Loc.GetString(_prototypes.Index(required).Name)));
+        else if (left == 0)
+            status = Loc.GetString("circle-obelisk-sold-out");
         else if (!paid)
             status = Loc.GetString("circle-obelisk-poor");
         else
             status = Loc.GetString("circle-obelisk-time", ("seconds", (int) selected.Time.TotalSeconds));
+
+        if (left > 0)
+            status += "\n" + Loc.GetString("circle-obelisk-left", ("left", left.Value), ("limit", selected.Limit!.Value));
 
         _status.SetMessage(FormattedMessage.FromUnformatted(status), Bone);
     }

@@ -19,6 +19,10 @@ public sealed partial class CircleObeliskComponent : Component
     [DataField]
     public HashSet<ProtoId<CircleObeliskRecipePrototype>> Made = new();
 
+    /// <summary>How many times each limited recipe was ordered here, the ones still in the queue included.</summary>
+    [DataField]
+    public Dictionary<ProtoId<CircleObeliskRecipePrototype>, int> Ordered = new();
+
     /// <summary>Everyone has a queue of their own, and the queues run side by side.</summary>
     [ViewVariables]
     public List<CircleObeliskJob> Jobs = new();
@@ -69,10 +73,12 @@ public enum CircleObeliskUiKey : byte
 public sealed class CircleObeliskState(
     Dictionary<ProtoId<CircleObeliskResourcePrototype>, int> stored,
     HashSet<ProtoId<CircleObeliskRecipePrototype>> made,
+    Dictionary<ProtoId<CircleObeliskRecipePrototype>, int> ordered,
     List<CircleObeliskJob> jobs) : BoundUserInterfaceState
 {
     public readonly Dictionary<ProtoId<CircleObeliskResourcePrototype>, int> Stored = stored;
     public readonly HashSet<ProtoId<CircleObeliskRecipePrototype>> Made = made;
+    public readonly Dictionary<ProtoId<CircleObeliskRecipePrototype>, int> Ordered = ordered;
     public readonly List<CircleObeliskJob> Jobs = jobs;
 }
 

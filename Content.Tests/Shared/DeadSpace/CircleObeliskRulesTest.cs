@@ -35,6 +35,17 @@ public sealed class CircleObeliskRulesTest
     }
 
     [Test]
+    public void ALimitedRecipeRunsOut()
+    {
+        var ordered = new Dictionary<ProtoId<CircleObeliskRecipePrototype>, int>();
+        var recipe = new CircleObeliskRecipePrototype();
+        Assert.That(CircleObeliskRules.Left(recipe, ordered), Is.Null);
+
+        recipe.Limit = 0;
+        Assert.That(CircleObeliskRules.Left(recipe, ordered), Is.Zero);
+    }
+
+    [Test]
     public void ARecipeOpensAfterTheOneItRequires()
     {
         var made = new HashSet<ProtoId<CircleObeliskRecipePrototype>>();

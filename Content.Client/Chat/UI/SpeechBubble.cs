@@ -189,6 +189,22 @@ namespace Content.Client.Chat.UI
             }
         }
 
+        // DS14-start
+        /// <summary>Restarts the lifetime, for a bubble whose text is still being typed.</summary>
+        public void KeepAlive()
+        {
+            _deathTime = _timing.RealTime + TotalTime;
+        }
+
+        /// <summary>Call after changing the text of a bubble already on screen.</summary>
+        protected void Remeasure()
+        {
+            var bubble = GetChild(0);
+            bubble.Measure(Vector2Helpers.Infinity);
+            ContentSize = bubble.DesiredSize;
+        }
+        // DS14-end
+
         protected FormattedMessage FormatSpeech(string message, Color? fontColor = null)
         {
             var msg = new FormattedMessage();

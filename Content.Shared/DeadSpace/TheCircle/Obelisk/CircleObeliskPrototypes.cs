@@ -79,6 +79,10 @@ public sealed partial class CircleObeliskRecipePrototype : IPrototype
     [DataField]
     public ProtoId<CircleObeliskRecipePrototype>? Requires;
 
+    /// <summary>How many times one obelisk makes it. Without a limit, if not set.</summary>
+    [DataField]
+    public int? Limit;
+
     [DataField]
     public TimeSpan Time = TimeSpan.FromSeconds(20);
 

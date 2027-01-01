@@ -27,17 +27,22 @@ using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.TheCircle.Mor;
 
 public sealed partial class MorDropPodSystem : EntitySystem
 {
+    private static readonly EntProtoId PodPrototype = "StructureMorDropPod";
+
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private ExplosionSystem _explosion = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -299,10 +304,33 @@ public sealed partial class MorDropPodSystem : EntitySystem
 
     private void Announce(MorDropPodComponent comp, EntityUid station)
     {
-        if (!TryComp<StationDataComponent>(station, out var data))
-            return;
+        if (TryComp<StationDataComponent>(station, out var data))
+            Announce(comp, _station.GetInStation(data));
+    }
 
-        var filter = _station.GetInStation(data);
+    /// <summary>The announcement of a falling pod without the pod, for the admin command.</summary>
+    /// <param name="only">Who gets it. Everyone on the target station, if null.</param>
+    /// <returns>False if there is no station to announce to.</returns>
+    public bool TestAnnouncement(ICommonSession? only)
+    {
+        if (!_prototypes.Index(PodPrototype).TryComp<MorDropPodComponent>(out var comp, EntityManager.ComponentFactory))
+            return false;
+
+        if (only != null)
+        {
+            Announce(comp, Filter.SinglePlayer(only));
+            return true;
+        }
+
+        if (!TryGetTarget(out var station, out _))
+            return false;
+
+        Announce(comp, station.Value);
+        return true;
+    }
+
+    private void Announce(MorDropPodComponent comp, Filter filter)
+    {
         var sender = Loc.GetString("chat-manager-sender-announcement");
         var text = Loc.GetString(comp.FalseAnnouncement);
 

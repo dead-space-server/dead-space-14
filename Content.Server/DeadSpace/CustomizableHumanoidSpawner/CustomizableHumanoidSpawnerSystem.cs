@@ -196,7 +196,14 @@ public sealed partial class CustomizableHumanoidSpawnerSystem : EntitySystem
                 profile = profile.WithFlavorText(customDescription);
         }
 
-        var newEntity = _spawning.SpawnPlayerMob(coords.Value, comp.JobPrototype, profile, null);
+        var antag = GetAntag(comp);
+        var newEntity = antag?.Gear?.Body is { } body
+            ? Spawn(body, coords.Value)
+            : _spawning.SpawnPlayerMob(coords.Value, comp.JobPrototype, profile, null);
+
+        if (antag != null)
+            EquipAntag(newEntity, antag, isRandomCharacter ? null : profile.Name);
+
         _trait.ApplyTraits(newEntity, comp.JobPrototype, profile);
 
         if (comp.Tags != null)
@@ -221,7 +228,14 @@ public sealed partial class CustomizableHumanoidSpawnerSystem : EntitySystem
             _factionSystem.AddFactions(newEntity, comp.Factions);
 
         _mind.TransferTo(mindId, newEntity, true, mind: mindComp);
-        _jobs.MindAddJob(mindId, comp.JobPrototype);
+        if (comp.JobPrototype is { } job)
+            _jobs.MindAddJob(mindId, job);
+
+        if (antag != null)
+        {
+            _roles.MindAddRoles(mindId, antag.Definition.MindRoles, null, true);
+            _antag.SendBriefing(actor.PlayerSession, antag.Gear?.Briefing ?? antag.Definition.Briefing);
+        }
 
         QueueDel(uid);
     }

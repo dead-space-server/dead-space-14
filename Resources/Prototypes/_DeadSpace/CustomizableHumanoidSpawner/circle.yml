@@ -1,0 +1,138 @@
+# Fighters of the Circle whose player picks a character and a callsign when put into the spawner.
+# The gear, the abilities and the briefing come from the SiegeOfTheCircle rule, which does not have to run.
+- type: entity
+  abstract: true
+  parent: CustomizableSpawnerBase
+  id: CustomizableSpawnerCircleBase
+  suffix: Круг, Кастомизируемый персонаж
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: _DeadSpace/Necromorfs/TheCircle/Mics/etc/uplink.rsi
+      state: icon
+  - type: CustomizableHumanoidSpawner
+    jobPrototype: null
+    antagRule: SiegeOfTheCircle
+    # Every playable species except those the rule turns into humans.
+    allowedSpecies:
+    - Human
+    - Arachnid
+    - Demon
+    - Dwarf
+    - Kobolt
+    - Moth
+    - Reptilian
+    - Shark
+    - SlimePerson
+    - Tajaran
+    - Vulpkanin
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleCommander
+  name: Кардинал
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleCommander
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleHeavy
+  name: Диакон
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleFighterHeavy
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleEngineer
+  name: Зодчий
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleEngineer
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleMedicMend
+  name: Серафим (сшивание плоти)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleMedic
+    antagGear: antag-gear-selector-seraphim-mend-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleMedicBond
+  name: Серафим (некроволокна)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleMedic
+    antagGear: antag-gear-selector-seraphim-bond-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleLightDash
+  name: Вестник (рывок)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleFighterLight
+    antagGear: antag-gear-selector-herald-dash-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleLightTeleport
+  name: Вестник (перенос)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleFighterLight
+    antagGear: antag-gear-selector-herald-teleport-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleGeist
+  name: Гейст
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleShockTrooper
+    antagGear: antag-gear-selector-geist-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleLegionSurvival
+  name: Легионер (отсроченный шок)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleShockTrooper
+    antagGear: antag-gear-selector-legion-name
+    antagPerk: antag-gear-selector-survival-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleLegionPredator
+  name: Легионер (хищник)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleShockTrooper
+    antagGear: antag-gear-selector-legion-name
+    antagPerk: antag-gear-selector-predator-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleMorLeap
+  name: Мор (влёт)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleShockTrooper
+    antagGear: antag-gear-selector-mor-name
+    antagPerk: antag-gear-selector-mor-leap-name
+
+- type: entity
+  parent: CustomizableSpawnerCircleBase
+  id: CustomizableSpawnerCircleMorCharge
+  name: Мор (разгон)
+  components:
+  - type: CustomizableHumanoidSpawner
+    antagRole: CircleShockTrooper
+    antagGear: antag-gear-selector-mor-name
+    antagPerk: antag-gear-selector-mor-charge-name

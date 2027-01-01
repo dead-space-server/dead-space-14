@@ -7,11 +7,13 @@ using Content.Server.EUI;
 using Content.Server.Station.Systems;
 using Content.Server.RandomMetadata;
 using Content.Server.GameTicking.Rules;
+using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Humanoid;
 using Content.Server.Mind;
 using Content.Server.Preferences.Managers;
 using Content.Shared.Clothing;
 using Content.Shared.DeadSpace.AntagGearSelector;
+using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
@@ -201,10 +203,21 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
         else
         {
             var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
-            profile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
-            profile = profile.WithSpecies("Human");
+            profile ??= HumanoidCharacterProfile.RandomWithSpecies();
 
-            body = Spawn("MobHuman", coordinates.Value);
+            // Only the species the rule forbids are replaced, as for its roles without a choice of gear.
+            if (!_prototypes.TryIndex<SpeciesPrototype>(profile.Species, out var species))
+                species = _prototypes.Index<SpeciesPrototype>(SharedHumanoidAppearanceSystem.DefaultSpecies);
+
+            if (TryComp<AntagLoadProfileRuleComponent>(pending.Rule, out var load) &&
+                load.SpeciesOverride is { } replacement &&
+                load.SpeciesOverrideBlacklist?.Contains(species.ID) == true)
+            {
+                species = _prototypes.Index(replacement);
+            }
+
+            profile = profile.WithSpecies(species.ID);
+            body = Spawn(species.Prototype, coordinates.Value);
             _humanoid.LoadProfile(body, profile);
         }
 

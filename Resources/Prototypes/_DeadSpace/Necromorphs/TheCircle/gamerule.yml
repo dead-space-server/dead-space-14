@@ -64,11 +64,11 @@
       min: 1m
       max: 1m
     windowBefoteWarDeclaration:
-      min: 1m
-      max: 1m
+      min: 35m
+      max: 35m
     windowAfterWarDeclare:
-      min: 15m
-      max: 15m
+      min: 25m
+      max: 25m
     windowUntilSpawnMoon:
       min: 15m
       max: 15m
@@ -247,6 +247,8 @@
         - Unitolog
       - type: IntrinsicRadioReceiver
       - type: Unitology
+      - type: UnitologyHead
+      - type: UnitologyPentagramRecruiter # turns the fighters into unitologists
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -292,7 +294,6 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: InstantCriticalCarry
       - type: IntrinsicRadioTransmitter
@@ -302,7 +303,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -350,7 +350,6 @@
         charactersPerSecond: 50
       - type: CircleDeacon
       - type: NecroOrganRegrowth
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: IntrinsicRadioTransmitter
         channels:
@@ -359,7 +358,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -403,7 +401,6 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: IntrinsicRadioTransmitter
         channels:
@@ -412,7 +409,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -459,7 +455,6 @@
         charactersPerSecond: 50
       - type: CircleDeacon
       - type: NecroOrganRegrowth
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: IntrinsicRadioTransmitter
         channels:
@@ -468,7 +463,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -512,7 +506,6 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: IntrinsicRadioTransmitter
         channels:
@@ -521,7 +514,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -566,7 +558,6 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
       - type: AutoImplant
         implants:
@@ -578,7 +569,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata

@@ -615,6 +615,13 @@ public sealed partial class ChatUIController : UIController
         var bubble =
             SpeechBubble.CreateSpeechBubble(speechData.Type, speechData.Message, entity);
 
+        // DS14-start: a bubble may also come from outside of the chat
+        ShowSpeechBubble(entity, bubble);
+    }
+
+    public void ShowSpeechBubble(EntityUid entity, SpeechBubble bubble)
+    {
+        // DS14-end
         bubble.OnDied += SpeechBubbleDied;
 
         if (_activeSpeechBubbles.TryGetValue(entity, out var existing))

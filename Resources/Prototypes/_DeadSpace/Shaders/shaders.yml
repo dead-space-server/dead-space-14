@@ -78,3 +78,9 @@
     lightColor: "#ffffff"
     low: 0.05
     high: 0.25
+
+# The silhouettes the echo headphones of the Circle show.
+- type: shader
+  id: EchoSilhouette
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/echo_silhouette.swsl"

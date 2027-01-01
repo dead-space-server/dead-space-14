@@ -14,6 +14,14 @@ public static class CircleObeliskRules
         return requires is not { } required || made.Contains(required);
     }
 
+    /// <summary>How many more times the recipe can be ordered. Null if it has no limit.</summary>
+    public static int? Left(
+        CircleObeliskRecipePrototype recipe,
+        IReadOnlyDictionary<ProtoId<CircleObeliskRecipePrototype>, int> ordered)
+    {
+        return recipe.Limit is { } limit ? Math.Max(0, limit - ordered.GetValueOrDefault(recipe.ID)) : null;
+    }
+
     /// <summary>Takes the whole price or nothing.</summary>
     public static bool TryPay(
         Dictionary<ProtoId<CircleObeliskResourcePrototype>, int> stored,

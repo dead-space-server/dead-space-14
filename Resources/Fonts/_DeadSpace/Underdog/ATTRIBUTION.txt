@@ -1,0 +1,4 @@
+Underdog by Sergey Steblina and Jovanny Lemonad.
+Source: https://github.com/google/fonts/tree/main/ofl/underdog
+License: SIL Open Font License 1.1, see LICENSE.txt.
+Used for the words of the unitologists' rite.

@@ -782,3 +782,42 @@
     sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/legion-hood.rsi
   - type: IngestionBlocker
     enabled: false
+
+## Активные наушники
+- type: entity
+  parent: [ Clothing, BaseSyndicateContraband ]
+  id: UnitologyEchoHeadphones
+  name: активные наушники C-75
+  description: Ловят эхо шагов и дыхания и рисуют по нему тех, кто скрыт за стеной. Связи в них нет.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/echo-headphones.rsi
+    state: icon
+  - type: Item
+    size: Small
+  - type: Clothing
+    slots:
+    - ears
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/echo-headphones.rsi
+  - type: EchoHeadphones
+    defaultColor: "#ffffff"
+    # Who is whose. The first group that fits gives the colour: by faction or by whitelist (components, tags).
+    # An enemy is one more group, for example: color "#ff4040", factions [ NanoTrasen ].
+    groups:
+    - color: "#40ff60"
+      ownOnly: true # an outsider in looted headphones sees everyone white
+      factions:
+      - Necromorfs
+      whitelist:
+        components:
+        - CircleSquad
+        - Unitology
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg

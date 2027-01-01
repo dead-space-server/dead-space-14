@@ -26,9 +26,14 @@ using Content.Server.Hands.Systems;
 using Content.Server.DeadSpace.Necromorphs.Necroobelisk;
 using Content.Server.DeadSpace.Necromorphs.Necroobelisk.Components;
 using Content.Shared.DeadSpace.Necromorphs.Necroobelisk;
+using Content.Shared.DeadSpace.TheCircle.Cardinal;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
+using Content.Shared.Popups;
+using Content.Shared.Random.Helpers;
 using Robust.Shared.Containers;
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
 
 namespace Content.Server.DeadSpace.Necromorphs.Unitology;
 
@@ -52,6 +57,8 @@ public sealed partial class UnitologyHeadSystem : EntitySystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedSubdermalImplantSystem _implants = default!;
     [Dependency] private SuperNecroobeliskSystem _superObelisk = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
 
     public const float DistanceRecruitmentDetermination = 2f;
@@ -72,7 +79,8 @@ public sealed partial class UnitologyHeadSystem : EntitySystem
         SubscribeLocalEvent<UnitologyHeadComponent, UnitologyHeadActionEvent>(OnHeadUnitology);
         SubscribeLocalEvent<UnitologyHeadComponent, OrderToSlaveActionEvent>(OnOrder);
         SubscribeLocalEvent<UnitologyHeadComponent, SelectTargetRecruitmentEvent>(OnSelectTargetRecruitment);
-        SubscribeLocalEvent<UnitologyHeadComponent, UnitologistRecruitmentDoAfterEvent>(OnRecruitmentDoAfter);
+        SubscribeLocalEvent<UnitologyRiteComponent, UnitologistRecruitmentDoAfterEvent>(OnRiteStopped);
+        SubscribeNetworkEvent<UnitologyRiteLetterEvent>(OnRiteLetter);
         SubscribeLocalEvent<UnitologyHeadComponent, ObeliskActionEvent>(OnSummonObelisk);
         SubscribeLocalEvent<UnitologyHeadComponent, SummonUnitologyObeliskDoAfterEvent>(OnSummonObeliskDoAfter);
     }
@@ -213,55 +221,19 @@ public sealed partial class UnitologyHeadSystem : EntitySystem
 
         var target = args.Target;
 
-        if (!_infectionDead.IsInfectionPossible(target)
-        || !HasComp<HumanoidAppearanceComponent>(target)
-        || HasComp<MindShieldComponent>(target)
-        || HasComp<UnitologyHeadComponent>(target)
-        || HasComp<UnitologyComponent>(target)
-        || HasComp<UnitologyEnslavedComponent>(target)
-        || !_mobState.IsAlive(target)
-        || !_mindSystem.TryGetMind(target, out _, out _))
+        if (!CanRecruit(uid, target))
         {
             _popup.PopupEntity(Loc.GetString("Цель не подходит для вербовки."), uid, uid);
             return;
         }
 
-        var entities = _lookup.GetEntitiesInRange(_transform.GetMapCoordinates(uid, Transform(uid)), DistanceRecruitmentDetermination).ToList();
-        var candlesEntities = entities
-            .Where(ent => ent != uid && _tags.HasTag(ent, CandleTag))
-            .ToList();
-
-        var xform = Transform(target);
-        var tileref = _turf.GetTileRef(xform.Coordinates);
-
-        if (tileref == null)
-            return;
-
-        var decals = _decals.GetDecalsInRange(tileref.Value.GridUid, _turf.GetTileCenter(tileref.Value).Position, 1f);
-
-        var penctagramDecals = _prototypeManager.EnumeratePrototypes<DecalPrototype>()
-        .Where(x => x.Tags.Contains("uni-penctagram"))
-        .Select(x => x.ID)
-        .ToArray();
-
-        bool condition = false;
-
-        foreach (var (id, decal) in decals)
-        {
-            if (penctagramDecals.Contains(decal.Id))
-            {
-                condition = true;
-                break;
-            }
-        }
-
-        if (candlesEntities.Count() < component.NumberOfCandles || !condition)
+        if (!IsRitePrepared(uid, target, component))
         {
             _popup.PopupEntity(Loc.GetString("Условия не выполнены!"), uid, uid);
             return;
         }
 
-        var doAfter = new DoAfterArgs(EntityManager, uid, component.VerbDuration, new UnitologistRecruitmentDoAfterEvent(), uid, target: target)
+        var doAfter = new DoAfterArgs(EntityManager, uid, component.RiteTimeout, new UnitologistRecruitmentDoAfterEvent(), uid, target: target)
         {
             Hidden = true,
             Broadcast = false,
@@ -269,32 +241,124 @@ public sealed partial class UnitologyHeadSystem : EntitySystem
             BreakOnMove = true,
             BlockDuplicate = true,
             CancelDuplicate = true,
+            DuplicateCondition = DuplicateConditions.SameEvent, // one rite at a time, whoever the target is
             DistanceThreshold = 1
         };
 
-        if (!_doAfter.TryStartDoAfter(doAfter))
+        if (!_doAfter.TryStartDoAfter(doAfter, out var doAfterId))
             return;
 
-        Random random = new Random();
-        int index = random.Next(component.WordsArray.Length);
-        string message = component.WordsArray[index];
+        var nameEv = new TransformSpeakerNameEvent(uid, Name(uid));
+        RaiseLocalEvent(uid, nameEv);
 
-        _chat.TrySendInGameICMessage(uid, message, InGameICChatType.Speak, true);
+        var rite = EnsureComp<UnitologyRiteComponent>(uid);
+        rite.Phrase = _random.Pick(_prototypeManager.Index(component.RitePhrases));
+        rite.Speaker = nameEv.VoiceName;
+        rite.Typed = 0;
+        rite.Target = target;
+        rite.DoAfter = doAfterId;
+        rite.MinEnd = _timing.CurTime + component.RiteMinDuration;
+        Dirty(uid, rite);
 
         args.Handled = true;
     }
 
-    private void OnRecruitmentDoAfter(EntityUid uid, UnitologyHeadComponent component, UnitologistRecruitmentDoAfterEvent args)
+    private bool CanRecruit(EntityUid uid, EntityUid target)
     {
-        if (args.Cancelled || args.Handled || args.Args.Target == null)
+        // The cardinal initiates only their own squad: recruiting the crew would start a second, unitologist, game rule.
+        if (HasComp<CircleSquadComponent>(uid) && !HasComp<CircleSquadComponent>(target))
+            return false;
+
+        return _infectionDead.IsInfectionPossible(target)
+            && HasComp<HumanoidAppearanceComponent>(target)
+            && !HasComp<MindShieldComponent>(target)
+            && !HasComp<UnitologyHeadComponent>(target)
+            && !HasComp<UnitologyComponent>(target)
+            && !HasComp<UnitologyEnslavedComponent>(target)
+            && _mobState.IsAlive(target)
+            && _mindSystem.TryGetMind(target, out _, out _);
+    }
+
+    /// <summary>Enough candles around the performer and a pentagram under the target.</summary>
+    private bool IsRitePrepared(EntityUid uid, EntityUid target, UnitologyHeadComponent component)
+    {
+        var candles = _lookup.GetEntitiesInRange(_transform.GetMapCoordinates(uid), DistanceRecruitmentDetermination)
+            .Count(ent => ent != uid && _tags.HasTag(ent, CandleTag));
+
+        if (candles < component.NumberOfCandles || _turf.GetTileRef(Transform(target).Coordinates) is not { } tile)
+            return false;
+
+        return _decals.GetDecalsInRange(tile.GridUid, _turf.GetTileCenter(tile).Position, 1f)
+            .Any(decal => _prototypeManager.TryIndex<DecalPrototype>(decal.Decal.Id, out var proto) && proto.Tags.Contains("uni-penctagram"));
+    }
+
+    private void OnRiteLetter(UnitologyRiteLetterEvent ev, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is { } uid)
+            TypeLetter(uid, ev.Letter);
+    }
+
+    /// <summary>Adds the next letter to the words of the rite; a wrong one is ignored.</summary>
+    public void TypeLetter(EntityUid uid, char letter)
+    {
+        if (!TryComp<UnitologyRiteComponent>(uid, out var rite)
+            || rite.Typed >= rite.Phrase.Length
+            || !UnitologyRite.Matches(rite.Phrase[rite.Typed], letter))
+        {
             return;
+        }
 
-        var target = args.Args.Target;
+        rite.Typed++;
+        Dirty(uid, rite);
+    }
 
-        if (!_mindSystem.TryGetMind(target.Value, out _, out _))
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var query = EntityQueryEnumerator<UnitologyRiteComponent>();
+        while (query.MoveNext(out var uid, out var rite))
+        {
+            if (rite.Typed >= rite.Phrase.Length && _timing.CurTime >= rite.MinEnd)
+                FinishRite((uid, rite));
+        }
+    }
+
+    /// <summary>The do-after only guards the rite: whether it is cancelled or runs out, the words were not finished.</summary>
+    private void OnRiteStopped(Entity<UnitologyRiteComponent> ent, ref UnitologistRecruitmentDoAfterEvent args)
+    {
+        RemComp<UnitologyRiteComponent>(ent);
+        _popup.PopupEntity(Loc.GetString("unitology-rite-interrupted"), ent, ent);
+    }
+
+    private void FinishRite(Entity<UnitologyRiteComponent> ent)
+    {
+        var uid = ent.Owner;
+        var (phrase, target, doAfter) = (ent.Comp.Phrase, ent.Comp.Target, ent.Comp.DoAfter);
+
+        // Before the do-after, or its cancellation would report the rite as interrupted.
+        RemComp<UnitologyRiteComponent>(uid);
+        _doAfter.Cancel(doAfter);
+
+        // A lot could have changed while the words were being typed.
+        if (!TryComp<UnitologyHeadComponent>(uid, out var head) || !CanRecruit(uid, target) || !IsRitePrepared(uid, target, head))
+        {
+            _popup.PopupEntity(Loc.GetString("unitology-rite-interrupted"), uid, uid);
             return;
+        }
 
-        _unitologyRule.TryGrantUnitologyRole(target.Value, UnitologyRuleSystem.RegularUnitologyAntagRole);
+        _chat.SendIncantation(uid, phrase, UnitologyRite.Markup(phrase), ChatSystem.VoiceRange, voiced: false);
+
+        // Circle fighters already have their own antagonist role, the rite only gives them the faith.
+        if (HasComp<CircleSquadComponent>(target))
+        {
+            EnsureComp<UnitologyComponent>(target);
+            EnsureComp<ObeliskActivateAbilityComponent>(target);
+            _popup.PopupEntity(Loc.GetString("circle-rite-initiated"), target, target, PopupType.Medium);
+            return;
+        }
+
+        _unitologyRule.TryGrantUnitologyRole(target, UnitologyRuleSystem.RegularUnitologyAntagRole);
     }
 
     private void OnOrder(EntityUid uid, UnitologyHeadComponent component, OrderToSlaveActionEvent args)
@@ -346,6 +410,9 @@ public sealed partial class UnitologyHeadSystem : EntitySystem
         RemComp<UnitologyHeadComponent>(uid);
 
         AddComp<UnitologyHeadComponent>(target);
+
+        if (RemComp<UnitologyPentagramRecruiterComponent>(uid))
+            EnsureComp<UnitologyPentagramRecruiterComponent>(target);
     }
 
     private void TransferHeadImplants(EntityUid oldHead, EntityUid newHead)

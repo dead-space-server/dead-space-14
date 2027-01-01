@@ -18,6 +18,8 @@ circle-obelisk-resource-stomach = Желудки
 circle-obelisk-resource-kidneys = Почки
 circle-obelisk-resource-brain = Мозги
 circle-obelisk-resource-eyes = Глаза
+circle-obelisk-resource-ears = Перепонки
+circle-obelisk-resource-bluespace = Блюспейс
 
 circle-obelisk-path-blood = Путь крови
 circle-obelisk-path-guns = Огнестрел наш друг
@@ -55,6 +57,7 @@ circle-obelisk-recipe-suit-heavy = Скафандр Диакона
 circle-obelisk-recipe-suit-light = Скафандр Вестника
 circle-obelisk-recipe-suit-engineer = Скафандр Зодчего
 circle-obelisk-recipe-suit-medic = Скафандр Серафима
+circle-obelisk-recipe-echo-headphones = Наушники C-75
 circle-obelisk-recipe-hypospray = Гипоспрей
 circle-obelisk-recipe-bluespace-beaker = Блюспейс-мензурка
 
@@ -65,6 +68,8 @@ circle-obelisk-make = Воплотить
 circle-obelisk-smelt = Нажмите, чтобы переплавить до 10 единиц.
 circle-obelisk-locked = Сначала воплотите: { $name }.
 circle-obelisk-poor = Обелиску мало. Принесите недостающее.
+circle-obelisk-sold-out = Больше обелиск этого не даст.
+circle-obelisk-left = Осталось: { $left } из { $limit }.
 circle-obelisk-time = Обелиск готов. Время создания: { $seconds } с.
 circle-obelisk-progress = { $name }: { $seconds } с{ $waiting ->
     [0] { "" }

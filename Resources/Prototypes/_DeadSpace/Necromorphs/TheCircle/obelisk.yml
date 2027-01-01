@@ -147,6 +147,14 @@
   smelted: MaterialDiamond1
 
 - type: circleObeliskResource
+  id: Bluespace
+  name: circle-obelisk-resource-bluespace
+  icon: BluespaceCrystalOre1
+  order: 8
+  stack: BluespaceCrystalOre
+  smelted: SheetBluespaceCrystal1
+
+- type: circleObeliskResource
   id: Arm
   name: circle-obelisk-resource-arm
   icon: LeftArmHuman
@@ -215,6 +223,13 @@
   icon: OrganHumanEyes
   order: 17
   organ: Eyes
+
+- type: circleObeliskResource
+  id: Ears
+  name: circle-obelisk-resource-ears
+  icon: OrganHumanEars
+  order: 18
+  organ: Ears
 
 ### Путь крови. The prices and the time are placeholders
 - type: circleObeliskRecipe
@@ -593,7 +608,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-engineer
   product: ClothingOuterHardsuitUnitologyEngineer
-  position: 460, 195
+  position: 460, 150
   requires: MagBoots
   time: 30
   cost:
@@ -607,7 +622,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-medic
   product: ClothingOuterHardsuitUnitologyMedic
-  position: 460, 370
+  position: 460, 290
   requires: MagBoots
   time: 30
   cost:
@@ -615,6 +630,21 @@
     Plasma: 10
     Leg: 1
     Lungs: 1
+
+- type: circleObeliskRecipe
+  id: EchoHeadphones
+  path: Shield
+  name: circle-obelisk-recipe-echo-headphones
+  product: UnitologyEchoHeadphones
+  position: 460, 430
+  requires: MagBoots
+  limit: 3 # how many one obelisk makes in a round; any recipe can have it
+  time: 30
+  cost:
+    Ears: 1
+    Iron: 30
+    Coal: 25
+    Bluespace: 1
 
 - type: circleObeliskRecipe
   id: Hypospray

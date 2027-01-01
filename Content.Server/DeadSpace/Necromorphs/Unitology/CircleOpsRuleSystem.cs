@@ -19,6 +19,7 @@ using Content.Server.DeadSpace.ERT;
 using Content.Shared.DeadSpace.ERT.Prototypes;
 using Content.Server.Cargo.Systems;
 using Content.Server.GameTicking.Rules.Components;
+using Content.Server.Popups;
 using Content.Server.RoundEnd;
 using Content.Shared.DeadSpace.Necromorphs.Necroobelisk;
 using Content.Server.DeadSpace.NoShuttleFTL;
@@ -38,6 +39,7 @@ public sealed partial class CircleOpsRuleSystem : GameRuleSystem<CircleOpsRuleCo
     [Dependency] private CargoSystem _cargoSystem = default!;
     [Dependency] private RoundEndSystem _roundEndSystem = default!;
     [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private PopupSystem _popup = default!;
     private const int AdditionalSupport = 100000;
     private static readonly ProtoId<CargoAccountPrototype> Account = "Security";
     private static readonly ProtoId<NpcFactionPrototype> Faction = "Necromorfs";
@@ -210,6 +212,14 @@ public sealed partial class CircleOpsRuleSystem : GameRuleSystem<CircleOpsRuleCo
 
             var newStatus = GetWarDeclaredStatus(component);
             ev.Status = newStatus;
+
+            if (!_timedWindow.IsExpired(component.WindowBefoteWarDeclaration))
+            {
+                var left = TimeSpan.FromSeconds(_timedWindow.GetSecondsRemaining(component.WindowBefoteWarDeclaration));
+                _popup.PopupEntity(
+                    Loc.GetString("uni-ops-war-declarator-too-early", ("time", left.ToString(@"mm\:ss"))),
+                    ev.DeclaratorEntity);
+            }
 
             if (component.TargetStation == null
                 || newStatus != WarConditionStatus.WarReady)

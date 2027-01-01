@@ -91,7 +91,7 @@
   parent: ADTClothingShoesBootsMagERT
   id: ClothingShoesBootsMagBSAA
   name: магнитные сапоги АПБТ
-  description: Продвинутые магнитные ботинки, не замедляющие своего владельца.
+  description: Продвинутые магнитные ботинки, не замедляющие своего владельца. В подошвы встроены пустотные двигатели, которым не нужно топливо.
   components:
   - type: Sprite
     sprite: _DeadSpace/Necromorfs/BSAA/clothing/magboots.rsi
@@ -100,6 +100,8 @@
       map: [ "enum.ToggleableVisuals.Layer" ]
   - type: Clothing
     sprite: _DeadSpace/Necromorfs/BSAA/clothing/magboots.rsi
+  - type: Jetpack
+    requiresGas: false
 
 # Противогаз
 - type: entity

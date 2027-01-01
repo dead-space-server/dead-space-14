@@ -23,10 +23,34 @@ public sealed partial class CustomizableHumanoidSpawnerComponent : Component
     public bool ForceRandom;
 
     /// <summary>
-    /// Прототип должности которая будет заспавнена.
+    /// Прототип должности которая будет заспавнена. Можно не указывать, тогда персонаж появится без должности.
     /// </summary>
-    [DataField(required: true)]
-    public ProtoId<JobPrototype> JobPrototype;
+    [DataField]
+    public ProtoId<JobPrototype>? JobPrototype;
+
+    /// <summary>
+    /// Игровое правило, из которого берутся снаряжение, компоненты и роль разума антагониста. Само правило не запускается.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public EntProtoId? AntagRule;
+
+    /// <summary>
+    /// Какая из ролей правила <see cref="AntagRule"/>.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public ProtoId<AntagPrototype>? AntagRole;
+
+    /// <summary>
+    /// Имя варианта из выбора снаряжения правила, если для роли он есть.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public LocId? AntagGear;
+
+    /// <summary>
+    /// Имя особенности этого варианта, если они у него есть.
+    /// </summary>
+    [DataField(serverOnly: true)]
+    public LocId? AntagPerk;
 
     /// <summary>
     /// Разрешённые расы.

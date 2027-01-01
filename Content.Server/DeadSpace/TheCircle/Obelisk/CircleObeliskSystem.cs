@@ -73,6 +73,7 @@ public sealed partial class CircleObeliskSystem : EntitySystem
         _ui.SetUiState(ent.Owner, CircleObeliskUiKey.Key, new CircleObeliskState(
             new(ent.Comp.Stored),
             new(ent.Comp.Made),
+            new(ent.Comp.Ordered),
             new(ent.Comp.Jobs)));
     }
 
@@ -171,7 +172,8 @@ public sealed partial class CircleObeliskSystem : EntitySystem
     {
         if (!IsWelcome(ent, args.Actor) ||
             !_prototype.TryIndex(args.Recipe, out var recipe) ||
-            !CircleObeliskRules.IsOpen(recipe.Requires, ent.Comp.Made))
+            !CircleObeliskRules.IsOpen(recipe.Requires, ent.Comp.Made) ||
+            CircleObeliskRules.Left(recipe, ent.Comp.Ordered) == 0)
         {
             return;
         }
@@ -186,6 +188,9 @@ public sealed partial class CircleObeliskSystem : EntitySystem
 
         if (queued >= ent.Comp.MaxQueue || !CircleObeliskRules.TryPay(ent.Comp.Stored, recipe.Cost))
             return;
+
+        if (recipe.Limit != null)
+            ent.Comp.Ordered[recipe.ID] = ent.Comp.Ordered.GetValueOrDefault(recipe.ID) + 1;
 
         ent.Comp.Jobs.Add(new CircleObeliskJob(user, recipe.ID));
         UpdateUi(ent);

@@ -11,8 +11,12 @@ namespace Content.Server.Chat.Systems;
 
 public sealed partial class ChatSystem
 {
-    public void SendIncantation(EntityUid source, string plain, string markup, float range)
+    /// <param name="voiced">
+    /// If false, only the chat line is sent: no TTS, and no bubble, for words the client has already shown over the speaker.
+    /// </param>
+    public void SendIncantation(EntityUid source, string plain, string markup, float range, bool voiced = true)
     {
+        var sender = voiced ? source : EntityUid.Invalid;
         var nameEv = new TransformSpeakerNameEvent(source, Name(source));
         RaiseLocalEvent(source, nameEv);
 
@@ -29,11 +33,14 @@ public sealed partial class ChatSystem
             if (entRange == MessageRangeCheckResult.Disallowed || IsCriticalHearingBlocked(listener, source, ChatChannel.Local))
                 continue;
 
-            _chatManager.ChatMessageToOne(ChatChannel.Local, plain, wrapped, source, entRange == MessageRangeCheckResult.HideChat, session.Channel);
+            _chatManager.ChatMessageToOne(ChatChannel.Local, plain, wrapped, sender, entRange == MessageRangeCheckResult.HideChat, session.Channel);
         }
 
-        _replay.RecordServerMessage(new ChatMessage(ChatChannel.Local, plain, wrapped, GetNetEntity(source), null, MessageRangeHideChatForReplay(ChatTransmitRange.Normal)));
+        _replay.RecordServerMessage(new ChatMessage(ChatChannel.Local, plain, wrapped, GetNetEntity(sender), null, MessageRangeHideChatForReplay(ChatTransmitRange.Normal)));
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Incantation from {ToPrettyString(source):user}: {plain}");
+
+        if (!voiced)
+            return;
 
         var lexicon = plain;
         var languageId = LanguageSystem.DefaultLanguageId;

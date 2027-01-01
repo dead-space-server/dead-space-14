@@ -1,0 +1,23 @@
+// A body as an echo: a bright outline, a faint inside with waves running over it, and holes when it is far away.
+light_mode unshaded;
+
+uniform highp vec4 tint;
+uniform highp float detail; // 1 is the whole picture, 0 is nothing
+
+void fragment() {
+    highp vec2 ps = TEXTURE_PIXEL_SIZE * 2.0;
+    highp float body = zTexture(UV).a;
+    highp float around = min(
+        min(texture2D(TEXTURE, UV + vec2(ps.x, 0.0)).a, texture2D(TEXTURE, UV - vec2(ps.x, 0.0)).a),
+        min(texture2D(TEXTURE, UV + vec2(0.0, ps.y)).a, texture2D(TEXTURE, UV - vec2(0.0, ps.y)).a));
+    highp float edge = max(body - around, 0.0);
+    highp float wave = 0.5 + 0.5 * sin(FRAGCOORD.y * 0.35 - TIME * 6.0);
+
+    highp vec2 cell = floor(FRAGCOORD.xy / 4.0);
+    highp float noise = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    highp float drawn = step(noise, detail);
+
+    highp float alpha = clamp(body * (0.3 + 0.3 * wave) + edge, 0.0, 1.0) * drawn * tint.a;
+    // Post-shaders are composited premultiplied.
+    COLOR = vec4(tint.rgb * alpha, alpha);
+}
