@@ -11950,3 +11950,14 @@ Entries:
   changes:
   - type: Fix
     message: Баг, связанный с изменением цвета у предметов гравипушкой.
+- id: 1132
+  author: Ma3xak2
+  time: '2027-01-01T13:28:36.011515+00:00'
+  pr: 2900
+  changes:
+  - type: Add
+    message: Пачка мармеладных червячков
+  - type: Tweak
+    message: Цена для набора пополнения GetMore Chocolate
+  - type: Tweak
+    message: Содержимое набора пополнения GetMore Chocolate
