@@ -25,9 +25,20 @@ public sealed partial class MorComponent : Component
     [DataField]
     public float MinRegen = 0.5f;
 
-    /// <summary>Health restored each second at the edge of critical state.</summary>
+    /// <summary>What <see cref="MinRegen"/> grows to with wounds, not counting <see cref="FastRegen"/>.</summary>
     [DataField]
     public float MaxRegen = 5f;
+
+    /// <summary>Below this share of health its flesh knits much faster.</summary>
+    [DataField]
+    public float FastRegenShare = 0.35f;
+
+    /// <summary>
+    /// Health restored each second at the edge of critical state. 90 holds three Lecters that hit half the time,
+    /// five of them still bring it down.
+    /// </summary>
+    [DataField]
+    public float FastRegen = 90f;
 
     /// <summary>Share of healing that works when it comes from anything but its own flesh.</summary>
     [DataField]
@@ -60,7 +71,7 @@ public sealed partial class MorComponent : Component
 }
 
 /// <summary>Leaps onto a chosen enemy, paying with a share of the health it has left.</summary>
-[RegisterComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class MorLeapComponent : Component
 {
     [DataField]
@@ -83,17 +94,41 @@ public sealed partial class MorLeapComponent : Component
     [DataField]
     public ProtoId<DamageTypePrototype> CostType = "Cellular";
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float Range = 8f;
 
-    [DataField]
-    public float Speed = 15f;
+    [DataField, AutoNetworkedField]
+    public float Speed = 12f;
+
+    /// <summary>A short leap is slowed down to last at least this many seconds, or it looks like a teleport.</summary>
+    [DataField, AutoNetworkedField]
+    public float MinFlightTime = 0.25f;
+
+    /// <summary>Closer than this there is no room to be thrown: the leap connects at once.</summary>
+    [DataField, AutoNetworkedField]
+    public float PointBlank = 1f;
 
     [DataField]
     public SoundSpecifier Sound = new SoundCollectionSpecifier("NecroScreams");
 
     [DataField]
-    public SoundSpecifier HitSound = new SoundPathSpecifier("/Audio/Effects/hit_kick.ogg");
+    public SoundSpecifier HitSound = new SoundCollectionSpecifier("splinter-blade-attack");
+
+    [DataField]
+    public EntProtoId Particle = "EffectMorBlood";
+
+    /// <summary>Particles thrown out at the start of the leap and by its blow.</summary>
+    [DataField]
+    public int BurstParticles = 10;
+
+    [DataField]
+    public TimeSpan ParticleInterval = TimeSpan.FromSeconds(0.04);
+
+    [ViewVariables]
+    public TimeSpan NextParticle;
+
+    [ViewVariables]
+    public bool Flying;
 
     [ViewVariables]
     public EntityUid? Target;
@@ -154,6 +189,23 @@ public sealed partial class MorChargeComponent : Component
     [DataField]
     public SoundSpecifier CrashSound = new SoundPathSpecifier("/Audio/_DeadSpace/Necromorfs/bone.ogg");
 
+    /// <summary>Left behind while running.</summary>
+    [DataField]
+    public EntProtoId Particle = "EffectMorDust";
+
+    /// <summary>Thrown out by the blow against a wall.</summary>
+    [DataField]
+    public EntProtoId CrashParticle = "EffectMorDebris";
+
+    [DataField]
+    public int BurstParticles = 10;
+
+    [DataField]
+    public TimeSpan ParticleInterval = TimeSpan.FromSeconds(0.08);
+
+    [ViewVariables]
+    public TimeSpan NextParticle;
+
     [ViewVariables]
     public TimeSpan? EndsAt;
 
@@ -169,5 +221,9 @@ public sealed partial class MorChargeComponent : Component
 }
 
 public sealed partial class MorLeapActionEvent : EntityTargetActionEvent;
+
+/// <summary>Raised on the leaper right before it takes off.</summary>
+[ByRefEvent]
+public readonly record struct MorLeapStartedEvent(EntityUid Target, bool PointBlank);
 
 public sealed partial class MorChargeActionEvent : InstantActionEvent;

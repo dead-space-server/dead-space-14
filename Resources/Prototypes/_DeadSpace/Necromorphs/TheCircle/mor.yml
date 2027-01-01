@@ -22,6 +22,9 @@
     - map: [ "enum.DamageStateVisualLayers.Base" ]
       state: mor
       offset: 0, 0.25
+  # Увеличивает весь спрайт вместе с рюкзаком и предметами в руках.
+  - type: ScaleVisuals
+    scale: 1.15, 1.15
   - type: DamageStateVisuals
     states:
       Alive:
@@ -45,7 +48,7 @@
         - MobLayer
   - type: StatusIcon
     # Шире и выше обычных: иначе значки ложатся на плечи и чёрный нарост.
-    bounds: -0.625,-0.75,0.625,0.75
+    bounds: -0.72,-0.86,0.72,0.86
   - type: JobStatus
   # Тело и здоровье
   - type: Mor
@@ -126,11 +129,16 @@
     animation: WeaponArcClaw
     attackRate: 1
     soundHit:
-      path: /Audio/Weapons/slash.ogg
+      collection: splinter-blade-attack
+    soundNoDamage:
+      collection: splinter-blade-miss
     damage:
       types:
         Slash: 20
         Structural: 20
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepThud
   # Речь
   - type: Speech
   - type: TypingIndicator
@@ -190,8 +198,8 @@
     uiWindowPos: 3,0
     strippingWindowPos: 0,5
     displayName: Back
-    # Мор выше человека: без сдвига рюкзак висит на поясе.
-    offset: 0, 0.1875
+    # Мор выше человека, а хребет у него правее: без сдвига рюкзак висит на поясе и сбоку.
+    offset: 0.047, 0.1875
     blacklist:
       tags:
       - PetOnly
@@ -258,6 +266,38 @@
     itemIconStyle: BigAction
   - type: InstantAction
     event: !type:MorChargeActionEvent
+
+# Частицы способностей: разлетаются и гаснут через LavalandSpriteMotion.
+- type: entity
+  parent: LavalandIntroSmokeParticle
+  id: EffectMorDust
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.35, 0.35
+    color: "#6b5f55cc"
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: LavalandIntroRockParticle
+  id: EffectMorDebris
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.35, 0.35
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: LavalandIntroBloodParticle
+  id: EffectMorBlood
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.6, 0.6
+  - type: TimedDespawn
+    lifetime: 0.7
 
 # Десантная капсула Мора. Срабатывает один раз.
 - type: entity

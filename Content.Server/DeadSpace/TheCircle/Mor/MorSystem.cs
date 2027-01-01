@@ -8,18 +8,16 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.DeadSpace.Lavaland.Bosses;
 using Content.Shared.DeadSpace.Necromorphs.InfectionDead.Components;
 using Content.Shared.DeadSpace.Necromorphs.Unitology.Components;
 using Content.Shared.DeadSpace.TheCircle.Cardinal;
 using Content.Shared.DeadSpace.TheCircle.Mor;
 using Content.Shared.FixedPoint;
-using Content.Shared.Gravity;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Movement.Pulling.Components;
-using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
@@ -48,11 +46,9 @@ public sealed partial class MorSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private MovementModStatusSystem _movementStatus = default!;
-    [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
-    [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMorSystem _mor = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
@@ -60,13 +56,13 @@ public sealed partial class MorSystem : EntitySystem
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
-    [Dependency] private ThrowingSystem _throwing = default!;
 
     /// <summary>Losing more than this share of the speed means something solid is in the way.</summary>
     private const float BlockedShare = 0.6f;
 
-    /// <summary>Closer than this there is no room to be thrown: the leap connects at once.</summary>
-    private const float PointBlank = 1f;
+    /// <summary>How far particles fly, in tiles: from a blow and from a trail.</summary>
+    private const float BurstSpread = 1.4f;
+    private const float TrailSpread = 0.4f;
 
     private static readonly LimbZone[] BreakableZones =
     [
@@ -83,7 +79,7 @@ public sealed partial class MorSystem : EntitySystem
 
         SubscribeLocalEvent<MorLeapComponent, MapInitEvent>(OnLeapInit);
         SubscribeLocalEvent<MorLeapComponent, ComponentShutdown>(OnLeapShutdown);
-        SubscribeLocalEvent<MorLeapComponent, MorLeapActionEvent>(OnLeap);
+        SubscribeLocalEvent<MorLeapComponent, MorLeapStartedEvent>(OnLeapStarted);
         SubscribeLocalEvent<MorLeapComponent, ThrowDoHitEvent>(OnLeapHit);
         SubscribeLocalEvent<MorLeapComponent, StopThrowEvent>(OnLeapStop);
 
@@ -113,6 +109,16 @@ public sealed partial class MorSystem : EntitySystem
             if (charge.EndsAt is { } endsAt)
                 UpdateCharge((uid, charge), body, now >= endsAt);
         }
+
+        var leaping = EntityQueryEnumerator<MorLeapComponent, ThrownItemComponent>();
+        while (leaping.MoveNext(out var uid, out var leap, out _))
+        {
+            if (!leap.Flying || now < leap.NextParticle)
+                continue;
+
+            leap.NextParticle = now + leap.ParticleInterval;
+            Burst(uid, leap.Particle, 1, TrailSpread);
+        }
     }
 
     #region Passive
@@ -133,7 +139,7 @@ public sealed partial class MorSystem : EntitySystem
         if (mob.CurrentState is not (MobState.Alive or MobState.PreCritical) || damageable.TotalDamage <= 0)
             return;
 
-        var heal = MorRules.Regen(share, comp.MinRegen, comp.MaxRegen, comp.Solitude) * (float) comp.UpdateInterval.TotalSeconds;
+        var heal = MorRules.Regen(share, comp.MinRegen, comp.MaxRegen, comp.FastRegen, comp.FastRegenShare, comp.Solitude) * (float) comp.UpdateInterval.TotalSeconds;
         if (heal > 0f)
             _mor.Regenerate(ent, heal);
     }
@@ -182,24 +188,8 @@ public sealed partial class MorSystem : EntitySystem
         _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
     }
 
-    private void OnLeap(Entity<MorLeapComponent> ent, ref MorLeapActionEvent args)
+    private void OnLeapStarted(Entity<MorLeapComponent> ent, ref MorLeapStartedEvent args)
     {
-        if (args.Handled || args.Performer != ent.Owner || args.Target == ent.Owner ||
-            !HasComp<MobStateComponent>(args.Target) || _mobState.IsDead(args.Target))
-            return;
-
-        if (!CanRush(ent))
-            return;
-
-        if (!_interaction.InRangeUnobstructed(ent.Owner, args.Target, ent.Comp.Range, CollisionGroup.Impassable))
-        {
-            _popup.PopupEntity(Loc.GetString("mor-leap-blocked"), ent, ent);
-            return;
-        }
-
-        args.Handled = true;
-        StopPull(ent);
-
         // The blow is weighed before paying for the leap, or an unhurt leap would never deal its full damage.
         ent.Comp.Target = args.Target;
         var share = HealthShare(ent);
@@ -212,15 +202,11 @@ public sealed partial class MorSystem : EntitySystem
             interruptsDoAfters: false,
             origin: ent);
         _audio.PlayPvs(ent.Comp.Sound, ent);
+        Burst(ent, ent.Comp.Particle, ent.Comp.BurstParticles, BurstSpread);
 
-        var offset = _transform.GetWorldPosition(args.Target) - _transform.GetWorldPosition(ent);
-        if (offset.Length() <= PointBlank)
-        {
+        ent.Comp.Flying = !args.PointBlank;
+        if (args.PointBlank)
             LandLeap(ent, args.Target);
-            return;
-        }
-
-        _throwing.TryThrow(ent, offset, ent.Comp.Speed, pushbackRatio: 0f, recoil: false, animated: false, playSound: false, doSpin: false);
     }
 
     private void OnLeapHit(Entity<MorLeapComponent> ent, ref ThrowDoHitEvent args)
@@ -232,6 +218,7 @@ public sealed partial class MorSystem : EntitySystem
     private void OnLeapStop(Entity<MorLeapComponent> ent, ref StopThrowEvent args)
     {
         ent.Comp.Target = null;
+        ent.Comp.Flying = false;
     }
 
     private void LandLeap(Entity<MorLeapComponent> ent, EntityUid target)
@@ -239,6 +226,7 @@ public sealed partial class MorSystem : EntitySystem
         ent.Comp.Target = null;
         _damageable.TryChangeDamage(target, ent.Comp.Damage * ent.Comp.HitShare, origin: ent);
         _audio.PlayPvs(ent.Comp.HitSound, target);
+        Burst(target, ent.Comp.Particle, ent.Comp.BurstParticles, BurstSpread);
     }
 
     private float Power(EntityUid uid)
@@ -273,17 +261,24 @@ public sealed partial class MorSystem : EntitySystem
             return;
         }
 
-        if (!CanRush(ent) || !TryComp<PhysicsComponent>(ent, out var body))
+        if (!_mor.CanRush(ent))
+        {
+            _popup.PopupEntity(Loc.GetString("mor-cannot-rush"), ent, ent);
+            return;
+        }
+
+        if (!TryComp<PhysicsComponent>(ent, out var body))
             return;
 
         args.Handled = true;
-        StopPull(ent);
+        _mor.StopPull(ent);
         ent.Comp.Direction = _transform.GetWorldRotation(ent).ToWorldVec();
         ent.Comp.EndsAt = _timing.CurTime + ent.Comp.MaxDuration;
         ent.Comp.Crushed = false;
         Push(ent, body, ent.Comp.Direction * ent.Comp.Speed);
         _actions.SetToggled(ent.Comp.ActionEntity, true);
         _audio.PlayPvs(ent.Comp.Sound, ent);
+        Burst(ent, ent.Comp.Particle, ent.Comp.BurstParticles, BurstSpread);
     }
 
     private void UpdateCharge(Entity<MorChargeComponent> ent, PhysicsComponent body, bool expired)
@@ -318,6 +313,8 @@ public sealed partial class MorSystem : EntitySystem
         if (crashed)
         {
             _audio.PlayPvs(comp.CrashSound, ent);
+            Burst(ent, comp.Particle, comp.BurstParticles, BurstSpread);
+            Burst(ent, comp.CrashParticle, comp.BurstParticles, BurstSpread);
             if (!comp.Crushed)
             {
                 Fracture(ent, comp.SelfFractures);
@@ -326,6 +323,12 @@ public sealed partial class MorSystem : EntitySystem
 
             EndCharge(ent);
             return;
+        }
+
+        if (_timing.CurTime >= comp.NextParticle)
+        {
+            comp.NextParticle = _timing.CurTime + comp.ParticleInterval;
+            Burst(ent, comp.Particle, 1, TrailSpread);
         }
 
         var velocity = comp.Direction * comp.Speed;
@@ -347,7 +350,7 @@ public sealed partial class MorSystem : EntitySystem
                 continue;
 
             comp.Carried.Add(mob);
-            StopPull(mob);
+            _mor.StopPull(mob);
             Push(mob, victimBody, velocity);
         }
     }
@@ -427,19 +430,22 @@ public sealed partial class MorSystem : EntitySystem
 
     #endregion
 
-    private bool CanRush(EntityUid uid)
+    /// <summary>Throws particles out to all sides; the client flies and fades them.</summary>
+    private void Burst(EntityUid uid, EntProtoId particle, int count, float spread)
     {
-        if (!_containers.IsEntityInContainer(uid) && !_gravity.IsWeightless(uid) && !_standing.IsDown(uid) &&
-            !(TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled))
-            return true;
-
-        _popup.PopupEntity(Loc.GetString("mor-cannot-rush"), uid, uid);
-        return false;
-    }
-
-    private void StopPull(EntityUid uid)
-    {
-        if (TryComp<PullableComponent>(uid, out var pullable))
-            _pulling.TryStopPull(uid, pullable);
+        var coords = Transform(uid).Coordinates;
+        for (var i = 0; i < count; i++)
+        {
+            var spawned = Spawn(particle, coords);
+            var motion = EnsureComp<LavalandSpriteMotionComponent>(spawned);
+            motion.Start = _timing.CurTime;
+            motion.Duration = _random.NextFloat(0.35f, 0.6f);
+            motion.From = _random.NextVector2(0.25f);
+            motion.To = motion.From + _random.NextAngle().ToVec() * _random.NextFloat(0.4f, 1f) * spread;
+            motion.Arc = _random.NextFloat(0f, 0.3f);
+            motion.Spin = _random.NextFloat(-6f, 6f);
+            motion.FadeOut = true;
+            Dirty(spawned, motion);
+        }
     }
 }

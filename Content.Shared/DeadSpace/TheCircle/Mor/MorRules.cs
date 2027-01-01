@@ -25,9 +25,18 @@ public static class MorRules
         return (1f + (1f - healthShare) * maxBonus) * power;
     }
 
-    public static float Regen(float healthShare, float min, float max, float solitude)
+    public static float Regen(float healthShare, float min, float max, float fast, float fastShare, float solitude)
     {
-        return MathHelper.Lerp(max, min, healthShare) * solitude;
+        var regen = MathHelper.Lerp(max, min, healthShare);
+        if (healthShare < fastShare)
+            regen = MathHelper.Lerp(fast, MathHelper.Lerp(max, min, fastShare), healthShare / fastShare);
+
+        return regen * solitude;
+    }
+
+    public static float LeapSpeed(float distance, float speed, float minFlightTime)
+    {
+        return minFlightTime <= 0f ? speed : Math.Min(speed, distance / minFlightTime);
     }
 
     public static float LeapShare(float healthShare, float minShare, float power)
