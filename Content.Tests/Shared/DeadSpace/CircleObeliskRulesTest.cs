@@ -38,7 +38,9 @@ public sealed class CircleObeliskRulesTest
     public void ALimitedRecipeRunsOut()
     {
         var ordered = new Dictionary<ProtoId<CircleObeliskRecipePrototype>, int>();
+#pragma warning disable RA0039 // The rule only needs the limit.
         var recipe = new CircleObeliskRecipePrototype();
+#pragma warning restore RA0039
         Assert.That(CircleObeliskRules.Left(recipe, ordered), Is.Null);
 
         recipe.Limit = 0;
