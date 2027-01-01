@@ -225,7 +225,7 @@ public sealed partial class RadioSystem : EntitySystem
         if (TryComp<LanguageComponent>(messageSource, out var language))
             languageId = language.SelectedLanguage;
 
-        string langName = _language.GetLangName(languageId);
+        string langName = FormatLanguageName(Loc.GetString(_language.GetLangName(languageId)), languageId); // DS14
         var showLanguage = _language.ShowInChat(language?.SelectedLanguage); //DS-14
 
         // DS14: the words may reach different listeners differently garbled.
@@ -240,7 +240,7 @@ public sealed partial class RadioSystem : EntitySystem
                 ("fontType", speech.FontId),
                 ("fontSize", speech.FontSize),
                 ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
-                ("language", Loc.GetString(langName)),
+                ("language", langName),
                 ("channel", $"\\[{channel.LocalizedName}\\]"),
                 ("name", name),
                 ("message", content),
@@ -442,6 +442,19 @@ public sealed partial class RadioSystem : EntitySystem
         }
 
         return redex_word.Remove(redex_word.Length - 1);
+    }
+
+    private string FormatLanguageName(string langName, ProtoId<LanguagePrototype>? languageId)
+    {
+        if (languageId == null)
+            return langName;
+
+        if (_prototype.TryIndex(languageId.Value, out var langProto) && langProto.Color != null)
+        {
+            return $"[color={langProto.Color.Value.ToHex()}]{langName}[/color]";
+        }
+
+        return langName;
     }
     // DS14-end
 }
