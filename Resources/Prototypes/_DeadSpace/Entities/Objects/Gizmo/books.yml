@@ -95,7 +95,7 @@
   - type: Paper
     content: gizmo-book-reference
     editingDisabled: true
-    contentSize: 18500
+    contentSize: 19000
 
 - type: entity
   id: BookGizmoViruses

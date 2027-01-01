@@ -222,6 +222,14 @@ public sealed class InkblotTest : InteractionTest
         });
     }
 
+    private bool CardIsOpen(NetEntity card)
+    {
+        return CEntMan.TryGetEntity(card, out var uid) &&
+               CEntMan.TryGetComponent<UserInterfaceComponent>(uid, out var ui) &&
+               ui.ClientOpenInterfaces.TryGetValue(InkblotUiKey.Key, out var bui) &&
+               bui is InkblotBoundUserInterface { View: not null };
+    }
+
     [TestCase("InkblotCardI", false)]
     [TestCase("InkblotCardXI", true)]
     public async Task EegFollowsThePerceivedImage(string prototype, bool speaks)
@@ -232,7 +240,9 @@ public sealed class InkblotTest : InteractionTest
         await RunSeconds(1.5f);
         var card = await PlaceInHands(prototype);
         await UseInHand();
-        await RunTicks(15);
+        // A freshly recycled client can lag behind the server, so wait for the window itself.
+        for (var i = 0; i < 20 && !CardIsOpen(card); i++)
+            await RunTicks(15);
         EntityUid scanner = default;
         await Server.WaitAssertion(() =>
         {
