@@ -199,16 +199,10 @@ public sealed partial class AnomalySystem
             author = Loc.GetString("anomaly-generator-announcement-author-unknown");
 
         // DS14-start
-        var messageScience = Loc.GetString("anomaly-generator-announcement-science", ("author", author));
-        if (coords is { } target)
-        {
-            // Координаты округлены так же, как на GPS.
-            var position = _transform.ToMapCoordinates(target);
-            messageScience += " " + Loc.GetString("anomaly-generator-announcement-location",
-                ("x", (int) position.X),
-                ("y", (int) position.Y),
-                ("location", FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(position))));
-        }
+        var location = coords is { } target
+            ? FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(_transform.ToMapCoordinates(target))).Trim()
+            : Loc.GetString("nav-beacon-pos-no-beacons");
+        var messageScience = Loc.GetString("anomaly-generator-announcement-science", ("author", author), ("location", location));
         // DS14-end
         var messageCommon = Loc.GetString("anomaly-generator-announcement");
 

@@ -59,7 +59,8 @@ research-field-table-title = Таблица данных
 research-field-table-field = Область
 research-field-table-components = Из чего получается
 research-field-table-used = Нужна для
-research-field-table-base = [color=gray]фундаментальная[/color]
+research-field-table-base = Не собирается из других
+research-field-table-unused = Конечная область
 
 research-field-guide-related = [color=gray]Родственные области:[/color] { $fields }
 research-field-guide-experiments = [color=gray]Эксперименты:[/color] { $experiments }
