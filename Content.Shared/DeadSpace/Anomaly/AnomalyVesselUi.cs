@@ -85,14 +85,11 @@ public static class AnomalyParticles
         return combos;
     }
 
-    /// <summary>Кладёт частицу в свободный слот. Если слоты заполнены, набор сбрасывается.</summary>
+    /// <summary>Кладёт частицу в свободный слот. Если слоты заполнены, с неё начинается новый набор.</summary>
     public static void Add(List<AnomalyParticle> slots, AnomalyParticle particle)
     {
         if (slots.Count >= ComboSize)
-        {
             slots.Clear();
-            return;
-        }
 
         if (particle != AnomalyParticle.Omega)
         {
