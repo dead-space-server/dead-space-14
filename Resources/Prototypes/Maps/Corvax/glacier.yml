@@ -7,6 +7,9 @@
     Glacier:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 37,24
+          crate: 38,24
         - type: StationNameSetup
           mapNameTemplate: '{0} Гласир {1}'
           nameGenerator:

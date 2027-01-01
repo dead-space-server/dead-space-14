@@ -1,0 +1,90 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: entity
+  id: NewYearFeastCrate
+  parent: CrateXmas
+  name: ящик «Новый год на орбите»
+  description: Праздничный стол, бенгальские огни, открытки и запас снега для экипажа.
+  components:
+  - type: StorageFill
+    contents:
+    - id: NewYearChampagne
+    - id: NewYearOlivier
+    - id: NewYearAspic
+    - id: NewYearHerring
+    - id: NewYearMimosa
+    - id: NewYearMandarin
+      amount: 4
+    - id: NewYearCookie
+      amount: 3
+    - id: NewYearCard
+      amount: 3
+    - id: Sparkler
+      amount: 4
+    - id: BlockSnow
+      amount: 3
+    - id: FoodCarrot
+    - id: ClothingHeadHatSantahat
+    - id: ClothingHeadHatNewYearFrost
+
+- type: cargoProduct
+  id: FunNewYearTree
+  icon:
+    sprite: _DeadSpace/Structures/Furniture/small_christmas_tree.rsi
+    state: small_christmas_tree
+  product: SmallXmasTree
+  cost: 900
+  category: cargoproduct-category-name-fun
+  group: service
+
+- type: cargoProduct
+  id: FunNewYearCrate
+  icon:
+    sprite: _DeadSpace/Objects/NewYear/parcel.rsi
+    state: parcel-medium
+  product: NewYearFeastCrate
+  cost: 1500
+  category: cargoproduct-category-name-fun
+  group: service
+
+- type: cargoProduct
+  id: FunNewYearFireworks
+  icon:
+    sprite: _DeadSpace/Objects/Misc/firework.rsi
+    state: firework_box
+  product: NewYearFireworkBox
+  cost: 3000
+  category: cargoproduct-category-name-fun
+  group: service
+
+- type: entity
+  id: NewYearFireworkBox
+  parent: FireworkBox
+  name: пускатель новогоднего салюта
+  description: Короткий залп золотистых искр. Подходит для праздника в помещении.
+  components:
+  - type: SpawnOnTrigger
+    proto: NewYearFireworkShow
+
+- type: entity
+  id: NewYearFireworkShow
+  parent: FireworkSpawner
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedSpawner
+    prototypes: [ NewYearFireworkScatter ]
+    intervalSeconds: 1
+    minimumEntitiesSpawned: 2
+    maximumEntitiesSpawned: 3
+  - type: TimedDespawn
+    lifetime: 6
+
+- type: entity
+  id: NewYearFireworkScatter
+  parent: MarkerBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: RandomSpawner
+    deleteSpawnerAfterSpawn: true
+    offset: 2
+    prototypes: [ NewYearBurst ]

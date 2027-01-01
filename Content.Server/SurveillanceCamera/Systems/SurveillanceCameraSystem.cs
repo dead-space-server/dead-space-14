@@ -346,13 +346,17 @@ public sealed partial class SurveillanceCameraSystem : SharedSurveillanceCameraS
         }
     }
 
-    public void RemoveActiveViewer(EntityUid camera, EntityUid player, EntityUid? monitor = null, SurveillanceCameraComponent? component = null, ActorComponent? actor = null)
+    public void RemoveActiveViewer(EntityUid camera, EntityUid player, EntityUid? monitor = null, SurveillanceCameraComponent? component = null, ActorComponent? actor = null, ICommonSession? session = null) //DS-14
     {
         if (!Resolve(camera, ref component))
             return;
 
-        if (Resolve(player, ref actor))
-            _viewSubscriberSystem.RemoveViewSubscriber(camera, actor.PlayerSession);
+        //DS-14 start
+        if (session == null && Resolve(player, ref actor, false))
+            session = actor.PlayerSession;
+        if (session != null)
+            _viewSubscriberSystem.RemoveViewSubscriber(camera, session);
+        //DS-14 end
 
         component.ActiveViewers.Remove(player);
 

@@ -8,6 +8,9 @@
     Marathon:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -6,10
+          crate: -5,10
         - type: StationNameSetup
           mapNameTemplate: '{0} Marathon {1}'
           nameGenerator:

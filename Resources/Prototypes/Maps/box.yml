@@ -7,6 +7,9 @@
     Boxstation:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 21,-3
+          crate: 21,-4
         - type: StationNameSetup
           mapNameTemplate: '{0} Box {1}'
           nameGenerator:

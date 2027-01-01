@@ -119,6 +119,14 @@ public enum GizmoPartRole : byte
     StationRadio,
     SpeechSynthesizer,
     Charger,
+    Automation,
+    PowerFeed,
+    AirFeed,
+    SecurityFeed,
+    ScienceFeed,
+    CrewFeed,
+    ShiftClock,
+    Injector,
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -193,5 +201,5 @@ public sealed partial class GizmoPartPrototype : IPrototype
             or >= GizmoPartRole.Delay and <= GizmoPartRole.Peripheral or GizmoPartRole.Light or GizmoPartRole.Usb or GizmoPartRole.Recorder
             or GizmoPartRole.RemoteCamera or GizmoPartRole.Display or GizmoPartRole.Radio or GizmoPartRole.Wireless or GizmoPartRole.StationRadio
             or GizmoPartRole.Keyboard or GizmoPartRole.Button or GizmoPartRole.Sensor or GizmoPartRole.Microphone
-            or GizmoPartRole.Gps or GizmoPartRole.StationLink or GizmoPartRole.AtmosSensor or GizmoPartRole.SpeechSynthesizer);
+            or GizmoPartRole.Motor or GizmoPartRole.Gps or GizmoPartRole.StationLink or GizmoPartRole.AtmosSensor or GizmoPartRole.SpeechSynthesizer or GizmoPartRole.Automation or GizmoPartRole.Injector);
 }

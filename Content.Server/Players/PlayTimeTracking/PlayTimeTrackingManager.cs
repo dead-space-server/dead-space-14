@@ -520,6 +520,10 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
 
     public async Task LoadData(ICommonSession session, CancellationToken cancel)
     {
+        //DS-14 start
+        var grantGlobe = _cfg.GetCVar(CCVars.HolidaysEnabled) &&
+                         DeadSpace.NewYear.NewYearSeason.GlobeAvailable(DateTimeOffset.UtcNow);
+        //DS-14 end
         var data = new PlayTimeData();
         _playTimeData.Add(session, data);
 
@@ -531,6 +535,14 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
             data.TrackerTimes.Add(timer.Tracker, timer.TimeSpent);
         }
 
+        //DS-14 start
+        const string souvenir = Content.Shared.DeadSpace.NewYear.NewYearGlobeLoadoutEffect.Tracker;
+        if (grantGlobe && !data.TrackerTimes.ContainsKey(souvenir))
+        {
+            data.TrackerTimes[souvenir] = TimeSpan.FromSeconds(1);
+            data.DbTrackersDirty.Add(souvenir);
+        }
+        //DS-14 end
         data.Initialized = true;
 
         QueueRefreshTrackers(session);

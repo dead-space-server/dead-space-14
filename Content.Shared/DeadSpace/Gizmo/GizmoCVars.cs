@@ -7,6 +7,15 @@ namespace Content.Shared.DeadSpace.Gizmo;
 [CVarDefs]
 public sealed class GizmoCVars
 {
+    public static readonly CVarDef<int> TtsCooldown =
+        CVarDef.Create("deadspace.gizmo.tts_cooldown", 5, CVar.SERVERONLY | CVar.ARCHIVE);
+
+    public static readonly CVarDef<int> TtsMaxChars =
+        CVarDef.Create("deadspace.gizmo.tts_max_chars", 100, CVar.SERVERONLY | CVar.ARCHIVE);
+
+    public static readonly CVarDef<int> TtsMaxConcurrent =
+        CVarDef.Create("deadspace.gizmo.tts_max_concurrent", 2, CVar.SERVERONLY | CVar.ARCHIVE);
+
     public static readonly CVarDef<string> TerminalTheme =
         CVarDef.Create("deadspace.gizmo.terminal_theme", "", CVar.CLIENTONLY | CVar.ARCHIVE);
 }

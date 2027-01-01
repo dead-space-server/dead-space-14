@@ -2,7 +2,7 @@
   id: GizmoWorkbench
   parent: [ BaseMachinePowered, ConstructibleMachine ]
   name: монтажный стол
-  description: Стол техника-инженера. Здесь разводят дорожки платы и паяют детали.
+  description: Здесь робототехник разводит дорожки, паяет платы и разбирает старые детали.
   placement:
     mode: SnapgridCenter
   components:
@@ -45,6 +45,7 @@
           components:
           - GizmoEmbedded
       gizmo_board:
+        priority: 10
         name: gizmo-slot-board
         whitelist:
           components:
@@ -90,99 +91,6 @@
       - !type:PlaySoundBehavior
         sound:
           collection: MetalBreak
-      - !type:ChangeConstructionNodeBehavior
-        node: machineFrame
-      - !type:DoActsBehavior
-        acts: ["Destruction"]
-
-- type: entity
-  id: GizmoEtchBath
-  parent: [ BaseMachinePowered, ConstructibleMachine ]
-  name: травильная ванна
-  description: Ванна для травления плат. Залейте серную или фторсерную кислоту и опустите плату.
-  placement:
-    mode: SnapgridCenter
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Objects/Gizmo/etch_bath.rsi
-    snapCardinals: true
-    layers:
-    - state: icon
-    - state: unlit
-      shader: unshaded
-      map: ["enum.PowerDeviceVisualLayers.Powered"]
-  - type: Physics
-    bodyType: Static
-  - type: Fixtures
-    fixtures:
-      fix1:
-        shape:
-          !type:PhysShapeAabb
-          bounds: "-0.35,-0.35,0.35,0.35"
-        density: 190
-        mask:
-        - MachineMask
-        layer:
-        - MachineLayer
-  - type: Transform
-    anchored: true
-  - type: GizmoEtchBath
-  - type: ActivatableUI
-    key: enum.GizmoEtchBathUiKey.Key
-  - type: ActivatableUIRequiresPower
-  - type: UserInterface
-    interfaces:
-      enum.GizmoEtchBathUiKey.Key:
-        type: GizmoEtchBathBoundUserInterface
-  - type: SolutionContainerManager
-    solutions:
-      bath:
-        maxVol: 100
-  - type: RefillableSolution
-    solution: bath
-  - type: DrainableSolution
-    solution: bath
-  - type: ExaminableSolution
-    solution: bath
-  - type: ItemSlots
-    slots:
-      gizmo_board:
-        name: gizmo-slot-board
-        whitelist:
-          components:
-          - GizmoBoard
-  - type: ContainerContainer
-    containers:
-      machine_board: !type:Container
-      machine_parts: !type:Container
-      gizmo_board: !type:ContainerSlot
-  - type: EmptyOnMachineDeconstruct
-    containers:
-    - gizmo_board
-  - type: Machine
-    board: GizmoEtchBathMachineCircuitboard
-  - type: ApcPowerReceiver
-    powerLoad: 150
-  - type: Appearance
-  - type: GenericVisualizer
-    visuals:
-      enum.PowerDeviceVisuals.Powered:
-        enum.PowerDeviceVisualLayers.Powered:
-          True: { visible: true }
-          False: { visible: false }
-  - type: WiresPanel
-  - type: Malfunctionable
-  - type: Destructible
-    thresholds:
-    - trigger:
-        !type:DamageTrigger
-        damage: 100
-      behaviors:
-      - !type:PlaySoundBehavior
-        sound:
-          collection: MetalGlassBreak
-      - !type:SpillBehavior
-        solution: bath
       - !type:ChangeConstructionNodeBehavior
         node: machineFrame
       - !type:DoActsBehavior
@@ -284,6 +192,100 @@
         acts: ["Destruction"]
 
 - type: entity
+  id: GizmoArcadeTerminal
+  parent: [ BaseMachinePowered, ConstructibleMachine ]
+  name: игровой терминал «Пиксель»
+  description: Тут можно придумать игру, проверить её и записать на картридж.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/terminal.rsi
+    snapCardinals: true
+    layers:
+    - state: base
+    - sprite: _DeadSpace/Objects/Gizmo/arcade_terminal.rsi
+      state: deck
+    - sprite: _DeadSpace/Objects/Gizmo/arcade_terminal.rsi
+      state: screen
+      shader: unshaded
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Transform
+    anchored: true
+  - type: GizmoTerminal
+    arcadeOnly: true
+  - type: ActivatableUI
+    key: enum.GizmoTerminalUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.GizmoTerminalUiKey.Key:
+        type: GizmoArcadeTerminalBoundUserInterface
+  - type: ItemSlots
+    slots:
+      gizmo_game:
+        name: gizmo-slot-game
+        whitelist:
+          components:
+          - GizmoGameCartridge
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+      gizmo_game: !type:ContainerSlot
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - gizmo_game
+  - type: Machine
+    board: GizmoArcadeTerminalMachineCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Malfunctionable
+  - type: GizmoInfectable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassSmash
+      - !type:ChangeConstructionNodeBehavior
+        node: machineFrame
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+
+- type: entity
+  parent: GizmoTerminalMachineCircuitboard
+  id: GizmoArcadeTerminalMachineCircuitboard
+  name: игровой терминал «Пиксель» (машинная плата)
+  description: Плата для сборки терминала разработки игр.
+  components:
+  - type: MachineBoard
+    prototype: GizmoArcadeTerminal
+
+- type: entity
   id: GizmoPrinter
   parent: BaseLatheLube
   name: 3D-принтер
@@ -355,21 +357,6 @@
     stackRequirements:
       Manipulator: 2
       Glass: 1
-
-- type: entity
-  parent: BaseMachineCircuitboard
-  id: GizmoEtchBathMachineCircuitboard
-  name: травильная ванна (машинная плата)
-  description: Печатная плата травильной ванны.
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Objects/Gizmo/boards.rsi
-    state: machine
-  - type: MachineBoard
-    prototype: GizmoEtchBath
-    stackRequirements:
-      Steel: 2
-      Glass: 2
 
 - type: entity
   parent: BaseMachineCircuitboard

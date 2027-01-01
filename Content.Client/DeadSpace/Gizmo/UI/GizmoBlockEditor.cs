@@ -16,7 +16,7 @@ public sealed class GizmoBlockEditor : BoxContainer
     private readonly BoxContainer _rows;
     private readonly Label _preview;
     private readonly Label _previewTitle;
-    private readonly OptionButton _templates;
+    internal event Action? Learn;
     private Button? _fire;
     private List<GizmoBlock> _blocks = new();
     private List<GizmoTerminalPartInfo> _parts = new();
@@ -33,11 +33,12 @@ public sealed class GizmoBlockEditor : BoxContainer
         GizmoBlockKind.Out, GizmoBlockKind.Toggle, GizmoBlockKind.Say, GizmoBlockKind.Show, GizmoBlockKind.Beep,
         GizmoBlockKind.Timer, GizmoBlockKind.Drive, GizmoBlockKind.Stop, GizmoBlockKind.Send, GizmoBlockKind.Tune,
         GizmoBlockKind.Pulse, GizmoBlockKind.Play, GizmoBlockKind.Point, GizmoBlockKind.Pull, GizmoBlockKind.Release,
-        GizmoBlockKind.Throw, GizmoBlockKind.Replay,
+        GizmoBlockKind.Throw, GizmoBlockKind.Replay, GizmoBlockKind.Hand,
+        GizmoBlockKind.Function, GizmoBlockKind.Call, GizmoBlockKind.Return,
         GizmoBlockKind.Target, GizmoBlockKind.Door, GizmoBlockKind.Dispense, GizmoBlockKind.Write, GizmoBlockKind.Fire,
     };
 
-    private static readonly string[] Templates = { "flashlight", "alarm", "guard", "companion" };
+    internal static readonly string[] Templates = { "flashlight", "alarm", "guard", "companion" };
 
     public GizmoBlockEditor()
     {
@@ -61,17 +62,9 @@ public sealed class GizmoBlockEditor : BoxContainer
             palette.AddChild(button);
         }
 
-        _templates = new OptionButton { HorizontalExpand = true };
-        _templates.AddItem(Loc.GetString("gizmo-template-pick"), 0);
-        for (var i = 0; i < Templates.Length; i++)
-            _templates.AddItem(Loc.GetString("gizmo-template-" + Templates[i]), i + 1);
-        _templates.OnItemSelected += args =>
-        {
-            if (args.Id > 0)
-                ApplyTemplate(Templates[args.Id - 1]);
-            _templates.SelectId(0);
-        };
-        palette.AddChild(_templates);
+        var learn = new Button { Text = Loc.GetString("gizmo-hub-learn"), HorizontalExpand = true };
+        learn.OnPressed += _ => Learn?.Invoke();
+        palette.AddChild(learn);
         AddChild(palette);
 
         var scroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
@@ -135,11 +128,13 @@ public sealed class GizmoBlockEditor : BoxContainer
 
     private void Add(GizmoBlockKind kind)
     {
+        if (_blocks.Count >= GizmoBlocks.MaxBlocks)
+            return;
         var block = new GizmoBlock { Kind = kind };
-        if (kind == GizmoBlockKind.Event)
+        if (kind is GizmoBlockKind.Event or GizmoBlockKind.Function)
         {
             block.Depth = 0;
-            block.A = "start";
+            block.A = kind == GizmoBlockKind.Event ? "start" : "myfunc";
             _blocks.Add(block);
             _selected = _blocks.Count - 1;
         }
@@ -160,6 +155,7 @@ public sealed class GizmoBlockEditor : BoxContainer
             {
                 GizmoBlockKind.If => "==",
                 GizmoBlockKind.Drive => "follow",
+                GizmoBlockKind.Hand => "grab",
                 GizmoBlockKind.Out or GizmoBlockKind.Set or GizmoBlockKind.Add => "1",
                 GizmoBlockKind.Timer => "5",
                 GizmoBlockKind.Tune => "1459",
@@ -167,6 +163,12 @@ public sealed class GizmoBlockEditor : BoxContainer
                 GizmoBlockKind.Say or GizmoBlockKind.Show or GizmoBlockKind.Send => Loc.GetString("gizmo-block-default-text"),
                 _ => "",
             };
+            if (kind == GizmoBlockKind.Hand)
+                block.C = "1";
+            if (kind == GizmoBlockKind.Call)
+                block.A = _blocks.FirstOrDefault(b => b.Kind == GizmoBlockKind.Function)?.A ?? "myfunc";
+            if (kind == GizmoBlockKind.Return)
+                block.A = "0";
             if (kind == GizmoBlockKind.Door)
                 block.A = "toggle";
             if (kind == GizmoBlockKind.Target)
@@ -216,7 +218,9 @@ public sealed class GizmoBlockEditor : BoxContainer
             GizmoBlockKind.Play => new[] { GizmoPartRole.SoundBank },
             GizmoBlockKind.Point => new[] { GizmoPartRole.LaserPointer },
             GizmoBlockKind.Replay => new[] { GizmoPartRole.Recorder },
-            GizmoBlockKind.Pull or GizmoBlockKind.Release or GizmoBlockKind.Throw => new[] { GizmoPartRole.Puller },
+            GizmoBlockKind.Pull or GizmoBlockKind.Release => new[] { GizmoPartRole.Puller },
+            GizmoBlockKind.Throw => new[] { GizmoPartRole.Puller, GizmoPartRole.Arm },
+            GizmoBlockKind.Hand => new[] { GizmoPartRole.Arm },
             GizmoBlockKind.Say or GizmoBlockKind.Beep => new[] { GizmoPartRole.Speaker, GizmoPartRole.SpeechSynthesizer },
             GizmoBlockKind.Show => new[] { GizmoPartRole.Display },
             GizmoBlockKind.Drive => new[] { GizmoPartRole.Motor },
@@ -264,6 +268,19 @@ public sealed class GizmoBlockEditor : BoxContainer
 
         switch (block.Kind)
         {
+            case GizmoBlockKind.Function:
+            case GizmoBlockKind.Call:
+                row.AddChild(Field(block.A, v => block.A = v, "gizmo-block-hint-name"));
+                row.AddChild(Field(block.B, v => block.B = v, "gizmo-block-hint-args", 230));
+                break;
+            case GizmoBlockKind.Return:
+                row.AddChild(Field(block.A, v => block.A = v, "gizmo-block-hint-operand"));
+                break;
+            case GizmoBlockKind.Hand:
+                row.AddChild(PartChoice(Roles(block.Kind), block.A, v => block.A = v));
+                row.AddChild(Choice(GizmoBlocks.HandCommands, block.B, v => block.B = v, null));
+                row.AddChild(Field(block.C, v => block.C = v, "gizmo-block-slot"));
+                break;
             case GizmoBlockKind.Event:
                 row.AddChild(Choice(GizmoBlocks.Events, block.A, v =>
                 {
@@ -351,7 +368,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         row.AddChild(spacer);
         row.AddChild(Small("▲", () => Move(index, -1)));
         row.AddChild(Small("▼", () => Move(index, 1)));
-        if (block.Kind != GizmoBlockKind.Event)
+        if (block.Kind is not (GizmoBlockKind.Event or GizmoBlockKind.Function))
         {
             row.AddChild(Small("◀", () => Indent(index, -1)));
             row.AddChild(Small("▶", () => Indent(index, 1)));
@@ -471,8 +488,6 @@ public sealed class GizmoBlockEditor : BoxContainer
         };
     }
 
-    private string FirstPart(GizmoPartRole role) => _parts.FirstOrDefault(p => p.Linked && p.Role == role)?.Name ?? "";
-
     private Button Small(string text, Action act)
     {
         var button = new Button { Text = text, MinWidth = 26 };
@@ -549,9 +564,9 @@ public sealed class GizmoBlockEditor : BoxContainer
         Rebuild();
     }
 
-    private void ApplyTemplate(string template)
+    internal static List<GizmoBlock> Template(string template, IReadOnlyList<GizmoTerminalPartInfo> parts)
     {
-        string Part(GizmoPartRole role, string fallback) => FirstPart(role) is { Length: > 0 } name ? name : fallback;
+        string Part(GizmoPartRole role, string fallback) => parts.FirstOrDefault(p => p.Linked && p.Role == role)?.Name is { Length: > 0 } name ? name : fallback;
 
         var button = Part(GizmoPartRole.Button, "button1");
         var light = Part(GizmoPartRole.Light, "light1");
@@ -560,7 +575,7 @@ public sealed class GizmoBlockEditor : BoxContainer
         var motor = Part(GizmoPartRole.Motor, "motor1");
         var display = Part(GizmoPartRole.Display, "display1");
 
-        _blocks = template switch
+        return template switch
         {
             "flashlight" => new List<GizmoBlock>
             {
@@ -595,10 +610,7 @@ public sealed class GizmoBlockEditor : BoxContainer
                 new() { Depth = 2, Kind = GizmoBlockKind.Set, A = "mode", B = "0" },
                 new() { Depth = 2, Kind = GizmoBlockKind.Drive, A = motor, B = "follow" },
             },
-            _ => _blocks,
+            _ => [],
         };
-
-        _selected = _blocks.Count - 1;
-        Rebuild();
     }
 }

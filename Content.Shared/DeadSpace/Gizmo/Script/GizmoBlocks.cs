@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -35,6 +36,10 @@ public enum GizmoBlockKind : byte
     Target,
     Throw,
     Replay,
+    Function,
+    Call,
+    Return,
+    Hand,
 }
 
 public sealed class GizmoBlock
@@ -47,23 +52,25 @@ public sealed class GizmoBlock
 
     public GizmoBlock Clone() => new() { Depth = Depth, Kind = Kind, A = A, B = B, C = C };
 
-    public bool Opens => Kind is GizmoBlockKind.Event or GizmoBlockKind.If;
+    public bool Opens => Kind is GizmoBlockKind.Event or GizmoBlockKind.Function or GizmoBlockKind.If;
 }
 
 public static class GizmoBlocks
 {
-    public const int MaxBlocks = 300;
+    public const int MaxBlocks = 375;
 
     private static readonly Regex Name = new(@"^[\p{L}_][\p{L}\p{Nd}_]{0,23}$", RegexOptions.Compiled);
     private const string Atom = @"(-?\d{1,7}(\.\d{1,4})?|""[^""\r\n]{0,120}""|[\p{L}_][\p{L}\p{Nd}_]{0,23})";
 
     private static readonly Regex Operand = new(
-        $@"^({Atom}|[a-z0-9]{{2,8}}\(\s*({Atom}(\s*,\s*{Atom}){{0,3}})?\s*\))$",
+        $@"^({Atom}|[\p{{L}}_][\p{{L}}\p{{Nd}}_]{{0,23}}\(\s*({Atom}(\s*,\s*{Atom}){{0,3}})?\s*\))$",
         RegexOptions.Compiled);
 
-    private static readonly Regex CallName = new(@"^([a-z0-9]{2,8})\(", RegexOptions.Compiled);
+    private static readonly Regex CallName = new(@"^([\p{L}_][\p{L}\p{Nd}_]{0,23})\(", RegexOptions.Compiled);
 
     public static readonly string[] Comparisons = { "==", "!=", "<", ">", "<=", ">=" };
+
+    public static readonly string[] HandCommands = { "grab", "drop", "use", "activate", "apply", "store", "take", "give" };
 
     public static readonly string[] DriveModes = { "stop", "wander", "follow", "flee", "home", "selected", "beacon", "attack", "patrol" };
 
@@ -115,33 +122,35 @@ public static class GizmoBlocks
 
     public static bool ValidName(string value) => Name.IsMatch(value);
 
-    public static bool ValidOperand(string value)
+    public static bool ValidOperand(string value, HashSet<string>? functions = null)
     {
         var trimmed = value.Trim();
         if (!Operand.IsMatch(trimmed))
             return false;
         var call = CallName.Match(trimmed);
-        return !call.Success || Array.IndexOf(GizmoParser.Functions, call.Groups[1].Value) >= 0;
+        return !call.Success || Array.IndexOf(GizmoParser.Functions, call.Groups[1].Value) >= 0 ||
+            functions?.Contains(call.Groups[1].Value) == true;
     }
-
-    private static string Op(string value) => ValidOperand(value) ? value.Trim() : "0";
 
     private static string Id(string value) => ValidName(value) ? value : "x";
 
     private static string Text(string value) => "\"" + value.Replace("\"", "'").Replace('\n', ' ') + "\"";
 
-    private static string Value(string value) => ValidOperand(value) && !value.TrimStart().StartsWith('"') ? value.Trim() : Text(value);
-
     public static string Generate(List<GizmoBlock> blocks)
     {
         var builder = new StringBuilder();
+        var functions = blocks.Where(b => b.Kind == GizmoBlockKind.Function).Select(b => b.A).ToHashSet();
+        string Op(string value) => ValidOperand(value, functions) ? value.Trim() : "0";
+        string Value(string value) => ValidOperand(value, functions) && !value.TrimStart().StartsWith('"') ? value.Trim() : Text(value);
+
         var open = new Stack<GizmoBlock>();
         var inEvent = false;
 
         foreach (var block in blocks)
         {
-            var depth = block.Kind == GizmoBlockKind.Event ? 0 : Math.Max(1, block.Depth);
-            if (block.Kind != GizmoBlockKind.Event && !inEvent)
+            var top = block.Kind is GizmoBlockKind.Event or GizmoBlockKind.Function;
+            var depth = top ? 0 : Math.Max(1, block.Depth);
+            if (!top && !inEvent)
                 continue;
 
             while (open.Count > 0 && open.Peek().Depth >= depth)
@@ -155,6 +164,29 @@ public static class GizmoBlocks
             var indent = open.Count;
             switch (block.Kind)
             {
+                case GizmoBlockKind.Function:
+                case GizmoBlockKind.Call:
+                {
+                    var definition = block.Kind == GizmoBlockKind.Function;
+                    var arguments = new List<string>();
+                    foreach (var arg in block.B.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        arguments.Add(definition ? Id(arg) : Op(arg));
+                    var signature = Id(block.A) + "(" + string.Join(", ", arguments) + ")";
+                    Line(builder, indent, definition ? "function " + signature : signature);
+                    if (definition)
+                    {
+                        open.Push(new GizmoBlock { Depth = 0, Kind = GizmoBlockKind.Function });
+                        inEvent = true;
+                    }
+                    break;
+                }
+                case GizmoBlockKind.Return:
+                    Line(builder, indent, "return " + Op(block.A));
+                    break;
+                case GizmoBlockKind.Hand:
+                    var command = Array.IndexOf(HandCommands, block.B) >= 0 ? block.B : "grab";
+                    Line(builder, indent, command + " " + Id(block.A) + (command == "take" ? " " + Op(block.C) : ""));
+                    break;
                 case GizmoBlockKind.Event:
                 {
                     var ev = Array.IndexOf(Events, block.A) >= 0 ? block.A : "start";
@@ -196,7 +228,7 @@ public static class GizmoBlocks
                     Line(builder, indent, $"say {Id(block.A)} {Text(block.B)}");
                     break;
                 case GizmoBlockKind.Show:
-                    Line(builder, indent, $"show {Id(block.A)} {(ValidOperand(block.B) && !block.B.StartsWith('"') ? block.B.Trim() : Text(block.B))}");
+                    Line(builder, indent, $"show {Id(block.A)} {Value(block.B)}");
                     break;
                 case GizmoBlockKind.Beep:
                     Line(builder, indent, $"beep {Id(block.A)}");

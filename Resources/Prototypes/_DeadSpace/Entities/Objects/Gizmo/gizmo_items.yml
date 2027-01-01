@@ -6,6 +6,7 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/parts.rsi
   - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/parts.rsi
     size: Tiny
   - type: StaticPrice
     price: 15
@@ -318,6 +319,7 @@
       sprite: _DeadSpace/Objects/Gizmo/misc.rsi
       state: game_program
   - type: GizmoGameCartridge
+    source: ""
   - type: StaticPrice
     price: 40
 
@@ -329,6 +331,9 @@
   parent: BaseItem
   id: GizmoCaseBase
   components:
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [ GeneralLanguage ]
   - type: Item
     size: Small
   - type: GizmoCase
@@ -492,6 +497,9 @@
   name: робот-гизмос
   description: Самодельный робот. Делает то, что написал его инженер.
   components:
+  - type: Language
+    selectedLanguage: GeneralLanguage
+    knownLanguages: [ GeneralLanguage ]
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/robot.rsi
     layers:
@@ -507,8 +515,12 @@
   - type: MovementSpeedModifier
     baseWalkSpeed: 2.5
     baseSprintSpeed: 3.5
+  - type: InventorySlots
+  - type: Inventory
+    templateId: gizmoRobot
   - type: GizmoCase
     kind: Robot
+    cargoSlots: 6
     maxBoard: 16
   - type: ItemSlots
     slots:
@@ -527,6 +539,7 @@
         whitelist:
           components:
           - MMI
+          - PAI
   - type: ContainerContainer
     containers:
       gizmo_disk: !type:ContainerSlot
@@ -623,23 +636,6 @@
   - type: Item
     heldPrefix: eye
 
-- type: entity
-  parent: LargeBeaker
-  id: GizmoEtchAcidBeaker
-  name: мензурка с серной кислотой
-  suffix: Admin
-  description: Сто единиц серной кислоты. Хватает, чтобы заправить травильную ванну.
-  components:
-  - type: Label
-    currentLabel: reagent-name-sulfuric-acid
-  - type: SolutionContainerManager
-    solutions:
-      beaker:
-        maxVol: 100
-        reagents:
-        - ReagentId: SulfuricAcid
-          Quantity: 100
-
 - type: Tag
   id: GizmoPart
 
@@ -659,3 +655,290 @@
   - type: GizmoCombatUpgrade
   - type: StaticPrice
     price: 20
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoWallPanel
+  name: программируемый настенный дисплей
+  description: Прошейте плату с интерфейсом GizmoUI и щёлкните дисплеем по стене. Гаечным ключом его можно снять.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/kits.rsi
+    state: panel
+    noRot: true
+    drawdepth: WallMountedItems
+  - type: Item
+    sprite: _DeadSpace/Objects/Gizmo/mounted.rsi
+  - type: GizmoCase
+    kind: Mounted
+    maxBoard: 32
+  - type: GizmoPanel
+  - type: ItemSlots
+    slots:
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components:
+          - GizmoDisk
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components:
+          - GizmoBoard
+      gizmo_game:
+        name: gizmo-slot-game
+        whitelist:
+          components:
+          - GizmoGameCartridge
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_game: !type:ContainerSlot
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
+
+- type: inventoryTemplate
+  id: gizmoRobot
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.15625
+
+- type: inventoryTemplate
+  id: gizmoRobotWalker
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.125
+
+- type: inventoryTemplate
+  id: gizmoRobotSpider
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.125
+
+- type: inventoryTemplate
+  id: gizmoRobotWheel
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.09375
+
+- type: inventoryTemplate
+  id: gizmoDrone
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.1875
+
+- type: inventoryTemplate
+  id: gizmoDroneOrb
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.03125
+
+- type: inventoryTemplate
+  id: gizmoDroneManta
+  slots:
+  - name: head
+    slotTexture: head
+    slotFlags: HEAD
+    uiWindowPos: 1,0
+    strippingWindowPos: 0,0
+    displayName: Head
+    offset: 0, -0.1875
+
+- type: entity
+  parent: GizmoRobotChassis
+  id: GizmoRobotChassisMedic
+  name: шасси санитара
+  description: Кресло на гусеницах для перевозки одного пострадавшего.
+  components:
+  - type: GizmoCase
+    deploys: GizmoRobotMedic
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/medic.rsi
+    state: folded
+
+- type: entity
+  parent: GizmoRobot
+  id: GizmoRobotMedic
+  name: гизмос-санитар
+  description: Кресло раскладывается по центру шасси, если пациент в критическом состоянии или мёртв.
+  components:
+  - type: GizmoCase
+    foldsTo: GizmoRobotChassisMedic
+    cargoSlots: 2
+  - type: Appearance
+  - type: GizmoMedic
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/medic.rsi
+    drawdepth: HighFloorObjects
+    layers:
+    - state: drive
+      map: [ "movement" ]
+    - state: seat
+      map: [ "gizmo-seat" ]
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: medic-move
+    noMovementLayers:
+      movement:
+        state: drive
+  - type: Strap
+    position: Stand
+    modifyBuckleDrawDepth: false
+    maxCapacity: 1
+    buckleOffset: "0,0"
+    lockBuckleOffset: true
+    buckleOnInteractHand: false
+    size: 100
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2
+    baseSprintSpeed: 2.8
+
+- type: entity
+  parent: CrateGenericSteel
+  id: GizmoTrailer
+  name: грузовой прицеп
+  description: Ящик для буксировки роботом. Закройте крышку, выберите прицеп и вызовите hitch() с тяговым модулем. Слота для платы нет.
+
+- type: entity
+  parent: BaseItem
+  id: GizmoRescueBeacon
+  name: аварийный маячок гизмоса
+  description: Подсвечивает место поломки в течение минуты.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/kits.rsi
+    state: distress
+  - type: PointLight
+    color: "#ff733a"
+    radius: 3
+    energy: 2
+  - type: TimedDespawn
+    lifetime: 60
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseSafe
+  name: программируемый сейф
+  description: Вмещает восемь предметов. Подключите защёлку к плате и задайте условия открытия.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/equipment.rsi
+    state: safe
+  - type: Item
+    size: Huge
+  - type: GizmoCase
+    cargoSlots: 8
+    maxBoard: 32
+    individualButtons: true
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseSorter
+  name: сортировщик гизмосов
+  description: Прикрутите к полу в конце конвейера. Приёмник забирает предмет, а divert отправляет его на соседнюю клетку.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/equipment.rsi
+    state: sorter
+  - type: Item
+    size: Huge
+  - type: GizmoCase
+    maxBoard: 32
+  - type: ApcPowerReceiver
+    powerLoad: 80
+  - type: ExtensionCableReceiver
+
+- type: entity
+  parent: GizmoCaseMounted
+  id: GizmoCaseAlarm
+  name: настенная сигнализация
+  description: Повесьте на стену. Команда alarm включает красный свет и подаёт звуковой сигнал.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Gizmo/equipment.rsi
+    state: alarm
+  - type: PointLight
+    enabled: false
+    radius: 3
+    color: "#ff3b35"
+
+- type: entity
+  parent: BorgChargerCircuitboard
+  id: GizmoDockCircuitboard
+  name: машинная плата док-станции гизмосов
+  description: Для сборки зарядной станции с диагностикой и обслуживанием шасси.
+  components:
+  - type: MachineBoard
+    prototype: GizmoDock
+
+- type: entity
+  parent: BorgCharger
+  id: GizmoDock
+  name: док-станция гизмосов
+  description: Заряжает робота, выгружает груз и позволяет оператору заменить плату или перенести программу с другой платы.
+  components:
+  - type: GizmoDock
+  - type: Machine
+    board: GizmoDockCircuitboard
+  - type: Charger
+    chargeRate: 45
+    whitelist:
+      components:
+      - GizmoCharging
+  - type: EntityStorage
+    capacity: 1
+    whitelist:
+      components:
+      - GizmoCharging
+
+- type: entity
+  parent: GizmoGameCartridge
+  id: GizmoGameCartridgeHangar
+  name: картридж «DOOM»
+  description: Игра от первого лица для настенного дисплея или КПК.
+  components:
+  - type: GizmoGameCartridge
+    source: 'loadmap "E1M1"'
+
+- type: entity
+  parent: GizmoGameCartridge
+  id: GizmoGameCartridgeCastle
+  name: картридж «Wolfenstein 3D»
+  description: Игра от первого лица для настенного дисплея или КПК.
+  components:
+  - type: GizmoGameCartridge
+    source: 'loadmap "WL6"'

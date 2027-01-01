@@ -5,6 +5,7 @@ using Content.Client.Chat.Managers;
 using Content.Client.Clickable;
 using Content.Client.Corvax.DiscordAuth;
 using Content.Client.Corvax.JoinQueue;
+using Content.Client.DeadSpace.Captcha; // DS14
 using Content.Client.DebugMon;
 using Content.Client.Eui;
 using Content.Client.FeedbackPopup;
@@ -48,6 +49,8 @@ namespace Content.Client.IoC
             collection.Register<IScreenshotHook, ScreenshotHook>();
             collection.Register<FullscreenHook, FullscreenHook>();
             collection.Register<IClickMapManager, ClickMapManager>();
+            collection.Register<Content.Client.DeadSpace.Gizmo.Arcade.GizmoStationSprites>(); //DS-14
+            collection.Register<Content.Client.DeadSpace.Gizmo.Arcade.GizmoArcadeGraphics>(); //DS-14
             collection.Register<IClientAdminManager, ClientAdminManager>();
             collection.Register<ISharedAdminManager, ClientAdminManager>();
             collection.Register<EuiManager, EuiManager>();
@@ -68,6 +71,7 @@ namespace Content.Client.IoC
             collection.Register<TitleWindowManager>();
             collection.Register<JoinQueueManager>(); // Corvax-Queue
             collection.Register<DiscordAuthManager>(); // Corvax-DiscordAuth
+            collection.Register<CaptchaManager>(); // DS14
             collection.Register<ClientsidePlaytimeTrackingManager>();
             collection.Register<ClientFeedbackManager>();
             collection.Register<ISharedFeedbackManager, ClientFeedbackManager>();

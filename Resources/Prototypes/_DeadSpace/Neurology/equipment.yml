@@ -158,11 +158,14 @@
     state: icon
   - type: Item
     sprite: _DeadSpace/Neurology/scope.rsi
-    storedRotation: 0
+    storedRotation: 90
   - type: Encephalograph
     oscilloscope: true
+  - type: GizmoScope
   - type: UserInterface
     interfaces:
+      enum.GizmoScopeKey.Monitor:
+        type: GizmoScopeBoundUserInterface
       enum.EncephalographUiKey.Receiver:
         type: PositronicReceiverBoundUserInterface
         # The receiver follows the service link range checked by EncephalographSystem.

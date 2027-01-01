@@ -122,6 +122,9 @@ public sealed partial class GizmoBoardLayout
     [DataField]
     public List<Vector2i> Vias = new();
 
+    [DataField]
+    public Dictionary<string, string> Contacts = new();
+
     public GizmoBoardLayout Clone()
     {
         var copy = new GizmoBoardLayout();
@@ -129,6 +132,7 @@ public sealed partial class GizmoBoardLayout
             copy.Parts.Add(part.Clone());
         copy.Traces.AddRange(Traces);
         copy.Vias.AddRange(Vias);
+        copy.Contacts = new Dictionary<string, string>(Contacts);
         return copy;
     }
 }
@@ -138,7 +142,7 @@ public enum GizmoBoardStage : byte
 {
     Blank,
     Drawn,
-    Etched,
+    Soldering,
     Soldered,
     Burnt,
 }

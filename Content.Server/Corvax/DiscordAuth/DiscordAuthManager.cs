@@ -3,12 +3,13 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Shared.Corvax.CCCVars;
 using Content.Shared.Corvax.DiscordAuth;
+using Content.Shared.DeadSpace.CCCCVars; // DS14
 using JetBrains.Annotations;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
-using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 
@@ -24,6 +25,7 @@ public sealed partial class DiscordAuthManager
     [Dependency] private IServerNetManager _netMgr = default!;
     [Dependency] private IPlayerManager _playerMgr = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private CaptchaManager _captcha = default!; // DS14
 
     private ISawmill _sawmill = default!;
     private readonly HttpClient _httpClient = new();
@@ -33,6 +35,9 @@ public sealed partial class DiscordAuthManager
     public bool IsOpt { get; private set; } = false;
 
     private Dictionary<NetUserId, bool> _isLoggedIn = new();
+
+    // DS14: connections that have not passed the Discord check yet.
+    private readonly HashSet<INetChannel> _waiting = new();
 
     /// <summary>
     ///     Raised when player passed verification or if feature disabled
@@ -52,7 +57,7 @@ public sealed partial class DiscordAuthManager
         _netMgr.RegisterNetMessage<MsgDiscordAuthCheck>(OnAuthCheck);
         _netMgr.RegisterNetMessage<MsgDiscordAuthByPass>(OnByPass);
 
-        _playerMgr.PlayerStatusChanged += OnPlayerStatusChanged;
+        _captcha.PlayerPassed += OnCaptchaPassed; // DS14: bots must not get to the Discord check
     }
 
     private void OnByPass(MsgDiscordAuthByPass message)
@@ -61,49 +66,87 @@ public sealed partial class DiscordAuthManager
             return;
 
         var session = _playerMgr.GetSessionById(message.MsgChannel.UserId);
-        PlayerVerified?.Invoke(this, session);
+        // DS14-start: the client can send this without having solved the captcha.
+        if (_captcha.IsBlocked(session))
+            return;
+
+        Verify(session);
+        // DS14-end
     }
 
     private async void OnAuthCheck(MsgDiscordAuthCheck message)
     {
-        var isVerified = await IsVerified(message.MsgChannel.UserId);
-        if (isVerified)
-        {
-            var session = _playerMgr.GetSessionById(message.MsgChannel.UserId);
-
-            PlayerVerified?.Invoke(this, session);
-        }
-    }
-
-    private async void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
-    {
-        if (e.NewStatus != SessionStatus.Connected)
+        // DS14-start
+        if (!_playerMgr.TryGetSessionByChannel(message.MsgChannel, out var sender) || _captcha.IsBlocked(sender))
             return;
 
+        var isVerified = await IsVerified(message.MsgChannel.UserId);
+        // The player could leave or be kicked before the answer came.
+        if (isVerified && message.MsgChannel.IsConnected)
+            Verify(sender);
+        // DS14-end
+    }
+
+    // DS14-start: runs after the captcha instead of right after the connection
+    private async void OnCaptchaPassed(object? sender, ICommonSession session)
+    {
         if (!IsEnabled)
         {
-            _isLoggedIn[e.Session.UserId] = true;
-            PlayerVerified?.Invoke(this, e.Session);
+            _isLoggedIn[session.UserId] = true;
+            PlayerVerified?.Invoke(this, session);
             return;
         }
 
-        if (e.NewStatus == SessionStatus.Connected)
+        // Before the first request: if the Discord API does not answer, the player must not hang here either.
+        KickAfterTimeout(session.Channel);
+
+        var isVerified = await IsVerified(session.UserId);
+        // The player could leave or be kicked before the answer came.
+        if (!session.Channel.IsConnected)
+            return;
+
+        _isLoggedIn[session.UserId] = isVerified;
+
+        if (isVerified)
         {
-            var isVerified = await IsVerified(e.Session.UserId);
-
-            _isLoggedIn[e.Session.UserId] = isVerified;
-
-            if (isVerified)
-            {
-                PlayerVerified?.Invoke(this, e.Session);
-                return;
-            }
-
-            var authUrl = await GenerateAuthLink(e.Session.UserId);
-            var msg = new MsgDiscordAuthRequired() { AuthUrl = authUrl.Url, QrCode = authUrl.Qrcode };
-            e.Session.Channel.SendMessage(msg);
+            Verify(session);
+            return;
         }
+
+        var authUrl = await GenerateAuthLink(session.UserId);
+        if (!session.Channel.IsConnected)
+            return;
+
+        var msg = new MsgDiscordAuthRequired() { AuthUrl = authUrl.Url, QrCode = authUrl.Qrcode };
+        session.Channel.SendMessage(msg);
     }
+
+    private void Verify(ICommonSession session)
+    {
+        _waiting.Remove(session.Channel);
+        PlayerVerified?.Invoke(this, session);
+    }
+
+    /// <summary>
+    /// Frees the place of whoever solved the captcha, but never linked Discord.
+    /// </summary>
+    private async void KickAfterTimeout(INetChannel channel)
+    {
+        var seconds = _cfg.GetCVar(CCCCVars.DiscordAuthTime);
+        if (seconds <= 0)
+            return;
+
+        _waiting.Add(channel);
+        // Task.Delay and not a game timer: those stand still on an empty server.
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+
+        if (!_waiting.Remove(channel) || !channel.IsConnected)
+            return;
+
+        _sawmill.Info($"{channel.UserName} ({channel.UserId}) did not pass the Discord check in {seconds} s");
+        channel.Disconnect(Loc.GetString("discord-auth-kick-time"));
+    }
+    // DS14-end
 
     public async Task<DiscordGenerateLinkResponse> GenerateAuthLink(NetUserId userId, CancellationToken cancel = default)
     {

@@ -20,14 +20,15 @@ public sealed partial class GizmoRuntimeSystem
     {
         "voices" => new V(string.Join(",", GizmoPartPrototype.VoicePresets.Keys)),
         "whisper" or "mute" => Setting(ent, part, field),
-        "ready" => Flag(_timing.CurTime >= ent.Comp.NextSpeak),
+        "ready" => Flag(_timing.CurTime >= ent.Comp.NextSpeak && _timing.CurTime >= ent.Comp.NextVoice),
         _ => new V(Setting(ent, part, "voice").Text ?? "female"),
     };
 
-    private void WithVoice(Device ent, string part, Action speak)
+    private void WithVoice(Device ent, string part, string text, Action speak)
     {
         var preset = Setting(ent, part, "voice").Text ?? "female";
-        if (Kind(ent) != GizmoCaseKind.Robot || Setting(ent, part, "mute").Truthy ||
+        if (_timing.CurTime < ent.Comp.NextVoice || text.Length > _config.GetCVar(GizmoCVars.TtsMaxChars) ||
+            Setting(ent, part, "mute").Truthy ||
             !ent.Comp.Net.LinkedToProcessor(ent.Comp.Parts[part]) ||
             !GizmoPartPrototype.VoicePresets.TryGetValue(preset, out var id) ||
             !_proto.TryIndex(id, out var source) ||
@@ -44,6 +45,7 @@ public sealed partial class GizmoRuntimeSystem
             ent.Comp.AddedSpeech = true;
         }
 
+        ent.Comp.NextVoice = _timing.CurTime + TimeSpan.FromSeconds(Math.Max(0, _config.GetCVar(GizmoCVars.TtsCooldown)));
         var previous = speech.VoiceOverride;
         try
         {

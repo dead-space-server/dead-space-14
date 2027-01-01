@@ -13,6 +13,11 @@ namespace Content.Shared.DeadSpace.Gizmo.Components;
 public sealed partial class GizmoTerminalComponent : Component
 {
     [DataField]
+    public bool ArcadeOnly;
+
+    public int CartridgeEpoch;
+
+    [DataField]
     public string BoardSlot = "gizmo_board";
 
     [DataField]
@@ -30,11 +35,16 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public float PanelDelay = 3f;
 
-    [DataField]
-    public int MaxSource = 6000;
+    public const int BoardLimit = 8000;
+    public const int BoardLines = 500;
 
     [DataField]
-    public int MaxBlocks = 20000;
+    public int MaxSource = BoardLimit;
+
+    public const int MaxBlockText = 25000;
+
+    [DataField]
+    public int MaxBlocks = MaxBlockText;
 
     [DataField]
     public SoundSpecifier UploadSound = new SoundPathSpecifier("/Audio/Machines/terminal_insert_disc.ogg");
@@ -42,9 +52,12 @@ public sealed partial class GizmoTerminalComponent : Component
     [DataField]
     public SoundSpecifier ErrorSound = new SoundPathSpecifier("/Audio/Machines/buzz-sigh.ogg");
 
+    public int BoardEpoch;
+    public (int Epoch, GizmoTerminalView View, string Blocks, int Page, int Top, int Left)? Draft;
     public EntityUid? Operator;
     public GizmoTerminalView? View;
     public TimeSpan NextView;
+    public TimeSpan NextUpload;
 
     public bool CombatUnlocked;
     public NetUserId? LastUnlockedBy;
@@ -65,12 +78,12 @@ public sealed partial class GizmoTerminalComponent : Component
     public int LoadEpoch;
 
     [DataField]
+    public (bool Active, string Board, string Layout, string? Original)? PanelDraft;
     public string LoadedName = "";
 
     [DataField]
     public bool LoadedGame;
 
-    [DataField]
     public List<GizmoOsFile> Files = new();
 }
 
@@ -135,6 +148,8 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
     public NetEntity? Operator;
     public bool Sharing;
     public GizmoTerminalView? View;
+    public string? Interface;
+    public int BoardEpoch;
     public readonly bool HasBoard;
     public readonly GizmoBoardStage Stage;
     public readonly List<GizmoTerminalPartInfo> Parts;
@@ -146,6 +161,7 @@ public sealed class GizmoTerminalBoundUserInterfaceState : BoundUserInterfaceSta
     public readonly bool HasDisk;
     public readonly GizmoDiskKind DiskKind;
     public readonly bool Short;
+    public int CartridgeEpoch;
     public readonly bool HasGame;
     public readonly string GameSource;
     public readonly bool Booted;
@@ -190,6 +206,9 @@ public sealed class GizmoTerminalUploadMessage : BoundUserInterfaceMessage
     public readonly string Source;
     public readonly string Blocks;
 
+    public string? Layout;
+    public bool CheckOnly;
+    public bool ClearLayout;
     public GizmoTerminalUploadMessage(string source, string blocks)
     {
         Source = source;
@@ -220,6 +239,9 @@ public enum GizmoTerminalEject : byte
 public sealed class GizmoTerminalWriteGameMessage : BoundUserInterfaceMessage
 {
     public readonly string Source;
+
+    public int CartridgeEpoch = -1;
+    public bool Overwrite;
 
     public GizmoTerminalWriteGameMessage(string source)
     {

@@ -5,6 +5,7 @@ using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
+using Content.Shared.Effects; //DS14
 
 namespace Content.Client.Weapons.Misc;
 
@@ -21,20 +22,36 @@ public sealed partial class TetherGunSystem : SharedTetherGunSystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<TetheredComponent, ComponentStartup>(OnTetheredStartup);
+        SubscribeLocalEvent<TetheredComponent, AfterAutoHandleStateEvent>(OnTetheredAfterState); //DS14
         SubscribeLocalEvent<TetheredComponent, ComponentShutdown>(OnTetheredShutdown);
-        SubscribeLocalEvent<TetherGunComponent, AfterAutoHandleStateEvent>(OnAfterState);
-        SubscribeLocalEvent<ForceGunComponent, AfterAutoHandleStateEvent>(OnAfterState);
         _overlay.AddOverlay(new TetherGunOverlay(EntityManager));
     }
 
-    private void OnAfterState(EntityUid uid, BaseForceGunComponent component, ref AfterAutoHandleStateEvent args)
+    //DS14-start
+    private void OnTetheredAfterState(EntityUid uid, TetheredComponent component, ref AfterAutoHandleStateEvent args)
     {
-        if (!TryComp<SpriteComponent>(component.Tethered, out var sprite))
+        if (!TryComp<SpriteComponent>(uid, out var sprite))
+        {
             return;
+        }
 
-        _sprite.SetColor((component.Tethered.Value, sprite), component.LineColor);
+        if (!component.ColorChanged)
+        {
+            component.OriginalColor = sprite.Color;
+        }
+
+        if (TryComp<ForceGunComponent>(component.Tetherer, out var force))
+        {
+            component.ColorChanged = true;
+            _sprite.SetColor((uid, sprite), force.LineColor);
+        }
+        else if (TryComp<TetherGunComponent>(component.Tetherer, out var tether))
+        {
+            component.ColorChanged = true;
+            _sprite.SetColor((uid, sprite), tether.LineColor);
+        }
     }
+    //DS14-end
 
     public override void Shutdown()
     {
@@ -96,28 +113,14 @@ public sealed partial class TetherGunSystem : SharedTetherGunSystem
         });
     }
 
-    private void OnTetheredStartup(EntityUid uid, TetheredComponent component, ComponentStartup args)
-    {
-        if (!TryComp<SpriteComponent>(uid, out var sprite))
-        {
-            return;
-        }
-
-        if (TryComp<ForceGunComponent>(component.Tetherer, out var force))
-        {
-            _sprite.SetColor((uid, sprite), force.LineColor);
-        }
-        else if (TryComp<TetherGunComponent>(component.Tetherer, out var tether))
-        {
-            _sprite.SetColor((uid, sprite), tether.LineColor);
-        }
-    }
-
     private void OnTetheredShutdown(EntityUid uid, TetheredComponent component, ComponentShutdown args)
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite))
             return;
 
-        _sprite.SetColor((uid, sprite), Color.White);
+        _sprite.SetColor((uid, sprite), component.OriginalColor); //DS14
+
+        if (TryComp<ColorFlashEffectComponent>(uid, out var flash)) //DS14
+            flash.Color = component.OriginalColor; //DS14
     }
 }

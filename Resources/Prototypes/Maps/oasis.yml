@@ -7,6 +7,9 @@
     Oasis:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -14,4
+          crate: -15,5
         - type: StationNameSetup
           mapNameTemplate: '{0} Oasis {1}'
           nameGenerator:

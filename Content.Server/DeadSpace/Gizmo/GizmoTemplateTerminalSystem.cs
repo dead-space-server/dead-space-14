@@ -29,17 +29,13 @@ public sealed partial class GizmoTemplateTerminalSystem : EntitySystem
     [Dependency] private IAdminManager _admins = default!;
     [Dependency] private IAdminLogManager _log = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
-    [Dependency] private IResourceManager _resources = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
     public const int MaxDirectoryEntries = 128;
-    private static readonly ResPath Root = new("/gizmo/board-templates");
     private readonly Dictionary<string, GizmoBoardTemplate> _templates = new(StringComparer.OrdinalIgnoreCase);
-    private int _entryCount;
-    private bool _loaded;
 
     public override void Initialize()
     {
@@ -47,11 +43,15 @@ public sealed partial class GizmoTemplateTerminalSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _templates.Clear();
-            _loaded = false;
         });
         SubscribeLocalEvent<GizmoTemplateTerminalComponent, ActivatableUIOpenAttemptEvent>(OnAttempt);
         SubscribeLocalEvent<GizmoTemplateTerminalComponent, InteractUsingEvent>(OnInteract);
         SubscribeLocalEvent<GizmoTemplateTerminalComponent, BoundUIOpenedEvent>(OnOpened);
+        SubscribeLocalEvent<GizmoTemplateTerminalComponent, BoundUIClosedEvent>((uid, _, ev) =>
+        {
+            if (ev.UiKey is GizmoTemplateUiKey.Key && !TerminatingOrDeleted(uid) && !_ui.IsUiOpen(uid, ev.UiKey))
+                _ui.SetUiState(uid, ev.UiKey, null);
+        });
         SubscribeLocalEvent<GizmoTemplateTerminalComponent, GizmoTemplateSave>(OnSave);
         SubscribeLocalEvent<GizmoTemplateTerminalComponent, GizmoTemplatePrint>(OnPrint);
     }
@@ -98,55 +98,7 @@ public sealed partial class GizmoTemplateTerminalSystem : EntitySystem
             return;
         }
 
-        if (!_loaded)
-        {
-            try
-            {
-                Load();
-                _loaded = true;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                Log.Error($"Failed to load gizmo templates: {e}");
-                _popup.PopupEntity(Loc.GetString("gizmo-template-io-error"), ent, args.Actor);
-                return;
-            }
-        }
-
         Refresh(ent.Owner);
-    }
-
-    private void Load()
-    {
-        var data = _resources.UserData;
-        data.CreateDir(Root);
-        _templates.Clear();
-        _entryCount = 0;
-        foreach (var file in data.DirectoryEntries(Root))
-        {
-            if (_entryCount >= MaxDirectoryEntries)
-            {
-                Log.Warning($"Gizmo template directory exceeds {MaxDirectoryEntries} entries. Skipping the remaining files.");
-                break;
-            }
-
-            _entryCount++;
-            if (!file.EndsWith(".json", StringComparison.Ordinal))
-                continue;
-            try
-            {
-                using var reader = data.OpenText(Root / file);
-                var template = GizmoBoardTemplate.Decode(reader);
-                if (template != null && template.Valid(_prototypes, _factory))
-                    _templates.TryAdd(template.Name, template);
-                else
-                    Log.Warning($"Ignored invalid gizmo template {file}");
-            }
-            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
-            {
-                Log.Error($"Failed to read gizmo template {file}: {e}");
-            }
-        }
     }
 
     private void Refresh(EntityUid uid)
@@ -158,10 +110,10 @@ public sealed partial class GizmoTemplateTerminalSystem : EntitySystem
     private void OnSave(Entity<GizmoTemplateTerminalComponent> ent, ref GizmoTemplateSave args)
     {
         var user = args.Actor;
-        if (!CanUse(ent.Owner, user) || !_loaded)
+        if (!CanUse(ent.Owner, user))
             return;
 
-        if (_entryCount >= MaxDirectoryEntries)
+        if (_templates.Count >= MaxDirectoryEntries)
         {
             _popup.PopupEntity(Loc.GetString("gizmo-template-full", ("limit", MaxDirectoryEntries)), ent, user);
             return;
@@ -188,27 +140,9 @@ public sealed partial class GizmoTemplateTerminalSystem : EntitySystem
             return;
         }
 
-        var path = Root / Guid.NewGuid().ToString("N");
-        try
+        if (template.Encode().Length > GizmoBoardTemplate.MaxEncodedLength)
         {
-            var encoded = template.Encode();
-            if (encoded.Length > GizmoBoardTemplate.MaxEncodedLength)
-            {
-                _popup.PopupEntity(Loc.GetString("gizmo-template-too-large"), ent, user);
-                return;
-            }
-
-            using (var writer = _resources.UserData.OpenWriteText(path))
-            {
-                _entryCount++;
-                writer.Write(encoded);
-            }
-            _resources.UserData.Rename(path, new ResPath(path.ToString() + ".json"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
-        {
-            Log.Error($"Failed to save gizmo template: {e}");
-            _popup.PopupEntity(Loc.GetString("gizmo-template-io-error"), ent, user);
+            _popup.PopupEntity(Loc.GetString("gizmo-template-too-large"), ent, user);
             return;
         }
 
@@ -248,7 +182,6 @@ public sealed class GizmoBoardTemplate
     public string Board = "";
     public GizmoBoardLayout Layout = new();
     public Dictionary<string, float> Joints = new();
-    public float EtchQuality;
     public string Source = "";
     public string Blocks = "";
     public bool Harmful;
@@ -262,7 +195,6 @@ public sealed class GizmoBoardTemplate
         Board = prototype,
         Layout = board.Layout.Clone(),
         Joints = new Dictionary<string, float>(board.Joints),
-        EtchQuality = board.EtchQuality,
         Source = board.Source,
         Blocks = board.Blocks,
         Harmful = board.Harmful,
@@ -270,29 +202,15 @@ public sealed class GizmoBoardTemplate
 
     public string Encode() => JsonSerializer.Serialize(this, Options);
 
-    public static GizmoBoardTemplate? Decode(TextReader reader)
-    {
-        var buffer = ArrayPool<char>.Shared.Rent(MaxEncodedLength);
-        try
-        {
-            var length = reader.ReadBlock(buffer, 0, MaxEncodedLength);
-            if (length == MaxEncodedLength && reader.Read() != -1)
-                return null;
-
-            return JsonSerializer.Deserialize<GizmoBoardTemplate>(buffer.AsSpan(0, length), Options);
-        }
-        finally
-        {
-            ArrayPool<char>.Shared.Return(buffer);
-        }
-    }
+    public static GizmoBoardTemplate? Decode(TextReader reader) =>
+        GizmoJson.Read<GizmoBoardTemplate>(reader, MaxEncodedLength, Options);
 
     public bool Valid(IPrototypeManager prototypes, IComponentFactory factory)
     {
         if (!ValidName(Name) || Board is not ("GizmoBoardSmall" or "GizmoBoardLarge" or "GizmoBoardThirtyTwo") ||
             !prototypes.TryIndex<EntityPrototype>(Board, out var entity) ||
             !entity.TryComp<GizmoBoardComponent>(out var board, factory) ||
-            Source is not { Length: <= 6000 } || Blocks is not { Length: <= 20000 } || Joints == null ||
+            Source is not { Length: <= GizmoTerminalComponent.BoardLimit } || Blocks is not { Length: <= GizmoTerminalComponent.MaxBlockText } || Joints == null ||
             Layout?.Parts is not { Count: > 0 } || Layout.Traces == null || Layout.Vias == null ||
             Layout.Parts.Any(p => p == null || string.IsNullOrEmpty(p.Part) || string.IsNullOrEmpty(p.Name)) ||
             GizmoNetlist.Validate(Layout, board.Width, board.Height, board.Copper, board.MaxParts, prototypes) != GizmoLayoutError.None)
@@ -306,10 +224,29 @@ public sealed class GizmoBoardTemplate
     {
         board.Layout = Layout.Clone();
         board.Joints = new Dictionary<string, float>(Joints);
-        board.EtchQuality = EtchQuality;
         board.Source = Source;
         board.Blocks = Blocks;
         board.Harmful = Harmful;
         board.Stage = GizmoBoardStage.Soldered;
+    }
+}
+
+internal static class GizmoJson
+{
+    internal static T? Read<T>(TextReader reader, int limit, JsonSerializerOptions? options = null) where T : class
+    {
+        var buffer = ArrayPool<char>.Shared.Rent(limit);
+        try
+        {
+            var length = reader.ReadBlock(buffer, 0, limit);
+            if (length == limit && reader.Read() != -1)
+                return null;
+
+            return JsonSerializer.Deserialize<T>(buffer.AsSpan(0, length), options);
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer, clearArray: true);
+        }
     }
 }

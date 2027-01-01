@@ -47,7 +47,8 @@ public sealed partial class RoundEndCreditsOverlay
             Modulate = Color.Transparent,
         };
 
-        _intro.AddChild(MakeLabel(Loc.GetString("round-end-credits-studio"), 14, DimColor, BoldFont));
+        _intro.AddChild(MakeLabel(Loc.GetString(Festive ? "new-year-credits-studio" : "round-end-credits-studio"),
+            14, Festive ? Gold : DimColor, BoldFont));
         _intro.AddChild(MakeLabel(string.IsNullOrWhiteSpace(_round.GamemodeTitle)
             ? Loc.GetString("round-end-credits-round-no-mode", ("roundId", _round.RoundId))
             : Loc.GetString("round-end-credits-round", ("roundId", _round.RoundId), ("gamemode", _round.GamemodeTitle)), 20, TextColor));
@@ -565,8 +566,12 @@ public sealed partial class RoundEndCreditsOverlay
             Margin = new Thickness(0, 120, 0, 40),
             MouseFilter = MouseFilterMode.Ignore,
         };
-        box.AddChild(MakeLabel(Loc.GetString("round-end-credits-outro-title"), 30, TextColor, BoldFont));
-        box.AddChild(MakeLabel(Loc.GetString("round-end-credits-studio"), 16, DimColor, BoldFont));
+        box.AddChild(MakeLabel(Loc.GetString(Festive ? "new-year-credits-ending" : "round-end-credits-outro-title"),
+            30, Festive ? Gold : TextColor, BoldFont));
+        if (Festive)
+            box.AddChild(MakeLabel(Loc.GetString("new-year-credits-thanks"), 18, TextColor));
+        box.AddChild(MakeLabel(Loc.GetString(Festive ? "new-year-credits-signature" : "round-end-credits-studio"),
+            16, Festive ? Cyan : DimColor, BoldFont));
         content.AddChild(box);
     }
 

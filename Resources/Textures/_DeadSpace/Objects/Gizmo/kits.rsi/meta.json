@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "compactcpu"
+    },
+    {
+      "name": "industrialcpu"
+    },
+    {
+      "name": "ecocpu"
+    },
+    {
+      "name": "channelcpu"
+    },
+    {
+      "name": "mathcpu"
+    },
+    {
+      "name": "graphicscpu"
+    },
+    {
+      "name": "lidar"
+    },
+    {
+      "name": "mapper"
+    },
+    {
+      "name": "scales"
+    },
+    {
+      "name": "proximity"
+    },
+    {
+      "name": "randomizer"
+    },
+    {
+      "name": "watchdog"
+    },
+    {
+      "name": "energylink"
+    },
+    {
+      "name": "backupcell"
+    },
+    {
+      "name": "networkscanner"
+    },
+    {
+      "name": "photo"
+    },
+    {
+      "name": "clip"
+    },
+    {
+      "name": "priority"
+    },
+    {
+      "name": "tooldrive"
+    },
+    {
+      "name": "pdalink"
+    },
+    {
+      "name": "tagwriter"
+    },
+    {
+      "name": "animator"
+    },
+    {
+      "name": "magboot"
+    },
+    {
+      "name": "guard"
+    },
+    {
+      "name": "impactlog"
+    },
+    {
+      "name": "distress"
+    },
+    {
+      "name": "companion"
+    },
+    {
+      "name": "bumper"
+    },
+    {
+      "name": "pigment"
+    },
+    {
+      "name": "synth"
+    },
+    {
+      "name": "raceclock"
+    },
+    {
+      "name": "holostage"
+    },
+    {
+      "name": "subboard"
+    },
+    {
+      "name": "panel"
+    },
+    {
+      "name": "cot"
+    },
+    {
+      "name": "eyes-alert",
+      "directions": 4
+    },
+    {
+      "name": "eyes-happy",
+      "directions": 4
+    },
+    {
+      "name": "eyes-sleep",
+      "directions": 4
+    },
+    {
+      "name": "eyes-normal",
+      "directions": 4
+    },
+    {
+      "name": "trim",
+      "directions": 4
+    },
+    {
+      "name": "show-heart"
+    },
+    {
+      "name": "show-star"
+    },
+    {
+      "name": "show-warning"
+    },
+    {
+      "name": "show-flag"
+    },
+    {
+      "name": "show-cat"
+    },
+    {
+      "name": "show-wave"
+    },
+    {
+      "name": "show-salute"
+    },
+    {
+      "name": "show-jump"
+    },
+    {
+      "name": "show-bow"
+    },
+    {
+      "name": "show-dance"
+    },
+    {
+      "name": "show-hat"
+    }
+  ]
+}

@@ -197,7 +197,7 @@ public sealed partial class GizmoRuntimeSystem
 
         var synth = Setting(ent, part, "tts").Text;
         if (synth != null && Usable(ent, synth, out var proto) && proto.Role == Role.SpeechSynthesizer)
-            WithVoice(ent, synth, () => _stationRadio.SendRadioMessage(ent.Owner, text, channel, ent.Owner));
+            WithVoice(ent, synth, text, () => _stationRadio.SendRadioMessage(ent.Owner, text, channel, ent.Owner));
         else
             _stationRadio.SendRadioMessage(ent.Owner, text, channel, ent.Owner);
         ent.Comp.Settings[part + ".result"] = V.One;
@@ -212,6 +212,10 @@ public sealed partial class GizmoRuntimeSystem
             !Operational(ent, Comp<GizmoCaseComponent>(ent)))
             return;
 
+        var fromGizmo = TryComp<GizmoRuntimeComponent>(args.MessageSource, out var source);
+        if (source?.ReplyingToGizmo == true)
+            return;
+
         foreach (var part in receivers)
         {
             if (!r.Net.LinkedToProcessor(r.Parts[part]) || StationChannel(ent, part, keys)?.ID != args.Channel.ID ||
@@ -222,7 +226,7 @@ public sealed partial class GizmoRuntimeSystem
             var sender = Name(args.MessageSource);
             r.Settings[part + ".sender"] = new V(sender);
             r.Settings[part + ".message"] = message;
-            Enqueue(ent, Ev.Signal, part, "signal", message, sender: sender);
+            Enqueue(ent, Ev.Signal, part, "signal", message, sender: sender, fromGizmo: fromGizmo);
         }
     }
 }

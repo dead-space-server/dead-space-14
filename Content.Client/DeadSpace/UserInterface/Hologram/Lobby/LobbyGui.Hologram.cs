@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using Content.Client.DeadSpace.NewYear;
+using Content.Shared.DeadSpace.NewYear;
+using Robust.Client.ResourceManagement;
 using Content.Client.DeadSpace.Stylesheets;
 using Content.Client.DeadSpace.UserInterface.Hologram.Lobby;
 using Content.Client.DeadSpace.UserInterface.Library;
@@ -54,6 +57,9 @@ public sealed partial class LobbyGui
     private BoxContainer _hologramActions = default!;
     private BoxContainer _hologramChat = default!;
 
+    private NewYearBackdrop? _newYearSky;
+    private Label? _newYearGreeting;
+    private bool _newYearActive;
     private bool _hologramActive;
     private LobbyCrowdSnapshotEvent? _hologramShownSnapshot;
     private bool _hologramRoundShown;
@@ -77,6 +83,15 @@ public sealed partial class LobbyGui
         BuildHologramLayout();
         MainContainer.AddChild(_hologramLayout);
         InitializeClassicLobby();
+        _newYearGreeting = new Label
+        {
+            Text = Loc.GetString("new-year-lobby-hello"),
+            FontColorOverride = Color.FromHex("#F7CE91"),
+            Margin = new Thickness(0, 0, 12, 0),
+            Visible = false,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        _classicSubtitle.AddChild(_newYearGreeting);
 
         StationTime.AddStyleClass(HologramLobbyStyleClass.Caption);
 
@@ -132,6 +147,26 @@ public sealed partial class LobbyGui
     private void UpdateHologramVisibility()
     {
         var setup = CharacterSetupState.Visible;
+        var festive = _hologramCfg.GetCVar(NewYearDisplay.Active);
+        if (_newYearActive != festive)
+        {
+            _newYearActive = festive;
+            RoundStartTitle.Text = Loc.GetString(festive ? "new-year-lobby-title" : "lobby-state-round-start-title");
+            if (_newYearGreeting != null)
+                _newYearGreeting.Visible = festive;
+
+            if (festive && _newYearSky == null)
+            {
+                _newYearSky = new NewYearBackdrop(_hologramCfg, IoCManager.Resolve<IResourceCache>(), false);
+                AddChild(_newYearSky);
+                SetAnchorPreset(_newYearSky, LayoutPreset.Wide);
+                _newYearSky.SetPositionInParent(MainContainer.GetPositionInParent());
+            }
+        }
+
+        if (_newYearSky != null)
+            _newYearSky.Visible = festive && !setup && !ShowGUI.Pressed;
+
         var art = _hologramCfg.GetCVar(CCCCVars.Background) == nameof(BackgroundType.Image);
         _hologramPage.Visible = _hologramActive;
         _hologramArt.Visible = _classicActive && art;

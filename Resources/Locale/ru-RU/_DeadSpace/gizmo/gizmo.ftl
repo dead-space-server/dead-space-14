@@ -1,6 +1,6 @@
-job-name-tech-engineer = Техник-инженер
-job-description-tech-engineer = Собирайте гизмосы: печатайте платы, разводите дорожки, травите, паяйте и программируйте. Чините сломанную технику и лечите её от вирусов.
-JobTechEngineer = Техник-инженер
+job-name-tech-engineer = Робототехник
+job-description-tech-engineer = Собирайте роботов и дронов, паяйте платы и пишите программы для гизмосов. Чините технику и удаляйте вирусы.
+JobTechEngineer = Робототехник
 
 stack-gizmo-solder = припой
 
@@ -67,7 +67,7 @@ gizmo-script-error-variables = Закончилась память под пер
 machine-malfunction-blocked = Экран мигает и гаснет. Машина сломана.
 machine-malfunction-examine = [color=orange]Из корпуса летят искры. Машина неисправна, нужен мультитул.[/color]
 machine-malfunction-repaired = Машина снова работает.
-station-event-machine-malfunction-announcement = Внимание: зафиксирован скачок напряжения в сети станции. Часть оборудования вышла из строя. Инженерам и техникам НИО необходимо провести ремонт.
+station-event-machine-malfunction-announcement = Внимание: зафиксирован скачок напряжения в сети станции. Часть оборудования вышла из строя. Инженерам и робототехникам необходимо провести ремонт.
 
 ## Монтажный стол
 
@@ -104,7 +104,7 @@ gizmo-layout-error-invalidrotation = Недопустимый угол пово�
 
 gizmo-stage-blank = чистая
 gizmo-stage-drawn = разведена
-gizmo-stage-etched = вытравлена
+gizmo-stage-soldering = пайка
 gizmo-stage-soldered = запаяна
 gizmo-stage-burnt = сгорела
 
@@ -116,8 +116,8 @@ gizmo-tool-move = Двигать
 gizmo-tool-rotate = Поворот
 gizmo-tool-undo = Отменить
 gizmo-tool-clear = Очистить
-gizmo-tool-hint = { $rotate } — поворот   ПКМ — удалить
-gizmo-board-zoom-hint = Колесо — масштаб   СКМ — сдвиг
+gizmo-tool-hint = { $rotate } - поворот   ПКМ - удалить
+gizmo-board-zoom-hint = Колесо - масштаб   СКМ - сдвиг
 gizmo-warn-rotated-wired-part = У детали { $part } сместились подключённые контакты. Дорожки остались на месте. Проверьте соединения.
 gizmo-layer-top = Слой: верх
 gizmo-layer-bottom = Слой: низ
@@ -144,20 +144,7 @@ gizmo-solder-good = Неплохо
 gizmo-solder-cold = Холодная пайка
 gizmo-solder-hot = Перегрев
 
-## Травильная ванна
 
-gizmo-etch-title = Травильная ванна
-gizmo-etch-start = Опустить в кислоту
-gizmo-etch-pull = Достать!
-gizmo-etch-eject = Забрать плату
-gizmo-etch-no-board = Кислоты: { $acid } ед. (нужно { $need }). Вставьте разведённую плату.
-gizmo-etch-status = Плата: { $stage }. Кислоты: { $acid } ед. (нужно { $need }).
-gizmo-etch-last = Качество травления: { $quality }%.
-gizmo-etch-not-drawn = Сначала разведите дорожки на монтажном столе.
-gizmo-etch-no-acid = Нужно хотя бы { $need } ед. серной или фторсерной кислоты.
-gizmo-etch-under = Недотрав: между дорожками осталась медь ({ $count } перемычек).
-gizmo-etch-over = Перетрав: кислота съела { $count } участков дорожек.
-gizmo-etch-perfect = Идеальное травление!
 
 ## Терминал
 
@@ -173,7 +160,7 @@ gizmo-terminal-link-cold = холодная пайка
 gizmo-terminal-link-short = короткое замыкание
 gizmo-terminal-link-unpowered = нет питания
 gizmo-terminal-link-missing = нет дорожки до процессора
-gizmo-terminal-short = Плюс и минус сошлись. Так бывает, если плату достали из кислоты слишком рано.
+gizmo-terminal-short = Короткое замыкание. Проверьте дорожки питания.
 gizmo-terminal-errors = Ошибки:
 gizmo-terminal-tab-blocks = Блоки
 gizmo-terminal-tab-code = Код
@@ -205,6 +192,8 @@ gizmo-terminal-write-virusadware = Записать вирус «Блокиро�
 gizmo-terminal-eject-disk = Достать диск
 
 gizmo-terminal-help =
+    help parts   help button1   help save   help git   help bench   help siren   help multitool
+    :help editor   :help functions   :help examples   :help robots   :help radio
     write деталь "поле" значение · out деталь "команда"
     on change деталь · новое значение в value. on enter / leave · предмет в зоне датчика.
     out arm1 "grab" / "drop" / "insert" / "take" / "north" / "east" / "south" / "west"
@@ -239,6 +228,8 @@ gizmo-terminal-help =
     say <динамик> "текст"
     write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
     write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
+    write gps1 "grid:1" vector(12.5, 5.5) · :help gps
+    write motor1 "seat" "bed" · :help seat
     show <экран> значение
     beep <динамик>
     timer <имя> секунды
@@ -339,11 +330,10 @@ gizmo-runtime-error = Ошибка в строке { $line }: { $message }
 gizmo-runtime-halted = Процессор завис.
 
 gizmo-board-stage-blank = Плата чистая.
-gizmo-board-stage-drawn = На плате нарисованы дорожки. Её пора травить.
-gizmo-board-stage-etched = Плата вытравлена, детали можно паять.
+gizmo-board-stage-drawn = Разводка готова. Нажмите «К пайке» на монтажном столе.
+gizmo-board-stage-soldering = Плата на пайке. Завершите работу на монтажном столе.
 gizmo-board-stage-soldered = Детали запаяны.
 gizmo-board-stage-burnt = [color=red]Плата сгорела.[/color]
-gizmo-board-etch-quality = Качество травления: { $quality }%.
 gizmo-board-programmed = В процессор залита прошивка.
 gizmo-board-unlocked = [color=red]На плате стоит прошивка без протоколов безопасности.[/color]
 
@@ -512,11 +502,11 @@ gizmo-game-sprite-berries = Ягоды
 gizmo-game-sprite-hamster = Хомяк
 gizmo-game-sprite-pipe = Труба
 
-gizmo-os-booted = Оболочка готова. Команды: help, motd, ls, edit, blocks, play, disk.
+gizmo-os-booted = Оболочка готова. Команды: help, motd, hub, edit, blocks, play, disk.
 gizmo-os-booting = Ещё грузится.
 gizmo-os-not-found = Нет такой команды.
-gizmo-os-editor = Редактор открыт. :help показывает команды Vim. i пишет, Esc выходит, :w имя сохраняет, :e имя грузит, :make проверяет.
-gizmo-os-help = help, motd, ls, edit, blocks, play, disk, load имя, rm имя. В редакторе: :help :w :wq :e :make :make game :flash :flashcart :run :q
+gizmo-os-editor = Ввод через i, выход через Esc. :hub открывает проекты, :nuggets библиотеки, :make проверяет код.
+gizmo-os-help = help   help parts   help save   help git   help bench   help siren   help robots   help functions   edit   hub   nuggets   blocks   play   disk
 gizmo-os-launched = Запущено { $name }. Тег сверху только переключает уже открытое.
 gizmo-os-tag-empty = Тег { $tag } пуст. В оболочке набери { $name }.
 gizmo-os-empty = Файлов нет.
@@ -683,13 +673,13 @@ gizmo-slot-control = Встраиваемый контроллер
 gizmo-block-throw = Бросить
 gizmo-block-replay = Воспроизвести
 gizmo-case-unpowered = Для работы закрепите корпус и подведите питание.
-gizmo-case-arm-incompatible = Контроллер руки требует корпус манипулятора.
-gizmo-over-budget = Пропущено событий или операций из-за перегрузки платы — { $count }.
+gizmo-case-arm-incompatible = Контроллер руки работает в корпусе манипулятора, робота или дрона.
+gizmo-over-budget = Плата перегружена. Пропущено { $count } событий или операций.
 gizmo-charge-armed = Заряд взведён!
 gizmo-light-shared = Все светодиоды управляют одним источником света.
 gizmo-disasm-title = GZ-4 · Дизассемблер
 gizmo-disasm-stage = Трассировка { $stage } / { $total }
-gizmo-disasm-input = x — память    0–9, A–F — R0    Enter — ввод    q — выход
+gizmo-disasm-input = x - память    0-9, A-F - R0    Enter - ввод    q - выход
 gizmo-disasm-retry = Ошибка. Трассировка начата заново.
 
 
@@ -710,12 +700,8 @@ gizmo-role-fancharge = направленный заряд
 
 gizmo-solder-station = ПАЙКА  /  КОНТАКТЫ
 gizmo-solder-guide = 1  Зажмите ЛКМ на ножке
-    2  В зелёной зоне — ПКМ
+    2  В зелёной зоне нажмите ПКМ
     3  Во второй отпустите ЛКМ
-gizmo-etch-window = Извлекайте плату в зелёной зоне от { $low } до { $high } %
-gizmo-etch-early = { $percent } %   /   Идёт травление. Подождите до зелёной зоны.
-gizmo-etch-lift = { $percent } %   /   Доставайте плату сейчас!
-gizmo-etch-late = { $percent } %   /   Перетрав. Извлеките плату.
 
 gizmo-solder-flip = Перевернуть плату
 gizmo-solder-to-back = Лицевая  →  Перевернуть
@@ -819,3 +805,743 @@ ent-GizmoCaseController = многокнопочный пульт гизмоса
     .desc = Поставьте несколько кнопок на плату и нажимайте их по отдельности через меню пульта.
 gizmo-robot-stopped = Включена аварийная остановка.
 gizmo-robot-flat = Батарея разряжена. Поставьте робота на станцию зарядки боргов.
+
+gizmo-bench-begin = К пайке
+gizmo-bench-edit = Вернуться к разводке
+gizmo-bench-repair = Перепаять контакты
+gizmo-bench-remove = Выпаять деталь
+gizmo-bench-strip = Выпаять всё
+gizmo-bench-fixed = Сначала выпаяйте деталь { $part }. Установленные детали отмечены бирюзовой полосой.
+gizmo-bench-strip-first = Перед очисткой платы выпаяйте оставшиеся детали.
+gizmo-bench-recycle = Разобрать деталь
+gizmo-recycled = Вы разобрали деталь «{ $part }». Стол выдаст материалы, когда накопится целый лист.
+gizmo-schematic-name = Название схемы
+gizmo-schematic-library = Мои схемы
+gizmo-schematic-save = Запомнить схему
+gizmo-schematic-load = Загрузить
+gizmo-schematic-limit = Укажите название до 40 символов. Если все 16 мест заняты, сохраните под старым именем.
+gizmo-schematic-saved = Схема «{ $name }» сохранена.
+gizmo-schematic-empty = Выберите сохранённую схему или разместите детали на плате.
+
+gizmo-block-function = Функция
+gizmo-block-call = Вызвать
+gizmo-block-return = Вернуть
+gizmo-block-hand = Рука
+gizmo-block-slot = Номер слота для take
+gizmo-block-hint-args = Аргументы через запятую
+gizmo-script-unknown-call = Функция { $name } не объявлена.
+gizmo-script-arity = Проверьте вызов { $name }. Нужное число аргументов равно { $count }.
+gizmo-script-call-depth = Слишком много вложенных вызовов. Проверьте, где функция вызывает себя.
+
+gizmo-target-item = ближайший предмет
+gizmo-target-door = ближайшая дверь
+gizmo-target-machine = ближайшая машина
+gizmo-target-object = ближайший объект
+gizmo-target-nextobject = следующий объект
+
+gizmo-scope-title = Осциллограф гизмоса
+gizmo-scope-code = Последняя выполненная строка
+gizmo-scope-vars = Переменные
+gizmo-scope-trace = История выполнения
+gizmo-scope-pins = Питание и сигналы
+gizmo-scope-pause = Пауза
+gizmo-scope-resume = Продолжить
+gizmo-scope-step = Следующее событие
+gizmo-scope-empty = На плате нет работающей программы.
+gizmo-scope-locked = Проверьте доступ к корпусу и отключите второй осциллограф.
+
+gizmo-script-flow = Проверьте имя, аргументы и допустимость операции.
+gizmo-script-wait = Действие не завершилось за 30 секунд.
+gizmo-script-limit = Превышен лимит коллекции или очереди.
+
+gizmo-config = Настройка мультитулом. Введите имя = значение
+gizmo-config-ok = Настройки сохранены на плате.
+
+gizmo-hat-remove = Снять головной убор
+
+gizmo-unclip = Отсоединить гизмос
+
+gizmo-part-compactcpu = компактный микроконтроллер
+gizmo-part-industrialcpu = промышленный микроконтроллер
+gizmo-part-ecocpu = экономичный микроконтроллер
+gizmo-part-channelcpu = многоканальный микроконтроллер
+gizmo-part-mathcpu = вычислительный сопроцессор
+gizmo-part-graphicscpu = графический сопроцессор
+gizmo-part-lidar = лидар
+gizmo-part-mapper = картограф
+gizmo-part-scales = электронные весы
+gizmo-part-proximity = датчик сближения
+gizmo-part-randomizer = генератор случайных чисел
+gizmo-part-watchdog = сторожевой таймер
+gizmo-part-energylink = передатчик энергии
+gizmo-part-backupcell = резервная батарея
+gizmo-part-networkscanner = сетевой сканер
+gizmo-part-photo = модуль наблюдения
+gizmo-part-clip = модуль крепления
+gizmo-part-priority = блок приоритетов
+gizmo-part-tooldrive = инструментальный привод
+gizmo-part-pdalink = адаптер КПК
+gizmo-part-tagwriter = программатор меток
+gizmo-role-automation = модуль автоматики
+
+gizmo-parts-filter = Название или префикс детали
+gizmo-tool-lock = Закрепить детали
+gizmo-tool-redo = Вернуть
+gizmo-server-a = Модуль A
+gizmo-server-b = Модуль B
+
+gizmo-version-not-found = На плате нет такой доступной версии.
+
+gizmo-bench-export = На диск
+gizmo-bench-import = С диска
+gizmo-bench-disk-hand = Возьмите диск данных в активную руку.
+gizmo-bench-exported = Схема записана на диск.
+
+gizmo-import-error = Проверьте библиотеку { $name }, её зависимости и общий размер программы.
+gizmo-import-ok = Программа с библиотеками прошла проверку.
+
+gizmo-accept-item = Взять предложенный предмет
+gizmo-offer-item = Робот предлагает { $item }. Возьмите предмет через контекстное меню робота за 10 секунд.
+
+gizmo-part-animator = привод мимики
+
+gizmo-part-magboot = магнитные опоры
+
+gizmo-part-guard = щит робота
+
+gizmo-part-impactlog = регистратор удара
+
+gizmo-part-distress = аварийный маячок
+
+gizmo-part-companion = ядро характера
+
+gizmo-part-bumper = контактный бампер
+
+gizmo-part-pigment = колориметр
+
+gizmo-part-synth = тональный генератор
+
+gizmo-part-raceclock = судейский модуль
+
+gizmo-part-holostage = сценический проектор
+
+gizmo-part-subboard = разъём дочерней платы
+
+gizmo-access-kit = Настроить гизмос мультитулом
+gizmo-access-help = deny=arm,move или allow=arm. Ещё есть radio, station, people, audio и weapons. Для границы введите zone=mark на двух углах, затем zone=on. Запрещено
+gizmo-access-pet = Погладить
+gizmo-access-hug = Обнять
+
+gizmo-net-map = Схема / проверки
+gizmo-net-line = Цепь { $id }
+gizmo-contact-label = Подпись и Enter
+
+gizmo-attach-board = Подключить дочерний гизмос
+gizmo-detach-board = Отсоединить дочерний гизмос
+
+gizmo-match-watch = Зритель. Рекорд картриджа { $best }
+gizmo-match-player = Игрок { $seat }. Рекорд картриджа { $best }
+
+gizmo-part-powerfeed = Энергетический интерфейс
+gizmo-role-powerfeed = энергетический интерфейс
+gizmo-part-airfeed = Интерфейс воздушной сигнализации
+gizmo-role-airfeed = интерфейс воздушной сигнализации
+gizmo-part-securityfeed = Охранный интерфейс
+gizmo-role-securityfeed = охранный интерфейс
+gizmo-part-sciencefeed = Исследовательский интерфейс
+gizmo-role-sciencefeed = исследовательский интерфейс
+gizmo-part-crewfeed = Интерфейс манифеста
+gizmo-role-crewfeed = интерфейс манифеста
+gizmo-part-shiftclock = Станционные часы
+gizmo-role-shiftclock = станционные часы
+gizmo-feed-linked = Подключение установлено. Источник данных: { $source }.
+gizmo-feed-denied = Нет доступа к прибору. Проверьте ID-карту и права на настройку платы.
+
+gizmo-schematic-size = Файл схем переполнен. Сохраните схему на диск.
+
+gizmo-guide-status = Подключение
+gizmo-guide-pins = Контакты
+gizmo-guide-parts = Детали платы. Для подробностей введите help и имя детали.
+gizmo-guide-unknown = Деталь не найдена. Проверьте имена на плате.
+gizmo-guide-none = На плате нет доступных деталей.
+gizmo-guide-alias = В коде используйте имя { $name }.
+gizmo-guide-commands = Команды и события
+gizmo-guide-fields = Поля для read
+gizmo-guide-feed = Для привязки щёлкните корпусом по прибору с нужной ID-картой.
+gizmo-guide-example = Пример для этой платы
+gizmo-guide-passive = Работает без отдельной команды.
+gizmo-guide-throw = Из руки предмет летит к цели или вперёд. Тяговый модуль бросает вперёд.
+gizmo-guide-throw-missing = Нужен модуль руки или тяговый модуль.
+gizmo-guide-index = :help parts   :help button1   :help save   :help bench   :help siren   :help robots   :help multitool   :help radio   :help throw   :help editor   :help functions   :help events   :help ui   :help game   :help examples   :help errors
+gizmo-guide-keys = Вверх, вниз, PgUp, PgDn. Закрыть по Esc или Q.
+
+gizmo-reject-item = Отказаться от предмета
+
+gizmo-race-winner = Победитель { $robot }! Время { $time } с.
+
+gizmo-guide-examples = Пример загружает программу и панель. Сохраните текущий текст. Запись на плату выполняет только :flash.
+gizmo-guide-events = Укажите событие после on. Для датчиков delta задаёт порог изменения, cooldown задаёт паузу в секундах.
+gizmo-guide-functions = В скобках указаны параметры. Многоточие означает, что аргументы зависят от операции.
+gizmo-guide-ui =
+    GizmoUI
+    Справочник по тегу или атрибуту. Введите :help ui slider или :help GizmoUI tiles.
+    :ui   :preview   :board   :make   :flash
+    screen page row column grid table scroll when
+    style heading text icon lamp readout progress meter chart log
+    button switch input slider select number stepper tabs list dpad keypad
+    id value options name min max step equals unit lines
+    theme color background size align gap cols weights height
+    mode wall tiles glow marquee mount network limits
+    :example dispatch   :example batch   :example pilot
+    Монтаж. Возьмите дисплей в руку и нажмите ЛКМ по стене. Снимайте гаечным ключом.
+    Том 9 содержит справочник и готовые панели. Команда :example air загружает программу и разметку.
+gizmo-guide-game = Откройте :game, напишите обработчики, проверьте программу и запустите её через :run. Запишите игру на картридж командой :flashcart.
+gizmo-guide-errors = Проверьте цель, расстояние, свободную руку и выбранный отсек.
+gizmo-guide-access = Проверьте карту, доступ к оборудованию и питание. Если истекло время ожидания, проверьте условие события.
+
+gizmo-example-locked = Сначала откройте замок платы.
+gizmo-example-busy = Сохраните оба буфера. Команда :example! имя заменит код и разметку.
+
+gizmo-editor-rewrite = Изменение отклонено. Проверьте имя, совпадения и размер программы.
+
+gizmo-preview-scheme = Просмотр и сравнение
+gizmo-preview-cost = Стоимость деталей
+gizmo-preview-resources = Контакты { $pins }, медь { $copper }
+gizmo-preview-missing = Без цены { $n } шт.
+gizmo-preview-diff = Изменения к текущей плате
+gizmo-preview-traces = Дорожки +{ $add } / -{ $del }
+gizmo-preview-vias = Переходы +{ $add } / -{ $del }
+
+gizmo-pda-prompt = Команда для гизмоса. До 96 символов.
+
+gizmo-dock-check = Диагностика робота
+gizmo-dock-unload = Выгрузить груз
+gizmo-dock-flash = Скопировать программу с платы в руке
+gizmo-dock-swap = Заменить плату робота
+
+gizmo-part-siren = модуль проблесковых маяков
+
+gizmo-guide-save =
+    Откройте GizmoHUB кнопкой на терминале или командой :hub. В оболочке введите hub.
+    Войдите в аккаунт SS14. Сервер может потребовать привязку Discord и стаж работы в НИО. Писать код, собирать платы и играть можно без HUB.
+    Выберите «Мои», создайте закрытый репозиторий и укажите имя работы. Нажмите кнопку сохранения под просмотром.
+    :w lamp откроет окно с именем lamp. Подтвердите сохранение в выбранном репозитории.
+    В :board сохранится код. В :ui сохранится разметка. В :game сохранится игра.
+    «С платы» берёт прошивку, блоки, схему и панель со вставленной платы. Изменения в редакторе сначала прошейте через :flash.
+    «Обзор» показывает опубликованные работы. В «Топе» они отсортированы по лайкам. Копия попадает в «Мои».
+    Для загрузки выберите файл и версию. Проверьте содержимое справа. Подтвердите замену черновика повторным нажатием.
+    У каждого файла есть история версий. При публикации репозитория она станет видна всем участникам HUB.
+    Игры и карты открываются в «Пикселе». Схемы открываются на монтажном столе. Для библиотек введите :help nuggets.
+    В «Народных» собраны работы игроков, которые выбрали админы. Откройте «Обучение» или введите :learn для примеров.
+    В «Станциях» выберите карту, отдел и номер точки GPS. Скопируйте команду в обработчик события.
+
+gizmo-guide-nuggets =
+    Напишите в редакторе отдельную функцию без обработчиков событий.
+    function bonus(n)
+      return n * 2
+    end
+    Откройте :hub, создайте проект и выберите «Добавить файл». Введите points и нажмите «В Nuggets».
+    Для общего доступа откройте «Управление» и опубликуйте проект. Проверьте все версии файлов.
+    В другом проекте откройте :nuggets, выберите автора и версию. Нажмите pull. Редактор останется как был.
+    В начале программы напишите include points. В обработчике можно вызвать score = bonus(5).
+    Для точной версии укажите include points v3. При сборке копия функций занимает часть лимита кода.
+    На другом терминале откройте HUB или введите libs в sh. Для удаления своей копии введите drop points.
+
+gizmo-guide-git =
+    Вводите команды в sh. Названия с пробелами берите в кавычки.
+    init rover   Создать закрытый проект. Для существующего проекта введите use rover.
+    add main   Запомнить текущий текст как main. Перед push повторите add после правок.
+    add ui panel   Добавить открытую разметку. Для функций есть add lib points, для игры add game race.
+    status   Показать список. reset очищает список, редактор остаётся как был.
+    push   Сохранить все добавленные файлы вместе. Для публичного проекта используйте push!
+    pull code main   Загрузить код из выбранного проекта. Для замены черновика есть pull! code main.
+    pull Astra/Математика points v3   Взять библиотеку. В коде напишите include points.
+    libs   Обновить список библиотек. Подробности в :help nuggets.
+    В карточке проекта можно изменить описание. В Issues игроки пишут замечания, автор меняет статус.
+
+gizmo-guide-bench =
+    Выпаяйте деталь, чтобы освободить её место и вернуться к разводке. Бирюзовая полоска отмечает припаянные детали.
+    Для повторного использования схемы откройте GizmoHUB на монтажном столе, выберите репозиторий и нажмите «Сохранить схему».
+    Чтобы собрать копию, вставьте подходящую заготовку. В HUB выберите схему или плату, затем нужную версию.
+    Проверьте дорожки и расположение деталей. После загрузки подтвердите разводку на столе и приступайте к пайке.
+    Без заготовки доступен просмотр. Материалы, припой и детали для каждой копии понадобятся свои.
+
+gizmo-guide-siren =
+    Модуль проблесковых маяков   +  -  s
+    Работает на восьми шасси, рамке, программируемой тележке и сигнализации. На других устройствах свет и звук не включатся.
+    siren("medical","security",6)   медицинские огни и сирена шлема СБ на 6 секунд
+    Свет   medical, security, amber. Звук   medical, security, silent.
+    siren("amber","silent",5)   только свет
+    Мультитулом введите отдельно sirenlight=security и sirensound=medical. Вызов siren(1) включит эту пару на 6 секунд.
+    siren("off") выключает модуль сразу. Длительность от 1 до 10 секунд, пауза после остановки 3 секунды.
+    Поля light и sound показывают текущие режимы. При volume=0, deny=audio или занятом звуковом канале могут остаться только огни.
+    Код для кнопки и панели   :help beacon-demo
+    Сбоку виден ближний маяк. При развороте цвета меняются местами. У рамки, тележки и сигнализации один ракурс.
+
+gizmo-guide-robots =
+    Шасси и перевозка
+    На санитаре write motor1 "seat" "bed" раскладывает даже пустое кресло. Режим "chair" поднимает спинку, а "auto" возвращает автоматику.
+    При критическом состоянии и после смерти пассажир всегда лежит. read(motor1, "seat") даёт режим. Поля occupied и reclined показывают, занято ли кресло и разложено ли оно.
+    Для движения нужен сервопривод. Дроны летают сами. Доступ через шлюз даёт вставленная карта. Рука держит один предмет.
+    На санитаре выберите пациента в крите или после смерти. Для strap() и unstrap() нужна рука.
+    Когда кресло занято, шапка скрыта. В крите и после смерти кресло раскладывается по центру. После стабилизации спинка поднимается.
+    См. также help arm1, help dock, help eyes и help siren.
+
+gizmo-guide-multitool =
+    Вводите по одной настройке в меню мультитула
+    volume=35 задаёт предел громкости. Ноль отключает звук.
+    deny=arm,weapons запрещает руку и оружие. allow=arm возвращает доступ к руке.
+    Другие ограничения   move, station, people, audio, radio.
+    sirenlight=amber и sirensound=silent задают режимы для siren(1).
+    zone=mark отмечает один угол. Повторите на противоположном углу и введите zone=on. Для отмены есть zone=off.
+    Для обновления платы см. help network.
+
+gizmo-guide-radio =
+    Связь и подтверждение доставки
+    На приёмнике задайте write wifi1 "address" "dock". На отправителе укажите write wifi1 "to" "dock", затем send wifi1 "check".
+    При рассылке всем получатели обслуживаются по кругу. Под нагрузкой часть сообщений пропускается.
+    Поля delivered и skipped описывают последнюю отправку. Для важного действия дождитесь ответа приёмника и задайте тайм-аут.
+    Для network("flash","dock") нужны сервер, общий оператор, общий канал и совместимая плата. На приёмнике разрешите адрес отправителя через firmware=имя на 30 секунд. Отмена через firmware=off.
+
+gizmo-guide-editing =
+    Файлы   :hub   :nuggets   :help git   :version 1   :errors
+    Режимы   :board   :ui   :game   :preview   :make   :flash   :flashcart
+    Примеры   :example   :example air   :example! air заменяет черновик
+    Подсказки   :help save   :help bench   :help multitool   :help siren
+
+gizmo-guide-alarm =
+    alarm(1) включает встроенный сигнал настенной сигнализации. alarm(0) выключает его. Для выбора огней и звука установите отдельный модуль и откройте help siren.
+
+gizmo-guide-photo =
+    picture() сохраняет на плате значки и позиции до 12 видимых объектов. Снимок смотрят на осциллографе. Поле last возвращает подпись. Новый снимок заменяет старый. picture("clear") стирает его.
+
+gizmo-guide-eyes =
+    eyes("blink") даёт одно моргание. eyes("off") возвращает штатный визор. Для жеста попробуйте emote("wave"), для номера на корпусе paint("number",42).
+
+gizmo-guide-dock =
+    dock(1,"unload") отправляет на зарядку при низком заряде. dock("now","unload") отправляет сразу. Инструменты останутся в кассете. После зарядки робот вернётся к доступной цели.
+
+gizmo-guide-arm =
+    Выберите нож и выполните grab arm1. Затем выберите хлеб и выполните apply arm1. Подставьте имя своей руки. Для броска выберите цель и используйте throw arm1.
+
+gizmo-guide-watchdog =
+    Подавайте сигнал сторожевому таймеру чаще чем раз в 15 секунд. listen("backup") разрешает откат к сохранённой безопасной версии.
+
+gizmo-guide-note =
+    Звуки   ding, beep, boop, chime, click. Длительность от 0,05 до 2 секунд. Громкость ограничена настройкой volume.
+
+gizmo-guide-gps =
+    Маршрут GPS по координатам
+    write gps1 "grid:1" vector(12.5, 5.5) запишет точку 1 на сетке станции. Она движется вместе со станцией.
+    write gps1 "map:2" vector(40, -7) задаст точку 2 в координатах карты. Она останется на месте.
+    Укажите номер от 1 до 16. Координаты от -8192 до 8192. После записи проверьте read(gps1, "result").
+    read(gps1, "exists:1") проверяет наличие точки. Поля grid:1 и map:1 возвращают вектор. Для отдельных чисел есть gridx:1, gridy:1, x:1 и y:1.
+    Для разового рейса выполните write gps1 "select" 1 и drive motor1 beacon.
+    drive motor1 patrol обходит точки по номерам и пропускает недоступные. Менять точки можно в пути. write gps1 "clear" 2 удалит вторую.
+gizmo-guide-seat =
+    На санитаре write motor1 "seat" "bed" раскладывает даже пустое кресло. Режим "chair" поднимает спинку, а "auto" возвращает автоматику.
+    При критическом состоянии и после смерти пассажир всегда лежит. read(motor1, "seat") даёт режим. Поля occupied и reclined показывают, занято ли кресло и разложено ли оно.
+gizmo-guide-motion =
+    Цель задаётся объектом, вектором координат или направлением и числом клеток. Пример шага вперёд   move("forward",1).
+    move(vector(x, y)) действует в пределах 15 клеток. Для дальних поездок используйте GPS. См. :help gps.
+
+gizmo-guide-machine =
+    Для станка запросите recipes, materials, queue или jobs. Для почты используйте destinations, address, recipient, mail и forward. Для мусоропровода есть pressure, count, ready. Подписка на прибытие через machine("watch").
+
+gizmo-guide-station =
+    Подписка   station("watch"), отмена   station("unwatch"). Для шлюза выберите первую дверь и вызовите station("cycle","in",otherDoor,vent). Проверяйте cycleState, для остановки есть cancelCycle.
+
+gizmo-save-storage-failed = Изменения остались в памяти. Сервер не смог записать файлы. Повторите сохранение.
+
+gizmo-guide-ui-unknown = Тема GizmoUI не найдена. Выберите имя из списка.
+
+gizmo-guide-ui-screen =
+    screen   Экран
+    Один корень на файл. Дочерние элементы идут сверху вниз. Группы задают раскладку, а параметры screen управляют темой, совместной работой и видом снаружи.
+    <screen theme="medical" gap="6">
+      <text>OK</text>
+    </screen>
+    :help ui theme   :help ui mode   :help ui wall   :help ui tiles
+
+gizmo-guide-ui-page =
+    page   Страница
+    Ставьте прямо в screen. Первой открывается первая объявленная страница. Элементы вне страниц видны всегда. Из on click вызовите ok = page("main"). Успешный переход вернёт 1.
+    <page id="main"><text>OK</text></page>
+    :help ui mode   :help ui id
+
+gizmo-guide-ui-row =
+    row   Строка
+    Ставит соседей слева направо. Для двух карточек добавьте две column. Задайте gap самой строке, чтобы изменить расстояние между ними.
+    <row gap="6"><text>A</text><text>B</text></row>
+    :help ui column   :help ui gap
+
+gizmo-guide-ui-column =
+    column   Колонка
+    Ставит элементы сверху вниз. Внутри row образует отдельную колонку. Фон объединяет подпись и число, цвет подписей задайте отдельно.
+    <column background="blue">
+      <text>O2</text>
+      <text value="{ "{" }oxygen{ "}" }"/>
+    </column>
+    :help ui row   :help ui background
+
+gizmo-guide-ui-table =
+    table   Таблица
+    Соберите одинаковые row с числом ячеек от 1 до 8 без фона и weights. Столбцы выровняются по ширине. При разном числе ячеек или оформленных строках останутся отдельные ряды.
+    <table><row><text>A</text><text>B</text></row></table>
+    :help ui row   :help ui gap
+
+gizmo-guide-ui-scroll =
+    scroll   Длинный список
+    Ограничивает высоту длинной группы и прокручивает её отдельно от окна. Кнопки, которые нужны постоянно, поставьте за пределами scroll.
+    <scroll height="96"><text>A</text><text>B</text></scroll>
+    :help ui height   :help ui gap
+
+gizmo-guide-ui-style =
+    style   Именованный стиль
+    Объявите до обращения и закройте через />. В style можно задать size, color, align, gap и background. Ссылка style="big" берёт один стиль. Свой атрибут элемента важнее при любом порядке записи. Дети стиль не наследуют.
+    <style id="big" size="24" color="gold"/>
+    <text style="big">O2</text>
+    :help ui size   :help ui color   :help ui background
+
+gizmo-guide-ui-heading =
+    heading   Заголовок
+    Показывает подпись или значение. Размер по умолчанию тот же, что у text. На стене первый заголовок или первая постоянная надпись занимает верхнюю строку.
+    <heading size="22" align="center">O2</heading>
+    :help ui text   :help ui size   :help ui wall
+
+gizmo-guide-ui-text =
+    text   Надпись
+    Пишите постоянную подпись между тегами. Для показания используйте value. Если нужны единицы, соберите строку вместе с числом в программе или поставьте рядом вторую надпись.
+    <text color="gold" value="{ "{" }count{ "}" }"/>
+    :help ui value   :help ui align
+
+gizmo-guide-ui-icon =
+    icon   Значок
+    Укажите name. Можно менять цвет и выравнивание. На стене используется первый значок. Размер символа задан шрифтом клиента.
+    <icon name="heart" color="red"/>
+    :help ui name   :help ui color
+
+gizmo-guide-ui-progress =
+    progress   Полоса заполнения
+    Показывает долю от 0 до max. При used = 6 заполнится 60%. Значения за пределами шкалы прижимаются к краям. Текст вместо числа даёт пустую полосу в окне.
+    <progress value="{ "{" }used{ "}" }" max="10" color="gold"/>
+    :help ui max   :help ui meter
+
+gizmo-guide-ui-meter =
+    meter   Индикатор
+    Работает так же, как progress. Передавайте число без знака процента. Точное значение удобно вывести рядом через text с той же привязкой.
+    <meter value="{ "{" }charge{ "}" }" max="100" color="green"/>
+    :help ui progress   :help ui value
+
+gizmo-guide-ui-chart =
+    chart   История
+    В окне рисует полосу и последние 48 отсчётов. Отсчёт добавляется при обновлении окна. При пересборке страницы история начинается заново. Это не журнал измерений платы.
+    <chart value="{ "{" }level{ "}" }" max="100" color="blue"/>
+    :help ui max   :help ui progress
+
+gizmo-guide-ui-button =
+    button   Кнопка
+    Нажатие вызывает on click "go". В input() придёт строка "1". Подпись можно брать из value. На действия влияет id, поэтому надпись можно менять.
+    <button id="go" color="green">OK</button>
+    :help ui id   :help ui value
+
+gizmo-guide-ui-switch =
+    switch   Переключатель
+    В on click "lamp" сохраните lit = input(). Строка "1" означает включение, "0" выключение. Привязка value возвращает состояние на кнопку. Подпись остаётся прежней.
+    <switch id="lamp" value="{ "{" }lit{ "}" }">LED</switch>
+    :help ui value   :help ui button
+
+gizmo-guide-ui-input =
+    input   Поле ввода
+    Введите до 80 символов и нажмите Enter. В on click "note" сохраните message = input(). Имя поля служит подсказкой. Для вывода сохранённого текста добавьте text.
+    <input id="note"/>
+    :help ui id   :help ui text
+
+gizmo-guide-ui-slider =
+    slider   Ползунок
+    При движении передаёт округлённое целое от 0 до max в виде строки. В on click "setpoint" пишите level = num(input()). Покажите принятый уровень рядом. Ползунок не считывает value.
+    <slider id="setpoint" max="10"/>
+    :help ui max   :help ui input
+
+gizmo-guide-ui-select =
+    select   Список
+    При выборе в on click "where" приходит текст пункта. Сохраните dest = input(). Для начального значения задайте переменную в on start. Само открытие списка не отправляет выбор.
+    <select id="where" options="Bar|Med|Cargo"/>
+    :help ui options   :help ui input
+
+gizmo-guide-ui-id =
+    id   Имя элемента
+    У стиля, страницы и каждого элемента управления должно быть имя. Сначала строчная латинская буква. Далее такие же буквы, цифры и _. Всего до 24 символов. Имена кнопок и полей уникальны во всём окне, даже на разных страницах.
+    <button id="bay_2">OK</button>
+    :help ui button   :help ui page
+
+gizmo-guide-ui-value =
+    value   Привязка
+    В скобках одно имя. Окно читает переменную count. Поле, записанное через ok = screen("count", 6), имеет приоритет. Доступно у text, heading, button, switch, progress, meter, chart, when, stepper, tabs, list, lamp, readout и log. Выражения вычисляйте в программе.
+    <text value="{ "{" }count{ "}" }"/>
+    :help ui text   :help ui switch
+
+gizmo-guide-ui-max =
+    max   Верхняя граница
+    Целое от 1 до 1000000, обычно 100. У slider, number и stepper ограничивает ввод. У progress, meter и chart меняет масштаб, сама переменная сохраняет своё значение.
+    <meter value="{ "{" }used{ "}" }" max="10"/>
+    :help ui slider   :help ui chart
+
+gizmo-guide-ui-options =
+    options   Пункты списка
+    До 10 вариантов через знак |. Вся строка с разделителями занимает до 96 символов. Для передачи держите каждый вариант в пределах 80 символов. Пробелы по краям входят в ответ.
+    <select id="side" options="A|B|C"/>
+    :help ui select
+
+gizmo-guide-ui-name =
+    name   Набор значков
+    Только у icon. Выберите ok, alert, power, robot, lock, heart или arrow. Название пишите строчными буквами.
+    <icon name="power"/>
+    :help ui icon
+
+gizmo-guide-ui-theme =
+    theme   Тема окна
+    У screen тема station даёт мятный акцент по умолчанию. У medical он голубой, у mono белый, у engineering и industrial золотистый. Для отдельной надписи задайте color.
+    <screen theme="medical"><text>OK</text></screen>
+    :help ui color   :help ui background
+
+gizmo-guide-ui-color =
+    color   Цвет
+    У текста, значков и шкал доступны white, green, red, blue, gold. Кнопки и переключатели выделяет только green. Для фона группы используйте background.
+    <text color="gold">O2</text>
+    :help ui theme   :help ui background
+
+gizmo-guide-ui-size =
+    size   Размер шрифта
+    Для text и heading выберите целое от 10 до 32. Исходный размер 14. На шрифт кнопок и размер букв на стене не влияет.
+    <text size="24">12</text>
+    :help ui heading   :help ui align
+
+gizmo-guide-ui-align =
+    align   Выравнивание
+    Для text, heading и icon. Варианты left, center, right. По умолчанию слева. Меняет положение содержимого в его области, а не порядок колонок.
+    <text align="right">42</text>
+    :help ui row   :help ui text
+
+gizmo-guide-ui-gap =
+    gap   Расстояние
+    От 0 до 24, обычно 8. Ставьте на контейнер с соседними элементами. У row задаёт горизонтальный промежуток, у остальных групп вертикальный. Внешних полей не добавляет.
+    <row gap="12"><text>A</text><text>B</text></row>
+    :help ui row   :help ui column
+
+gizmo-guide-ui-background =
+    background   Фон
+    У row и column окрашивает группу. Можно сохранить в стиле. У screen выбирает фон на стене. Доступны black, blue, green, gold и red. Без атрибута группа остаётся без цветной подложки.
+    <column background="blue"><text>OK</text></column>
+    :help ui style   :help ui wall
+
+gizmo-guide-ui-mode =
+    mode   Совместная работа
+    У screen режим shared общий по умолчанию. В personal у каждого своя страница, данные общие. В exclusive окно занимает один человек. В observe управляет первый, остальные смотрят. Обычно до 8 зрителей.
+    <screen mode="personal"><text>OK</text></screen>
+    :help ui page   :help ui wall
+
+gizmo-guide-ui-wall =
+    wall   Вывод на стену
+    У screen по умолчанию on. Для вывода нужен shared. При off остаётся окно. На стену попадают заголовок, основное показание, деталь, значок и шкала. Кнопки доступны в окне.
+    <screen mode="shared" wall="on">
+      <heading>O2</heading>
+      <text value="{ "{" }oxygen{ "}" }"/>
+    </screen>
+    :help ui tiles   :help ui glow   :help ui marquee
+
+gizmo-guide-ui-tiles =
+    tiles   Размер табло
+    У screen исходный размер 1x1. Ещё есть 2x1, 1x2, 2x2, 3x2 и 4x2. Вешайте дисплеи вплотную. Если север сверху, плата ставится в левую верхнюю секцию. Остальные оставьте пустыми. При повороте камеры текст остаётся прямым, а табло меняет форму. При неполном наборе изображение сожмётся до одной секции.
+    <screen tiles="2x1"><text>OK</text></screen>
+    :help ui wall   :help ui mount
+
+gizmo-guide-ui-glow =
+    glow   Подсветка
+    У screen включает подсветку изображения на стене. По умолчанию on. Выберите off, чтобы её убрать. Питание платы остаётся необходимым.
+    <screen glow="off"><text>OK</text></screen>
+    :help ui wall
+
+gizmo-guide-ui-marquee =
+    marquee   Бегущая строка
+    У screen по умолчанию off. Включите on для прокрутки длинной строки на стене. В самом окне текст останется неподвижным.
+    <screen marquee="on"><text>OK</text></screen>
+    :help ui wall   :help ui tiles
+
+gizmo-guide-ui-grid =
+    grid   Сетка
+    Раскладывает элементы по колонкам слева направо. Когда ряд заполнен, следующий элемент начинает новый ряд. В каждую ячейку можно вложить группу.
+    <grid cols="2"><text>A</text><text>B</text></grid>
+    :help ui cols   :help ui gap
+
+gizmo-guide-ui-when =
+    when   Условие
+    Группа видна, пока значение совпадает с equals. Сервер проверяет все внешние условия при нажатии. Условие скрывает элементы, но не защищает данные от чтения.
+    <when value="{ "{" }alarm{ "}" }" equals="fire">
+      <text color="red">SOS</text>
+    </when>
+    :help ui equals   :help ui value
+
+gizmo-guide-ui-number =
+    number   Ввод числа
+    Введите целое число в пределах min и max и нажмите Enter. В on click "temp" прочитайте t = num(input()). Дробные числа и выход за пределы не принимаются.
+    <number id="temp" min="-20" max="60"/>
+    :help ui min   :help ui max
+
+gizmo-guide-ui-stepper =
+    stepper   Пошаговая настройка
+    Кнопки минуса и плюса меняют число на step. Отсчёт начинается с min. В on click "set" сохраните rate = num(input()), чтобы другие зрители увидели новое значение.
+    <stepper id="set" value="{ "{" }rate{ "}" }" max="60" step="5"/>
+    :help ui min   :help ui max   :help ui step
+
+gizmo-guide-ui-dpad =
+    dpad   Пульт движения
+    Каждое нажатие передаёт одно слово из up, left, stop, right, down. В on click "drive" прочитайте input(). Дальнейшее движение или отправку команды роботу задаёт программа.
+    <dpad id="drive"/>
+    :help ui network
+
+gizmo-guide-ui-keypad =
+    keypad   Цифровые клавиши
+    В on click "key" приходит одна цифра от 0 до 9, clear при C или enter при OK. Собирать число и ограничивать его длину нужно в программе. Ввод не предназначен для секретов.
+    <keypad id="key"/>
+    :help ui number   :help ui input
+
+gizmo-guide-ui-tabs =
+    tabs   Выбор режима
+    От 2 до 6 разных вариантов. В on click "pick" сохраните mode = input(). Текущий пункт недоступен для повтора. Для смены содержимого используйте when или вызовите page().
+    <tabs id="pick" options="A|B" value="{ "{" }mode{ "}" }"/>
+    :help ui options   :help ui when
+
+gizmo-guide-ui-list =
+    list   Список из программы
+    Задайте jobs = "A|B|C". Из первых восьми разных непустых пунктов получатся кнопки. Пробелы по краям удаляются. В on click "job" читайте input(). Сервер сверит выбор с текущим списком.
+    <list id="job" value="{ "{" }jobs{ "}" }"/>
+    :help ui value   :help ui select
+
+gizmo-guide-ui-lamp =
+    lamp   Лампа состояния
+    При совпадении с equals горит цветная точка. В остальных случаях виден серый кружок. Подпись задайте между тегами. На стене рядом с подписью появится плюс или минус.
+    <lamp value="{ "{" }power{ "}" }" color="green">AC</lamp>
+    :help ui equals   :help ui color
+
+gizmo-guide-ui-readout =
+    readout   Показание с единицей
+    Берёт значение и приписывает единицу через пробел. Число можно одновременно передать в шкалу. Округление выполняйте в программе.
+    <readout value="{ "{" }pressure{ "}" }" unit="kPa" size="22"/>
+    :help ui unit   :help ui value
+
+gizmo-guide-ui-log =
+    log   Журнал изменений
+    В открытом окне сохраняет последние изменения строки. Пустые значения и повторы подряд пропускает. При смене страницы или закрытии история исчезнет. Быстрые изменения между обновлениями могут потеряться.
+    <log value="{ "{" }entry{ "}" }" lines="4"/>
+    :help ui lines   :help ui value
+
+gizmo-guide-ui-cols =
+    cols   Ширина сетки
+    Число колонок grid от 1 до 6. По умолчанию 2. Для строк с общей шириной ячеек можно также собрать table из одинаковых row.
+    <grid cols="3"><text>1</text></grid>
+    :help ui grid   :help ui table
+
+gizmo-guide-ui-weights =
+    weights   Пропорции
+    У row задайте по числу на каждого ребёнка через запятую. До 8 чисел от 1 до 12. При 2,1 первый элемент получает вдвое больше места, если хватает ширины.
+    <row weights="2,1"><text>A</text><text>B</text></row>
+    :help ui row
+
+gizmo-guide-ui-height =
+    height   Высота списка
+    Высота области scroll от 48 до 480. По умолчанию 160. Остальные части экрана останутся на месте при прокрутке списка.
+    <scroll height="120"><text>A</text></scroll>
+    :help ui scroll
+
+gizmo-guide-ui-lines =
+    lines   Глубина журнала
+    Оставляет в log от 2 до 12 записей. По умолчанию 5. При переполнении первой уходит самая старая.
+    <log lines="6" value="{ "{" }entry{ "}" }"/>
+    :help ui log
+
+gizmo-guide-ui-min =
+    min   Нижняя граница
+    У number и stepper исходное значение min равно 0. Можно указать целое от -1000000 до 1000000, строго меньше max.
+    <number id="n" min="-5" max="5"/>
+    :help ui max   :help ui step
+
+gizmo-guide-ui-step =
+    step   Шаг
+    Шаг stepper от 1 до 1000000 и не больше разницы max и min. По умолчанию 1. В примере допустимы только 1, 4 и 7.
+    <stepper id="n" min="1" step="3" max="9"/>
+    :help ui stepper
+
+gizmo-guide-ui-equals =
+    equals   Сравнение
+    У when и lamp точное сравнение с непустой строкой, регистр важен. Без атрибута ожидается строка "1".
+    <when value="{ "{" }status{ "}" }" equals="ok"><text>OK</text></when>
+    :help ui when   :help ui lamp
+
+gizmo-guide-ui-unit =
+    unit   Единица измерения
+    Только у readout. До 12 символов. Пробел перед единицей ставится автоматически. Без unit выводится само значение.
+    <readout value="{ "{" }level{ "}" }" unit="%"/>
+    :help ui readout
+
+gizmo-guide-ui-mount =
+    mount   Монтаж
+    Возьмите дисплей в руку и нажмите ЛКМ по свободному участку стены. Снимайте гаечным ключом. У составного табло плата стоит слева вверху.
+    :help ui wall   :help ui tiles
+
+gizmo-guide-ui-limits =
+    limits   Пределы
+    Разметка до 24000 символов. Узлы, надписи и управление до 128, 64 и 64. С графическим процессором до 192, 96 и 80. Глубина 8, страниц 16. Подписи и привязанные значения до 96 символов. Ввод до 80. Между нажатиями оставьте 0,15 секунды.
+    :help ui id   :help ui value
+
+gizmo-guide-ui-network =
+    network   Связь плат
+    На обеих платах подключите wifi1. Установите общий channel, разные address и адрес получателя to. Приём через on signal wifi1. Радиус 10 тайлов. Закреплённый работающий сервер охватывает всю сетку. Адрес не подтверждает права.
+    :help ui mount
+
+lathe-category-gizmo-boards = Платы
+lathe-category-gizmo-cases = Корпуса
+lathe-category-gizmo-chassis = Шасси
+lathe-category-gizmo-tools = Инструменты
+lathe-category-gizmo-processors = Процессоры
+lathe-category-gizmo-power = Питание
+lathe-category-gizmo-sensors = Датчики
+lathe-category-gizmo-scanners = Сканеры
+lathe-category-gizmo-navigation = Навигация
+lathe-category-gizmo-logic = Логика
+lathe-category-gizmo-memory = Память
+lathe-category-gizmo-radio = Связь
+lathe-category-gizmo-station = Станция
+lathe-category-gizmo-controls = Управление
+lathe-category-gizmo-media = Свет и звук
+lathe-category-gizmo-drives = Механизмы
+lathe-category-gizmo-cargo = Грузы
+lathe-category-gizmo-weapons = Оружие
+
+gizmo-part-injector = автоинъектор
+gizmo-role-injector = автоинъектор
+ent-GizmoPartInjector = модуль автоинъектора
+    .desc = Подаёт смесь из резервуара платы. Дозу задаёт программа.
+ent-GizmoInjectorReservoir = резервуар автоинъектора гизмоса
+gizmo-injector-level = В резервуаре автоинъектора { $amount } из { $capacity } ед.
+gizmo-injector-access = Для заправки нужен доступ оператора или открытый сервисный отсек. Проверьте блокировку и подключение модуля.
+gizmo-injector-source = Возьмите открытую ёмкость с реагентами.
+gizmo-injector-drain = Слить порцию из автоинъектора
+gizmo-injector-prick = { CAPITALIZE($device) } делает вам укол.
+gizmo-guide-injector =
+    Автоинъектор   +  -  s
+    Подайте питание и соедините s с процессором. Для заправки нажмите открытой мензуркой по корпусу. Размер порции задаёт мензурка.
+    Для слива возьмите мензурку и выберите «Слить порцию из автоинъектора» в меню корпуса. Заправлять и сливать может оператор или тот, кто открыл сервисный отсек.
+    У всех инъекторов на плате один резервуар на 30 ед. и общая пауза 2 с. При смене корпуса смесь остаётся на плате.
+    Для прошивки разблокируйте опасные модули. Можно выбрать человека, животное или предмет, в который можно вводить реагенты. Запрет people на корпусе блокирует уколы существам.
+    out injector1 5   один укол выбранной цели вблизи. Доза от 0,1 до 15 ед., до двух знаков после запятой. Неполную дозу модуль не вводит.
+    on press button1
+      target holder
+      out injector1 5
+    end
+    write injector1 "target" "seat"   только пассажир кресла. При пустом кресле укола не будет.
+    Вместо seat укажите holder для того, кто держит гизмос или selected для цели команды target.
+    read(injector1,"volume")   остаток. capacity даёт объём бака, reagents показывает до восьми компонентов смеси.
+    result равен 1 при успехе, last даёт введённую дозу, status сообщает причину отказа.
+    idle   ещё не включали. ok   введено. empty   мало смеси. dose   неверная доза. cooldown   идёт перезарядка.
+    no_target   нет цели. range   не дотянуться. denied   запрещено. blocked   укол невозможен.

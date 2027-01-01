@@ -47,6 +47,51 @@ public sealed partial class GizmoCaseComponent : Component
     public GizmoCaseKind Kind = GizmoCaseKind.Handheld;
 
     [DataField]
+    public int CargoSlots;
+
+    [DataField] public Dictionary<string, int> Compartments = new();
+    [DataField] public HashSet<string> Denied = new();
+    [DataField] public List<Robust.Shared.Maths.Vector2i> Boundary = new();
+    [DataField] public bool Fence;
+    [DataField, AutoNetworkedField] public string Paint = "steel";
+    [DataField, AutoNetworkedField] public string PanelColor = "steel";
+    [DataField, AutoNetworkedField] public string Badge = "";
+    [DataField, AutoNetworkedField] public int FleetNumber = -1;
+    [AutoNetworkedField] public string[] Projections = ["", "", "", ""];
+    [AutoNetworkedField] public int[] ProjectionX = new int[4];
+    [AutoNetworkedField] public int[] ProjectionY = new int[4];
+    [AutoNetworkedField] public int[] ProjectionAngle = new int[4];
+    [DataField] public int VolumeLimit = 100;
+    [AutoNetworkedField] public string SirenLights = "";
+    [DataField] public string DefaultSirenLights = "medical";
+    [DataField] public string DefaultSirenSound = "medical";
+    [DataField] public int Curiosity = 50;
+    [DataField] public int Kindness = 50;
+    [DataField] public int Irritation;
+    [DataField] public int Fatigue;
+    [DataField] public int Boredom;
+    [DataField] public int Loneliness;
+    [AutoNetworkedField] public string Eyes = "";
+    [AutoNetworkedField] public string Pose = "";
+    [AutoNetworkedField] public string Grip = "";
+    [AutoNetworkedField] public bool Guard;
+    [DataField] public float Armor = 40;
+    [DataField] public int Joy = 50;
+    [DataField] public int Hunger;
+    [DataField] public string Nick = "";
+    [DataField] public EntityUid? FenceGrid;
+    [DataField] public bool Magnetic;
+
+    [DataField]
+    public bool FlightEngine;
+
+    [DataField]
+    public float ChargeCapacity = 900;
+
+    [DataField]
+    public float ArmSeconds = 0.35f;
+
+    [DataField]
     public int MaxBoard = 8;
 
     [DataField]
@@ -148,6 +193,8 @@ public sealed partial class GizmoDiskComponent : Component
 
     [DataField]
     public string ProgramBlocks = "";
+
+    [DataField] public GizmoBoardLayout? Schematic;
 }
 
 [Serializable, NetSerializable]

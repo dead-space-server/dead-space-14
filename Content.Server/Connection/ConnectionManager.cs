@@ -7,6 +7,7 @@ using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.Connection.IPIntel;
 using Content.Server.Database;
+using Content.Server.DeadSpace.Captcha; // DS14
 using Content.Server.DeadSpace.Prison;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
@@ -70,6 +71,7 @@ namespace Content.Server.Connection
         [Dependency] private IAdminManager _adminManager = default!;
         [Dependency] private IEntityManager _entityManager = default!;
         [Dependency] private UserIdAutoMigrationManager _userIdMigration = default!;
+        [Dependency] private CaptchaManager _captcha = default!; // DS14
         private IServerSponsorsManager? _sponsorsManager; // DS14-sponsors
 
         private GameTicker? _ticker;
@@ -444,7 +446,7 @@ namespace Content.Server.Connection
                             status == PlayerGameStatus.JoinedGame;
             var adminBypass = _cfg.GetCVar(CCVars.AdminBypassMaxPlayers) && adminData != null;
             var isQueueEnabled = _cfg.GetCVar(CCCVars.QueueEnabled); // Corvax-Queue
-            var softPlayerCount = _plyMgr.PlayerCount;
+            var softPlayerCount = _plyMgr.PlayerCount - _captcha.PendingCount; // DS14: bots on the captcha do not take slots
 
             if (!_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers))
             {

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "wrap"
+    },
+    {
+      "name": "card"
+    },
+    {
+      "name": "mandarin"
+    },
+    {
+      "name": "peeled"
+    },
+    {
+      "name": "olivier"
+    },
+    {
+      "name": "herring"
+    },
+    {
+      "name": "mimosa"
+    },
+    {
+      "name": "aspic"
+    },
+    {
+      "name": "mistletoe"
+    },
+    {
+      "name": "garland"
+    },
+    {
+      "name": "dog",
+      "directions": 4
+    },
+    {
+      "name": "cat",
+      "directions": 4
+    },
+    {
+      "name": "bot"
+    },
+    {
+      "name": "cork"
+    },
+    {
+      "name": "burst",
+      "delays": [
+        [
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095
+        ]
+      ]
+    },
+    {
+      "name": "confetti",
+      "delays": [
+        [
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095,
+          0.095
+        ]
+      ]
+    },
+    {
+      "name": "flakes",
+      "delays": [
+        [
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24,
+          0.24
+        ]
+      ]
+    }
+  ]
+}

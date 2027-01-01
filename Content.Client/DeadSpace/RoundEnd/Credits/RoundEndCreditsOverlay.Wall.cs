@@ -36,7 +36,7 @@ public sealed partial class RoundEndCreditsOverlay
             Modulate = Color.Transparent,
         };
 
-        _wall.AddChild(MakeLabel(Loc.GetString("round-end-credits-wall-title").ToUpperInvariant(), 30, Gold, BoldFont));
+        _wall.AddChild(MakeLabel(Loc.GetString(Festive ? "new-year-credits-wall" : "round-end-credits-wall-title").ToUpperInvariant(), 30, Gold, BoldFont));
         _wall.AddChild(MakeLabel(Loc.GetString("round-end-credits-wall-subtitle", ("roundId", _round.RoundId)), 14, DimColor));
 
         var players = _round.AllPlayersEndInfo
@@ -86,7 +86,7 @@ public sealed partial class RoundEndCreditsOverlay
         _wallScroll.AddChild(_wallGrid);
         _wall.AddChild(_wallScroll);
 
-        _wallFooter = MakeLabel(Loc.GetString("round-end-credits-outro-thanks"), 18, TextColor, BoldFont);
+        _wallFooter = MakeLabel(Loc.GetString(Festive ? "new-year-credits-ending" : "round-end-credits-outro-thanks"), 18, TextColor, BoldFont);
         _wall.AddChild(_wallFooter);
 
         _wallInterval = _wallTiles.Count == 0

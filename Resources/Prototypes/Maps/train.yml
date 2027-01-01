@@ -10,6 +10,9 @@
     Train:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: -5,-61
+          crate: -6,-60
         - type: StationNameSetup
           mapNameTemplate: 'Train "Sentipode" {0}-{1}'
           nameGenerator:

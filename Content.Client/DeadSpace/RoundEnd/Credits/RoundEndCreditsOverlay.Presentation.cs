@@ -82,8 +82,22 @@ public sealed partial class RoundEndCreditsOverlay
                 () => MakeSpotlightLineup(group)));
         }
 
-        _pages.Add(new CreditsPage("round-end-credits-outro-title", 0.8f,
-            () => MakeLabel(Loc.GetString("round-end-credits-outro-thanks"), 40, TextColor, BoldFont)));
+        if (Festive)
+        {
+            _pages.Add(new CreditsPage("new-year-credits-ending", 1.3f, () =>
+            {
+                var closing = PresentationColumn(16);
+                closing.VerticalAlignment = VAlignment.Center;
+                closing.AddChild(MakeLabel(Loc.GetString("new-year-credits-thanks"), 27, Gold, BoldFont));
+                closing.AddChild(MakeLabel(Loc.GetString("new-year-credits-signature"), 18, Cyan));
+                return closing;
+            }));
+        }
+        else
+        {
+            _pages.Add(new CreditsPage("round-end-credits-outro-title", 0.8f,
+                () => MakeLabel(Loc.GetString("round-end-credits-outro-thanks"), 40, TextColor, BoldFont)));
+        }
     }
 
     private void AddMvpPage(RoundEndCreditsMvp? award, bool hostile)
@@ -138,7 +152,10 @@ public sealed partial class RoundEndCreditsOverlay
 
     private Control MakeSpotlightHeader()
     {
-        return MakeLabel(FormatRound(), 16, SpotlightAccent, BoldFont);
+        var caption = Festive ? Loc.GetString("new-year-credits-studio") + "  ·  " + FormatRound() : FormatRound();
+        var header = MakeLabel(caption, 16, Festive ? Gold : SpotlightAccent, BoldFont);
+        header.ClipText = true;
+        return header;
     }
 
     private string FormatRound()

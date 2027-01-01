@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Created by Blue Dog Doc for Space Station 14 server Мёртвый Космос",
+  "size": {
+    "x": 64,
+    "y": 48
+  },
+  "states": [
+    {
+      "name": "pistol"
+    },
+    {
+      "name": "pistol-fire"
+    },
+    {
+      "name": "shotgun"
+    },
+    {
+      "name": "shotgun-fire"
+    },
+    {
+      "name": "automatic"
+    },
+    {
+      "name": "automatic-fire"
+    },
+    {
+      "name": "launcher"
+    },
+    {
+      "name": "launcher-fire"
+    },
+    {
+      "name": "fist"
+    },
+    {
+      "name": "fist-fire"
+    },
+    {
+      "name": "castle-pistol"
+    },
+    {
+      "name": "castle-pistol-fire"
+    },
+    {
+      "name": "castle-automatic"
+    },
+    {
+      "name": "castle-automatic-fire"
+    },
+    {
+      "name": "knife"
+    },
+    {
+      "name": "knife-fire"
+    },
+    {
+      "name": "flash"
+    }
+  ]
+}

@@ -232,7 +232,18 @@ public static class ServerPackaging
         // DS14-secrets-start
         if (UseSecrets)
         {
-            contentAssemblies = contentAssemblies.Concat(new[] { "Content.DeadSpace.Shared", "Content.DeadSpace.Server" });
+            var extra = new List<string> { "Content.DeadSpace.Shared", "Content.DeadSpace.Server" };
+            // Copy NuGet libs that land next to Content.Server (e.g. 0Harmony.dll).
+            // Do not parse Content.DeadSpace.Server.deps.json: it can have multiple
+            // targets and lists assemblies that are not in the output directory.
+            foreach (var dll in Directory.EnumerateFiles(sourcePath, "*.dll"))
+            {
+                var name = Path.GetFileNameWithoutExtension(dll);
+                if (name == "0Harmony" || name.StartsWith("MonoMod.", StringComparison.Ordinal))
+                    extra.Add(name);
+            }
+
+            contentAssemblies = contentAssemblies.Concat(extra).Distinct(StringComparer.Ordinal);
         }
         // DS14-secrets-end
 

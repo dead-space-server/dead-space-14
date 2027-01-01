@@ -8,7 +8,11 @@ namespace Content.Shared.DeadSpace.Gizmo.Components;
 [RegisterComponent]
 public sealed partial class GizmoGameCartridgeComponent : Component
 {
-    public const int MaxSource = 6000;
+    [DataField] public int BestScore;
+    [DataField] public string BestSource = "";
+    public Arcade.GizmoArcadeGame.Checkpoint? Checkpoint;
+    public HashSet<string> Portraits = new();
+    public const int MaxSource = 32000;
 
     [DataField]
     public string Source = GizmoGameDocument.Example;

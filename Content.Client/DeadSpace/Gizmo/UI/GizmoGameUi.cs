@@ -9,16 +9,18 @@ namespace Content.Client.DeadSpace.Gizmo.UI;
 public sealed partial class GizmoGameUi : UIFragment
 {
     private GizmoGameBoard? _board;
+    private Control? _root;
     private string _loaded = "\0";
 
     public override Control GetUIFragmentRoot()
     {
-        return _board!;
+        return _root!;
     }
 
     public override void Setup(BoundUserInterface userInterface, EntityUid? fragmentOwner)
     {
         _board = new GizmoGameBoard();
+        _root = _board.WithCampaignControls();
     }
 
     public override void UpdateState(BoundUserInterfaceState state)

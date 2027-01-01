@@ -52,9 +52,27 @@ public sealed partial class GizmoRuntimeSystem
         key = key.ToLowerInvariant();
         var id = part + "." + key;
         var text = value.ToString();
+        if (proto.Role == Role.Injector)
+        {
+            if (key == "target")
+                r.Settings[id] = new V(text is "selected" or "holder" or "seat" ? text : "off");
+            return;
+        }
+        if (proto.Role == Role.Gps && (key.StartsWith("grid:", StringComparison.Ordinal) || key.StartsWith("map:", StringComparison.Ordinal)))
+        {
+            r.Settings[part + ".result"] = Flag(!r.Tripped && WriteBeacon(ent, key, value));
+            return;
+        }
         if (proto.Role == Role.Gps && key is "save" or "point" or "select" or "clear" or "receive")
         {
             r.Settings[part + ".result"] = Flag(EditBeacon(ent, key, value.AsNumber()));
+            return;
+        }
+        if (proto.Role == Role.Motor)
+        {
+            if (key != "seat")
+                return;
+            r.Settings[part + ".result"] = Flag(!r.Tripped && !PilotedByMind(ent) && AccessWorld(r) && SetSeatMode(ent, text));
             return;
         }
         if (proto.Role == Role.SpeechSynthesizer)
@@ -77,8 +95,14 @@ public sealed partial class GizmoRuntimeSystem
         r.Settings[id] = value;
         switch (proto.Role)
         {
+            case Role.DoorControl when key == "auto":
+                r.AutoDoors = value.Truthy;
+                r.NextDoorScan = TimeSpan.Zero;
+                r.Doors = null;
+                _steering.Unregister(ent);
+                break;
             case Role.Arm:
-                StartArm(ent, part, key == "rotate" ? text : key);
+                StartArm(ent, part, key == "rotate" ? text : key, (int) value.AsNumber());
                 break;
             case Role.Light when key == "color":
                 if (Color.TryFromHex(text, out var color))
@@ -189,6 +213,9 @@ public sealed partial class GizmoRuntimeSystem
         r.Inputs[part] = number;
         switch (role)
         {
+            case Role.Injector:
+                DoseInjector(ent, part, number);
+                return;
             case Role.Arm:
                 StartArm(ent, part, text);
                 return;
@@ -317,7 +344,7 @@ public sealed partial class GizmoRuntimeSystem
                 break;
             case Role.Sorter:
             case Role.Ejector:
-                if (role == Role.Ejector && !value.Truthy || body.Locked || !ClearFront(ent) || !_container.TryGetContainer(ent, "gizmo_bin", out var storage))
+                if (role == Role.Ejector && !value.Truthy || body.Locked || !ClearFront(ent) || !_container.TryGetContainer(ent, ActiveBin(ent), out var storage))
                     break;
                 foreach (var candidate in storage.ContainedEntities)
                 {

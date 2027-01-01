@@ -7,6 +7,9 @@
     Cog:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 18,43
+          crate: 20,42
         - type: StationNameSetup
           mapNameTemplate: '{0} Cog {1}'
           nameGenerator:

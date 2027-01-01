@@ -9,6 +9,9 @@
     Chloris:
       stationProto: StandardNanotrasenStation
       components:
+        - type: NewYearBar
+          tree: 81,130
+          crate: 80,130
         - type: StationNameSetup
           mapNameTemplate: '{0} Chloris {1}'
           nameGenerator:

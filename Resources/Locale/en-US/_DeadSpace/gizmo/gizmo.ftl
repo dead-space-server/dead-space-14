@@ -1,6 +1,6 @@
-job-name-tech-engineer = Tech Engineer
-job-description-tech-engineer = Build gizmos: print boards, route traces, etch, solder and program them. Fix broken machines and clean them of viruses.
-JobTechEngineer = Tech Engineer
+job-name-tech-engineer = Roboticist
+job-description-tech-engineer = Build robots and drones, solder boards and program gizmos. Fix broken machines and clean them of viruses.
+JobTechEngineer = Roboticist
 
 stack-gizmo-solder = solder
 
@@ -96,7 +96,7 @@ gizmo-layout-error-invalidrotation = Invalid part rotation.
 
 gizmo-stage-blank = blank
 gizmo-stage-drawn = routed
-gizmo-stage-etched = etched
+gizmo-stage-soldering = soldering
 gizmo-stage-soldered = soldered
 gizmo-stage-burnt = burnt
 
@@ -108,8 +108,8 @@ gizmo-tool-move = Move
 gizmo-tool-rotate = Rotate
 gizmo-tool-undo = Undo
 gizmo-tool-clear = Clear
-gizmo-tool-hint = { $rotate } — rotate   RMB — delete
-gizmo-board-zoom-hint = Wheel — zoom   MMB — pan
+gizmo-tool-hint = { $rotate } - rotate   RMB - delete
+gizmo-board-zoom-hint = Wheel - zoom   MMB - pan
 gizmo-warn-rotated-wired-part = Wired pins on { $part } moved. The traces stayed in place. Check the connections.
 gizmo-layer-top = Layer: top
 gizmo-layer-bottom = Layer: bottom
@@ -136,18 +136,6 @@ gizmo-solder-good = Not bad
 gizmo-solder-cold = Cold joint
 gizmo-solder-hot = Overheated
 
-gizmo-etch-title = Etching bath
-gizmo-etch-start = Lower into acid
-gizmo-etch-pull = Pull out!
-gizmo-etch-eject = Take board
-gizmo-etch-no-board = Acid: { $acid }u (need { $need }). Insert a routed board.
-gizmo-etch-status = Board: { $stage }. Acid: { $acid }u (need { $need }).
-gizmo-etch-last = Etch quality: { $quality }%.
-gizmo-etch-not-drawn = Route the traces on the assembly bench first.
-gizmo-etch-no-acid = You need at least { $need }u of sulfuric or fluorosulfuric acid.
-gizmo-etch-under = Under-etched: { $count } copper bridges left.
-gizmo-etch-over = Over-etched: the acid ate { $count } trace segments.
-gizmo-etch-perfect = Perfect etch!
 
 gizmo-terminal-title = Programming terminal
 gizmo-terminal-hacked-banner = ⚠ SAFETY PROTOCOLS DISABLED ⚠
@@ -161,7 +149,7 @@ gizmo-terminal-link-cold = cold joint
 gizmo-terminal-link-short = short circuit
 gizmo-terminal-link-unpowered = no power
 gizmo-terminal-link-missing = no trace to the processor
-gizmo-terminal-short = Positive and negative met. That happens when the board leaves the acid too early.
+gizmo-terminal-short = Short circuit. Check the power traces.
 gizmo-terminal-errors = Errors:
 gizmo-terminal-tab-blocks = Blocks
 gizmo-terminal-tab-code = Code
@@ -193,6 +181,8 @@ gizmo-terminal-write-virusadware = Write "Locker" virus
 gizmo-terminal-eject-disk = Eject disk
 
 gizmo-terminal-help =
+    help parts   help button1   help save   help git   help bench   help siren   help multitool
+    :help editor   :help functions   :help examples   :help robots   :help radio
     write part "field" value · out part "command" · on change part
     out arm1 "grab" / "drop" / "insert" / "take" · on grabbed / released / failed arm1
     out belt1 "forward" / "reverse" / "stop" · write mem1 "key" value · read(mem1, "key")
@@ -213,6 +203,8 @@ gizmo-terminal-help =
     say <speaker> "text"
     write tts1 "voice" "female" · female|male|robot · say tts1 "OK"
     write gps1 "save" 1 · write gps1 "point" 2 · drive motor1 patrol
+    write gps1 "grid:1" vector(12.5, 5.5) · :help gps
+    write motor1 "seat" "bed" · :help seat
     show <display> value
     beep <speaker>
     timer <name> seconds
@@ -288,11 +280,10 @@ gizmo-runtime-error = Error on line { $line }: { $message }
 gizmo-runtime-halted = The processor froze.
 
 gizmo-board-stage-blank = The board is blank.
-gizmo-board-stage-drawn = Traces are drawn. Time to etch.
-gizmo-board-stage-etched = The board is etched, ready for soldering.
+gizmo-board-stage-drawn = Layout saved. Choose Start soldering at the workbench.
+gizmo-board-stage-soldering = Finish soldering at the workbench.
 gizmo-board-stage-soldered = The parts are soldered.
 gizmo-board-stage-burnt = [color=red]The board is burnt.[/color]
-gizmo-board-etch-quality = Etch quality: { $quality }%.
 gizmo-board-programmed = The processor is flashed.
 gizmo-board-unlocked = [color=red]The firmware has no safety protocols.[/color]
 
@@ -459,11 +450,11 @@ gizmo-game-sprite-berries = Berries
 gizmo-game-sprite-hamster = Hamster
 gizmo-game-sprite-pipe = Pipe
 
-gizmo-os-booted = Shell ready. Commands: help, motd, ls, edit, blocks, play, disk.
+gizmo-os-booted = Shell ready. Commands: help, motd, hub, edit, blocks, play, disk.
 gizmo-os-booting = Still booting.
 gizmo-os-not-found = No such command.
-gizmo-os-editor = Editor open. :help lists Vim commands. i types, Esc leaves insert, :w name saves, :e name loads, :make checks.
-gizmo-os-help = help, motd, ls, edit, blocks, play, disk, load name, rm name. In the editor: :help :w :wq :e :make :make game :flash :flashcart :run :q
+gizmo-os-editor = Use i to type and Esc to exit. :hub opens projects, :nuggets opens libraries, :make checks your code.
+gizmo-os-help = help   help parts   help save   help git   help bench   help siren   help robots   help functions   edit   hub   nuggets   blocks   play   disk
 gizmo-os-launched = Started { $name }. A tag only switches to something already open.
 gizmo-os-tag-empty = Tag { $tag } is empty. From the shell, type { $name }.
 gizmo-os-empty = No files.
@@ -630,13 +621,13 @@ gizmo-slot-control = Embedded controller
 gizmo-block-throw = Throw
 gizmo-block-replay = Play recording
 gizmo-case-unpowered = Anchor the case and connect it to power.
-gizmo-case-arm-incompatible = The arm controller requires a manipulator chassis.
+gizmo-case-arm-incompatible = The arm controller works on manipulators, robots and drones.
 gizmo-over-budget = Board overload skipped { $count } events or operations.
 gizmo-charge-armed = Charge armed!
 gizmo-light-shared = All LEDs control a single light source.
 gizmo-disasm-title = GZ-4 · Disassembler
 gizmo-disasm-stage = Trace { $stage } / { $total }
-gizmo-disasm-input = x — memory    0–9, A–F — R0    Enter — submit    q — exit
+gizmo-disasm-input = x - memory    0-9, A-F - R0    Enter - submit    q - exit
 gizmo-disasm-retry = Incorrect. Trace restarted.
 
 
@@ -659,10 +650,6 @@ gizmo-solder-station = SOLDER  /  JOINTS
 gizmo-solder-guide = 1  Hold LMB on a pin
     2  Press RMB in the green zone
     3  Release LMB on second green
-gizmo-etch-window = Remove the board in the green zone from { $low } to { $high } %
-gizmo-etch-early = { $percent } %   /   Etching. Wait for the green zone.
-gizmo-etch-lift = { $percent } %   /   Pull the board now!
-gizmo-etch-late = { $percent } %   /   Overetched. Pull the board.
 
 gizmo-solder-flip = Flip board
 gizmo-solder-to-back = Front  →  Flip
@@ -766,3 +753,739 @@ ent-GizmoCaseController = multi-button gizmo remote
     .desc = Fit multiple buttons and press each one separately through the remote's menu.
 gizmo-robot-stopped = Emergency stop is active.
 gizmo-robot-flat = Battery depleted. Place the robot in a cyborg charger.
+
+gizmo-bench-begin = Start soldering
+gizmo-bench-edit = Back to layout
+gizmo-bench-repair = Reheat joints
+gizmo-bench-remove = Desolder part
+gizmo-bench-strip = Desolder all
+gizmo-bench-fixed = Desolder { $part } first. A teal line marks each installed part.
+gizmo-bench-strip-first = Desolder the remaining parts before clearing the board.
+gizmo-bench-recycle = Recycle part
+gizmo-recycled = Recycled { $part }. The bench releases materials in whole sheets.
+gizmo-schematic-name = Schematic name
+gizmo-schematic-library = My schematics
+gizmo-schematic-save = Save schematic
+gizmo-schematic-load = Load
+gizmo-schematic-limit = Enter a name of up to 40 characters. Reuse an existing name if all 16 slots are full.
+gizmo-schematic-saved = Saved schematic "{ $name }".
+gizmo-schematic-empty = Select a saved schematic or place parts on the board.
+
+gizmo-block-function = Function
+gizmo-block-call = Call
+gizmo-block-return = Return
+gizmo-block-hand = Hand
+gizmo-block-slot = Slot number for take
+gizmo-block-hint-args = Comma-separated arguments
+gizmo-script-unknown-call = Unknown function { $name }.
+gizmo-script-arity = { $name } expects { $count } arguments.
+gizmo-script-call-depth = Too many nested calls. Check for recursion.
+
+gizmo-target-item = nearest item
+gizmo-target-door = nearest door
+gizmo-target-machine = nearest machine
+gizmo-target-object = nearest object
+gizmo-target-nextobject = next object
+
+gizmo-scope-title = Gizmo oscilloscope
+gizmo-scope-code = Last executed line
+gizmo-scope-vars = Variables
+gizmo-scope-trace = Execution history
+gizmo-scope-pins = Power and signals
+gizmo-scope-pause = Pause
+gizmo-scope-resume = Resume
+gizmo-scope-step = Next event
+gizmo-scope-empty = No program is running on this board.
+gizmo-scope-locked = Check case access and disconnect any other oscilloscope.
+
+gizmo-script-flow = Check the name, arguments and operation.
+gizmo-script-wait = The action timed out after 30 seconds.
+gizmo-script-limit = Collection or queue limit reached.
+
+gizmo-config = Multitool settings. Enter name = value
+gizmo-config-ok = Settings saved on the board.
+
+gizmo-hat-remove = Remove headwear
+
+gizmo-unclip = Unclip gizmo
+
+gizmo-part-compactcpu = Compact processor
+gizmo-part-industrialcpu = Industrial processor
+gizmo-part-ecocpu = Low-power processor
+gizmo-part-channelcpu = Multi-channel processor
+gizmo-part-mathcpu = Math coprocessor
+gizmo-part-graphicscpu = Display coprocessor
+gizmo-part-lidar = Lidar
+gizmo-part-mapper = Mapping unit
+gizmo-part-scales = Scales
+gizmo-part-proximity = Approach sensor
+gizmo-part-randomizer = Random number generator
+gizmo-part-watchdog = Watchdog timer
+gizmo-part-energylink = Power transmitter
+gizmo-part-backupcell = Backup cell
+gizmo-part-networkscanner = Network scanner
+gizmo-part-photo = Scene recorder
+gizmo-part-clip = Item mount
+gizmo-part-priority = Priority controller
+gizmo-part-tooldrive = Tool drive
+gizmo-part-pdalink = PDA interface
+gizmo-part-tagwriter = Tag programmer
+gizmo-role-automation = automation module
+
+gizmo-parts-filter = Part name or prefix
+gizmo-tool-lock = Lock parts
+gizmo-tool-redo = Redo
+gizmo-server-a = Module A
+gizmo-server-b = Module B
+
+gizmo-version-not-found = This board has no accessible version at that index.
+
+gizmo-bench-export = To disk
+gizmo-bench-import = From disk
+gizmo-bench-disk-hand = Hold a data disk in your active hand.
+gizmo-bench-exported = Schematic written to disk.
+
+gizmo-import-error = Check the library { $name }, its dependencies and total program size.
+gizmo-import-ok = Program and libraries checked.
+
+gizmo-accept-item = Take offered item
+gizmo-offer-item = The robot offers { $item }. Use its context menu within 10 seconds.
+
+gizmo-part-animator = gesture drive
+
+gizmo-part-magboot = magnetic feet
+
+gizmo-part-guard = robot shield
+
+gizmo-part-impactlog = impact recorder
+
+gizmo-part-distress = distress beacon
+
+gizmo-part-companion = personality core
+
+gizmo-part-bumper = contact bumper
+
+gizmo-part-pigment = color probe
+
+gizmo-part-synth = tone generator
+
+gizmo-part-raceclock = lap timer
+
+gizmo-part-holostage = scene projector
+
+gizmo-part-subboard = daughterboard socket
+
+gizmo-access-kit = Configure gizmo with multitool
+gizmo-access-help = Use deny=arm,move or allow=arm. Other options include radio, station, people, audio and weapons. Use zone=mark at two corners, then zone=on. Blocked
+gizmo-access-pet = Pet
+gizmo-access-hug = Hug
+
+gizmo-net-map = Nets / checks
+gizmo-net-line = Net { $id }
+gizmo-contact-label = Label and Enter
+
+gizmo-attach-board = Connect daughter gizmo
+gizmo-detach-board = Remove daughter gizmo
+
+gizmo-match-watch = Spectator. Cartridge record { $best }
+gizmo-match-player = Player { $seat }. Cartridge record { $best }
+
+gizmo-part-powerfeed = Power grid interface
+gizmo-role-powerfeed = Power grid interface
+gizmo-part-airfeed = Air alarm interface
+gizmo-role-airfeed = Air alarm interface
+gizmo-part-securityfeed = Security interface
+gizmo-role-securityfeed = Security interface
+gizmo-part-sciencefeed = Research interface
+gizmo-role-sciencefeed = Research interface
+gizmo-part-crewfeed = Crew manifest interface
+gizmo-role-crewfeed = Crew manifest interface
+gizmo-part-shiftclock = Station clock
+gizmo-role-shiftclock = Station clock
+gizmo-feed-linked = Now reading from { $source }.
+gizmo-feed-denied = Access denied. Check your ID card and board permissions.
+
+gizmo-schematic-size = The schematic file is full. Save the layout to a disk.
+
+gizmo-guide-status = Connection
+gizmo-guide-pins = Pins
+gizmo-guide-parts = Board parts. Type help followed by a part name.
+gizmo-guide-unknown = Part not found. Check the names on your board.
+gizmo-guide-none = No available parts on the board.
+gizmo-guide-alias = Use { $name } in your code.
+gizmo-guide-commands = Commands and events
+gizmo-guide-fields = Fields for read
+gizmo-guide-feed = Hold the case and click the instrument with the required ID.
+gizmo-guide-example = Example for this board
+gizmo-guide-passive = Requires no separate command.
+gizmo-guide-throw = The arm throws toward a target or forward. The puller throws forward.
+gizmo-guide-throw-missing = Requires an arm or puller.
+gizmo-guide-index = :help parts   :help button1   :help save   :help bench   :help siren   :help robots   :help multitool   :help radio   :help throw   :help editor   :help functions   :help events   :help ui   :help game   :help examples   :help errors
+gizmo-guide-keys = Up, Down, PgUp, PgDn. Close with Esc or Q.
+
+gizmo-reject-item = Decline item
+
+gizmo-race-winner = { $robot } wins in { $time } s!
+
+gizmo-guide-examples = Save your text first. An example loads a program and a panel. Only :flash writes to the board.
+gizmo-guide-events = Specify an event after on. For sensors delta sets the change threshold and cooldown sets the delay in seconds.
+gizmo-guide-functions = Arguments appear in parentheses. An ellipsis indicates an operation-specific argument list.
+gizmo-guide-ui =
+    GizmoUI
+    Look up a tag or attribute with :help ui slider or :help GizmoUI tiles.
+    :ui   :preview   :board   :make   :flash
+    screen page row column grid table scroll when
+    style heading text icon lamp readout progress meter chart log
+    button switch input slider select number stepper tabs list dpad keypad
+    id value options name min max step equals unit lines
+    theme color background size align gap cols weights height
+    mode wall tiles glow marquee mount network limits
+    :example dispatch   :example batch   :example pilot
+    Mount with the display in hand by clicking a wall. Remove with a wrench.
+    Volume 9 covers all tags and example panels. Use :example air to load the program and layout.
+gizmo-guide-game = Use :game, add handlers, compile and run with :run. Use :flashcart to write the cartridge.
+gizmo-guide-errors = Check the target, distance, free hand and selected compartment.
+gizmo-guide-access = Check your ID, access and power. Check the event condition after a timeout.
+
+gizmo-example-locked = Unlock the board first.
+gizmo-example-busy = Save both buffers. Use :example! name to replace code and layout.
+
+gizmo-editor-rewrite = Cannot edit. Check the name, collisions and program limits.
+
+gizmo-preview-scheme = Preview and compare
+gizmo-preview-cost = Parts cost
+gizmo-preview-resources = Pins { $pins }, copper { $copper }
+gizmo-preview-missing = No price for { $n } parts
+gizmo-preview-diff = Changes from current board
+gizmo-preview-traces = Traces +{ $add } / -{ $del }
+gizmo-preview-vias = Vias +{ $add } / -{ $del }
+
+gizmo-pda-prompt = Command for the gizmo. Up to 96 characters.
+
+gizmo-dock-check = Run robot diagnostics
+gizmo-dock-unload = Unload cargo
+gizmo-dock-flash = Copy firmware from the board in hand
+gizmo-dock-swap = Replace robot board
+
+gizmo-part-siren = rotating beacon module
+
+gizmo-guide-save =
+    Use GizmoHUB or :hub. In the shell, enter hub. Sign in to your SS14 account. The server may also require a linked Discord account and time in Science jobs.
+    You can assemble, program, flash and play without HUB access.
+    Open Mine, create a private repository and enter a file name. Save below the preview.
+    :w lamp opens the save dialog with the name lamp. Confirm the repository. Use :board for code, :ui for markup or :game for a game.
+    Copy inserted board stores its layout, firmware, blocks and panel. Flash your changes first.
+    Explore lists public projects. Top ranks by likes. A fork copies the latest files into a private repository.
+    Pick a file and version. Check the preview and confirm replacement of your draft. Publishing a repository makes the full file history visible to HUB members.
+    Publishing exposes all retained versions. Open games and maps in Pixel, schematics at a bench. See :help nuggets.
+    Community contains work selected by admins. Open Learn or type :learn for built-in examples.
+    In Stations choose a map, department and GPS slot. Copy the command into an event.
+
+gizmo-guide-nuggets =
+    Write a standalone function without event handlers.
+    function bonus(n)
+      return n * 2
+    end
+    Open :hub, create a project, choose Add file, enter points and select To Nuggets.
+    Review all file versions before publishing via Manage.
+    In another project open :nuggets, pick an author and version and click pull. The editor stays unchanged.
+    Put include points at the top of your code. Call score = bonus(5) from an event.
+    Use include points v3 for an exact version. Bundled functions count toward the code limit.
+    On a different terminal open HUB or type libs in sh. Use drop points to remove your copy.
+
+gizmo-guide-git =
+    Use sh commands. Quote names containing spaces.
+    init rover   Create a private repository. Use use rover to select an existing one.
+    add main   Stage the current text as main. Repeat add after editing.
+    add ui panel   Stage the open layout. Use add lib points for functions or add game race for games.
+    status   List staged files. reset clears the list and keeps your draft.
+    push   Save all staged files together. Use push! for public projects.
+    pull code main   Load from the selected project. Use pull! code main to replace a draft.
+    pull Astra/math points v3   Get a library. Type include points in your code.
+    libs   Refresh installed libraries. See :help nuggets.
+    Edit the description in the project view. Readers can file issues. The owner sets their status.
+
+gizmo-guide-bench =
+    Desolder a part to free space and return to routing. A mint stripe identifies soldered parts.
+    Open GizmoHUB at the bench. Select a repository and save the schematic.
+    Insert a suitable blank. Pick a schematic or board version. Review the traces, load the design and confirm the layout before soldering.
+    Preview works without a blank. You still need materials, solder and parts for each copy.
+
+gizmo-guide-siren =
+    Beacon module   +  -  s
+    Works on eight robot and drone chassis, scanner gate, cargo cart and alarm. Other cases cannot start the lights or sound.
+    siren("medical","security",6)   medical lights with the security helmet sound for 6 seconds
+    Lights   medical, security, amber. Sound   medical, security, silent.
+    siren("amber","silent",5)   lights only
+    Enter sirenlight=security and sirensound=medical separately with a multitool. Use siren(1) for these settings and a six second duration.
+    siren("off") stops immediately. Duration is 1 to 10 seconds. Wait 3 seconds after stopping.
+    Read light and sound for current modes. volume=0, deny=audio or a busy audio channel can leave lights running silently.
+    Button and panel example   :help beacon-demo
+    Only the near lamp is visible from the side. Colours swap at the back. The gate, cart and alarm use one view.
+
+gizmo-guide-robots =
+    Chassis and patient transport
+    On a medic chassis write motor1 "seat" "bed" reclines even an empty seat. Use "chair" to sit up or "auto" to restore automatic operation.
+    Critical or dead passengers always lie flat. read(motor1, "seat") returns the mode. Read occupied for a rider and reclined for the actual position.
+    Install a motor to move. Drones fly. Insert an ID for doors. The arm holds one item.
+    On a medic select a critical or dead patient. The arm supports strap() and unstrap().
+    The hat hides while occupied. The seat folds flat across the chassis for critical or dead patients and rises when they recover.
+    See help arm1, help dock, help eyes and help siren.
+
+gizmo-guide-multitool =
+    Enter one setting at a time in the multitool menu
+    volume=35 caps volume. Zero mutes the device.
+    deny=arm,weapons blocks the arm and weapons. allow=arm restores the arm.
+    Other restrictions   move, station, people, audio, radio.
+    sirenlight=amber and sirensound=silent set the defaults for siren(1).
+    Use zone=mark at two opposite corners, then zone=on. Use zone=off to disable the boundary.
+    For firmware updates see help network.
+
+gizmo-guide-radio =
+    Radio and acknowledgements
+    On the receiver set write wifi1 "address" "dock". On the sender set write wifi1 "to" "dock", then send wifi1 "check".
+    Broadcast recipients rotate. Under load some messages are skipped.
+    Read delivered and skipped for the last send. For important actions wait for a reply with a timeout.
+    network("flash","dock") requires a server, same operator and channel, and compatible board. On the receiver use firmware=name for 30 seconds or firmware=off to cancel.
+
+gizmo-guide-editing =
+    Files   :hub   :nuggets   :help git   :version 1   :errors
+    Modes   :board   :ui   :game   :preview   :make   :flash   :flashcart
+    Examples   :example   :example air   :example! air replaces the draft
+    Hints   :help save   :help bench   :help multitool   :help siren
+
+gizmo-guide-alarm =
+    alarm(1) starts the built-in wall alarm. alarm(0) stops it. To select light and sound separately install the beacon module and see help siren.
+
+gizmo-guide-photo =
+    picture() stores icons and positions for up to 12 visible objects on the board. View the image on the scope. Read last for the caption. The next picture replaces it. Use picture("clear") to erase it.
+
+gizmo-guide-eyes =
+    eyes("blink") blinks once. eyes("off") restores the stock visor. Try emote("wave") and paint("number",42).
+
+gizmo-guide-dock =
+    dock(1,"unload") docks at low charge. dock("now","unload") docks immediately. Tools stay in their holder. The robot resumes its route if the target is still available.
+
+gizmo-guide-arm =
+    Select a knife and use grab arm1. Select bread and use apply arm1. Substitute your arm name. Select a target and use throw arm1 to throw the held item.
+
+gizmo-guide-watchdog =
+    Refresh the watchdog before 15 seconds pass. listen("backup") permits rollback to a saved safe version.
+
+gizmo-guide-note =
+    Sounds   ding, beep, boop, chime, click. Duration is 0.05 to 2 seconds. The volume setting caps loudness.
+
+gizmo-guide-gps =
+    GPS routes by coordinates
+    write gps1 "grid:1" vector(12.5, 5.5) stores waypoint 1 on the current grid. It moves with the station.
+    write gps1 "map:2" vector(40, -7) stores waypoint 2 at a fixed map position.
+    Use slots 1 to 16 and coordinates from -8192 to 8192. Check read(gps1, "result") after writing.
+    read(gps1, "exists:1") checks the slot. Use grid:1 or map:1 for a vector, gridx:1, gridy:1, x:1 or y:1 for one coordinate.
+    For a single trip use write gps1 "select" 1 followed by drive motor1 beacon.
+    drive motor1 patrol visits waypoints in order and skips unreachable stops. Edit them in transit. write gps1 "clear" 2 deletes waypoint 2.
+gizmo-guide-seat =
+    On a medic chassis write motor1 "seat" "bed" reclines even an empty seat. Use "chair" to sit up or "auto" to restore automatic operation.
+    Critical or dead passengers always lie flat. read(motor1, "seat") returns the mode. Read occupied for a rider and reclined for the actual position.
+gizmo-guide-motion =
+    Pass an object, a position vector, or a direction and distance. Try move("forward",1).
+    move(vector(x, y)) works within 15 tiles. Use GPS for longer trips. See :help gps.
+
+gizmo-guide-machine =
+    Use recipes, materials, queue or jobs for a lathe. Mail supports destinations, address, recipient, mail and forward. Disposal units expose pressure, count, ready. Subscribe with machine("watch").
+
+gizmo-guide-station =
+    Use station("watch") or station("unwatch"). Select a door, then call station("cycle","in",otherDoor,vent). Read cycleState or stop with cancelCycle.
+
+gizmo-save-storage-failed = Changes are in memory. The server could not write the files. Try saving again.
+
+gizmo-guide-ui-unknown = Unknown GizmoUI topic. Choose a name below.
+
+gizmo-guide-ui-screen =
+    screen   Root screen
+    One root per file. Children stack vertically. Groups control layout. Screen attributes control the theme, viewers and wall output.
+    <screen theme="medical" gap="6">
+      <text>OK</text>
+    </screen>
+    :help ui theme   :help ui mode   :help ui wall   :help ui tiles
+
+gizmo-guide-ui-page =
+    page   Page
+    Place directly in screen. The first page opens first. Items outside pages stay visible. In on click use ok = page("main"). Success returns 1.
+    <page id="main"><text>OK</text></page>
+    :help ui mode   :help ui id
+
+gizmo-guide-ui-row =
+    row   Row
+    Places children left to right. Add two columns for two cards. Set gap on the row to change the space between them.
+    <row gap="6"><text>A</text><text>B</text></row>
+    :help ui column   :help ui gap
+
+gizmo-guide-ui-column =
+    column   Column
+    Stacks children vertically. Inside a row it forms one column. The background groups a label and reading. Set text colors separately.
+    <column background="blue">
+      <text>O2</text>
+      <text value="{ "{" }oxygen{ "}" }"/>
+    </column>
+    :help ui row   :help ui background
+
+gizmo-guide-ui-table =
+    table   Table
+    Use rows of 1 to 8 cells with equal cell counts and no row background or weights. Columns align. Other groups keep their individual rows.
+    <table><row><text>A</text><text>B</text></row></table>
+    :help ui row   :help ui gap
+
+gizmo-guide-ui-scroll =
+    scroll   Long list
+    Scrolls a tall group independently. Keep permanent buttons outside scroll.
+    <scroll height="96"><text>A</text><text>B</text></scroll>
+    :help ui height   :help ui gap
+
+gizmo-guide-ui-style =
+    style   Named style
+    Declare before use and close with />. Set size, color, align, gap and background. A style attribute selects one preset. Explicit attributes always win. Children do not inherit the style.
+    <style id="big" size="24" color="gold"/>
+    <text style="big">O2</text>
+    :help ui size   :help ui color   :help ui background
+
+gizmo-guide-ui-heading =
+    heading   Heading
+    Shows a caption or bound value. The default size matches text. The first heading or static label supplies the wall title.
+    <heading size="22" align="center">O2</heading>
+    :help ui text   :help ui size   :help ui wall
+
+gizmo-guide-ui-text =
+    text   Label
+    Put a fixed caption between tags. Use value for a reading. Append the unit in the program or add a second label next to it.
+    <text color="gold" value="{ "{" }count{ "}" }"/>
+    :help ui value   :help ui align
+
+gizmo-guide-ui-icon =
+    icon   Icon
+    Use name. Set color and alignment as needed. The wall uses the first icon. The client font sets the symbol size.
+    <icon name="heart" color="red"/>
+    :help ui name   :help ui color
+
+gizmo-guide-ui-progress =
+    progress   Progress bar
+    Shows the fraction from zero to max. With used = 6 the bar fills to 60%. Values are clamped. Non-numeric text gives an empty bar in the window.
+    <progress value="{ "{" }used{ "}" }" max="10" color="gold"/>
+    :help ui max   :help ui meter
+
+gizmo-guide-ui-meter =
+    meter   Meter
+    Works like progress. Supply a number without a percent sign. Add a text element with the same binding to show the exact reading.
+    <meter value="{ "{" }charge{ "}" }" max="100" color="green"/>
+    :help ui progress   :help ui value
+
+gizmo-guide-ui-chart =
+    chart   History
+    Shows a bar and the last 48 samples. A sample is added on a view update. Rebuilding the page resets the history. It is local to the window.
+    <chart value="{ "{" }level{ "}" }" max="100" color="blue"/>
+    :help ui max   :help ui progress
+
+gizmo-guide-ui-button =
+    button   Button
+    A press runs on click "go". The input() result is "1". Bind the caption with value. The id stays the same when the caption changes.
+    <button id="go" color="green">OK</button>
+    :help ui id   :help ui value
+
+gizmo-guide-ui-switch =
+    switch   Toggle
+    In on click "lamp" save lit = input(). "1" means on and "0" off. Bind value to restore the state. The caption stays fixed.
+    <switch id="lamp" value="{ "{" }lit{ "}" }">LED</switch>
+    :help ui value   :help ui button
+
+gizmo-guide-ui-input =
+    input   Input field
+    Type up to 80 characters and press Enter. In on click "note" save message = input(). The field id is its hint. Display the saved text with a label.
+    <input id="note"/>
+    :help ui id   :help ui text
+
+gizmo-guide-ui-slider =
+    slider   Slider
+    Sends a rounded integer from 0 to max as text. Use level = num(input()) in on click "setpoint". Show the accepted value nearby. The slider does not read value.
+    <slider id="setpoint" max="10"/>
+    :help ui max   :help ui input
+
+gizmo-guide-ui-select =
+    select   Choice list
+    In on click "where" save the selected text with dest = input(). Initialize the variable in on start. Opening the list does not submit a choice.
+    <select id="where" options="Bar|Med|Cargo"/>
+    :help ui options   :help ui input
+
+gizmo-guide-ui-id =
+    id   Element ID
+    Required for styles, pages and controls. Start with a lowercase ASCII letter, then use lowercase letters, digits or _. Maximum 24 characters. Control IDs must be unique across pages.
+    <button id="bay_2">OK</button>
+    :help ui button   :help ui page
+
+gizmo-guide-ui-value =
+    value   Binding
+    Use one name in braces. The window reads count. An explicit field set by ok = screen("count", 6) takes precedence. Used by text, heading, button, switch, progress, meter, chart, when, stepper, tabs, list, lamp, readout and log. Compute expressions in the program.
+    <text value="{ "{" }count{ "}" }"/>
+    :help ui text   :help ui switch
+
+gizmo-guide-ui-max =
+    max   Upper limit
+    Integer from 1 to 1000000, default 100. Limits slider, number and stepper. Scales progress, meter and chart without changing the source variable.
+    <meter value="{ "{" }used{ "}" }" max="10"/>
+    :help ui slider   :help ui chart
+
+gizmo-guide-ui-options =
+    options   List entries
+    Up to 10 choices separated by |. The entire attribute has room for 96 characters. Keep each choice within 80 for submission. Spaces around items are significant.
+    <select id="side" options="A|B|C"/>
+    :help ui select
+
+gizmo-guide-ui-name =
+    name   Icon names
+    Only for icon. Choose ok, alert, power, robot, lock, heart or arrow. Use lowercase.
+    <icon name="power"/>
+    :help ui icon
+
+gizmo-guide-ui-theme =
+    theme   Theme
+    The default station accent is mint. medical uses sky blue, mono white, engineering and industrial gold. Override individual labels with color.
+    <screen theme="medical"><text>OK</text></screen>
+    :help ui color   :help ui background
+
+gizmo-guide-ui-color =
+    color   Foreground
+    Text, icons and bars support white, green, red, blue and gold. Only green highlights buttons and switches. Use background for groups.
+    <text color="gold">O2</text>
+    :help ui theme   :help ui background
+
+gizmo-guide-ui-size =
+    size   Font size
+    Choose an integer from 10 to 32 for text and heading. Default 14. Does not resize buttons or wall lettering.
+    <text size="24">12</text>
+    :help ui heading   :help ui align
+
+gizmo-guide-ui-align =
+    align   Alignment
+    For text, heading and icon. Use left, center or right. Default left. Aligns content inside its area without reordering columns.
+    <text align="right">42</text>
+    :help ui row   :help ui text
+
+gizmo-guide-ui-gap =
+    gap   Spacing
+    From 0 to 24, default 8. Set on the parent. Controls horizontal spacing in a row and vertical spacing in other groups. It adds no outer margin.
+    <row gap="12"><text>A</text><text>B</text></row>
+    :help ui row   :help ui column
+
+gizmo-guide-ui-background =
+    background   Background
+    Colors a row or column. Can be stored in a style. On screen this sets the wall background. Use black, blue, green, gold or red. Groups have no colored surface by default.
+    <column background="blue"><text>OK</text></column>
+    :help ui style   :help ui wall
+
+gizmo-guide-ui-mode =
+    mode   Viewer mode
+    The default shared mode shares the page. In personal each viewer turns pages independently but shares data. exclusive admits one operator. In observe the first controls and the rest watch. Up to 8 viewers.
+    <screen mode="personal"><text>OK</text></screen>
+    :help ui page   :help ui wall
+
+gizmo-guide-ui-wall =
+    wall   Wall output
+    Defaults to on. Wall output requires shared. With off the window remains available. The wall shows a heading, main reading, detail, icon and bar. Use controls in the window.
+    <screen mode="shared" wall="on">
+      <heading>O2</heading>
+      <text value="{ "{" }oxygen{ "}" }"/>
+    </screen>
+    :help ui tiles   :help ui glow   :help ui marquee
+
+gizmo-guide-ui-tiles =
+    tiles   Tile size
+    The default size is 1x1. Also accepts 2x1, 1x2, 2x2, 3x2 and 4x2. Mount adjacent panels. With north up, put a board in the top left and leave the rest empty. The display adapts to your view and keeps text upright as you rotate the camera. An incomplete array falls back to one tile.
+    <screen tiles="2x1"><text>OK</text></screen>
+    :help ui wall   :help ui mount
+
+gizmo-guide-ui-glow =
+    glow   Glow
+    Controls the glow of the wall image. Default on. Set off to disable. The board still needs power.
+    <screen glow="off"><text>OK</text></screen>
+    :help ui wall
+
+gizmo-guide-ui-marquee =
+    marquee   Marquee
+    Defaults to off. Use on for long scrolling text on the wall. Text in the window stays still.
+    <screen marquee="on"><text>OK</text></screen>
+    :help ui wall   :help ui tiles
+
+gizmo-guide-ui-grid =
+    grid   Grid
+    Fills columns from left to right, then starts the next row. Put a group inside a cell to combine items.
+    <grid cols="2"><text>A</text><text>B</text></grid>
+    :help ui cols   :help ui gap
+
+gizmo-guide-ui-when =
+    when   Condition
+    Shows children while value matches equals. The server checks all parent conditions on input. Hidden content is not private.
+    <when value="{ "{" }alarm{ "}" }" equals="fire">
+      <text color="red">SOS</text>
+    </when>
+    :help ui equals   :help ui value
+
+gizmo-guide-ui-number =
+    number   Number input
+    Enter an integer between min and max and press Enter. In on click "temp" use t = num(input()). Fractions and out-of-range values are rejected.
+    <number id="temp" min="-20" max="60"/>
+    :help ui min   :help ui max
+
+gizmo-guide-ui-stepper =
+    stepper   Stepper
+    Minus and plus adjust by step from min. In on click "set" save rate = num(input()) to share the new value with viewers.
+    <stepper id="set" value="{ "{" }rate{ "}" }" max="60" step="5"/>
+    :help ui min   :help ui max   :help ui step
+
+gizmo-guide-ui-dpad =
+    dpad   Direction pad
+    Each press sends one of up, left, stop, right, down. Read input() in on click "drive". The program handles movement or sends the order.
+    <dpad id="drive"/>
+    :help ui network
+
+gizmo-guide-ui-keypad =
+    keypad   Keypad
+    Each on click "key" sends one digit, clear for C or enter for OK. Build the number and limit its length in code. Do not enter secrets.
+    <keypad id="key"/>
+    :help ui number   :help ui input
+
+gizmo-guide-ui-tabs =
+    tabs   Mode tabs
+    Provide 2 to 6 distinct options. In on click "pick" save mode = input(). The active option is disabled. Change the content with when or page().
+    <tabs id="pick" options="A|B" value="{ "{" }mode{ "}" }"/>
+    :help ui options   :help ui when
+
+gizmo-guide-ui-list =
+    list   Dynamic list
+    Set jobs = "A|B|C". The first eight distinct nonempty trimmed entries become buttons. Read input() in on click "job". The server checks the current list.
+    <list id="job" value="{ "{" }jobs{ "}" }"/>
+    :help ui value   :help ui select
+
+gizmo-guide-ui-lamp =
+    lamp   Status lamp
+    A match lights the colored dot. Otherwise a gray ring appears. Put a caption between tags. On the wall the caption has a plus or minus sign.
+    <lamp value="{ "{" }power{ "}" }" color="green">AC</lamp>
+    :help ui equals   :help ui color
+
+gizmo-guide-ui-readout =
+    readout   Reading with unit
+    Adds a space and unit after a value. The same number can feed a bar. Round the number in code.
+    <readout value="{ "{" }pressure{ "}" }" unit="kPa" size="22"/>
+    :help ui unit   :help ui value
+
+gizmo-guide-ui-log =
+    log   Change log
+    Keeps recent changes in the open window. Skips empty values and consecutive repeats. History resets on page changes or close. Changes between refreshes may be missed.
+    <log value="{ "{" }entry{ "}" }" lines="4"/>
+    :help ui lines   :help ui value
+
+gizmo-guide-ui-cols =
+    cols   Column count
+    Use 1 to 6 columns in grid. Default 2. For aligned columns you can also use a table of matching rows.
+    <grid cols="3"><text>1</text></grid>
+    :help ui grid   :help ui table
+
+gizmo-guide-ui-weights =
+    weights   Row weights
+    One integer per row child separated by commas. Up to 8 values between 1 and 12. With 2,1 the first child gets twice the space when available.
+    <row weights="2,1"><text>A</text><text>B</text></row>
+    :help ui row
+
+gizmo-guide-ui-height =
+    height   Scroll height
+    The scroll viewport height ranges from 48 to 480. Default 160. The rest of the panel stays in place while the list scrolls.
+    <scroll height="120"><text>A</text></scroll>
+    :help ui scroll
+
+gizmo-guide-ui-lines =
+    lines   Log depth
+    Keep 2 to 12 entries in log. Default 5. The oldest entry leaves first.
+    <log lines="6" value="{ "{" }entry{ "}" }"/>
+    :help ui log
+
+gizmo-guide-ui-min =
+    min   Lower limit
+    For number and stepper the default min is 0. Use an integer between -1000000 and 1000000 strictly below max.
+    <number id="n" min="-5" max="5"/>
+    :help ui max   :help ui step
+
+gizmo-guide-ui-step =
+    step   Increment
+    Use 1 to 1000000 up to the difference between max and min. Default 1. This example allows only 1, 4 and 7.
+    <stepper id="n" min="1" step="3" max="9"/>
+    :help ui stepper
+
+gizmo-guide-ui-equals =
+    equals   Comparison
+    For when and lamp a case-sensitive match with a nonempty string. Default "1".
+    <when value="{ "{" }status{ "}" }" equals="ok"><text>OK</text></when>
+    :help ui when   :help ui lamp
+
+gizmo-guide-ui-unit =
+    unit   Unit
+    Only for readout. Use up to 12 characters. A space before the unit is automatic. Omit unit for a plain value.
+    <readout value="{ "{" }level{ "}" }" unit="%"/>
+    :help ui readout
+
+gizmo-guide-ui-mount =
+    mount   Mounting
+    Hold the display and click an empty wall section. Remove it with a wrench. Place a multi-tile board at top left.
+    :help ui wall   :help ui tiles
+
+gizmo-guide-ui-limits =
+    limits   Limits
+    Layout up to 24000 characters. Nodes, labels and controls up to 128, 64 and 64 or 192, 96 and 80 with graphics. Depth 8, pages 16. Captions and bound values up to 96 characters. Input up to 80. Leave 0.15 seconds between presses.
+    :help ui id   :help ui value
+
+gizmo-guide-ui-network =
+    network   Networking
+    Connect wifi1 on both boards. Set the same channel, different address fields and the destination to. Receive with on signal wifi1. Range 10 tiles or the whole grid with a powered anchored server. An address does not verify permissions.
+    :help ui mount
+
+lathe-category-gizmo-boards = Boards
+lathe-category-gizmo-cases = Cases
+lathe-category-gizmo-chassis = Chassis
+lathe-category-gizmo-tools = Tools
+lathe-category-gizmo-processors = Processors
+lathe-category-gizmo-power = Power
+lathe-category-gizmo-sensors = Sensors
+lathe-category-gizmo-scanners = Scanners
+lathe-category-gizmo-navigation = Navigation
+lathe-category-gizmo-logic = Logic
+lathe-category-gizmo-memory = Storage
+lathe-category-gizmo-radio = Communications
+lathe-category-gizmo-station = Station
+lathe-category-gizmo-controls = Controls
+lathe-category-gizmo-media = Light and sound
+lathe-category-gizmo-drives = Mechanisms
+lathe-category-gizmo-cargo = Cargo
+lathe-category-gizmo-weapons = Weapons
+
+gizmo-part-injector = autoinjector
+gizmo-role-injector = autoinjector
+ent-GizmoPartInjector = autoinjector module
+    .desc = Delivers a programmed dose of the mixture in the board's reservoir.
+ent-GizmoInjectorReservoir = gizmo autoinjector reservoir
+gizmo-injector-level = Autoinjector reservoir holds { $amount } of { $capacity } units.
+gizmo-injector-access = Only the operator or the person servicing the case can fill it. Check the lock and wiring.
+gizmo-injector-source = Use an open container with reagents.
+gizmo-injector-drain = Drain a dose from the autoinjector
+gizmo-injector-prick = { CAPITALIZE($device) } injects you.
+gizmo-guide-injector =
+    Autoinjector   +  -  s
+    Connect power and wire s to the processor. Use an open beaker on the case to transfer one measure.
+    To drain a measure, hold a beaker and use the case menu. Filling and draining require operator or service access.
+    All injectors on a board share a 30 unit reservoir and a 2 second cooldown. Moving the board preserves the mixture.
+    Unlock restricted modules before flashing. Select a person, an animal or an item that accepts injections. The people restriction on the case blocks injections into creatures.
+    out injector1 5   inject the nearby selected target once. Use 0.1 to 15 units with up to two decimals. The dose must fit in full.
+    on press button1
+      target holder
+      out injector1 5
+    end
+    write injector1 "target" "seat"   passenger only. An empty seat cancels the injection.
+    Use holder for the carrier or selected to follow the target command.
+    read(injector1,"volume")   remaining units. capacity gives the tank size and reagents lists up to eight components.
+    result is 1 on success. last gives the delivered dose. status reports the outcome.
+    idle, ok, empty, dose, cooldown, no_target, range, denied, blocked.

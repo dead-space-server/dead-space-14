@@ -30,14 +30,22 @@ public sealed partial class GizmoBoardComponent : Component
 
     [DataField, AutoNetworkedField]
     public Dictionary<string, float> Joints = new();
+    [DataField] public Dictionary<string, int> Condition = new();
 
-    [DataField, AutoNetworkedField]
-    public float EtchQuality;
+    [DataField]
+    public HashSet<string> Installed = new();
 
-    [DataField, AutoNetworkedField]
+    [DataField] public bool BackupUsed;
+    [DataField] public string[] LastPhoto = [];
+    [DataField] public string PhotoCaption = "";
+    [DataField] public string Interface = "";
+    [DataField] public Dictionary<string, string> Parameters = new();
+    [DataField] public List<string> Versions = new();
+
+    [DataField]
     public string Source = "";
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public string Blocks = "";
 
     [DataField, AutoNetworkedField]

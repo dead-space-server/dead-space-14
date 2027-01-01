@@ -57,12 +57,12 @@ public sealed partial class GizmoTerminalSystem
         _ui.ServerSendUiMessage(ent.Owner, GizmoTerminalUiKey.Key, new GizmoCameraFeedMessage(GetNetEntity(target)), user);
     }
 
-    private void StopFeed(EntityUid terminal, bool notify)
+    private void StopFeed(EntityUid terminal, bool notify, ICommonSession? session = null)
     {
         if (!_feeds.Remove(terminal, out var feed))
             return;
-        if (TryComp<SurveillanceCameraComponent>(feed.Robot, out var camera) && HasComp<ActorComponent>(feed.User))
-            _cameras.RemoveActiveViewer(feed.Robot, feed.User, terminal, camera);
+        if (TryComp<SurveillanceCameraComponent>(feed.Robot, out var camera))
+            _cameras.RemoveActiveViewer(feed.Robot, feed.User, terminal, camera, session: session);
         if (notify && !TerminatingOrDeleted(terminal) && HasComp<ActorComponent>(feed.User))
             _ui.ServerSendUiMessage(terminal, GizmoTerminalUiKey.Key, new GizmoCameraFeedMessage(null), feed.User);
     }

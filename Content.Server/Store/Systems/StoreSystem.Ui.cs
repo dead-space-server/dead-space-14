@@ -209,7 +209,7 @@ public sealed partial class StoreSystem
         //spawn entity
         if (listing.ProductEntity != null)
         {
-            var product = Spawn(listing.ProductEntity, Transform(buyer).Coordinates);
+            var product = Spawn(listing.ProductEntity, Transform(uid).Coordinates); //DS14
             _hands.PickupOrDrop(buyer, product);
 
             HandleRefundComp(uid, component, product);
