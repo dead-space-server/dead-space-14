@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Sprite for Space Station 14 server Мёртвый космос",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "marmalade_worms-trash"
+    },
+    {
+      "name": "marmalade_worms"
+    }
+  ]
+}

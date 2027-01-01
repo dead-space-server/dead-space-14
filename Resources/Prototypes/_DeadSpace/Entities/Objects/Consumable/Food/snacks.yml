@@ -226,3 +226,49 @@
       - salty
       - potatoes
       - cherry
+
+- type: entity
+  parent: FoodSnackBase
+  id: FoodPacketMarmaladeWorms
+  name: мармеладные червячки
+  description: Один из них уже пытается сбежать. Успей съесть его
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Consumable/Food/marmaladeworms.rsi
+    state: marmalade_worms
+  - type: Item
+  - type: Edible
+    trash:
+    - FoodPacketMarmaladeWormsTrash
+  - type: FlavorProfile
+    flavors:
+      - sweet
+      - acid
+      - sour
+      - fruity
+      - chewy
+      - cherry
+      - berry
+      - grape
+      - apple
+      - orange
+      - watermelon
+      - pineapple
+      - banana
+      - cotton
+      - syrupy
+      - fizzy
+      - tingly
+      - shocking
+      - magical
+      - nothing
+
+- type: entity
+  categories: [ HideSpawnMenu ]
+  parent: FoodPacketTrash
+  id: FoodPacketMarmaladeWormsTrash
+  name: мармеладные червячки
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Objects/Consumable/Food/marmaladeworms.rsi
+    state: marmalade_worms-trash
