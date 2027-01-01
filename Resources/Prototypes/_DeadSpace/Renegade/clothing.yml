@@ -97,6 +97,10 @@
     sprite: _DeadSpace/Renegade/bondrewd_hood.rsi
   - type: Clothing
     sprite: _DeadSpace/Renegade/bondrewd_hood.rsi
+  - type: HideLayerClothing
+    bodyLayers:
+    - Hair
+    - FacialHair
   - type: Armor
     modifiers:
       coefficients:

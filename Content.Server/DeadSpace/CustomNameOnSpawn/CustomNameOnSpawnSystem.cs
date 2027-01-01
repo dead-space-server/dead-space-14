@@ -46,6 +46,9 @@ public sealed partial class CustomNameOnSpawnSystem : EntitySystem
 
         var ent = args.EntityUid;
 
+        if (!args.Def.Components.ContainsKey(Factory.GetComponentName<CustomNameOnSpawnComponent>()))
+            return;
+
         if (!TryComp<CustomNameOnSpawnComponent>(ent, out var comp))
             return;
 
@@ -96,6 +99,7 @@ public sealed partial class CustomNameOnSpawnSystem : EntitySystem
                 }
 
                 _metaSystem.SetEntityName(ent, finalName);
+                RemComp<CustomNameOnSpawnComponent>(ent);
 
                 if (antagRule != null && player.GetMind() is { } mind)
                     _antagSelection.UpdateAntagIdentifierName(antagRule.Value, mind, finalName);
