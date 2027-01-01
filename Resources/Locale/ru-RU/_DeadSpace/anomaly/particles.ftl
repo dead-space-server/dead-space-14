@@ -130,30 +130,7 @@ anomaly-effect-teleport = Перемещает
 anomaly-effect-resonance = Включает или выключает резонанс
 anomaly-effect-shockwave = Создаёт ударную волну
 
-# Что видит сканер, когда частица попала в цель
-anomaly-effect-severityup-observed = Гудит громче.
-anomaly-effect-severitydown-observed = Гул становится тише.
-anomaly-effect-growth-observed = Жадно впитывает энергию.
-anomaly-effect-decay-observed = Отслаиваются тусклые клочья.
-anomaly-effect-stabilize-observed = Замирает в равновесии.
-anomaly-effect-healthup-observed = Контуры становятся чётче.
-anomaly-effect-healthdown-observed = Контуры расплываются.
-anomaly-effect-sizeup-observed = Раздувается.
-anomaly-effect-sizedown-observed = Сжимается.
-anomaly-effect-invisible-observed = Преломляет свет вокруг себя.
-anomaly-effect-visible-observed = Свет вокруг выравнивается.
-anomaly-effect-radiationup-observed = Веет жаром и привкусом металла.
-anomaly-effect-radiationdown-observed = Воздух вокруг становится чище.
-anomaly-effect-pulsedelay-observed = Мерцание замедляется.
-anomaly-effect-pulsehasten-observed = Мерцание учащается.
-anomaly-effect-pulsetrigger-observed = Содрогается.
-anomaly-effect-behavior-observed = Узор на поверхности перестраивается.
-anomaly-effect-teleport-observed = Исчезает и появляется в другом месте.
-anomaly-effect-resonance-observed = Ритм биения резко меняется.
-anomaly-effect-shockwave-observed = Отбрасывает всё вокруг.
-
 # Сканер
-anomaly-scanner-observed-title = Последние реакции:
 anomaly-scanner-collapse-low = Вероятность коллапса: [color=forestgreen]низкая[/color]
 anomaly-scanner-collapse-medium = Вероятность коллапса: [color=gold]средняя[/color]
 anomaly-scanner-collapse-high = Вероятность коллапса: [color=orange]высокая[/color]
@@ -162,7 +139,6 @@ anomaly-scanner-collapse-unknown = Вероятность коллапса: [col
 anomaly-scanner-no-vessel = [color=gray]Аномалия не привязана к сосуду.[/color]
 anomaly-scanner-notes-title = Сопоставлено комбинаций: { $count } из { $total }
 anomaly-scanner-note = [color=gray]{ $particle }:[/color] { $effect }
-anomaly-scanner-note-spent = [color=gray]{ $particle }:[/color] { $effect } [color=gray]До импульса больше не подействует.[/color]
 
 # Сосуд
 anomaly-vessel-window-title = Управление аномалией

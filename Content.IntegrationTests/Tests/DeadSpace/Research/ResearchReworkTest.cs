@@ -196,7 +196,6 @@ public sealed class ResearchReworkTest
                 foreach (var effect in AnomalyParticles.Effects)
                 {
                     Assert.That(loc.HasString(AnomalyParticles.GetLocKey(effect)), effect.ToString());
-                    Assert.That(loc.HasString($"{AnomalyParticles.GetLocKey(effect)}-observed"), effect.ToString());
                 }
             });
         });

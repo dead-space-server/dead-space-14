@@ -49,7 +49,6 @@ public sealed partial class AnomalySystem
     private static readonly Vector2 ScaleLimits = new(0.5f, 2f);
     private const string GeneratorCoreSlot = "core_slot";
     private const float ScaleStep = 1.2f;
-    private const int MaxObserved = 5;
     private const float RadiationStep = 0.5f;
     private const float ShockwaveSpeed = 8f;
     private const float ShockwaveRange = 4f;
@@ -162,18 +161,8 @@ public sealed partial class AnomalySystem
     {
         var (uid, comp) = anomaly;
 
-        // Повторная реакция на ту же комбинацию заменяет прежнюю запись.
-        profile.Observed.RemoveAll(entry => entry.Particle == particle.ParticleType);
-        if (profile.Observed.Count >= MaxObserved)
-            profile.Observed.RemoveAt(0);
-
-        var spent = GetPulseLimit(effect) is { } limit && !profile.Spent.Add(limit);
-        profile.Observed.Add((particle.ParticleType, effect, spent));
-        if (spent)
-        {
-            _scanner.UpdateScannersOf(uid);
+        if (GetPulseLimit(effect) is { } limit && !profile.Spent.Add(limit))
             return;
-        }
 
         switch (effect)
         {
@@ -362,23 +351,6 @@ public sealed partial class AnomalySystem
         msg.PushNewline();
         msg.PushNewline();
         AddBehaviorInfo(msg, anomaly.Comp1, secret, ignoreSecret);
-
-        if (anomaly.Comp2.Observed.Count > 0)
-        {
-            msg.PushNewline();
-            msg.PushNewline();
-            msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-observed-title"));
-            for (var i = anomaly.Comp2.Observed.Count - 1; i >= 0; i--)
-            {
-                var (particle, observed, spent) = anomaly.Comp2.Observed[i];
-                msg.PushNewline();
-                msg.AddMarkupOrThrow(Loc.GetString(spent ? "anomaly-scanner-note-spent" : "anomaly-scanner-note",
-                    ("particle", AnomalyParticles.GetName(particle)),
-                    ("effect", Loc.GetString($"{AnomalyParticles.GetLocKey(observed)}-observed"))));
-            }
-
-            msg.PushNewline();
-        }
 
         var notes = anomaly.Comp2.Effects;
         if (!ignoreSecret)
