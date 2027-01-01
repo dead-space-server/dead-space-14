@@ -59,16 +59,28 @@ public sealed partial class JukeboxSystem : SharedJukeboxSystem
         var audio = EntityManager.System<Robust.Client.Audio.AudioSystem>();
         var listener = audio.GetListenerCoordinates();
         var volume = SharedAudioSystem.GainToVolume(_jukeboxAutoVolume / ContentAudioSystem.JukeboxAutoMultiplier);
-        var query = AllEntityQuery<JukeboxComponent>();
-        while (query.MoveNext(out var uid, out var comp))
+        var query = AllEntityQuery<JukeboxComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var comp, out var xform))
         {
             if (comp.AudioStream == null || !TryComp<AudioComponent>(comp.AudioStream.Value, out var audioComp))
                 continue;
 
+            if (xform.MapID != listener.MapId)
+            {
+                audioComp.Gain = 0f;
+                continue;
+            }
+
             var distance = (_transform.GetWorldPosition(uid) - listener.Position).Length();
             var gain = SpatialAudio.GetDistanceGain(distance, audioComp.Params.MaxDistance);
-            // Preserve the engine's map/range mute, including stereo buffers that bypass native distance falloff.
-            audioComp.Volume += volume + SharedAudioSystem.GainToVolume(gain);
+            if (gain <= 0f)
+            {
+                audioComp.Gain = 0f;
+                continue;
+            }
+
+            audioComp.Gain = 1f;
+            audioComp.Volume = audioComp.Params.Volume + volume + SharedAudioSystem.GainToVolume(gain);
         }
     }
     // DS14-End
