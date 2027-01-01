@@ -115,7 +115,9 @@
       - NanoTaskCartridge
       - BankCartridge
       - AstroNavCartridge
+      - MedTekCartridge
       - PdaGamesCartridge
+  - type: ErtTrackerPda # no list of jobs: the fighters have none
 
 - type: entity
   parent: UnitologyPDA
@@ -123,15 +125,6 @@
   components:
   - type: Pda
     id: UnitologyCommanderIDCard
-  - type: CartridgeLoader
-    uiKey: enum.PdaUiKey.Key
-    preinstalled:
-      - NotekeeperCartridge
-      - NanoTaskCartridge
-      - BankCartridge
-      - AstroNavCartridge
-      - MedTekCartridge
-      - PdaGamesCartridge
 
 - type: entity
   parent: UnitologyPDA
@@ -313,6 +306,16 @@
   - type: IdCard
     jobIcon: JobIconUnitologyLegion
 
+- type: entity
+  parent: UnitologyIDCard
+  id: UnitologyMorIDCard
+  name: ID-карта Мора
+  suffix: Мор
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: IdCard
+    jobIcon: JobIconUnitologyMor
+
 - type: jobIcon
   parent: JobIcon
   id: JobIconUnitology
@@ -374,6 +377,14 @@
   icon:
     sprite: /Textures/_DeadSpace/Necromorfs/TheCircle/Mics/etc/icon.rsi
     state: circle_legion
+  allowSelection: false
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconUnitologyMor
+  icon:
+    sprite: /Textures/_DeadSpace/Necromorfs/TheCircle/Mics/etc/icon.rsi
+    state: circle_mor
   allowSelection: false
 
 ## РПС
@@ -547,6 +558,139 @@
   - type: Tag
     tags: []
 
+## Стартовая броня. Защищает наравне с костюмом исследователя Тау Волантис.
+- type: entity
+  parent: [ ClothingOuterBaseToggleable, AllowSuitStorageClothing, BaseSyndicateContraband ]
+  id: ClothingOuterArmorUnitologyLight
+  name: лёгкая броня отряда «Круг»
+  description: Чёрные пластины на ремнях, прикрывающие грудь и бёдра. В ней высаживаются те, кому скафандр обелиск ещё не воплотил.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/light-armor.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/light-armor.rsi
+  - type: Item
+    size: Huge
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadHelmetUnitologyArmor
+    slot: head
+  - type: PressureProtection
+    lowPressureModifier: 14
+  - type: TemperatureProtection
+    heatingCoefficient: 0.001
+    coolingCoefficient: 0.001
+  - type: FireProtection
+    reduction: 0.45
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.65
+        Slash: 0.65
+        Piercing: 0.75
+        Heat: 0.65
+        Cold: 0.65
+        Radiation: 0.5
+        Caustic: 0.6
+  - type: StaminaResistance
+    damageCoefficient: 0.60
+  - type: ExplosionResistance
+    damageCoefficient: 0.50
+  - type: GroupExamine
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+
+- type: entity
+  parent: ClothingOuterArmorUnitologyLight
+  id: ClothingOuterArmorUnitologyHeavy
+  name: тяжёлая броня отряда «Круг»
+  description: Толстые чёрные пластины, сомкнутые от плеч до бёдер. Держит удары и пули лучше лёгкой брони, но шаг в ней тяжелее.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/heavy-armor.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/heavy-armor.rsi
+  - type: FireProtection
+    reduction: 0.45
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.55
+        Heat: 0.55
+        Cold: 0.6
+        Radiation: 0.5
+        Caustic: 0.6
+  - type: StaminaResistance
+    damageCoefficient: 0.45
+  - type: ExplosionResistance
+    damageCoefficient: 0.35
+  - type: ClothingSpeedModifier
+    walkModifier: 0.9
+    sprintModifier: 0.9
+
+- type: entity
+  parent: ClothingOuterArmorUnitologyLight
+  id: ClothingOuterArmorUnitologyEngineer
+  name: огнеупорная броня отряда «Круг»
+  description: Громоздкий панцирь с массивными наплечниками. Плиты почти не пропускают жар, но двигаться в нём непросто.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/engineer-armor.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/engineer-armor.rsi
+  - type: FireProtection
+    reduction: 0.8
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.55
+        Slash: 0.55
+        Piercing: 0.65
+        Heat: 0.2
+        Cold: 0.6
+        Radiation: 0.5
+        Caustic: 0.5
+  - type: StaminaResistance
+    damageCoefficient: 0.5
+  - type: ExplosionResistance
+    damageCoefficient: 0.35
+  - type: ClothingSpeedModifier
+    walkModifier: 0.8
+    sprintModifier: 0.8
+
+# Шлем общий для всех трёх броней. Защищает наравне с капюшоном костюма исследователя.
+- type: entity
+  parent: [ ClothingHeadBase, BaseSyndicateContraband ]
+  id: ClothingHeadHelmetUnitologyArmor
+  categories: [ HideSpawnMenu ]
+  name: шлем брони отряда «Круг»
+  description: Глухой чёрный купол с вырезом для лица. Крепится к броне и откидывается за спину.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Helmet/armor-helmet.rsi
+  - type: Clothing
+    sprite: _DeadSpace/Necromorfs/TheCircle/Helmet/armor-helmet.rsi
+  - type: PressureProtection
+    lowPressureModifier: 14
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Cold: 0.90
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide
+
 ## Сумка
 - type: entity
   parent: [ ClothingBackpack, BaseSyndicateContraband ]
@@ -579,6 +723,18 @@
     contents:
       - id: BoxMRE
       - id: PinpointerNecroobelisk
+
+- type: entity
+  parent: ClothingBackpackUnitology
+  id: ClothingBackpackUnitologyRevolverFilled
+  name: штурмовой рюкзак
+  suffix: Заполненная, РШ-12
+  components:
+  - type: StorageFill
+    contents:
+      - id: BoxMRE
+      - id: PinpointerNecroobelisk
+      - id: WeaponRevolverRSh12
 
 - type: entity
   parent: ClothingBackpackUnitology
@@ -774,3 +930,42 @@
     sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/legion-hood.rsi
   - type: IngestionBlocker
     enabled: false
+
+## Активные наушники
+- type: entity
+  parent: [ Clothing, BaseSyndicateContraband ]
+  id: UnitologyEchoHeadphones
+  name: активные наушники C-75
+  description: Ловят эхо шагов и рисуют по нему тех, кто движется за стеной. Мёртвых и замерших не слышно. Связи в них нет.
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/echo-headphones.rsi
+    state: icon
+  - type: Item
+    size: Small
+  - type: Clothing
+    slots:
+    - ears
+    sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/echo-headphones.rsi
+  - type: EchoHeadphones
+    defaultColor: "#ffffff"
+    # Who is whose. The first group that fits gives the colour: by faction or by whitelist (components, tags).
+    # An enemy is one more group, for example: color "#ff4040", factions [ NanoTrasen ].
+    groups:
+    - color: "#40ff60"
+      ownOnly: true # an outsider in looted headphones sees everyone white
+      factions:
+      - Necromorfs
+      whitelist:
+        components:
+        - CircleSquad
+        - Unitology
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_DeadSpace/Items/Handing/headset/headset_drop.ogg

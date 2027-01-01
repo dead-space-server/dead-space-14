@@ -232,6 +232,7 @@ public sealed partial class LavalandSystem : EntitySystem
         CreateFtlBeacon(mapUid, planet, terminalGrid);
         SetupFtl(mapUid, planet);
         _map.SetPaused(mapUid, false);
+        marker.Generated = true;
         return mapUid;
     }
 
@@ -269,6 +270,7 @@ public sealed partial class LavalandSystem : EntitySystem
 
         var exclusion = EnsureComp<LavalandFtlExclusionComponent>(exclusionUid);
         exclusion.Range = range;
+        EnsureComp<LavalandComplexComponent>(exclusionUid);
     }
 
     private void CreateDungeonFtlExclusions(EntityUid mapUid, List<Dungeon> dungeons)
@@ -986,12 +988,18 @@ public sealed partial class LavalandSystem : EntitySystem
         Vector2i center,
         int radius)
     {
-        var bounds = new Box2i(
+        return HasPersistentAnchoredEntity(terrainGridUid, terrainGrid, new Box2i(
             center.X - radius,
             center.Y - radius,
             center.X + radius + 1,
-            center.Y + radius + 1);
+            center.Y + radius + 1));
+    }
 
+    private bool HasPersistentAnchoredEntity(
+        EntityUid terrainGridUid,
+        MapGridComponent terrainGrid,
+        Box2i bounds)
+    {
         for (var x = bounds.Left; x < bounds.Right; x++)
         {
             for (var y = bounds.Bottom; y < bounds.Top; y++)

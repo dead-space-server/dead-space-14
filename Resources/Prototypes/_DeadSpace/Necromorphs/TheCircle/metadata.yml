@@ -41,6 +41,12 @@
     count: 1
 
 - type: localizedDataset
+  id: UnitologyMorFirst
+  values:
+    prefix: names-circle-mor-first-dataset-
+    count: 1
+
+- type: localizedDataset
   id: UnitologyFighterSecond
   values:
     prefix: names-circle-fighters-second-dataset-

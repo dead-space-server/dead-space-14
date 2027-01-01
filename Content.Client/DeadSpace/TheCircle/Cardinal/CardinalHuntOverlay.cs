@@ -15,12 +15,14 @@ namespace Content.Client.DeadSpace.TheCircle.Cardinal;
 
 /// <summary>
 /// What a fighter caught by the green scream sees: living bodies through walls as in thermal sight, marked outsiders
-/// picked out in green, and an arrow at the edge of the screen towards each marked one that has run off it.
+/// picked out in green, and an arrow at the edge of the screen towards each marked one that has run off it
+/// and towards the nearest complex.
 /// </summary>
 public sealed class CardinalHuntOverlay : Overlay
 {
     private static readonly Color BodyTint = new(1f, 0.45f, 0.4f, 0.85f);
     private static readonly Color MarkColor = Color.FromHex("#50ff70");
+    private static readonly Color ComplexColor = Color.FromHex("#ffd050");
 
     private readonly IEntityManager _entities;
     private readonly IPlayerManager _player;
@@ -105,17 +107,28 @@ public sealed class CardinalHuntOverlay : Overlay
     }
 
     /// <summary>
-    /// An arrow just inside the edge of the view towards every marked outsider beyond it. Drawn in the world, so it
+    /// An arrow just inside the edge of the view towards every marked outsider and the complex beyond it. Drawn in the world, so it
     /// needs nothing but the view's own bounds; the positions come from the server, however far the marked have run.
     /// </summary>
     private void DrawArrows(in OverlayDrawArgs args)
     {
         if (_player.LocalEntity is not { } local ||
-            !_entities.TryGetComponent<CardinalHuntComponent>(local, out var hunt) || hunt.Targets.Count == 0 ||
+            !_entities.TryGetComponent<CardinalHuntComponent>(local, out var hunt) ||
             !_entities.TryGetComponent<TransformComponent>(local, out var localXform) ||
             _entities.GetEntity(hunt.TargetsMap) != localXform.MapUid)
             return;
 
+        foreach (var target in hunt.Targets)
+        {
+            DrawPointer(args, target, MarkColor);
+        }
+
+        if (hunt.Complex is { } complex)
+            DrawPointer(args, complex, ComplexColor);
+    }
+
+    private void DrawPointer(in OverlayDrawArgs args, Vector2 target, Color color)
+    {
         var handle = args.WorldHandle;
         var view = args.WorldBounds;
         var centre = view.Box.Center;
@@ -125,19 +138,16 @@ public sealed class CardinalHuntOverlay : Overlay
 
         var rotation = view.Rotation;
         var pulse = 0.7f + 0.3f * MathF.Sin((float) _timing.RealTime.TotalSeconds * 5f);
-        foreach (var target in hunt.Targets)
-        {
-            var offset = (-rotation).RotateVec(target - centre);
-            if (MathF.Abs(offset.X) <= half.X + ArrowMargin && MathF.Abs(offset.Y) <= half.Y + ArrowMargin)
-                continue;
+        var offset = (-rotation).RotateVec(target - centre);
+        if (MathF.Abs(offset.X) <= half.X + ArrowMargin && MathF.Abs(offset.Y) <= half.Y + ArrowMargin)
+            return;
 
-            var scale = MathF.Min(
-                offset.X != 0f ? half.X / MathF.Abs(offset.X) : float.MaxValue,
-                offset.Y != 0f ? half.Y / MathF.Abs(offset.Y) : float.MaxValue);
-            var tip = centre + rotation.RotateVec(offset * scale);
-            var dir = Vector2.Normalize(target - centre);
-            DrawArrow(handle, tip, dir, MarkColor.WithAlpha(pulse));
-        }
+        var scale = MathF.Min(
+            offset.X != 0f ? half.X / MathF.Abs(offset.X) : float.MaxValue,
+            offset.Y != 0f ? half.Y / MathF.Abs(offset.Y) : float.MaxValue);
+        var tip = centre + rotation.RotateVec(offset * scale);
+        var dir = Vector2.Normalize(target - centre);
+        DrawArrow(handle, tip, dir, color.WithAlpha(pulse));
     }
 
     private const float ArrowMargin = 0.9f;

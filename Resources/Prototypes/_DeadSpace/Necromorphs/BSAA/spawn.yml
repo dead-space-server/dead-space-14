@@ -400,6 +400,11 @@
   - type: ImmunNecroobelisk
   - type: IgnoreKudzu
   - type: BSAASpecialist
+  - type: Vocal
+    sounds:
+      Male: NecroScreamMale
+      Female: NecroScreamFemale
+      Unsexed: NecroScreamMale
   - type: AutoImplant
     implants:
     - RezervImplant

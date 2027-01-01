@@ -18,7 +18,7 @@
     key: enum.StoreUiKey.Key
   - type: Store
     balance:
-      Telecrystal: 750
+      Telecrystal: 150
 
 - type: entity
   id: UniPhonePresetUplink
@@ -28,7 +28,6 @@
     name: circle-store-name
     categories:
     - UniPhoneUplinkWeaponry
-    - UniPhoneUplinkAmmo
     - UniPhoneUplinkMedical
     - UniPhoneUplinkGear
     - UniPhoneUplinkImplants
@@ -42,11 +41,6 @@
   id: UniPhoneUplinkWeaponry
   name: Вооружение
   priority: 1
-
-- type: storeCategory
-  id: UniPhoneUplinkAmmo
-  name: Боеприпасы
-  priority: 2
 
 - type: storeCategory
   id: UniPhoneUplinkMedical
@@ -71,62 +65,6 @@
 
 ### Вооружение
 - type: listing
-  id: UniPhoneUplinkWeaponZastaba
-  name: Zastaba Nosle CZN-M22
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/zastaba/zastaba-icon.rsi, state: icon }
-  description: Штурмовой автомат специальных войск на утяжелённом калибре 5.7x39. Высокий темп стрельбы, что сбивает с ног врагов.
-  productEntity: WeaponCaseHeavyFilledZastaba
-  cost:
-    Telecrystal: 14
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponVSK
-  name: VSK-94
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/vsk/big.rsi, state: icon }
-  description: Точный винторез, что заточен под дальний бой и разбитие позиций врагов, вместо тупого штурма.
-  productEntity: WeaponCaseHeavyFilledVSK
-  cost:
-    Telecrystal: 15
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponRifleAsVal
-  name: АС "Вал"
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/asval/asval.rsi, state: icon }
-  description: Бесшумный автомат, используется в ан-... Террористических операциях. Да, точно не украдено у СССП.
-  productEntity: WeaponCaseHeavyFilledVAL
-  cost:
-    Telecrystal: 14
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponRPL20
-  name: РПЛ 20
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/rpl20/rpl20.rsi, state: icon }
-  description: Пулемёт предназначен для поражения живой силы и небронированных транспортных средств противника.
-  productEntity: WeaponCaseHeavyFilledRPL20
-  cost:
-    Telecrystal: 18
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-- type: listing
   id: UniPhoneUplinkCursedVANT
   name: Проклятый ВАНТ
   description: Щит, поглощающий восемьдесят процентов оружейного урона.
@@ -140,221 +78,7 @@
   - !type:ListingLimitedStockCondition
     stock: 3
 
-- type: listing
-  id: UniPhoneUplinkWeaponKS23
-  name: КС-23
-  description: Крупнокалиберный четырёхзарядный дробовик. Использует патроны 23х75мм.
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/ks23/pump.rsi, state: icon }
-  productEntity: WeaponCaseHeavyFilledKS23
-  cost:
-    Telecrystal: 15
-  categories:
-  - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponSCL
-  name: дробовик СКЛ
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/scl/scl.rsi, state: icon }
-  description: Дробовик под разрывные пули. Пуля летит цельной и бьёт как заряд КС-23, а пролетев четыре метра, раскрывается веером картечи. Принимает и обычные ружейные патроны, но не патроны КС-23.
-  productEntity: WeaponCaseHeavyFilledSCL
-  cost:
-    Telecrystal: 15
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-- type: listing
-  id: UniPhoneUplinkWeaponSCARAB
-  name: SCARAB
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/scarab/scarab.rsi, state: icon }
-  description: Автомат из семейства FN SCAR, модифицированный под патрон 6.8х51 мм. На месте пулевых попаданий оставляет порезы и впрыскивает в рану кислоту.
-  productEntity: WeaponCaseHeavyFilledSCARAB
-  cost:
-    Telecrystal: 14
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponASh12
-  name: АШ-12
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/ash12/ash12.rsi, state: icon }
-  description: Крупнокалиберный штурмовой автомат под патрон 12.7х55 мм. Оружие разрабатывалось с расчетом на сверхсильную останавливающую силу.
-  productEntity: WeaponCaseHeavyFilledASh12
-  cost:
-    Telecrystal: 18
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-- type: listing
-  id: UniPhoneUplinkWeaponRSh12
-  name: РШ-12
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/rsh12/rsh12.rsi, state: icon }
-  description: Мощный штурмовой револьвер с убойным калибром, позволяет сильно пробивать структуры и людей. Встроенный фабрикатор восполняет боезапас каждые 3 секунды.
-  productEntity: WeaponRevolverRSh12
-  cost:
-    Telecrystal: 10
-  categories:
-   - UniPhoneUplinkWeaponry
-
-- type: listing
-  id: UniPhoneUplinkWeaponSplinterBlade
-  name: Осколочный клинок
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/melee/splinter-blade.rsi, state: icon }
-  description: "Идея вживления в свой организм чего-то инородного, живого меня крайне пугает... Могу ли я пойти на этот риск ради своего Бога?"
-  productEntity: UnitologySplinterBladeImplanter
-  cost:
-    Telecrystal: 8
-  categories:
-   - UniPhoneUplinkWeaponry
-
-- type: listing
-  id: UniPhoneUplinkLethalBladeImplant
-  name: Летальный клинок
-  description: Вы подготовливаете летальный урон, а после чего делаете из врага пончик.
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/melee/strike-blade.rsi, state: icon }
-  productEntity: UnitologyLethalBladeImplanter
-  cost:
-    Telecrystal: 8
-  categories:
-  - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 3
-
-- type: listing
-  id: UniPhoneUplinkWeaponScytheHook
-  name: Хук-Рука
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/melee/hand-hook.rsi, state: icon }
-  description: "СВЕЖЕЕ МЯСО-!!!"
-  productEntity: UnitologyWeaponHandHookImplanter
-  cost:
-    Telecrystal: 12
-  categories:
-   - UniPhoneUplinkWeaponry
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-### Боеприпасы
-
-- type: listing
-  id: UniPhoneUplinkMagZastaba
-  name: ZASTABA 30 GEN M4
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/zastaba/zastaba-mag.rsi, state: base }
-  description: Вмещает 30 патронов 5.7х39 мм калибра.
-  productEntity: MagRifleZastaba
-  cost:
-    Telecrystal: 1
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkMagRPL20
-  name: Короб патронов РПЛ-20
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/rpl20/rpl20-drum.rsi, state: base }
-  description: Вмещает 85 патронов 5.45х39 мм калибра.
-  productEntity: MagazineRPL20
-  cost:
-    Telecrystal: 2
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkMagSCARAB
-  name: SCARAB POLYMAG 30 GEN2
-  description: Вмещает 30 патронов 6.8х51 мм калибра. 
-  productEntity: MagazineRifleSCARAB
-  cost:
-    Telecrystal: 2
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkMagASh12
-  name: Магазин для АШ-12
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/ash12/ash12-mag.rsi, state: base }
-  description: Вмещает 20 патронов 12.7х55 калибра.
-  productEntity: MagazineASh12
-  cost:
-    Telecrystal: 2
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkMagazineLightRifleAsVal
-  name: Магазин для АС "Вал"
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Weapon/weapons/asval/mag.rsi, state: base }
-  description: Вмещает 20 патронов 7.62х39 мм калибра.
-  productEntity: MagazineLightRifleAsVal
-  cost:
-    Telecrystal: 1
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkAmmoKS23
-  name: коробка ружейных патронов (23х75 картечь)
-  description: Патроны для КС-23.
-  productEntity: BoxShotgun23MM
-  cost:
-    Telecrystal: 1
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkAmmoSCL
-  name: коробка разрывных патронов СКЛ
-  description: Пули для дробовика СКЛ, что раскрываются веером картечи на излёте.
-  productEntity: BoxShotgunSCL
-  cost:
-    Telecrystal: 2
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkMagazineVSK
-  name: Магазин от VSK-94 
-  icon: { sprite: Objects/Weapons/Guns/Ammunition/Magazine/Rifle/rifle_mag.rsi, state: base }
-  description: Вмещает 22 патрона калибра 9х39 для VSK.
-  productEntity: MagazineVSK
-  cost:
-    Telecrystal: 1
-  categories:
-   - UniPhoneUplinkAmmo
-
-- type: listing
-  id: UniPhoneUplinkFilledAmmo
-  name: Ящик с каждым типом патрона
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Mics/etc/heavy-case.rsi, state: icon }
-  description: Ящик с каждым типом патрона внутри. Удобно брать боеприпасы оптом.
-  productEntity: WeaponCaseHeavyFilledAmmo
-  cost:
-    Telecrystal: 10
-  categories:
-   - UniPhoneUplinkAmmo
-
 ### Медицина
-- type: listing
-  id: UniPhoneUplinkRegularHypospray
-  name: Тактический гипоспрей «Unslept»
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Gear/tools/hypo_1.rsi, state: hypo }
-  productEntity: UnitologyRegularHypospray
-  cost:
-    Telecrystal: 6
-  categories:
-   - UniPhoneUplinkMedical
-
 - type: listing
   id: UniPhoneUplinkChemVendSyndicate
   name: Набор пополнения СиндиСоки
@@ -447,58 +171,6 @@
   - UniPhoneUplinkGear
 
 - type: listing
-  id: UniPhoneUplinkHeavyHardsuit
-  name: Тяжелый бронескафандр «Артемида» / Скафандр Диакона
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/HardSuit/heavy.rsi, state: icon }
-  productEntity: ClothingOuterHardsuitUnitologyHeavy
-  cost:
-    Telecrystal: 14
-  categories:
-   - UniPhoneUplinkGear
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-- type: listing
-  id: UniPhoneUplinkLightHardsuit
-  name: Экзоскафандр «Гермес» / Скафандр Вестника
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/HardSuit/light.rsi, state: icon }
-  productEntity: ClothingOuterHardsuitUnitologyLight
-  cost:
-    Telecrystal: 14
-  categories:
-   - UniPhoneUplinkGear
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 2
-
-- type: listing
-  id: UniPhoneUplinkEngineerHardsuit
-  name: Экзогенный бронескафандр «Аклепий» / Скафандр Зодчего
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/HardSuit/engi.rsi, state: icon }
-  productEntity: ClothingOuterHardsuitUnitologyEngineer
-  cost:
-    Telecrystal: 12
-  categories:
-   - UniPhoneUplinkGear
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 1
-
-- type: listing
-  id: UniPhoneUplinkMedicHardsuit
-  name: Мобильный бронескафандр «Гефест» / Скафандр Серафима
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/HardSuit/medic.rsi, state: icon }
-  productEntity: ClothingOuterHardsuitUnitologyMedic
-  cost:
-    Telecrystal: 12
-  categories:
-   - UniPhoneUplinkGear
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 1
-
-- type: listing
   id: UniPhoneUplinkDreadnoughtBundle
   name: комплект Дредноута «Бастион»
   description: Скафандр «Бастион», пулемёт «Вихрь», шесть коробов, имплант растворения после смерти и имплант удержания оружия.
@@ -512,27 +184,7 @@
   - !type:ListingLimitedStockCondition
     stock: 1
 
-- type: listing
-  id: UniPhoneUplinkMagBoots
-  name: Трекинговые магнитные ботинки
-  icon: { sprite: _DeadSpace/Necromorfs/TheCircle/Gear/accessories/magboots.rsi, state: icon }
-  productEntity: ClothingShoesMagBootsUnitology
-  cost:
-    Telecrystal: 4
-  categories:
-   - UniPhoneUplinkGear
-
 # Имлпанты
-
-- type: listing
-  id: UniPhoneUplinkNecroOrgansImplanter
-  name: Имплантер некротических органов
-  description: Разорванный орган отторгается, и на его месте прорастает некротический, а повреждённые органы понемногу затягиваются сами. Новой ткани нужна минута, чтобы окрепнуть, а некротические органы рвутся вдвое легче.
-  productEntity: UnitologyNecroOrgansImplanter
-  cost:
-    Telecrystal: 12
-  categories:
-    - UniPhoneUplinkImplants
 
 - type: listing
   id: UniPhoneUplinkDeathAcidifierImplanter
@@ -546,17 +198,6 @@
     - UniPhoneUplinkImplants
 
 - type: listing
-  id: UniPhoneUplinkScramImplanter
-  name: uplink-scram-implanter-name
-  description: uplink-scram-implanter-desc
-  icon: { sprite: /Textures/Structures/Specific/anomaly.rsi, state: anom4 }
-  productEntity: ScramImplanter
-  cost:
-    Telecrystal: 8
-  categories:
-    - UniPhoneUplinkImplants
-
-- type: listing
   id: UniPhoneUplinkFreedomImplanter
   name: uplink-freedom-implanter-name
   description: uplink-freedom-implanter-desc
@@ -564,30 +205,6 @@
   productEntity: FreedomImplanter
   cost:
     Telecrystal: 4
-  categories:
-    - UniPhoneUplinkImplants
-
-- type: listing
-  id: UniPhoneUplinkWeaponRetentionImplant
-  name: имплант удержания оружия
-  description: Не позволяет выбить предметы из рук при опрокидывании.
-  productEntity: UnitologyWeaponRetentionImplanter
-  cost:
-    Telecrystal: 5
-  categories:
-  - UniPhoneUplinkImplants
-  conditions:
-  - !type:ListingLimitedStockCondition
-    stock: 4
-
-- type: listing
-  id: UniPhoneUplinkEmpImplanter
-  name: uplink-emp-implanter-name
-  description: uplink-emp-implanter-desc
-  icon: { sprite: /Textures/Objects/Magic/magicactions.rsi, state: shield }
-  productEntity: EmpImplanter
-  cost:
-    Telecrystal: 5
   categories:
     - UniPhoneUplinkImplants
 

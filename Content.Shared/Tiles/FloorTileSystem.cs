@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.TheCircle.Shuttles; // DS14
 using Content.Shared.Interaction;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
@@ -36,6 +37,7 @@ public sealed partial class FloorTileSystem : EntitySystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private CircleShuttleEdgeSystem _circleShuttle = default!; // DS14
 
     private static readonly Vector2 CheckRange = new(1f, 1f);
 
@@ -67,13 +69,24 @@ public sealed partial class FloorTileSystem : EntitySystem
         if (locationMap.MapId == MapId.Nullspace)
             return;
 
+        // DS14-start: on a planet the Circle's shuttle is extended and not the ground beside it
+        var extendsShuttle = _circleShuttle.TryGetEdge(args.ClickLocation, out var edge) &&
+                             component.Outputs.Any(output => CanPlaceInSpace((ContentTileDefinition) _tileDefinitionManager[output]));
+        if (extendsShuttle)
+        {
+            location = edge;
+            locationMap = _transform.ToMapCoordinates(location);
+        }
+        // DS14-end
+
         var physicQuery = GetEntityQuery<PhysicsComponent>();
         var transformQuery = GetEntityQuery<TransformComponent>();
 
         TryComp<MapGridComponent>(location.EntityId, out var mapGrid);
 
         // Replacing an existing tile does not expand the grid into its neighbours.
-        if (mapGrid == null || _map.GetTileRef(location.EntityId, mapGrid, location).Tile.IsEmpty)
+        if (!extendsShuttle && // DS14
+            (mapGrid == null || _map.GetTileRef(location.EntityId, mapGrid, location).Tile.IsEmpty))
         {
             var state = (InRange: true, Grid: location.EntityId);
             _map.FindGridsIntersecting(locationMap.MapId,
@@ -173,6 +186,13 @@ public sealed partial class FloorTileSystem : EntitySystem
     {
         return tileDef.BaseTurf == baseTurf;
     }
+
+    // DS14-start
+    public bool CanPlaceInSpace(ContentTileDefinition tileDef)
+    {
+        return CanPlaceOn(tileDef, ContentTileDefinition.SpaceID);
+    }
+    // DS14-end
 
     private bool CanPlaceOn(ContentTileDefinition tileDef, ProtoId<ContentTileDefinition> currentTurfId)
     {

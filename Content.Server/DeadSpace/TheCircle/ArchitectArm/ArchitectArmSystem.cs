@@ -247,6 +247,10 @@ public sealed partial class ArchitectArmSystem : EntitySystem
 
         if (!HasComp<BodyComponent>(other))
         {
+            // Lava, liquid plasma, pits: nothing to ram there.
+            if (!args.OtherFixture.Hard)
+                return;
+
             _audio.PlayPvs(ImpactSound, ent.Owner);
 
             var otherPrototype = MetaData(other).EntityPrototype?.ID;

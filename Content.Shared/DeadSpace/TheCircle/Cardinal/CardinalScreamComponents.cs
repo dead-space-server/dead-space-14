@@ -5,6 +5,7 @@ using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -18,7 +19,7 @@ public sealed partial class CircleSquadComponent : Component;
 
 /// <summary>
 /// The cardinal's two screams. The red one rallies the squad nearby, the green one lets them see through walls and
-/// marks every outsider on their screens. Both share one cooldown.
+/// marks every outsider on their screens, and points to the nearest complex. Both share one cooldown.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class CardinalScreamComponent : Component
@@ -163,6 +164,18 @@ public sealed partial class CardinalHuntComponent : Component
 
     [AutoNetworkedField]
     public NetEntity TargetsMap;
+
+    /// <summary>
+    /// The complex nearest to the cardinal when they screamed, and the map it is on.
+    /// </summary>
+    [ViewVariables]
+    public MapCoordinates? FoundComplex;
+
+    /// <summary>
+    /// The same place, while the hunter is on its map.
+    /// </summary>
+    [AutoNetworkedField]
+    public Vector2? Complex;
 }
 
 /// <summary>

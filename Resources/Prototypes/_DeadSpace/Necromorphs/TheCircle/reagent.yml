@@ -12,6 +12,11 @@
       effects:
       - !type:ModifyBleed
         amount: -1.8
+      # Как гемостатин: закрывает внутреннее кровотечение без вскрытия.
+      - !type:LimbMend
+        bleed: 0.6
+        organBleed: true
+        text: reagent-effect-guidebook-hemostatin
       - !type:HealthChange
         damage:
           types:
@@ -108,7 +113,27 @@
       - !type:HealthChange
         damage:
           types:
-            Heat: -5.5
+            Asphyxiation: -3.5
+            Bloodloss: -3
+      - !type:AdjustReagent
+        conditions:
+        - !type:ReagentCondition
+          reagent: HeartbreakerToxin
+          min: 1
+        reagent: HeartbreakerToxin
+        amount: -3
+      # Физраствор даёт 6, а ксеноморфам 2.
+      - !type:ModifyBloodLevel
+        conditions:
+        - !type:MetabolizerTypeCondition
+          type: [ Xenomorph ]
+          inverted: true
+        amount: 9
+      - !type:ModifyBloodLevel
+        conditions:
+        - !type:MetabolizerTypeCondition
+          type: [ Xenomorph ]
+        amount: 3
       - !type:HealthChange
         conditions:
         - !type:ReagentCondition
@@ -182,9 +207,9 @@
   impact: Medium
   id: Ferratid
   reactants:
-    Dermaline:
+    Saline:
       amount: 1.3
-    Pyrazine:
+    DexalinPlus:
       amount: 1.3
     Extraboril:
       amount: 0.4

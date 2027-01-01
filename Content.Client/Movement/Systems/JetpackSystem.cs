@@ -31,6 +31,11 @@ public sealed partial class JetpackSystem : SharedJetpackSystem
 
     private void OnJetpackAppearance(EntityUid uid, JetpackComponent component, ref AppearanceChangeEvent args)
     {
+        // DS14-start: the prefix of magboots belongs to their magnets
+        if (HasComp<ToggleClothingPrefixComponent>(uid))
+            return;
+        // DS14-end
+
         Appearance.TryGetData<bool>(uid, JetpackVisuals.Enabled, out var enabled, args.Component);
 
         if (TryComp<ClothingComponent>(uid, out var clothing))

@@ -4,20 +4,20 @@ using Robust.Shared.GameStates;
 
 namespace Content.Shared.DeadSpace.Necromorphs.InfectionDead.Components;
 
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class NecromorfLayerComponent : Component
 {
     [DataField]
     [ViewVariables(VVAccess.ReadOnly)]
     public TimeSpan TimeUtilUpdate = TimeSpan.Zero;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public string Sprite = string.Empty;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public string State = string.Empty;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public bool IsAnimal = false;
 
     public NecromorfLayerComponent(string sprite, string state, bool isAnimal)

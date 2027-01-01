@@ -55,6 +55,25 @@
     Scream:
       collection: NecroScreamsOther
 
+# A human voice with a necromorph's scream
+- type: emoteSounds
+  parent: MaleHuman
+  id: NecroScreamMale
+  sounds:
+    Scream:
+      collection: NecroScreams
+    ScreamOnDamage:
+      collection: NecroScreams
+
+- type: emoteSounds
+  parent: FemaleHuman
+  id: NecroScreamFemale
+  sounds:
+    Scream:
+      collection: NecroScreamsWoman
+    ScreamOnDamage:
+      collection: NecroScreamsWoman
+
 - type: necromorf
   id: NecroSlasher
   movementSpeedMultiply: 0.7

@@ -51,6 +51,14 @@ public sealed partial class RuleGridsSystem : GameRuleSystem<RuleGridsComponent>
         comp.MapGrids.AddRange(args.Grids);
     }
 
+    // DS14-start
+    /// <summary>Call after the rule's grids were moved to another map as a whole.</summary>
+    public void SetMap(Entity<RuleGridsComponent> ent, MapId map)
+    {
+        ent.Comp.Map = map;
+    }
+    // DS14-end
+
     private void OnSelectLocation(Entity<RuleGridsComponent> ent, ref AntagSelectLocationEvent args)
     {
         var query = EntityQueryEnumerator<SpawnPointComponent, TransformComponent>();

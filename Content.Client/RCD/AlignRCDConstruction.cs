@@ -50,6 +50,15 @@ public sealed partial class AlignRCDConstruction : PlacementMode
         _unalignedMouseCoords = ScreenToCursorGrid(mouseScreen);
         MouseCoords = _unalignedMouseCoords.AlignWithClosestGridTile(SearchBoxSize, _entityManager);
 
+        // DS14-start: the same tile the server will choose
+        if (_playerManager.LocalEntity is { } builder &&
+            _handsSystem.GetActiveItem(builder) is { } tool &&
+            _entityManager.TryGetComponent<RCDComponent>(tool, out var toolRcd) &&
+            _proto.TryIndex(toolRcd.ProtoId, out var chosen) &&
+            _rcdSystem.TryGetShuttleEdge(chosen, _unalignedMouseCoords, out var edge))
+            MouseCoords = edge;
+        // DS14-end
+
         var gridId = _transformSystem.GetGrid(MouseCoords);
 
         if (!_entityManager.TryGetComponent<MapGridComponent>(gridId, out var mapGrid))

@@ -17,6 +17,7 @@ namespace Content.Shared.Eye
         SubfloorAtmos = 1 << 6,
         SubfloorDisposal = 1 << 7,
         VampireHaven = 1 << 8,
+        MorDropPod = 1 << 9, // The eye of the Mor choosing where to land.
         //DS-14 end
     }
 

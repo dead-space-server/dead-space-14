@@ -7,11 +7,13 @@ using Content.Server.EUI;
 using Content.Server.Station.Systems;
 using Content.Server.RandomMetadata;
 using Content.Server.GameTicking.Rules;
+using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Humanoid;
 using Content.Server.Mind;
 using Content.Server.Preferences.Managers;
 using Content.Shared.Clothing;
 using Content.Shared.DeadSpace.AntagGearSelector;
+using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
@@ -149,10 +151,10 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
             return false;
 
         _pending.Remove(target);
-        if (!TrySpawnBody(target, pending, out var body))
+        var gear = pending.Gear[gearIndex];
+        if (!TrySpawnBody(target, pending, gear.Body, out var body))
             return false;
 
-        var gear = pending.Gear[gearIndex];
         ApplyEntry(body, gear, session);
         if (gear.Perks.Count > 0)
             ApplyEntry(body, gear.Perks[perkIndex], session);
@@ -187,19 +189,38 @@ public sealed partial class AntagGearSelectorSystem : EntitySystem
         }
     }
 
-    private bool TrySpawnBody(EntityUid controller, PendingSelection pending, out EntityUid body)
+    private bool TrySpawnBody(EntityUid controller, PendingSelection pending, EntProtoId? bodyPrototype, out EntityUid body)
     {
         body = default;
         if (!_transform.TryGetMapOrGridCoordinates(controller, out var coordinates) ||
             !_mind.TryGetMind(controller, out var mindId, out var mind))
             return false;
 
-        var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
-        profile ??= HumanoidCharacterProfile.RandomWithSpecies("Human");
-        profile = profile.WithSpecies("Human");
+        if (bodyPrototype is { } prototype)
+        {
+            body = Spawn(prototype, coordinates.Value);
+        }
+        else
+        {
+            var profile = _ghostRoles.GetRoleLoadoutProfile(pending.Session) ?? _preferences.GetPreferences(pending.Session.UserId).SelectedCharacter as HumanoidCharacterProfile; // DS14
+            profile ??= HumanoidCharacterProfile.RandomWithSpecies();
 
-        body = Spawn("MobHuman", coordinates.Value);
-        _humanoid.LoadProfile(body, profile);
+            // Only the species the rule forbids are replaced, as for its roles without a choice of gear.
+            if (!_prototypes.TryIndex<SpeciesPrototype>(profile.Species, out var species))
+                species = _prototypes.Index<SpeciesPrototype>(SharedHumanoidAppearanceSystem.DefaultSpecies);
+
+            if (TryComp<AntagLoadProfileRuleComponent>(pending.Rule, out var load) &&
+                load.SpeciesOverride is { } replacement &&
+                load.SpeciesOverrideBlacklist?.Contains(species.ID) == true)
+            {
+                species = _prototypes.Index(replacement);
+            }
+
+            profile = profile.WithSpecies(species.ID);
+            body = Spawn(species.Prototype, coordinates.Value);
+            _humanoid.LoadProfile(body, profile);
+        }
+
         EntityManager.AddComponents(body, pending.Definition.Components);
         _mind.TransferTo(mindId, body, true, mind: mind);
         return true;

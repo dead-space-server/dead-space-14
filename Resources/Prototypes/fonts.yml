@@ -46,4 +46,8 @@
 - type: font
   id: Omori
   path: /Fonts/OMORI/OMORI_GAME_RUS.ttf
+
+- type: font
+  id: Underdog
+  path: /Fonts/_DeadSpace/Underdog/Underdog-Regular.ttf
 # DS14-end

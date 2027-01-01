@@ -72,25 +72,20 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
         if (TryComp<BlinkStyleComponent>(ent, out var style) && style.Style == BlinkStyle.Dash)
             return;
 
-        var query = EntityQueryEnumerator<BlinkItemComponent>();
-        while (query.MoveNext(out var item, out var blink))
-        {
-            if (!CanUseItem(ent.Owner, item, blink))
-                continue;
-
-            var now = _timing.CurTime;
-            EnsureComp<BlinkUserComponent>(ent.Owner).LastDamaged = now;
-
-            var lockoutEnd = now + blink.DamageLockout;
-            var cooldownEnd = blink.NextUse > lockoutEnd
-                ? blink.NextUse
-                : lockoutEnd;
-            _alerts.ShowAlert(ent.Owner,
-                blink.CooldownAlert,
-                cooldown: (now, cooldownEnd),
-                autoRemove: false);
+        if (!TryFindItem(ent.Owner, out _, out var blink))
             return;
-        }
+
+        var now = _timing.CurTime;
+        EnsureComp<BlinkUserComponent>(ent.Owner).LastDamaged = now;
+
+        var lockoutEnd = now + blink.DamageLockout;
+        var cooldownEnd = blink.NextUse > lockoutEnd
+            ? blink.NextUse
+            : lockoutEnd;
+        _alerts.ShowAlert(ent.Owner,
+            blink.CooldownAlert,
+            cooldown: (now, cooldownEnd),
+            autoRemove: false);
     }
 
     private void OnBlinkRequest(BlinkRequestEvent msg, EntitySessionEventArgs args)
@@ -280,6 +275,9 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
 
     private bool CanUseItem(EntityUid user, EntityUid item, BlinkItemComponent blink)
     {
+        if (user == item)
+            return true;
+
         return blink.NeedHand
             ? _hands.IsHolding(user, item)
             : _inventory.TryGetContainingSlot(item, out _) && Transform(item).ParentUid == user;

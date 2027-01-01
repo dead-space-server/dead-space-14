@@ -2,7 +2,9 @@
 
 using Robust.Client.GameObjects;
 using Robust.Shared.Utility;
+using Content.Client.DamageState;
 using Content.Shared.DeadSpace.Necromorphs.InfectionDead;
+using Content.Shared.DeadSpace.Necromorphs.InfectionDead.Components;
 using Content.Shared.Rotation;
 using System.Linq;
 
@@ -18,6 +20,13 @@ public sealed partial class NecromorfSystem : EntitySystem
         base.Initialize();
 
         SubscribeNetworkEvent<RequestNecroficationEvent>(HandleNecroficationEvent);
+        SubscribeLocalEvent<NecromorfLayerComponent, AfterAutoHandleStateEvent>(OnState);
+    }
+
+    // Right from the first frame, without waiting for the next sync.
+    private void OnState(Entity<NecromorfLayerComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        UpdateLayer(ent, ent.Comp.Sprite, ent.Comp.State, ent.Comp.IsAnimal);
     }
 
     private void HandleNecroficationEvent(RequestNecroficationEvent msg)
@@ -87,6 +96,11 @@ public sealed partial class NecromorfSystem : EntitySystem
     {
         var spriteEntity = entity.AsNullable();
         var originalRsi = entity.Comp.BaseRSI;
+
+        // Some animals set the sprite on the layers and not on the whole entity.
+        if (originalRsi == null && _sprite.TryGetLayer(spriteEntity, DamageStateVisualLayers.Base, out var body, false))
+            originalRsi = body.RSI;
+
         var necromorfLayer = _sprite.LayerMapTryGet(spriteEntity, NecromorfLayers.Necromorf, out var index, false)
             ? index
             : -1;
@@ -99,7 +113,8 @@ public sealed partial class NecromorfSystem : EntitySystem
             if (i != necromorfLayer &&
                 ReferenceEquals(_sprite.LayerGetEffectiveRsi(spriteEntity, i), originalRsi))
             {
-                _sprite.LayerSetVisible(spriteEntity, i, false);
+                // Not the visibility: damage states turn it back on, and the animal flickers until the next sync.
+                _sprite.LayerSetColor(spriteEntity, i, Color.Transparent);
             }
         }
     }

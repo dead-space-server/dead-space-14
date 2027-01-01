@@ -64,11 +64,11 @@
       min: 1m
       max: 1m
     windowBefoteWarDeclaration:
-      min: 1m
-      max: 1m
+      min: 35m
+      max: 35m
     windowAfterWarDeclare:
-      min: 15m
-      max: 15m
+      min: 25m
+      max: 25m
     windowUntilSpawnMoon:
       min: 15m
       max: 15m
@@ -103,7 +103,6 @@
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
       - type: Legion
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GunUsageBlocker
       - type: WeaponRetention
       - type: RandomMetadata
@@ -122,6 +121,37 @@
         spritePrototype: WeaponUnitologyLegionKnife
         components:
         - type: LegionPredatorPerk
+    - name: antag-gear-selector-mor-name
+      description: antag-gear-selector-mor-description
+      spritePrototype: CircleMorIcon
+      body: MobCircleMor
+      startingGear: TheCircleMorGear
+      briefing:
+        text: antag-gear-selector-mor-briefing
+        color: Crimson
+        sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
+      components:
+      - type: Language
+        selectedLanguage: GeneralLanguage
+        knownLanguages:
+        - NecromorfLanguage
+        - GeneralLanguage
+      - type: RandomMetadata
+        nameSegments:
+        - UnitologyMorFirst
+        - UnitologyFighterSecond
+        nameFormat: name-format-nuclear-operation
+      perks:
+      - name: antag-gear-selector-mor-leap-name
+        description: antag-gear-selector-mor-leap-description
+        spritePrototype: CircleMorIcon
+        components:
+        - type: MorLeap
+      - name: antag-gear-selector-mor-charge-name
+        description: antag-gear-selector-mor-charge-description
+        spritePrototype: CircleMorIcon
+        components:
+        - type: MorCharge
     sets:
     - roles:
       - CircleMedic
@@ -177,6 +207,7 @@
           style: Teleport
   - type: LoadMapRule
     mapPath: /Maps/Nonstations/ds_thecircle_outpost_docked.yml
+  - type: CircleTauOutpost # the outpost moves to the edge of Tau Volantis
   - type: AntagSelection
     selectionTime: PrePlayerSpawn
     definitions:
@@ -207,6 +238,12 @@
         charactersPerSecond: 50
       - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: CardinalScream
       - type: IntrinsicRadioTransmitter
         channels:
@@ -216,6 +253,8 @@
         - Unitolog
       - type: IntrinsicRadioReceiver
       - type: Unitology
+      - type: UnitologyHead
+      - type: UnitologyPentagramRecruiter # turns the fighters into unitologists
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -261,8 +300,13 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: InstantCriticalCarry
       - type: IntrinsicRadioTransmitter
         channels:
@@ -271,7 +315,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -319,8 +362,13 @@
         charactersPerSecond: 50
       - type: CircleDeacon
       - type: NecroOrganRegrowth
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -328,7 +376,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -359,7 +406,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start
@@ -373,8 +419,14 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
+      - type: BlinkItem # the blink is the herald's own, no hardsuit needed
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -382,7 +434,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -429,8 +480,13 @@
         charactersPerSecond: 50
       - type: CircleDeacon
       - type: NecroOrganRegrowth
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -438,7 +494,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -469,7 +524,6 @@
         color: CornflowerBlue
         sound: "/Audio/_DeadSpace/Necromorfs/TheCircle/the-circle-start.ogg"
       components:
-      - type: LimbImmune # no fractures or organ ruptures
       - type: GhostRoleIntroduction
         operationNames: [ОПЕРАЦИЯ «НОВОЕ СБЛИЖЕНИЕ», ОПЕРАЦИЯ «ПРОБУЖДЕНИЕ», ОПЕРАЦИЯ «ПЕРЕХВАТ»]
         textLoc: roles-antag-thecircle-light-start
@@ -483,8 +537,14 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
+      - type: BlinkItem # the blink is the herald's own, no hardsuit needed
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -492,7 +552,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -537,8 +596,13 @@
         fadeFromBlackDuration: 3
         textDelay: 0.8
         charactersPerSecond: 50
-      - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: AutoImplant
         implants:
         - ArchitectIntegratedArmImplant
@@ -549,7 +613,6 @@
         channels:
         - Unitolog
       - type: IntrinsicRadioReceiver
-      - type: Unitology
       - type: ImmunNecroobelisk
       - type: IgnoreKudzu
       - type: RandomMetadata
@@ -594,6 +657,12 @@
         charactersPerSecond: 50
       - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: AutoImplant
         implants:
         - DeathAcidifierImplant
