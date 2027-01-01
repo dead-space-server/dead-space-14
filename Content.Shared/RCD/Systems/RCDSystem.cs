@@ -1,5 +1,6 @@
 using Content.Shared.Administration.Logs;
 using Content.Shared.DeadSpace.RCD; //DS-14
+using Content.Shared.DeadSpace.TheCircle.Shuttles; // DS14
 using Content.Shared.Charges.Systems;
 using Content.Shared.Construction;
 using Content.Shared.Database;
@@ -49,6 +50,7 @@ public sealed partial class RCDSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private RcdBuildSiteSystem _sites = default!; //DS-14
+    [Dependency] private CircleShuttleEdgeSystem _circleShuttle = default!; // DS14
 
     private readonly int _instantConstructionDelay = 0;
     private readonly EntProtoId _instantConstructionFx = "EffectRCDConstruct0";
@@ -161,6 +163,11 @@ public sealed partial class RCDSystem : EntitySystem
         // Initial validity checks
         if (!location.IsValid(EntityManager))
             return;
+
+        // DS14-start
+        if (TryGetShuttleEdge(prototype, location, out var edge))
+            location = edge;
+        // DS14-end
 
         // Get grid corresponding to user's click location.
         // If that doesn't exist, try using the one they're standing on.
@@ -296,6 +303,17 @@ public sealed partial class RCDSystem : EntitySystem
     }
 
     // DS14-start
+    /// <summary>On a planet hull tiles placed beside the Circle's shuttle extend it and not the ground.</summary>
+    public bool TryGetShuttleEdge(RCDPrototype prototype, EntityCoordinates location, out EntityCoordinates edge)
+    {
+        edge = default;
+        return prototype.Mode == RcdMode.ConstructTile &&
+               prototype.Prototype != null &&
+               _tileDefMan.TryGetDefinition(prototype.Prototype, out var tile) &&
+               _floors.CanPlaceInSpace((ContentTileDefinition) tile) &&
+               _circleShuttle.TryGetEdge(location, out edge);
+    }
+
     /// <summary>
     /// RCD clicks should pass through non-colliding overlay targets and operate on the underlying tile instead.
     /// This preserves interactions under entities like holofans that became clickable upstream.

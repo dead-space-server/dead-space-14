@@ -124,6 +124,7 @@ public sealed partial class CircleTauOutpostSystem : EntitySystem
             _shuttle.Disable(grid);
 
             // The station's miners share the planet and should not see the outpost on their radars.
+            // The shuttles are hidden by CircleShuttleRadarSystem, only while they stay here.
             if (!HasComp<CirclePrimaryShuttleComponent>(grid) && !HasComp<CircleSecondaryShuttleComponent>(grid))
                 _shuttle.AddIFFFlag(grid, IFFFlags.Hide);
         }

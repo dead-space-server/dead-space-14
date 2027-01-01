@@ -9,7 +9,9 @@ circle-obelisk-resource-plasma = Плазма
 circle-obelisk-resource-uranium = Уран
 circle-obelisk-resource-diamond = Алмазы
 circle-obelisk-resource-arm = Руки
+circle-obelisk-resource-hand = Кисти
 circle-obelisk-resource-leg = Ноги
+circle-obelisk-resource-foot = Ступни
 circle-obelisk-resource-head = Головы
 circle-obelisk-resource-heart = Сердца
 circle-obelisk-resource-lungs = Лёгкие
@@ -29,7 +31,7 @@ circle-obelisk-path-shield = Защита детей луны
 circle-obelisk-recipe-splinter-blade = Осколочный клинок
 circle-obelisk-recipe-hand-hook = Цепная рука
 circle-obelisk-recipe-lethal-blade = Летальный клинок
-circle-obelisk-recipe-restorer = Реконструктор
+circle-obelisk-recipe-restorer = Некро-реликварий
 circle-obelisk-recipe-necro-organs = Некро-органы
 circle-obelisk-recipe-weapon-retention = Удержание оружия
 circle-obelisk-recipe-emp = ЭМИ-имплант
@@ -59,7 +61,7 @@ circle-obelisk-recipe-suit-engineer = Скафандр Зодчего
 circle-obelisk-recipe-suit-medic = Скафандр Серафима
 circle-obelisk-recipe-echo-headphones = Наушники C-75
 circle-obelisk-recipe-hypospray = Гипоспрей
-circle-obelisk-recipe-bluespace-beaker = Блюспейс-мензурка
+circle-obelisk-recipe-sturdy-jug = Крепкий кувшин
 
 circle-obelisk-ore = Руда
 circle-obelisk-flesh = Плоть
@@ -76,4 +78,5 @@ circle-obelisk-progress = { $name }: { $seconds } с{ $waiting ->
    *[other] , ещё { $waiting }
 }
 circle-obelisk-silent = Обелиск молчит.
+circle-obelisk-barren = Обелиску нечего взять с этого тела.
 circle-obelisk-fed = Обелиск поглощает подношение.

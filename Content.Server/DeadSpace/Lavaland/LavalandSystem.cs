@@ -269,6 +269,7 @@ public sealed partial class LavalandSystem : EntitySystem
 
         var exclusion = EnsureComp<LavalandFtlExclusionComponent>(exclusionUid);
         exclusion.Range = range;
+        EnsureComp<LavalandComplexComponent>(exclusionUid);
     }
 
     private void CreateDungeonFtlExclusions(EntityUid mapUid, List<Dungeon> dungeons)

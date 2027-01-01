@@ -5,9 +5,12 @@ using Content.Server.Stack;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.DeadSpace.TheCircle.Obelisk;
+using Content.Shared.DragDrop;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
@@ -24,10 +27,13 @@ public sealed partial class CircleObeliskSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private CircleObeliskDropSystem _drop = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
@@ -37,7 +43,9 @@ public sealed partial class CircleObeliskSystem : EntitySystem
     {
         base.Initialize();
 
+        SubscribeLocalEvent<CircleObeliskComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<CircleObeliskComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<CircleObeliskComponent, DragDropTargetEvent>(OnDragDrop);
         SubscribeLocalEvent<CircleObeliskComponent, ActivatableUIOpenAttemptEvent>(OnOpenAttempt);
         SubscribeLocalEvent<CircleObeliskComponent, BoundUIOpenedEvent>(OnOpened);
 
@@ -46,6 +54,17 @@ public sealed partial class CircleObeliskSystem : EntitySystem
             subs.Event<CircleObeliskCraftMessage>(OnCraft);
             subs.Event<CircleObeliskSmeltMessage>(OnSmelt);
         });
+    }
+
+    private void OnMapInit(Entity<CircleObeliskComponent> ent, ref MapInitEvent args)
+    {
+        if (!ent.Comp.AllOpen)
+            return;
+
+        foreach (var recipe in _prototype.EnumeratePrototypes<CircleObeliskRecipePrototype>())
+        {
+            ent.Comp.Made.Add(recipe.ID);
+        }
     }
 
     private bool IsWelcome(Entity<CircleObeliskComponent> ent, EntityUid user)
@@ -97,9 +116,82 @@ public sealed partial class CircleObeliskSystem : EntitySystem
             return;
 
         args.Handled = true;
+        OnFed(ent, args.User);
+    }
+
+    private void OnDragDrop(Entity<CircleObeliskComponent> ent, ref DragDropTargetEvent args)
+    {
+        if (args.Handled || TerminatingOrDeleted(args.Dragged) || EntityManager.IsQueuedForDeletion(args.Dragged) ||
+            !_drop.CanTake(args.Dragged))
+            return;
+
+        args.Handled = true;
+        if (!IsWelcome(ent, args.User))
+        {
+            _popup.PopupEntity(Loc.GetString("circle-obelisk-silent"), ent, args.User);
+            return;
+        }
+
+        if (!TryFeedBody(ent, args.Dragged))
+        {
+            _popup.PopupEntity(Loc.GetString("circle-obelisk-barren"), ent, args.User);
+            return;
+        }
+
+        OnFed(ent, args.User);
+    }
+
+    private void OnFed(Entity<CircleObeliskComponent> ent, EntityUid user)
+    {
         _audio.PlayPvs(ent.Comp.FeedSound, ent);
-        _popup.PopupEntity(Loc.GetString("circle-obelisk-fed"), ent, args.User);
+        _popup.PopupEntity(Loc.GetString("circle-obelisk-fed"), ent, user);
         UpdateUi(ent);
+    }
+
+    /// <summary>Takes every limb and organ the body still has. Its belongings are left beside the obelisk.</summary>
+    private bool TryFeedBody(Entity<CircleObeliskComponent> ent, EntityUid body)
+    {
+        var fed = false;
+        var head = false;
+        foreach (var (partId, part) in _body.GetBodyChildren(body))
+        {
+            var taken = TakeFlesh(ent, partId, part);
+            fed |= taken;
+            head |= taken && part.PartType == BodyPartType.Head;
+        }
+
+        if (!fed)
+            return false;
+
+        if (head && TryComp<LimbBodyComponent>(body, out var limbs) && limbs.HasEars && !limbs.EarsGone)
+            Add(ent, ent.Comp.Eardrums, _prototype.Index(ent.Comp.Eardrums).Amount);
+
+        foreach (var item in new List<EntityUid>(_inventory.GetHandOrInventoryEntities(body)))
+        {
+            _transform.SetCoordinates(item, DropCoordinates(ent));
+        }
+
+        QueueDel(body);
+        return true;
+    }
+
+    /// <summary>Counts one limb with the organs in it, but not the limbs attached to it.</summary>
+    private bool TakeFlesh(Entity<CircleObeliskComponent> ent, EntityUid partId, BodyPartComponent part)
+    {
+        var taken = TryGetResource(ent, partId, out var resource);
+        if (taken)
+            Add(ent, resource, _prototype.Index(resource).Amount);
+
+        foreach (var (organ, _) in _body.GetPartOrgans(partId, part))
+        {
+            if (!TryGetResource(ent, organ, out var inside))
+                continue;
+
+            Add(ent, inside, _prototype.Index(inside).Amount);
+            taken = true;
+        }
+
+        return taken;
     }
 
     private bool TryFeed(Entity<CircleObeliskComponent> ent, EntityUid item)
@@ -111,16 +203,19 @@ public sealed partial class CircleObeliskSystem : EntitySystem
         if (!TryGetResource(ent, item, out var resource))
             return false;
 
-        Add(ent, resource, TryComp<StackComponent>(item, out var stack) ? _stack.GetCount((item, stack)) : 1);
-
-        // The brain and the eyes come with the head.
-        if (TryComp<BodyPartComponent>(item, out var part))
+        // The brain and the eyes come with the head, the hand with the arm.
+        if (TryComp<BodyPartComponent>(item, out var limb))
         {
-            foreach (var (organ, _) in _body.GetPartOrgans(item, part))
+            foreach (var (partId, part) in _body.GetBodyPartChildren(item, limb))
             {
-                if (TryGetResource(ent, organ, out var inside))
-                    Add(ent, inside, 1);
+                TakeFlesh(ent, partId, part);
             }
+        }
+        else
+        {
+            Add(ent, resource, TryComp<StackComponent>(item, out var stack)
+                ? _stack.GetCount((item, stack))
+                : _prototype.Index(resource).Amount);
         }
 
         QueueDel(item);

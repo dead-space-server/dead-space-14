@@ -2,8 +2,10 @@
 
 using System.Linq;
 using System.Numerics;
+using Content.Shared.Actions.Components;
 using Content.Shared.CCVar;
 using Content.Shared.DeadSpace.TheCircle.Obelisk;
+using Content.Shared.Implants.Components;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Client.ResourceManagement;
@@ -180,9 +182,6 @@ public sealed partial class CircleObeliskWindow : BaseWindow
         };
         infoContent.AddChild(_make);
 
-        if (!still)
-            AddChild(new BloodFlood());
-
         OpenPath(_path);
     }
 
@@ -250,7 +249,7 @@ public sealed partial class CircleObeliskWindow : BaseWindow
             .ToList();
         foreach (var recipe in recipes)
         {
-            var node = new RecipeNode(recipe.Product);
+            var node = new RecipeNode(RecipePicture(recipe, RecipeNode.NodeSize - new Vector2(8, 8)));
             node.OnPressed += _ => Select(recipe);
             _nodes.Add(recipe.ID, node);
             _tree.AddNode(node, recipe.Position, Loc.GetString(recipe.Name), VeinStart(recipe, recipes)?.Position);
@@ -284,7 +283,7 @@ public sealed partial class CircleObeliskWindow : BaseWindow
         _selected = recipe;
         var product = _prototypes.Index(recipe.Product);
         _picture.RemoveAllChildren();
-        _picture.AddChild(Picture(recipe.Product, new Vector2(200, 100)));
+        _picture.AddChild(RecipePicture(recipe, new Vector2(200, 100)));
         _name.Text = Loc.GetString(recipe.Name);
         _name.ToolTip = product.Name;
         _description.SetMessage(FormattedMessage.FromUnformatted(product.Description), Ash);
@@ -399,6 +398,37 @@ public sealed partial class CircleObeliskWindow : BaseWindow
     {
         PanelOverride = Box(background, border, thickness),
     };
+
+    /// <summary>All implanters look the same, so an implant is shown by the icon of its action.</summary>
+    private Control RecipePicture(CircleObeliskRecipePrototype recipe, Vector2 size)
+    {
+        if ((recipe.Icon ?? ImplantIcon(recipe.Product)) is not { } icon)
+            return Picture(recipe.Product, size);
+
+        var picture = new AnimatedTextureRect
+        {
+            SetSize = new Vector2(Math.Min(size.X, size.Y)),
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Center,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        picture.DisplayRect.Stretch = TextureRect.StretchMode.KeepAspectCentered;
+        picture.DisplayRect.MouseFilter = MouseFilterMode.Ignore;
+        picture.SetFromSpriteSpecifier(icon);
+        return picture;
+    }
+
+    private SpriteSpecifier? ImplantIcon(EntProtoId product)
+    {
+        var factory = _entities.ComponentFactory;
+        return _prototypes.Index(product).TryComp<ImplanterComponent>(out var implanter, factory) &&
+               _prototypes.TryIndex(implanter.Implant, out var implant) &&
+               implant.TryComp<SubdermalImplantComponent>(out var subdermal, factory) &&
+               _prototypes.TryIndex(subdermal.ImplantAction, out var action) &&
+               action.TryComp<ActionComponent>(out var actionComp, factory)
+            ? actionComp.Icon
+            : null;
+    }
 
     private static EntityPrototypeView Picture(EntProtoId entity, Vector2 size)
     {
@@ -540,11 +570,11 @@ public sealed partial class CircleObeliskWindow : BaseWindow
         private bool _chosen;
         private float _share;
 
-        public RecipeNode(EntProtoId product)
+        public RecipeNode(Control picture)
         {
             SetSize = NodeSize;
             StyleBoxOverride = new StyleBoxEmpty();
-            AddChild(Picture(product, NodeSize - new Vector2(8, 8)));
+            AddChild(picture);
             _shade = new PanelContainer
             {
                 PanelOverride = new StyleBoxFlat { BackgroundColor = Pit.WithAlpha(0.72f) },
@@ -621,46 +651,6 @@ public sealed partial class CircleObeliskWindow : BaseWindow
                 var height = 5 + MathF.Floor(Noise(i + 40) * (7 + 12 * edge));
                 handle.DrawRect(UIBox2.FromDimensions(new Vector2(x, 0) * pixel, new Vector2(3, height) * pixel), dark);
                 handle.DrawRect(UIBox2.FromDimensions(new Vector2(x + 1, 1) * pixel, new Vector2(1, height - 2) * pixel), Blood);
-            }
-        }
-    }
-
-    /// <summary>Blood floods the window as it opens, then runs down and is gone.</summary>
-    private sealed class BloodFlood : Control
-    {
-        private const int Columns = 65;
-        private const float Duration = 2.1f;
-        private float _time;
-
-        public BloodFlood()
-        {
-            MouseFilter = MouseFilterMode.Ignore;
-        }
-
-        protected override void FrameUpdate(FrameEventArgs args)
-        {
-            base.FrameUpdate(args);
-            _time += args.DeltaSeconds;
-            if (_time >= Duration)
-                Visible = false;
-        }
-
-        protected override void Draw(DrawingHandleScreen handle)
-        {
-            var width = PixelWidth / (float) Columns;
-            for (var i = 0; i < Columns; i++)
-            {
-                var delay = Noise(i + 7) * 0.38f;
-                var fall = Math.Max(0, _time - delay);
-                var bottom = Math.Min(1.02f, fall * fall * 2.4f * (0.5f + 0.5f * Noise(i + 9)) + 0.04f) * PixelHeight;
-                var drain = Math.Max(0, _time - 0.95f - delay * 0.8f);
-                var top = _time < 0.95f ? 0 : drain * drain * 2.4f * PixelHeight;
-                if (top >= bottom)
-                    continue;
-
-                handle.DrawRect(new UIBox2(i * width, top, (i + 1) * width, bottom), Color.FromHex(i % 3 == 0 ? "#8f101b" : "#7d0d17"));
-                if (bottom < PixelHeight)
-                    handle.DrawRect(new UIBox2((i + 0.25f) * width, bottom - 3 * UIScale, (i + 0.75f) * width, bottom), Fresh);
             }
         }
     }

@@ -145,7 +145,8 @@
     pocket1: UniPhoneUplink
     belt: ClothingBeltUnitologyHeavyWebbing
     id: UnitologyCommanderPDA
-    outerClothing: ClothingOuterHardsuitUnitologyCommander
+    back: ClothingBackpackUnitologyRevolverFilled
+    outerClothing: ClothingOuterArmorUnitologyLight
 
 - type: startingGear
   id: TheCircleHeavyGear
@@ -153,6 +154,8 @@
   equipment:
     belt: ClothingBeltUnitologyHeavyWebbing
     id: UnitologyHeavyPDA
+    back: ClothingBackpackUnitologyRevolverFilled
+    outerClothing: ClothingOuterArmorUnitologyHeavy
     neck: ClothingNeckUnitologyHeavyMantle
 
 - type: startingGear
@@ -161,6 +164,7 @@
   equipment:
     belt: ClothingBeltUnitologyLightWebbing
     id: UnitologyLightPDA
+    outerClothing: ClothingOuterArmorUnitologyLight
 
 - type: startingGear
   parent: TheCircleBaseGear
@@ -169,6 +173,7 @@
     back: ClothingBackpackUnitologyEngineerFilled
     belt: ClothingBeltUnitologyEngineerWebbing
     id: UnitologyEngineerPDA
+    outerClothing: ClothingOuterArmorUnitologyEngineer
 
 # The Architect's look in the MVP scene, the same whatever the player wore.
 - type: startingGear
@@ -220,3 +225,9 @@
     mask: ClothingUnitologyLegionGasMask
     pocket1: WeaponUnitologyLegionKnife
     outerClothing: ClothingOuterHardsuitUnitologyLegion
+
+- type: startingGear
+  id: TheCircleMorGear
+  equipment:
+    back: ClothingBackpackUnitologyFilled
+    id: UnitologyMorIDCard

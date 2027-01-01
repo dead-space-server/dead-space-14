@@ -78,10 +78,10 @@
   - type: SolutionContainerManager
     solutions:
       drink:
-        maxVol: 40
+        maxVol: 60
         reagents:
         - ReagentId: Extraboril
-          Quantity: 40
+          Quantity: 60
 
 - type: entity
   parent: BoxVial
@@ -128,3 +128,45 @@
           amount: 2
         - id: FoodSnackChocolate
           amount: 2
+
+# Голова Мора для окна выбора специализации.
+- type: entity
+  id: CircleMorIcon
+  name: Мор
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/icon.rsi
+    state: icon
+
+# Частицы способностей: разлетаются и гаснут через LavalandSpriteMotion.
+- type: entity
+  parent: LavalandIntroSmokeParticle
+  id: EffectMorDust
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.5, 0.5
+    color: "#6b5f55cc"
+  - type: TimedDespawn
+    lifetime: 1
+
+- type: entity
+  parent: LavalandIntroRockParticle
+  id: EffectMorDebris
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.45, 0.45
+  - type: TimedDespawn
+    lifetime: 1
+
+- type: entity
+  parent: LavalandIntroBloodParticle
+  id: EffectMorBlood
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    scale: 0.8, 0.8
+  - type: TimedDespawn
+    lifetime: 1

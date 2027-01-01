@@ -19,6 +19,10 @@ public sealed partial class CircleObeliskComponent : Component
     [DataField]
     public HashSet<ProtoId<CircleObeliskRecipePrototype>> Made = new();
 
+    /// <summary>Every recipe is open from the start, nothing has to be made first.</summary>
+    [DataField]
+    public bool AllOpen;
+
     /// <summary>How many times each limited recipe was ordered here, the ones still in the queue included.</summary>
     [DataField]
     public Dictionary<ProtoId<CircleObeliskRecipePrototype>, int> Ordered = new();
@@ -42,6 +46,10 @@ public sealed partial class CircleObeliskComponent : Component
     /// <summary>Limbs and organs with one of these in the prototype's id are not taken.</summary>
     [DataField]
     public List<string> RejectedFlesh = new();
+
+    /// <summary>What the eardrums of a body count as. They are no organ of their own until a surgeon takes them out.</summary>
+    [DataField]
+    public ProtoId<CircleObeliskResourcePrototype> Eardrums = "Ears";
 
     /// <summary>Where the items appear, next to the obelisk itself.</summary>
     [DataField]

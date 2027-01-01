@@ -6,6 +6,7 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Alert;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.ERT.Components;
+using Content.Shared.Emag.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Mind.Components;
@@ -45,6 +46,10 @@ public sealed partial class ErtTrackingSystem : EntitySystem
     private void OnAfterInteract(Entity<ErtTrackerPdaComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || args.Target is not { } target)
+            return;
+
+        // The Architect's PDA also breaks locks: a door is not a wrong target for it.
+        if (HasComp<EmagComponent>(ent) && !HasComp<MobStateComponent>(target))
             return;
 
         if (!IsAuthorizedUser(args.User, ent.Comp))

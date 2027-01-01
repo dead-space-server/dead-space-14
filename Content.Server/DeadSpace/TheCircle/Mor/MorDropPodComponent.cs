@@ -32,9 +32,9 @@ public sealed partial class MorDropPodComponent : Component
     [DataField]
     public float FallHeight = 12f;
 
-    /// <summary>Sideways tiles per tile of height: the pod comes from the upper left, as its sprite is drawn.</summary>
+    /// <summary>Sideways tiles per tile of height. Zero is straight down, as the sprite is drawn.</summary>
     [DataField]
-    public float FallSlant = -1.64f;
+    public float FallSlant;
 
     /// <summary>How far past the edges of the station the eye may go, in tiles.</summary>
     [DataField]

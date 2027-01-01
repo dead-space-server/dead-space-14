@@ -8,7 +8,6 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
-using Content.Shared.DeadSpace.Lavaland.Bosses;
 using Content.Shared.DeadSpace.Necromorphs.InfectionDead.Components;
 using Content.Shared.DeadSpace.Necromorphs.Unitology.Components;
 using Content.Shared.DeadSpace.TheCircle.Cardinal;
@@ -29,6 +28,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -350,6 +350,7 @@ public sealed partial class MorSystem : EntitySystem
                 continue;
 
             comp.Carried.Add(mob);
+            Burst(mob, comp.HitParticle, comp.BurstParticles, BurstSpread);
             _mor.StopPull(mob);
             Push(mob, victimBody, velocity);
         }
@@ -382,6 +383,7 @@ public sealed partial class MorSystem : EntitySystem
         _stun.TryKnockdown(victim, ent.Comp.KnockdownTime);
         _movementStatus.TryUpdateMovementSpeedModDuration(victim, MovementModStatusSystem.TaserSlowdown, ent.Comp.SlowTime, ent.Comp.SlowModifier);
         _audio.PlayPvs(ent.Comp.CrashSound, victim);
+        Burst(victim, ent.Comp.HitParticle, ent.Comp.BurstParticles, BurstSpread);
         _popup.PopupEntity(Loc.GetString("mor-charge-crushed"), victim, victim, PopupType.LargeCaution);
     }
 
@@ -430,22 +432,10 @@ public sealed partial class MorSystem : EntitySystem
 
     #endregion
 
-    /// <summary>Throws particles out to all sides; the client flies and fades them.</summary>
+    /// <summary>Throws particles out to all sides; every client nearby makes them for itself.</summary>
     private void Burst(EntityUid uid, EntProtoId particle, int count, float spread)
     {
-        var coords = Transform(uid).Coordinates;
-        for (var i = 0; i < count; i++)
-        {
-            var spawned = Spawn(particle, coords);
-            var motion = EnsureComp<LavalandSpriteMotionComponent>(spawned);
-            motion.Start = _timing.CurTime;
-            motion.Duration = _random.NextFloat(0.35f, 0.6f);
-            motion.From = _random.NextVector2(0.25f);
-            motion.To = motion.From + _random.NextAngle().ToVec() * _random.NextFloat(0.4f, 1f) * spread;
-            motion.Arc = _random.NextFloat(0f, 0.3f);
-            motion.Spin = _random.NextFloat(-6f, 6f);
-            motion.FadeOut = true;
-            Dirty(spawned, motion);
-        }
+        var coords = GetNetCoordinates(Transform(uid).Coordinates);
+        RaiseNetworkEvent(new MorParticlesEvent(coords, particle, count, spread), Filter.Pvs(uid, entityManager: EntityManager));
     }
 }

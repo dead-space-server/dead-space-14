@@ -200,7 +200,6 @@
         Radiation: 0.5
         Poison: 0.5
         Caustic: 0.5
-  - type: BlinkItem
   - type: StaminaResistance
     damageCoefficient: 0.45
   - type: ClothingSpeedModifier

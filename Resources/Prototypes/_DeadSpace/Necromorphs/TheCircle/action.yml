@@ -110,3 +110,74 @@
     range: 3
   - type: EntityTargetAction
     event: !type:SeraphimBondActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorLeap
+  name: Влёт
+  description: Броситься на врага и рассечь его, расплатившись собственной плотью. Чем сильнее вы ранены, тем меньше и цена, и урон.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 5
+    icon:
+      sprite: _DeadSpace/Actions/mantisblades_actions.rsi
+      state: mantis-dash
+    itemIconStyle: BigAction
+  - type: TargetAction
+    checkCanAccess: false
+    range: 8
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    event: !type:MorLeapActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorCharge
+  name: Разгон
+  description: Рвануть вперёд, унося всех на пути, пока не остановитесь сами или не врежетесь в стену. Впечатанных в стену калечит и валит с ног; без жертвы кость сломаете себе вы.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    icon:
+      sprite: Interface/Actions/jump.rsi
+      state: icon
+    itemIconStyle: BigAction
+  - type: InstantAction
+    event: !type:MorChargeActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorDropPodLand
+  name: Рухнуть сюда
+  description: Направить капсулу на место под взором. Через 5 секунд она упадёт туда со взрывом, а станция узнает о вас.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    useDelay: 1
+    checkCanInteract: false
+    itemIconStyle: BigAction
+    icon:
+      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
+      state: fall
+  - type: InstantAction
+    event: !type:MorDropPodLandActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionMorDropPodLeave
+  name: Вылезти
+  description: Покинуть капсулу и вернуться на базу.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    checkCanInteract: false
+    itemIconStyle: BigAction
+    icon:
+      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
+      state: open
+  - type: InstantAction
+    event: !type:MorDropPodLeaveActionEvent

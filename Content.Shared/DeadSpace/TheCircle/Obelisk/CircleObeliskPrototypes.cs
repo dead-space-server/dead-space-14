@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Shared.Body.Part;
 using Content.Shared.Stacks;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Shared.DeadSpace.TheCircle.Obelisk;
 
@@ -31,6 +32,10 @@ public sealed partial class CircleObeliskResourcePrototype : IPrototype
     /// <summary>What one unit of the ore is smelted into. Nothing, if it cannot be smelted.</summary>
     [DataField]
     public EntProtoId? Smelted;
+
+    /// <summary>How many one limb or organ counts as: lungs and eyes come in pairs.</summary>
+    [DataField]
+    public int Amount = 1;
 
     /// <summary>A severed limb of this type.</summary>
     [DataField]
@@ -67,6 +72,10 @@ public sealed partial class CircleObeliskRecipePrototype : IPrototype
 
     [DataField(required: true)]
     public EntProtoId Product;
+
+    /// <summary>Shown instead of the product. An implanter without it is shown by the icon of its implant's action.</summary>
+    [DataField]
+    public SpriteSpecifier? Icon;
 
     [DataField]
     public int Amount = 1;

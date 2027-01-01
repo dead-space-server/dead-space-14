@@ -5,6 +5,7 @@ using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mobs.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared.DeadSpace.Blink;
@@ -22,7 +23,22 @@ public abstract partial class SharedBlinkSystem : EntitySystem
         SubscribeLocalEvent<BlinkItemComponent, GotUnequippedEvent>(OnUnequipped);
         SubscribeLocalEvent<BlinkItemComponent, GotEquippedHandEvent>(OnEquippedHand);
         SubscribeLocalEvent<BlinkItemComponent, GotUnequippedHandEvent>(OnUnequippedHand);
+        SubscribeLocalEvent<BlinkItemComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<BlinkItemComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<ToggleBlinkViewAlertEvent>(OnToggle);
+    }
+
+    // A mob may have the blink itself, without any item.
+    private void OnMapInit(Entity<BlinkItemComponent> ent, ref MapInitEvent args)
+    {
+        if (HasComp<MobStateComponent>(ent))
+            _alerts.ShowAlert(ent.Owner, ent.Comp.CooldownAlert, autoRemove: false);
+    }
+
+    private void OnShutdown(Entity<BlinkItemComponent> ent, ref ComponentShutdown args)
+    {
+        if (HasComp<MobStateComponent>(ent) && !TerminatingOrDeleted(ent))
+            RefreshAlert(ent, ent.Comp.CooldownAlert, ent);
     }
 
     private void OnEquipped(Entity<BlinkItemComponent> ent, ref GotEquippedEvent args)
@@ -69,6 +85,13 @@ public abstract partial class SharedBlinkSystem : EntitySystem
 
     protected bool TryFindItem(EntityUid user, out EntityUid item, out BlinkItemComponent component, EntityUid? ignored = null)
     {
+        if (user != ignored && TryComp<BlinkItemComponent>(user, out var own))
+        {
+            item = user;
+            component = own;
+            return true;
+        }
+
         var query = EntityQueryEnumerator<BlinkItemComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {

@@ -238,6 +238,12 @@
         charactersPerSecond: 50
       - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: CardinalScream
       - type: IntrinsicRadioTransmitter
         channels:
@@ -295,6 +301,12 @@
         textDelay: 0.8
         charactersPerSecond: 50
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: InstantCriticalCarry
       - type: IntrinsicRadioTransmitter
         channels:
@@ -351,6 +363,12 @@
       - type: CircleDeacon
       - type: NecroOrganRegrowth
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -402,6 +420,13 @@
         textDelay: 0.8
         charactersPerSecond: 50
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
+      - type: BlinkItem # the blink is the herald's own, no hardsuit needed
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -456,6 +481,12 @@
       - type: CircleDeacon
       - type: NecroOrganRegrowth
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -507,6 +538,13 @@
         textDelay: 0.8
         charactersPerSecond: 50
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
+      - type: BlinkItem # the blink is the herald's own, no hardsuit needed
       - type: IntrinsicRadioTransmitter
         channels:
         - Unitolog
@@ -559,6 +597,12 @@
         textDelay: 0.8
         charactersPerSecond: 50
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: AutoImplant
         implants:
         - ArchitectIntegratedArmImplant
@@ -613,6 +657,12 @@
         charactersPerSecond: 50
       - type: ObeliskActivateAbility
       - type: CircleSquad
+      - type: LavalandWeatherImmune
+      - type: Vocal
+        sounds:
+          Male: NecroScreamMale
+          Female: NecroScreamFemale
+          Unsexed: NecroScreamMale
       - type: AutoImplant
         implants:
         - DeathAcidifierImplant

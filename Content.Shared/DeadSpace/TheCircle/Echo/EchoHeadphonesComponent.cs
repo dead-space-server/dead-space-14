@@ -7,7 +7,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared.DeadSpace.TheCircle.Echo;
 
-/// <summary>Worn, they show the living behind walls as silhouettes, the way a bat hears them.</summary>
+/// <summary>Worn, they show the living that move behind walls as silhouettes, the way a bat hears them.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class EchoHeadphonesComponent : Component
 {
@@ -50,6 +50,14 @@ public sealed partial class EchoHeadphonesComponent : Component
     /// <summary>How long a broken silhouette nearby is seen after each jerk, in seconds.</summary>
     [DataField]
     public float ChopTime = 0.4f;
+
+    /// <summary>A shift shorter than this, in tiles, makes no sound.</summary>
+    [DataField]
+    public float MinStep = 0.1f;
+
+    /// <summary>How long whoever has stopped is still heard, in seconds.</summary>
+    [DataField]
+    public float StepMemory = 0.5f;
 }
 
 /// <summary>Fits whoever is in one of the factions or passes the whitelist.</summary>

@@ -22,6 +22,11 @@
     - map: [ "enum.DamageStateVisualLayers.Base" ]
       state: mor
       offset: 0, 0.25
+    # Сюда встаёт рюкзак. Со спины он лежит поверх тела, с остальных сторон его закрывает второй слой тела.
+    - map: [ "back" ]
+    - map: [ "enum.MorVisualLayers.OverBag" ]
+      state: mor
+      offset: 0, 0.25
   # Увеличивает весь спрайт вместе с рюкзаком и предметами в руках.
   - type: ScaleVisuals
     scale: 1.15, 1.15
@@ -52,6 +57,10 @@
   - type: JobStatus
   # Тело и здоровье
   - type: Mor
+  # Видит здоровье окружающих, как через медицинский визор.
+  - type: ShowHealthBars
+  - type: ShowHealthIcons
+  - type: ShowMedicalStatusIcons
   - type: Body
     prototype: Human
   - type: MobThresholds
@@ -176,16 +185,6 @@
     - FootstepSound
     - DoorBumpOpener
 
-# Голова Мора для окна выбора специализации.
-- type: entity
-  id: CircleMorIcon
-  name: Мор
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/icon.rsi
-    state: icon
-
 - type: inventoryTemplate
   id: circleMor
   slots:
@@ -212,182 +211,3 @@
     uiWindowPos: 2,1
     strippingWindowPos: 2,4
     displayName: ID
-
-- type: startingGear
-  id: TheCircleMorGear
-  equipment:
-    back: ClothingBackpackUnitologyFilled
-    id: UnitologyMorIDCard
-
-- type: entity
-  parent: UnitologyIDCard
-  id: UnitologyMorIDCard
-  name: ID-карта Мора
-  suffix: Мор
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: IdCard
-    jobIcon: JobIconUnitologyMor
-
-- type: entity
-  parent: BaseAction
-  id: ActionMorLeap
-  name: Влёт
-  description: Броситься на врага и рассечь его, расплатившись собственной плотью. Чем сильнее вы ранены, тем меньше и цена, и урон.
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Action
-    useDelay: 12
-    icon:
-      sprite: _DeadSpace/Actions/mantisblades_actions.rsi
-      state: mantis-dash
-    itemIconStyle: BigAction
-  - type: TargetAction
-    checkCanAccess: false
-    range: 8
-  - type: EntityTargetAction
-    canTargetSelf: false
-    whitelist:
-      components:
-      - MobState
-    event: !type:MorLeapActionEvent
-
-- type: entity
-  parent: BaseAction
-  id: ActionMorCharge
-  name: Разгон
-  description: Рвануть вперёд, унося всех на пути, пока не остановитесь сами или не врежетесь в стену. Впечатанных в стену калечит и валит с ног; без жертвы кость сломаете себе вы.
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Action
-    icon:
-      sprite: Interface/Actions/jump.rsi
-      state: icon
-    itemIconStyle: BigAction
-  - type: InstantAction
-    event: !type:MorChargeActionEvent
-
-# Частицы способностей: разлетаются и гаснут через LavalandSpriteMotion.
-- type: entity
-  parent: LavalandIntroSmokeParticle
-  id: EffectMorDust
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    scale: 0.35, 0.35
-    color: "#6b5f55cc"
-  - type: TimedDespawn
-    lifetime: 0.7
-
-- type: entity
-  parent: LavalandIntroRockParticle
-  id: EffectMorDebris
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    scale: 0.35, 0.35
-  - type: TimedDespawn
-    lifetime: 0.7
-
-- type: entity
-  parent: LavalandIntroBloodParticle
-  id: EffectMorBlood
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Sprite
-    scale: 0.6, 0.6
-  - type: TimedDespawn
-    lifetime: 0.7
-
-# Десантная капсула Мора. Срабатывает один раз.
-- type: entity
-  parent: BaseStructure
-  id: StructureMorDropPod
-  name: капсула Мора
-  description: Тяжёлая капсула с узким нутром, вылепленным под одну-единственную рогатую тушу.
-  suffix: Круг
-  components:
-  - type: MorDropPod
-  - type: Sprite
-    noRot: true
-    drawdepth: Objects
-    sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
-    layers:
-    - state: open
-      map: [ "enum.MorDropPodVisuals.State" ]
-  - type: Appearance
-  - type: GenericVisualizer
-    visuals:
-      enum.MorDropPodVisuals.State:
-        enum.MorDropPodVisuals.State:
-          Open: { state: open, visible: true }
-          Closed: { state: closed, visible: true }
-          Flying: { visible: false }
-          Falling: { state: fall, visible: true }
-          Landed: { state: closed, visible: true }
-          Empty: { state: open, visible: true }
-  - type: ContainerContainer
-    containers:
-      mor_pod: !type:ContainerSlot
-        showEnts: False
-        occludes: True
-
-- type: entity
-  parent: StationAiHolo
-  id: MorDropPodEye
-  name: взор Мора
-  description: Им Мор выбирает, куда упасть.
-  categories: [ HideSpawnMenu, DoNotMap ]
-  components:
-  - type: MorDropPodEye
-  # Видит только сам Мор, слой VisibilityFlags.MorDropPod.
-  - type: Visibility
-    layer: 512
-  - type: Sprite
-    sprite: _DeadSpace/Lavaland/Effects/TargetCircle.rsi
-    layers:
-    - state: target_circle
-      shader: unshaded
-      map: [ "base" ]
-
-- type: entity
-  parent: LavalandStormStaffTelegraph
-  id: MorDropPodMark
-  name: метка падения
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: TimedDespawn
-    lifetime: 5
-
-- type: entity
-  parent: BaseAction
-  id: ActionMorDropPodLand
-  name: Рухнуть сюда
-  description: Направить капсулу на место под взором. Через 5 секунд она упадёт туда со взрывом, а станция узнает о вас.
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Action
-    useDelay: 1
-    checkCanInteract: false
-    itemIconStyle: BigAction
-    icon:
-      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
-      state: fall
-  - type: InstantAction
-    event: !type:MorDropPodLandActionEvent
-
-- type: entity
-  parent: BaseAction
-  id: ActionMorDropPodLeave
-  name: Вылезти
-  description: Покинуть капсулу и вернуться на базу.
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: Action
-    checkCanInteract: false
-    itemIconStyle: BigAction
-    icon:
-      sprite: _DeadSpace/Necromorfs/TheCircle/Mor/droppod.rsi
-      state: open
-  - type: InstantAction
-    event: !type:MorDropPodLeaveActionEvent

@@ -4,6 +4,8 @@ using System.Numerics;
 using Content.Shared.DeadSpace.TheCircle.Echo;
 using Content.Shared.DeadSpace.ThermalVision;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -16,7 +18,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client.DeadSpace.TheCircle.Echo;
 
-/// <summary>Draws those behind walls as silhouettes for the wearer of the echo headphones.</summary>
+/// <summary>Draws those moving behind walls as silhouettes for the wearer of the echo headphones.</summary>
 public sealed class EchoHearingOverlay(
     IEntityManager entities,
     IPlayerManager player,
@@ -74,7 +76,8 @@ public sealed class EchoHearingOverlay(
         {
             if (uid == local ||
                 !entities.TryGetComponent<SpriteComponent>(uid, out var sprite) || !sprite.Visible ||
-                !entities.TryGetComponent<TransformComponent>(uid, out var xform) || Carried(xform))
+                !entities.TryGetComponent<TransformComponent>(uid, out var xform) || Carried(xform) ||
+                entities.TryGetComponent<MobStateComponent>(uid, out var mob) && mob.CurrentState == MobState.Dead)
                 continue;
 
             var position = transform.GetWorldPosition(xform);
@@ -86,6 +89,9 @@ public sealed class EchoHearingOverlay(
                 _echoes[uid] = echo = new Echo(prototypes.Index(Silhouette).InstanceUnique());
 
             echo.LastHeard = now;
+            if (!Moves(echo, xform, position, headphones, now))
+                continue;
+
             if (now >= echo.NextWallCheck)
             {
                 echo.NextWallCheck = now + WallCheckInterval;
@@ -130,6 +136,25 @@ public sealed class EchoHearingOverlay(
         }
     }
 
+    /// <summary>Steps are counted against the floor, so that a flying shuttle does not give away those who sit in it.</summary>
+    private bool Moves(Echo echo, TransformComponent xform, Vector2 position, EchoHeadphonesComponent headphones, TimeSpan now)
+    {
+        var floor = xform.GridUid ?? xform.ParentUid;
+        var step = Vector2.Transform(position, transform.GetInvWorldMatrix(floor));
+        if (echo.Floor != floor)
+        {
+            echo.Floor = floor;
+            echo.Step = step;
+        }
+        else if ((step - echo.Step).Length() >= headphones.MinStep)
+        {
+            echo.Step = step;
+            echo.LastStep = now;
+        }
+
+        return echo.LastStep is { } last && (now - last).TotalSeconds <= headphones.StepMemory;
+    }
+
     private int CountWalls(MapCoordinates ears, Vector2 position, float distance)
     {
         if (distance < 0.1f)
@@ -166,6 +191,9 @@ public sealed class EchoHearingOverlay(
         public readonly SpriteComponent.PostShaderEntry[] Shaders = [new("echo", shader)];
         public TimeSpan LastHeard;
         public TimeSpan NextWallCheck;
+        public TimeSpan? LastStep;
+        public EntityUid Floor;
+        public Vector2 Step;
         public TimeSpan? PulseStart;
         public int Walls;
         public Vector2 Position;

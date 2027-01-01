@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using Content.Server.DeadSpace.Lavaland.Components;
 using Content.Server.Light.EntitySystems;
 using Content.Shared.Actions;
 using Content.Shared.Alert;
@@ -14,6 +15,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Popups;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Server.GameStates;
@@ -21,6 +23,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.Configuration;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -49,6 +52,7 @@ public sealed partial class CardinalScreamSystem : EntitySystem
     [Dependency] private PoweredLightSystem _lights = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private PvsOverrideSystem _pvs = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
@@ -154,10 +158,12 @@ public sealed partial class CardinalScreamSystem : EntitySystem
         if (!hunters.Contains(ent.Owner))
             hunters.Add(ent.Owner);
 
+        var complex = FindComplex(ent);
         foreach (var hunter in hunters)
         {
             var hunt = EnsureComp<CardinalHuntComponent>(hunter);
             hunt.EndsAt = Later(hunt.EndsAt, now + ent.Comp.HuntDuration);
+            hunt.FoundComplex = complex;
             Dirty(hunter, hunt);
             _alerts.ShowAlert(hunter, hunt.Alert, cooldown: (now, hunt.EndsAt));
         }
@@ -199,6 +205,54 @@ public sealed partial class CardinalScreamSystem : EntitySystem
         }
 
         _nextOverrides = TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// The complex nearest to the cardinal. They are told how far it is.
+    /// </summary>
+    private MapCoordinates? FindComplex(EntityUid cardinal)
+    {
+        var xform = Transform(cardinal);
+        var origin = _transform.GetWorldPosition(xform);
+        if (NearestComplex(xform.MapID, origin) is not { } complex)
+            return null;
+
+        var delta = complex.Position - origin;
+        var message = Loc.GetString("cardinal-scream-complex",
+            ("distance", (int) MathF.Round(delta.Length())),
+            ("direction", Loc.GetString($"lavaland-sonar-dir-{delta.GetDir().ToString().ToLowerInvariant()}")));
+        _popup.PopupEntity(message, cardinal, cardinal, PopupType.Medium);
+        return complex;
+    }
+
+    /// <summary>
+    /// The middle of the nearest complex on the planet: one of the buried ones or the miners' outpost.
+    /// </summary>
+    private MapCoordinates? NearestComplex(MapId map, Vector2 origin)
+    {
+        Vector2? nearest = null;
+
+        void Consider(Vector2 at)
+        {
+            if (nearest is not { } best || Vector2.DistanceSquared(at, origin) < Vector2.DistanceSquared(best, origin))
+                nearest = at;
+        }
+
+        var complexes = EntityQueryEnumerator<LavalandComplexComponent, TransformComponent>();
+        while (complexes.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.MapID == map)
+                Consider(_transform.GetWorldPosition(xform));
+        }
+
+        var outposts = EntityQueryEnumerator<LavalandOutpostComponent, MapGridComponent, TransformComponent>();
+        while (outposts.MoveNext(out var uid, out _, out var grid, out var xform))
+        {
+            if (xform.MapID == map)
+                Consider(Vector2.Transform(grid.LocalAABB.Center, _transform.GetWorldMatrix(uid)));
+        }
+
+        return nearest is { } found ? new MapCoordinates(found, map) : null;
     }
 
     /// <summary>
@@ -444,6 +498,7 @@ public sealed partial class CardinalScreamSystem : EntitySystem
         {
             hunt.Targets.Clear();
             hunt.TargetsMap = GetNetEntity(hunterXform.MapUid) ?? NetEntity.Invalid;
+            hunt.Complex = hunt.FoundComplex is { } complex && complex.MapId == hunterXform.MapID ? complex.Position : null;
             TryComp<ActorComponent>(hunter, out var actor);
             var marks = EntityQueryEnumerator<CardinalMarkedComponent, TransformComponent>();
             while (marks.MoveNext(out var marked, out _, out var markedXform))

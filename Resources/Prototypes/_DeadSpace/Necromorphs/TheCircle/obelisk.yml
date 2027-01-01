@@ -6,6 +6,7 @@
   description: От него веет смертью. Он принимает руду и плоть людей и зверей, а взамен отдаёт оружие, скафандры и клинки.
   suffix: Круг
   components:
+  - type: InteractionOutline
   - type: RangedDamageSound
     soundGroups:
       Brute:
@@ -59,6 +60,7 @@
     damageOverlay:
       sprite: _DeadSpace/Structures/obelisk_cracks.rsi
   - type: CircleObelisk
+    allOpen: true # false: a recipe opens once the one it requires is made
     feedSound:
       path: /Audio/Effects/Fluids/splat.ogg
     finishSound:
@@ -158,78 +160,96 @@
   id: Arm
   name: circle-obelisk-resource-arm
   icon: LeftArmHuman
-  order: 8
+  order: 9
   part: Arm
+
+- type: circleObeliskResource
+  id: Hand
+  name: circle-obelisk-resource-hand
+  icon: LeftHandHuman
+  order: 10
+  part: Hand
 
 - type: circleObeliskResource
   id: Leg
   name: circle-obelisk-resource-leg
   icon: LeftLegHuman
-  order: 9
+  order: 11
   part: Leg
+
+- type: circleObeliskResource
+  id: Foot
+  name: circle-obelisk-resource-foot
+  icon: LeftFootHuman
+  order: 12
+  part: Foot
 
 - type: circleObeliskResource
   id: Head
   name: circle-obelisk-resource-head
   icon: HeadHuman
-  order: 10
+  order: 13
   part: Head
 
 - type: circleObeliskResource
   id: Heart
   name: circle-obelisk-resource-heart
   icon: OrganHumanHeart
-  order: 11
+  order: 14
   organ: Heart
 
 - type: circleObeliskResource
   id: Lungs
   name: circle-obelisk-resource-lungs
   icon: OrganHumanLungs
-  order: 12
+  order: 15
   organ: Lungs
+  amount: 2
 
 - type: circleObeliskResource
   id: Liver
   name: circle-obelisk-resource-liver
   icon: OrganHumanLiver
-  order: 13
+  order: 16
   organ: Liver
 
 - type: circleObeliskResource
   id: Stomach
   name: circle-obelisk-resource-stomach
   icon: OrganHumanStomach
-  order: 14
+  order: 17
   organ: Stomach
 
 - type: circleObeliskResource
   id: Kidneys
   name: circle-obelisk-resource-kidneys
   icon: OrganHumanKidneys
-  order: 15
+  order: 18
   organ: Kidneys
+  amount: 2
 
 - type: circleObeliskResource
   id: Brain
   name: circle-obelisk-resource-brain
   icon: OrganHumanBrain
-  order: 16
+  order: 19
   organ: Brain
 
 - type: circleObeliskResource
   id: Eyes
   name: circle-obelisk-resource-eyes
   icon: OrganHumanEyes
-  order: 17
+  order: 20
   organ: Eyes
+  amount: 2
 
 - type: circleObeliskResource
   id: Ears
   name: circle-obelisk-resource-ears
   icon: OrganHumanEars
-  order: 18
+  order: 21
   organ: Ears
+  amount: 2
 
 ### Путь крови. The prices and the time are placeholders
 - type: circleObeliskRecipe
@@ -249,6 +269,7 @@
   path: Blood
   name: circle-obelisk-recipe-hand-hook
   product: UnitologyWeaponHandHookImplanter
+  limit: 2
   position: 90, 335
   requires: SplinterBlade
   time: 20
@@ -262,6 +283,7 @@
   path: Blood
   name: circle-obelisk-recipe-lethal-blade
   product: UnitologyLethalBladeImplanter
+  limit: 3
   position: 90, 455
   requires: HandHook
   time: 20
@@ -274,7 +296,7 @@
   id: Restorer
   path: Blood
   name: circle-obelisk-recipe-restorer
-  product: LimbRestorerSyndicate
+  product: LimbRestorerNecro
   position: 270, 215
   time: 20
   cost:
@@ -287,6 +309,9 @@
   path: Blood
   name: circle-obelisk-recipe-necro-organs
   product: UnitologyNecroOrgansImplanter
+  icon: # the implant has no action to take the icon from
+    sprite: _DeadSpace/Objects/Medical/limb_restorers.rsi
+    state: implant_necro
   position: 270, 335
   requires: Restorer
   time: 20
@@ -300,6 +325,10 @@
   path: Blood
   name: circle-obelisk-recipe-weapon-retention
   product: UnitologyWeaponRetentionImplanter
+  limit: 4
+  icon:
+    sprite: _DeadSpace/Actions/holster_actions.rsi
+    state: action
   position: 270, 455
   requires: NecroOrgans
   time: 20
@@ -351,6 +380,7 @@
   path: Guns
   name: circle-obelisk-recipe-ks23
   product: WeaponShotgunKS23
+  limit: 3
   position: 90, 285
   requires: RSh12
   time: 20
@@ -364,6 +394,7 @@
   path: Guns
   name: circle-obelisk-recipe-scl
   product: WeaponShotgunSCL
+  limit: 2
   position: 90, 390
   requires: KS23
   time: 20
@@ -377,6 +408,7 @@
   path: Guns
   name: circle-obelisk-recipe-vsk
   product: WeaponVSK
+  limit: 3
   position: 270, 285
   requires: RSh12
   time: 20
@@ -390,6 +422,7 @@
   path: Guns
   name: circle-obelisk-recipe-zastaba
   product: WeaponRifleZastaba
+  limit: 3
   position: 270, 390
   requires: VSK
   time: 20
@@ -403,6 +436,7 @@
   path: Guns
   name: circle-obelisk-recipe-scarab
   product: WeaponRifleSCARAB
+  limit: 3
   position: 270, 495
   requires: Zastaba
   time: 20
@@ -416,6 +450,7 @@
   path: Guns
   name: circle-obelisk-recipe-as-val
   product: WeaponRifleAsVal
+  limit: 3
   position: 450, 285
   requires: RSh12
   time: 20
@@ -429,6 +464,7 @@
   path: Guns
   name: circle-obelisk-recipe-ash12
   product: WeaponRifleASh12
+  limit: 2
   position: 450, 390
   requires: AsVal
   time: 20
@@ -442,6 +478,7 @@
   path: Guns
   name: circle-obelisk-recipe-rpl20
   product: WeaponLightMachineGunRPL20
+  limit: 2
   position: 450, 495
   requires: ASh12
   time: 20
@@ -566,6 +603,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-commander
   product: ClothingOuterHardsuitUnitologyCommander
+  limit: 1 # by the fighters of this kind in a squad
   position: 80, 150
   requires: MagBoots
   time: 30
@@ -580,6 +618,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-heavy
   product: ClothingOuterHardsuitUnitologyHeavy
+  limit: 2 # by the fighters of this kind in a squad
   position: 80, 290
   requires: MagBoots
   time: 30
@@ -594,6 +633,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-light
   product: ClothingOuterHardsuitUnitologyLight
+  limit: 2 # by the fighters of this kind in a squad
   position: 80, 430
   requires: MagBoots
   time: 30
@@ -608,6 +648,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-engineer
   product: ClothingOuterHardsuitUnitologyEngineer
+  limit: 1 # by the fighters of this kind in a squad
   position: 460, 150
   requires: MagBoots
   time: 30
@@ -622,6 +663,7 @@
   path: Shield
   name: circle-obelisk-recipe-suit-medic
   product: ClothingOuterHardsuitUnitologyMedic
+  limit: 1 # by the fighters of this kind in a squad
   position: 460, 290
   requires: MagBoots
   time: 30
@@ -661,10 +703,10 @@
     Lungs: 1
 
 - type: circleObeliskRecipe
-  id: BluespaceBeaker
+  id: SturdyJug
   path: Shield
-  name: circle-obelisk-recipe-bluespace-beaker
-  product: BluespaceBeaker
+  name: circle-obelisk-recipe-sturdy-jug
+  product: JugTheCircle
   position: 270, 465
   requires: Hypospray
   time: 30

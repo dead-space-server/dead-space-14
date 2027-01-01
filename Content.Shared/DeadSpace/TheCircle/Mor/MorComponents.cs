@@ -6,9 +6,17 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared.DeadSpace.TheCircle.Mor;
+
+public enum MorVisualLayers : byte
+{
+    /// <summary>The body once more, above the bag.</summary>
+    OverBag,
+}
 
 /// <summary>
 /// The Circle's lone necromorph. The closer to death, the faster it strikes and heals; living fighters and slaves
@@ -197,6 +205,10 @@ public sealed partial class MorChargeComponent : Component
     [DataField]
     public EntProtoId CrashParticle = "EffectMorDebris";
 
+    /// <summary>Thrown out of whoever is caught on the run or crushed.</summary>
+    [DataField]
+    public EntProtoId HitParticle = "EffectMorBlood";
+
     [DataField]
     public int BurstParticles = 10;
 
@@ -227,3 +239,15 @@ public sealed partial class MorLeapActionEvent : EntityTargetActionEvent;
 public readonly record struct MorLeapStartedEvent(EntityUid Target, bool PointBlank);
 
 public sealed partial class MorChargeActionEvent : InstantActionEvent;
+
+/// <summary>Throws particles out to all sides. Every client makes its own, so a lag cannot eat their short life.</summary>
+[Serializable, NetSerializable]
+public sealed class MorParticlesEvent(NetCoordinates coordinates, EntProtoId particle, int count, float spread) : EntityEventArgs
+{
+    public readonly NetCoordinates Coordinates = coordinates;
+    public readonly EntProtoId Particle = particle;
+    public readonly int Count = count;
+
+    /// <summary>How far they fly, in tiles.</summary>
+    public readonly float Spread = spread;
+}
