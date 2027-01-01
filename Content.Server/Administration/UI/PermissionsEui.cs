@@ -22,6 +22,10 @@ namespace Content.Server.Administration.UI
 
         private readonly ISawmill _sawmill;
         private bool _isLoading;
+        //DS-14 start
+        private bool _saving;
+        internal bool Busy => _saving || _isLoading;
+        //DS-14 end
 
         private readonly List<(Admin a, string? lastUserName)> _admins = new List<(Admin, string? lastUserName)>();
         private readonly List<DbAdminRank> _adminRanks = new();
@@ -92,6 +96,44 @@ namespace Content.Server.Administration.UI
         {
             base.HandleMessage(msg);
 
+            //DS-14 start
+            if (Busy || !UserAdminFlagCheck(AdminFlags.Permissions) || !HasValidFields(msg))
+                return;
+
+            _saving = true;
+            try
+            {
+                await ApplyChange(msg);
+            }
+            catch (Exception e)
+            {
+                _sawmill.Error($"Permission update by {Player.UserId} failed: {e}");
+            }
+            finally
+            {
+                _saving = false;
+            }
+
+            if (UserAdminFlagCheck(AdminFlags.Permissions))
+                LoadFromDb();
+        }
+
+        internal static bool HasValidFields(EuiMessageBase msg)
+        {
+            return msg switch
+            {
+                AddAdmin add => IsValidName(add.UserNameOrId) && IsValidTitle(add.Title),
+                UpdateAdmin update => IsValidTitle(update.Title),
+                AddAdminRank add => IsValidName(add.Name),
+                UpdateAdminRank update => IsValidName(update.Name),
+                RemoveAdmin or RemoveAdminRank => true,
+                _ => false,
+            };
+        }
+
+        private async Task ApplyChange(EuiMessageBase msg)
+        {
+            //DS-14 end
             switch (msg)
             {
                 case AddAdmin ca:
@@ -129,11 +171,6 @@ namespace Content.Server.Administration.UI
                     await HandleRemoveAdminRank(ra);
                     break;
                 }
-            }
-
-            if (!IsShutDown)
-            {
-                LoadFromDb();
             }
         }
 
@@ -224,13 +261,13 @@ namespace Content.Server.Administration.UI
 
             await _db.RemoveAdminAsync(ra.UserId);
 
+            //DS-14 start
+            if (_playerManager.TryGetSessionById(ra.UserId, out var player))
+                _adminManager.ReloadAdmin(player);
+            //DS-14 end
+
             var record = await _db.GetPlayerRecordByUserId(ra.UserId);
             _sawmill.Info($"{Player} removed admin {record?.LastSeenUserName ?? ra.UserId.ToString()}");
-
-            if (_playerManager.TryGetSessionById(ra.UserId, out var player))
-            {
-                _adminManager.ReloadAdmin(player);
-            }
         }
 
         private async Task HandleUpdateAdmin(UpdateAdmin ua)
@@ -247,6 +284,12 @@ namespace Content.Server.Administration.UI
                 return;
             }
 
+            //DS-14 start
+            var (bad, rankName) = await FetchAndCheckRank(ua.RankId);
+            if (bad || !CheckCreatePerms(ua.PosFlags, ua.NegFlags))
+                return;
+            //DS-14 end
+
             if (!CanTouchAdmin(admin))
             {
                 _sawmill.Warning($"{Player} tried to modify higher-ranked admin {ua.UserId.ToString()}");
@@ -260,23 +303,18 @@ namespace Content.Server.Administration.UI
 
             await _db.UpdateAdminAsync(admin);
 
+            //DS-14 start
+            if (_playerManager.TryGetSessionById(ua.UserId, out var player))
+                _adminManager.ReloadAdmin(player);
+            //DS-14 end
+
             var playerRecord = await _db.GetPlayerRecordByUserId(ua.UserId);
-            var (bad, rankName) = await FetchAndCheckRank(ua.RankId);
-            if (bad)
-            {
-                return;
-            }
 
             var name = playerRecord?.LastSeenUserName ?? ua.UserId.ToString();
             var title = ua.Title ?? "<no title>";
             var flags = AdminFlagsHelper.PosNegFlagsText(ua.PosFlags, ua.NegFlags);
 
             _sawmill.Info($"{Player} updated admin {name} to {title}/{rankName}/{flags}");
-
-            if (_playerManager.TryGetSessionById(ua.UserId, out var player))
-            {
-                _adminManager.ReloadAdmin(player);
-            }
         }
 
         private async Task HandleCreateAdmin(AddAdmin ca)
@@ -325,7 +363,7 @@ namespace Content.Server.Administration.UI
             }
 
             var (bad, rankName) = await FetchAndCheckRank(ca.RankId);
-            if (bad)
+            if (bad || !CheckCreatePerms(ca.PosFlags, ca.NegFlags)) //DS-14
             {
                 return;
             }
@@ -364,7 +402,7 @@ namespace Content.Server.Administration.UI
                 return false;
             }
 
-            if (!UserAdminFlagCheck(posFlags))
+            if (!UserAdminFlagCheck(posFlags | negFlags)) //DS-14
             {
                 // Can't create an admin with higher perms than yourself, obviously.
                 _sawmill.Warning($"{Player} tried to grant admin powers above their authorization.");
@@ -405,15 +443,30 @@ namespace Content.Server.Administration.UI
         {
             StateDirty();
             _isLoading = true;
-            var (admins, ranks) = await _db.GetAllAdminAndRanksAsync();
+            //DS-14 start
+            try
+            {
+                var (admins, ranks) = await _db.GetAllAdminAndRanksAsync();
+                if (!UserAdminFlagCheck(AdminFlags.Permissions))
+                    return;
 
-            _admins.Clear();
-            _admins.AddRange(admins);
-            _adminRanks.Clear();
-            _adminRanks.AddRange(ranks);
-
-            _isLoading = false;
-            StateDirty();
+                _admins.Clear();
+                _admins.AddRange(admins);
+                _adminRanks.Clear();
+                _adminRanks.AddRange(ranks);
+                StateDirty();
+            }
+            catch (Exception e)
+            {
+                _sawmill.Error($"Loading permissions for {Player.UserId} failed: {e}");
+                if (!IsShutDown)
+                    Close();
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+            //DS-14 end
         }
 
         private static List<AdminFlag> GenAdminFlagList(AdminFlags posFlags, AdminFlags negFlags)
@@ -434,7 +487,16 @@ namespace Content.Server.Administration.UI
 
         private bool UserAdminFlagCheck(AdminFlags flags)
         {
-            return _adminManager.HasAdminFlag(Player, flags);
+            //DS-14 start
+            return !IsShutDown && Player.Channel.IsConnected &&
+                   CanDelegate(_adminManager.GetAdminData(Player), flags);
+        }
+
+        internal static bool CanDelegate(AdminData? actor, AdminFlags flags)
+        {
+            return (flags & ~AdminFlagsHelper.Everything) == 0 &&
+                   actor?.HasFlag(AdminFlags.Permissions | flags) == true;
+            //DS-14 end
         }
 
         private bool CanTouchAdmin(Admin admin)

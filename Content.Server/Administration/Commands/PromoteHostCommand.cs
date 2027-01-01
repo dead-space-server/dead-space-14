@@ -15,6 +15,11 @@ namespace Content.Server.Administration.Commands
 
         public override void Execute(IConsoleShell shell, string argStr, string[] args)
         {
+            //DS-14 start
+            if (!shell.IsLocal || shell.Player != null)
+                return;
+            //DS-14 end
+
             if (args.Length != 1)
             {
                 shell.WriteLine(Loc.GetString($"shell-need-exactly-one-argument"));

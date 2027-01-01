@@ -38,6 +38,8 @@ namespace Content.Server.Preferences.Managers
         private readonly Dictionary<NetUserId, PlayerPrefData> _cachedPlayerPrefs =
             new();
 
+        private readonly Dictionary<NetUserId, Task> _favoriteSaves = new(); //DS-14
+
         private ISawmill _sawmill = default!;
 
         public void Init()
@@ -47,6 +49,7 @@ namespace Content.Server.Preferences.Managers
             _netManager.RegisterNetMessage<MsgUpdateCharacter>(HandleUpdateCharacterMessage);
             _netManager.RegisterNetMessage<MsgDeleteCharacter>(HandleDeleteCharacterMessage);
             _netManager.RegisterNetMessage<MsgUpdateConstructionFavorites>(HandleUpdateConstructionFavoritesMessage);
+            _netManager.RegisterNetMessage<MsgRemoveConstructionFavorite>(HandleRemoveConstructionFavorite); //DS-14
             _netManager.RegisterNetMessage<MsgUpdateAntagFavorites>(HandleUpdateAntagFavoritesMessage);
             _sawmill = _log.GetSawmill("prefs");
 
@@ -125,21 +128,109 @@ namespace Content.Server.Preferences.Managers
                 await _db.SaveCharacterSlotAsync(userId, profile, slot);
         }
 
+        //DS-14 start
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)
         {
+            if (favorites.Count > MsgUpdateConstructionFavorites.MaxFavorites)
+                throw new ArgumentOutOfRangeException(nameof(favorites));
+
             if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
             {
                 _sawmill.Error($"Tried to modify user {userId} preferences before they loaded.");
                 return;
             }
 
-            var curPrefs = prefsData.Prefs!;
-            prefsData.Prefs = new PlayerPreferences(curPrefs.Characters, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, favorites, curPrefs.InaccessibleCharacters, curPrefs.FavoriteAntags); // DS14
-
             var session = _playerManager.GetSessionById(userId);
-            if (ShouldStorePrefs(session.Channel.AuthType))
-                await _db.SaveConstructionFavoritesAsync(userId, favorites);
+            await UpdateConstructionFavorites(userId, prefsData, session.Channel.AuthType, [.. favorites]);
+            if (prefsData.Construction.Error is { } error)
+                throw new InvalidOperationException($"Could not save construction favorites for {userId}.", error);
         }
+
+        private Task UpdateConstructionFavorites(NetUserId userId, PlayerPrefData data, LoginType authType,
+            List<ProtoId<ConstructionPrototype>> favorites)
+        {
+            var current = data.Prefs!;
+            if (data.Construction.IsCurrent(current.ConstructionFavorites, favorites))
+                return _favoriteSaves.GetValueOrDefault(userId) ?? Task.CompletedTask;
+
+            data.Prefs = new PlayerPreferences(
+                current.Characters,
+                current.SelectedCharacterIndex,
+                current.AdminOOCColor,
+                favorites,
+                current.InaccessibleCharacters,
+                current.FavoriteAntags);
+
+            if (!ShouldStorePrefs(authType))
+                return Task.CompletedTask;
+
+            data.Construction.Pending = favorites;
+            return QueueFavoriteSave(userId, data);
+        }
+
+        private Task QueueFavoriteSave(NetUserId userId, PlayerPrefData data)
+        {
+            if (_favoriteSaves.TryGetValue(userId, out var pending))
+                return pending;
+
+            var save = SaveFavorites(userId, data);
+            if (!save.IsCompleted)
+                _favoriteSaves.Add(userId, save);
+
+            return save;
+        }
+
+        private async Task SaveFavorites(NetUserId userId, PlayerPrefData data)
+        {
+            try
+            {
+                while (data.Construction.Pending != null || data.Antags.Pending != null)
+                {
+                    if (data.Construction.Pending != null)
+                        await data.Construction.SaveNext(userId, _db.SaveConstructionFavoritesAsync, _sawmill);
+
+                    if (data.Antags.Pending != null)
+                        await data.Antags.SaveNext(userId, _db.SaveAntagFavoritesAsync, _sawmill);
+                }
+            }
+            finally
+            {
+                _favoriteSaves.Remove(userId);
+            }
+        }
+
+        internal sealed class FavoriteChanges<T>
+        {
+            public List<T>? Pending;
+            public Exception? Error { get; private set; }
+
+            public bool IsCurrent(List<T> current, List<T> next)
+            {
+                return Error == null && current.Count == next.Count &&
+                    (current.SequenceEqual(next) || current.ToHashSet().SetEquals(next));
+            }
+
+            public async Task SaveNext(NetUserId userId, Func<NetUserId, List<T>, Task> save, ISawmill sawmill)
+            {
+                if (Pending is not { } batch)
+                    return;
+
+                Pending = null;
+                try
+                {
+                    await save(userId, batch);
+                    Error = null;
+                    if (Pending != null && IsCurrent(batch, Pending))
+                        Pending = null;
+                }
+                catch (Exception e)
+                {
+                    Error = e;
+                    sawmill.Error($"Could not save {typeof(T)} favorites for {userId}: {e}");
+                }
+            }
+        }
+        //DS-14 end
 
         private async void HandleDeleteCharacterMessage(MsgDeleteCharacter message)
         {
@@ -197,7 +288,7 @@ namespace Content.Server.Preferences.Managers
             }
         }
 
-        private async void HandleUpdateConstructionFavoritesMessage(MsgUpdateConstructionFavorites message)
+        private void HandleUpdateConstructionFavoritesMessage(MsgUpdateConstructionFavorites message) //DS-14
         {
             var userId = message.MsgChannel.UserId;
             if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
@@ -206,33 +297,39 @@ namespace Content.Server.Preferences.Managers
                 return;
             }
 
-            // Validate items in the message so that a modified client cannot freely store a gigabyte of arbitrary data.
+            //DS-14 start
+            if (message.Favorites.Count > MsgUpdateConstructionFavorites.MaxFavorites)
+                return;
+
             var validatedSet = new HashSet<ProtoId<ConstructionPrototype>>();
             foreach (var favorite in message.Favorites)
             {
-                if (_prototypeManager.HasIndex(favorite))
-                    validatedSet.Add(favorite);
+                if (!_prototypeManager.HasIndex(favorite) || !validatedSet.Add(favorite))
+                    return;
             }
 
-            var validatedList = message.Favorites;
-            if (validatedSet.Count != message.Favorites.Count)
-            {
-                // A difference in counts indicates that unrecognized or duplicate IDs are present.
-                _sawmill.Warning($"User {userId} sent invalid construction favorites.");
-                validatedList = validatedSet.ToList();
-            }
-
-            var curPrefs = prefsData.Prefs!;
-            prefsData.Prefs = new PlayerPreferences(curPrefs.Characters, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor, validatedList, curPrefs.InaccessibleCharacters, curPrefs.FavoriteAntags); // DS14
-
-            if (ShouldStorePrefs(message.MsgChannel.AuthType))
-            {
-                await _db.SaveConstructionFavoritesAsync(userId, validatedList);
-            }
+            _ = UpdateConstructionFavorites(userId, prefsData, message.MsgChannel.AuthType, message.Favorites);
+            //DS-14 end
         }
 
+        //DS-14 start
+        private void HandleRemoveConstructionFavorite(MsgRemoveConstructionFavorite message)
+        {
+            var userId = message.MsgChannel.UserId;
+            if (!_cachedPlayerPrefs.TryGetValue(userId, out var data) || !data.PrefsLoaded)
+                return;
+
+            var current = data.Prefs!.ConstructionFavorites;
+            if (current.Count <= MsgUpdateConstructionFavorites.MaxFavorites || !current.Contains(message.Favorite))
+                return;
+
+            var remaining = current.Where(id => id != message.Favorite).ToList();
+            _ = UpdateConstructionFavorites(userId, data, message.MsgChannel.AuthType, remaining);
+        }
+        //DS-14 end
+
         // DS14-start
-        private async void HandleUpdateAntagFavoritesMessage(MsgUpdateAntagFavorites message)
+        private void HandleUpdateAntagFavoritesMessage(MsgUpdateAntagFavorites message) //DS-14
         {
             var userId = message.MsgChannel.UserId;
             if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
@@ -244,6 +341,11 @@ namespace Content.Server.Preferences.Managers
                 .Take(256)
                 .ToList();
             var current = prefsData.Prefs!;
+            //DS-14 start
+            if (prefsData.Antags.IsCurrent(current.FavoriteAntags, favorites))
+                return;
+            //DS-14 end
+
             prefsData.Prefs = new PlayerPreferences(
                 current.Characters,
                 current.SelectedCharacterIndex,
@@ -252,8 +354,13 @@ namespace Content.Server.Preferences.Managers
                 current.InaccessibleCharacters,
                 favorites);
 
-            if (ShouldStorePrefs(message.MsgChannel.AuthType))
-                await _db.SaveAntagFavoritesAsync(userId, favorites);
+            //DS-14 start
+            if (!ShouldStorePrefs(message.MsgChannel.AuthType))
+                return;
+
+            prefsData.Antags.Pending = favorites;
+            _ = QueueFavoriteSave(userId, prefsData);
+            //DS-14 end
         }
         // DS14-end
 
@@ -283,6 +390,11 @@ namespace Content.Server.Preferences.Managers
 
                 async Task LoadPrefs()
                 {
+                    //DS-14 start
+                    if (_favoriteSaves.TryGetValue(session.UserId, out var pending))
+                        await pending.WaitAsync(cancel);
+                    //DS-14 end
+
                     var prefs = await GetOrCreatePreferencesAsync(session.UserId, cancel);
                     var collection = IoCManager.Instance!;
                     // DS14-start
@@ -521,6 +633,10 @@ namespace Content.Server.Preferences.Managers
         {
             public bool PrefsLoaded;
             public PlayerPreferences? Prefs;
+            //DS-14 start
+            public readonly FavoriteChanges<ProtoId<ConstructionPrototype>> Construction = new();
+            public readonly FavoriteChanges<ProtoId<AntagPrototype>> Antags = new();
+            //DS-14 end
         }
 
         void IPostInjectInit.PostInject()

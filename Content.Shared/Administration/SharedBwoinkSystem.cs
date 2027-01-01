@@ -6,6 +6,8 @@ namespace Content.Shared.Administration
 {
     public abstract class SharedBwoinkSystem : EntitySystem
     {
+        public const int MaxInputLength = 3000; //DS-14
+
         // System users
         public static NetUserId SystemUserId { get; } = new NetUserId(Guid.Empty);
 

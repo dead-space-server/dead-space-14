@@ -61,6 +61,11 @@ public sealed class RemoteExecutionBlockTest
         // because the testing console host fails the test on any console error.
         Assert.That(admin.GetAdminData(player)!.HasFlag(AdminFlags.Host), Is.True);
         Assert.That(controller.CanScript(player), Is.False);
+        Assert.That(controller.CanAdminReloadPrototypes(player), Is.False);
+        Assert.That(controller.CanCommand(player, "uploadfile"), Is.False);
+        Assert.That(controller.CanCommand(player, "uploadfolder"), Is.False);
+        Assert.That(controller.CanCommand(player, "promotehost"), Is.False);
+        Assert.That(controller.CanCommand(player, "permissions"), Is.True);
         foreach (var command in AdminManager.BlockedCommands)
         {
             Assert.That(controller.CanCommand(player, command), Is.False, command);

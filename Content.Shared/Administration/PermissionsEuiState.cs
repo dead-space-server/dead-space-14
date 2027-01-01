@@ -34,6 +34,32 @@ namespace Content.Shared.Administration
 
     public static class PermissionsEuiMsg
     {
+        //DS-14 start
+        public const int MaxFieldLength = 64;
+
+        public static bool IsValidName(string? text)
+        {
+            return IsValidTitle(text) && !string.IsNullOrWhiteSpace(text);
+        }
+
+        public static bool IsValidTitle(string? text)
+        {
+            if (text == null)
+                return true;
+
+            if (text.Length > MaxFieldLength)
+                return false;
+
+            foreach (var c in text)
+            {
+                if (char.IsControl(c) || c is '\u2028' or '\u2029')
+                    return false;
+            }
+
+            return true;
+        }
+        //DS-14 end
+
         [Serializable, NetSerializable]
         public sealed class AddAdmin : EuiMessageBase
         {

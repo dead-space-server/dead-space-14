@@ -308,21 +308,32 @@ public sealed partial class ArenaSystem : EntitySystem
     /// <summary>
     /// Сохраняет выбранный набор надетой одежды для игрока.
     /// </summary>
-    public void SetEquippedCostumes(ICommonSession session, List<int> costumeIndexes)
+    public bool TrySetEquippedCostumes(ICommonSession session, List<int> costumeIndexes)
     {
         var owned = GetOwned(session.UserId);
-        var equipped = GetEquipped(session.UserId);
+        if (costumeIndexes.Count > owned.Count || costumeIndexes.Count > _costumes.Count)
+            return false;
 
-        equipped.Clear();
+        var slots = new HashSet<string>();
+        var selected = new List<string>(costumeIndexes.Count);
         foreach (var index in costumeIndexes)
         {
             if (index < 0 || index >= _costumes.Count)
-                continue;
+                return false;
 
             var costume = _costumes[index];
-            if (owned.Contains(costume.ID))
-                equipped.Add(costume.ID);
+            if (!owned.Contains(costume.ID) || !slots.Add(costume.Slot))
+                return false;
+
+            selected.Add(costume.ID);
         }
+
+        var equipped = GetEquipped(session.UserId);
+        if (equipped.Count == selected.Count && selected.All(equipped.Contains))
+            return false;
+
+        _equippedCostumes[session.UserId] = selected;
+        return true;
     }
 
     private HashSet<string> GetOwned(NetUserId userId)
@@ -485,6 +496,9 @@ public sealed partial class ArenaSystem : EntitySystem
             !TryComp<GhostComponent>(sourceGhost, out var ghost))
             return false;
 
+        if (kitIdx < 0 || kitIdx >= _presets.Count)
+            return false;
+
         if (!_minds.TryGetMind(who, out var originalMindId, out var originalMind))
             return false;
 
@@ -531,11 +545,7 @@ public sealed partial class ArenaSystem : EntitySystem
         _meta.SetEntityName(fresh, who.Name);
         GetRecord(who.UserId).PlayerName = who.Name;
 
-        if (_presets.Count > 0)
-        {
-            var idx = Math.Clamp(kitIdx, 0, _presets.Count - 1);
-            _stationSpawning.EquipStartingGear(fresh, _presets[idx], raiseEvent: false);
-        }
+        _stationSpawning.EquipStartingGear(fresh, _presets[kitIdx], raiseEvent: false);
 
         EquipCostumes(fresh, who.UserId);
 

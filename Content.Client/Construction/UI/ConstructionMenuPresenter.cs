@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Client.Lobby;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
 using Content.Shared.Construction.Prototypes;
+using Content.Shared.Preferences; //DS-14
 using Content.Shared.Whitelist;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -401,7 +402,10 @@ namespace Content.Client.Construction.UI
                 prototype.Description!,
                 proto,
                 prototype.Type != ConstructionType.Item,
-                !_favoritedRecipes.Contains(prototype));
+                //DS-14 start
+                _favoritedRecipes.Contains(prototype),
+                _favoritedRecipes.Count);
+                //DS-14 end
 
             var stepList = _constructionView.RecipeStepList;
             GenerateStepList(prototype, stepList);
@@ -632,8 +636,15 @@ namespace Content.Client.Construction.UI
             if (_selected is null)
                 return;
 
+            //DS-14 start
             if (!_favoritedRecipes.Remove(_selected))
+            {
+                if (_favoritedRecipes.Count >= MsgUpdateConstructionFavorites.MaxFavorites)
+                    return;
+
                 _favoritedRecipes.Add(_selected);
+            }
+            //DS-14 end
 
             if (_selectedCategory == FavoriteCatName)
             {

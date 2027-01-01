@@ -7,17 +7,23 @@ using Content.Client.UserInterface.Systems.MenuBar.Widgets;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Administration.Commands;
 using Content.Server.Administration.Logs;
+using Content.Server.Administration.Managers; //DS-14
 using Content.Shared.Database;
 
 namespace Content.IntegrationTests.Tests.Administration.Logs;
 
 public sealed class LogWindowTest : InteractionTest
 {
-    protected override PoolSettings Settings => new() { Connected = true, Dirty = true, AdminLogsEnabled = true, DummyTicker = false };
+    protected override PoolSettings Settings => new() { Connected = true, Dirty = true, Destructive = true, AdminLogsEnabled = true, DummyTicker = false }; //DS-14
 
     [Test]
     public async Task TestAdminLogsWindow()
     {
+        //DS-14 start
+        await Server.WaitPost(() => Server.Resolve<IAdminManager>().PromoteHost(ServerSession));
+        await Pair.RunTicksSync(5);
+        //DS-14 end
+
         // First, generate a new log
         var log = Server.Resolve<IAdminLogManager>();
         var guid = Guid.NewGuid();

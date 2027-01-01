@@ -35,6 +35,10 @@ namespace Content.Client.Lobby
             _netManager.RegisterNetMessage<MsgUpdateCharacter>();
             _netManager.RegisterNetMessage<MsgSelectCharacter>();
             _netManager.RegisterNetMessage<MsgDeleteCharacter>();
+            //DS-14 start
+            _netManager.RegisterNetMessage<MsgUpdateConstructionFavorites>();
+            _netManager.RegisterNetMessage<MsgRemoveConstructionFavorite>();
+            //DS-14 end
             _netManager.RegisterNetMessage<MsgUpdateAntagFavorites>();
 
             _baseClient.RunLevelChanged += BaseClientOnRunLevelChanged;
@@ -124,7 +128,23 @@ namespace Content.Client.Lobby
 
         public void UpdateConstructionFavorites(List<ProtoId<ConstructionPrototype>> favorites)
         {
+            //DS-14 start
+            var previous = Preferences.ConstructionFavorites;
+            var overLimit = favorites.Count > MsgUpdateConstructionFavorites.MaxFavorites;
+            if (overLimit && (favorites.Count >= previous.Count || favorites.Except(previous).Any()))
+                return;
+            //DS-14 end
+
             Preferences = new PlayerPreferences(Preferences.Characters, Preferences.SelectedCharacterIndex, Preferences.AdminOOCColor, favorites, Preferences.InaccessibleCharacters, Preferences.FavoriteAntags); // DS14
+            //DS-14 start
+            if (overLimit)
+            {
+                foreach (var removed in previous.Except(favorites))
+                    _netManager.ClientSendMessage(new MsgRemoveConstructionFavorite { Favorite = removed });
+                return;
+            }
+            //DS-14 end
+
             var msg = new MsgUpdateConstructionFavorites
             {
                 Favorites = favorites

@@ -1,6 +1,8 @@
 using System.Reflection;
 using Content.Shared.Guidebook;
+using Robust.Shared.Network; //DS-14
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing; //DS-14
 using Robust.Shared.Utility;
 
 namespace Content.Server.Guidebook;
@@ -12,6 +14,12 @@ namespace Content.Server.Guidebook;
 public sealed partial class GuidebookDataSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _protoMan = default!;
+    //DS-14 start
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    private readonly Dictionary<INetChannel, TimeSpan> _nextRequest = new();
+    private static readonly TimeSpan RequestInterval = TimeSpan.FromSeconds(2);
+    //DS-14 end
 
     private readonly Dictionary<string, List<MemberInfo>> _tagged = [];
     private GuidebookData _cachedData = new();
@@ -20,15 +28,39 @@ public sealed partial class GuidebookDataSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeNetworkEvent<RequestGuidebookDataEvent>(OnRequestRules);
+        //DS-14 start
+        _net.Disconnect += OnDisconnected;
+        SubscribeNetworkEvent<RequestGuidebookDataEvent>(OnRequestGuidebook);
+        //DS-14 end
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
 
         // Build initial cache
         GatherData(ref _cachedData);
     }
 
-    private void OnRequestRules(RequestGuidebookDataEvent ev, EntitySessionEventArgs args)
+    //DS-14 start
+    public override void Shutdown()
     {
+        _net.Disconnect -= OnDisconnected;
+        _nextRequest.Clear();
+        base.Shutdown();
+    }
+
+    private void OnDisconnected(object? sender, NetDisconnectedArgs args)
+    {
+        _nextRequest.Remove(args.Channel);
+    }
+
+    private void OnRequestGuidebook(RequestGuidebookDataEvent ev, EntitySessionEventArgs args)
+    {
+        var channel = args.SenderSession.Channel;
+        var now = _timing.RealTime;
+        if (_nextRequest.TryGetValue(channel, out var next) && now < next)
+            return;
+
+        _nextRequest[channel] = now + RequestInterval;
+        //DS-14 end
+
         // Send cached data to requesting client
         var sendEv = new UpdateGuidebookDataEvent(_cachedData);
         RaiseNetworkEvent(sendEv, args.SenderSession);

@@ -1,5 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Linq;
 using System.Text.Json;
 using Content.Server.CartridgeLoader;
 using Content.Server.EUI;
@@ -10,12 +11,14 @@ using Content.Shared.Ghost;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server.DeadSpace.PdaArcade;
@@ -23,6 +26,8 @@ namespace Content.Server.DeadSpace.PdaArcade;
 public sealed partial class PdaArcadeSystem : EntitySystem
 {
     private const int MaxPerGame = 20;
+    private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
     private static readonly ResPath ScoresPath = new("/pda_arcade_scores.json");
     private static readonly JsonSerializerOptions JsonOpts = new() { IncludeFields = true };
 
@@ -31,8 +36,13 @@ public sealed partial class PdaArcadeSystem : EntitySystem
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
     private readonly List<StoredScore> _scores = new();
+    private PdaArcadeEntry[] _leaderboard = [];
+    private bool _scoresChanged;
+    private TimeSpan? _saveAt;
     private readonly List<Match> _matches = new();
     private readonly List<Invite> _invites = new();
     private int _nextInvite = 1;
@@ -45,6 +55,15 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         SubscribeLocalEvent<PdaArcadeCartridgeComponent, CartridgeUiReadyEvent>(OnReady);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMob);
         Load();
+        RebuildLeaderboard();
+    }
+
+    public override void Shutdown()
+    {
+        if (_scoresChanged || _saveAt != null)
+            Save();
+
+        base.Shutdown();
     }
 
     public override void Update(float frameTime)
@@ -68,6 +87,17 @@ public sealed partial class PdaArcadeSystem : EntitySystem
             else
                 Show(match);
         }
+
+        if (_scoresChanged)
+        {
+            _scoresChanged = false;
+            _saveAt ??= _timing.RealTime + SaveInterval;
+            RebuildLeaderboard();
+            RefreshOpen();
+        }
+
+        if (_saveAt is { } due && _timing.RealTime >= due)
+            Save();
     }
 
     private void OnReady(Entity<PdaArcadeCartridgeComponent> ent, ref CartridgeUiReadyEvent args)
@@ -80,9 +110,10 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         switch (args)
         {
             case PdaArcadeScoreMessage score:
-                Record(score.Game, args.Actor, score.Score);
-                Push(GetEntity(score.LoaderUid), args.Actor);
-                RefreshOpen();
+                if (!string.IsNullOrEmpty(score.Game) &&
+                    _prototypes.TryIndex<PdaArcadeGamePrototype>(score.Game, out var game) &&
+                    !game.Together)
+                    Record(game.ID, args.Actor, score.Score);
                 break;
             case PdaArcadeNearbyMessage:
                 Push(GetEntity(args.LoaderUid), args.Actor);
@@ -314,7 +345,6 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         }
 
         Show(match);
-        RefreshOpen();
     }
 
     private void Announce(EntityUid player, string text)
@@ -364,7 +394,7 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         {
             foreach (var item in container.ContainedEntities)
             {
-                if (_loader.HasProgram<PdaArcadeCartridgeComponent>(item))
+                if (TryComp(item, out CartridgeLoaderComponent? loader) && IsArcadeOpen(item, loader))
                     Push(item, player);
             }
         }
@@ -407,14 +437,22 @@ public sealed partial class PdaArcadeSystem : EntitySystem
         if (string.IsNullOrWhiteSpace(name))
             name = "—";
 
-        var playing = InRound(actor);
-        for (var i = 0; i < _scores.Count; i++)
+        var count = 0;
+        StoredScore? lowest = null;
+        foreach (var entry in _scores)
         {
-            var entry = _scores[i];
-            if (entry.Game != game || !SamePlayer(entry, user, name))
+            if (entry.Game != game)
                 continue;
 
-            if (!playing || score <= entry.Score)
+            if (!SamePlayer(entry, user, name))
+            {
+                count++;
+                if (lowest == null || entry.Score <= lowest.Score)
+                    lowest = entry;
+                continue;
+            }
+
+            if (!InRound(actor) || score <= entry.Score)
                 return;
 
             entry.Score = score;
@@ -422,13 +460,20 @@ public sealed partial class PdaArcadeSystem : EntitySystem
             if (entry.User == "")
                 entry.User = user;
 
-            Save();
+            _scoresChanged = true;
             return;
         }
 
+        if (count >= MaxPerGame && lowest != null)
+        {
+            if (score <= lowest.Score)
+                return;
+
+            _scores.Remove(lowest);
+        }
+
         _scores.Add(new StoredScore { Game = game, Name = name, Score = score, User = user });
-        Trim(game);
-        Save();
+        _scoresChanged = true;
     }
 
     private static bool SamePlayer(StoredScore entry, string user, string name)
@@ -452,92 +497,77 @@ public sealed partial class PdaArcadeSystem : EntitySystem
             if (loaded == null)
                 return;
 
-            _scores.AddRange(loaded);
-            var games = new HashSet<string>();
-            foreach (var entry in _scores)
-                games.Add(entry.Game);
-
-            foreach (var game in games)
-                Trim(game);
+            foreach (var group in loaded.GroupBy(entry => entry.Game))
+                _scores.AddRange(group.OrderByDescending(entry => entry.Score).Take(MaxPerGame));
         }
-        catch (Exception)
+        catch (Exception e)
         {
             _scores.Clear();
+            Log.Error($"Failed to load PDA arcade scores: {e}");
         }
     }
 
     private void Save()
     {
-        var text = JsonSerializer.Serialize(_scores, JsonOpts);
-        using var writer = _resources.UserData.OpenWriteText(ScoresPath);
-        writer.Write(text);
+        try
+        {
+            _resources.UserData.WriteAllText(ScoresPath, JsonSerializer.Serialize(_scores, JsonOpts));
+            _saveAt = null;
+        }
+        catch (Exception e)
+        {
+            _saveAt = _timing.RealTime + RetryInterval;
+            Log.Error($"Failed to save PDA arcade scores: {e}");
+        }
     }
 
-    private void Trim(string game)
+    private void RebuildLeaderboard()
     {
-        var ranked = new List<int>();
-        for (var i = 0; i < _scores.Count; i++)
-        {
-            if (_scores[i].Game == game)
-                ranked.Add(i);
-        }
+        _leaderboard = _scores
+            .OrderByDescending(entry => entry.Score)
+            .Select(entry => new PdaArcadeEntry(entry.Game, entry.Name, entry.Score))
+            .ToArray();
+    }
 
-        if (ranked.Count <= MaxPerGame)
-            return;
-
-        ranked.Sort((a, b) =>
-        {
-            var byScore = _scores[b].Score.CompareTo(_scores[a].Score);
-            return byScore != 0 ? byScore : a.CompareTo(b);
-        });
-
-        var drop = new HashSet<int>();
-        for (var i = MaxPerGame; i < ranked.Count; i++)
-            drop.Add(ranked[i]);
-
-        for (var i = _scores.Count - 1; i >= 0; i--)
-        {
-            if (drop.Contains(i))
-                _scores.RemoveAt(i);
-        }
+    private bool IsArcadeOpen(EntityUid uid, CartridgeLoaderComponent loader)
+    {
+        return loader.ActiveProgram is { } program &&
+            HasComp<PdaArcadeCartridgeComponent>(program) &&
+            _ui.IsUiOpen(uid, loader.UiKey);
     }
 
     private void RefreshOpen()
     {
-        var query = EntityQueryEnumerator<PdaArcadeCartridgeComponent, CartridgeComponent>();
-        while (query.MoveNext(out _, out _, out var cartridge))
+        var query = EntityQueryEnumerator<CartridgeLoaderComponent>();
+        while (query.MoveNext(out var uid, out var loader))
         {
-            if (cartridge.LoaderUid is not { } loader)
-                continue;
-
-            Push(loader, Wearer(loader));
+            if (IsArcadeOpen(uid, loader))
+                Push(uid, Wearer(uid), scoresOnly: true);
         }
     }
 
-    private void Push(EntityUid loader, EntityUid? actor)
+    private void Push(EntityUid loader, EntityUid? actor, bool scoresOnly = false)
     {
-        var copy = new PdaArcadeEntry[_scores.Count];
-        for (var i = 0; i < _scores.Count; i++)
-            copy[i] = new PdaArcadeEntry(_scores[i].Game, _scores[i].Name, _scores[i].Score);
-
-        Array.Sort(copy, (a, b) => b.Score.CompareTo(a.Score));
-        var state = new PdaArcadeUiState { Entries = copy };
-        if (actor != null)
+        var state = new PdaArcadeUiState();
+        if (actor is { } player && Find(player) is { } match)
         {
-            state.Nearby = Nearby(actor.Value);
-            FillMatch(state, actor.Value);
+            if (scoresOnly)
+                return;
+
+            FillMatch(state, match, player == match.Host);
+        }
+        else
+        {
+            state.Entries = _leaderboard;
+            if (actor != null)
+                state.Nearby = Nearby(actor.Value);
         }
 
         _loader.UpdateCartridgeUiState(loader, state);
     }
 
-    private void FillMatch(PdaArcadeUiState state, EntityUid actor)
+    private static void FillMatch(PdaArcadeUiState state, Match match, bool host)
     {
-        var match = Find(actor);
-        if (match == null)
-            return;
-
-        var host = match.Host == actor;
         state.InMatch = true;
         state.MatchGame = match.Game;
         state.MatchBoard = PdaTablePlay.View(match.Game, match.Board, host);

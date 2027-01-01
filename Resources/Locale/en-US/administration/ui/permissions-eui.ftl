@@ -35,6 +35,7 @@ permissions-eui-edit-admin-rank-window-title = Edit Admin Rank
 permissions-eui-edit-admin-rank-clear-all-button = Clear all
 permissions-eui-edit-admin-rank-grant-all-button = Grant all
 permissions-eui-edit-admin-window-save-button = Save
+permissions-eui-invalid-fields = Enter a name or ID. Each field accepts one line of up to { $max } characters without control characters.
 permissions-eui-edit-admin-window-remove-flag-button = Remove
 
 cmd-permissions-desc = Opens the admin permissions panel.

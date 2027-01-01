@@ -172,16 +172,22 @@ public sealed class PdaArcadeFragment : BoxContainer
 
     public void Apply(PdaArcadeUiState state)
     {
+        if (state.InMatch)
+        {
+            ShowMatch(state);
+            return;
+        }
+
         _entries = state.Entries;
         _nearby = state.Nearby;
         if (_scores.Visible)
             FillScores();
+        if (_play.Visible && _overlay.Visible)
+            FillRows(_overlayRows, _game, 3);
         if (_coop.Visible)
             FillPeople();
 
-        if (state.InMatch)
-            ShowMatch(state);
-        else if (_match.Visible)
+        if (_match.Visible)
             ShowMenu();
     }
 
@@ -535,19 +541,16 @@ public sealed class PdaArcadeFragment : BoxContainer
     private void FillRows(BoxContainer parent, string game, int count)
     {
         parent.RemoveAllChildren();
-        var rows = new List<PdaArcadeEntry>();
+        var rows = new List<PdaArcadeEntry>(count);
         foreach (var entry in _entries)
         {
             if (entry.Game == game)
                 rows.Add(entry);
+            if (rows.Count == count)
+                break;
         }
 
-        rows.Sort((a, b) => b.Score.CompareTo(a.Score));
-        if (rows.Count == 0)
-            return;
-
-        var shown = Math.Min(count, rows.Count);
-        for (var i = 0; i < shown; i++)
+        for (var i = 0; i < rows.Count; i++)
         {
             var color = i switch
             {

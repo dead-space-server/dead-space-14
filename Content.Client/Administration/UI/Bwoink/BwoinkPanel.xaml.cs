@@ -41,6 +41,16 @@ namespace Content.Client.Administration.UI.Bwoink
 
         private void Input_OnTextEntered(LineEdit.LineEditEventArgs args)
         {
+            //DS-14 start
+            if (args.Text.Length > SharedBwoinkSystem.MaxInputLength)
+            {
+                var warning = Loc.GetString("chat-manager-max-message-length-exceeded-message",
+                    ("limit", SharedBwoinkSystem.MaxInputLength));
+                TextOutput.AddMessage(FormattedMessage.FromUnformatted(warning), Color.Orange);
+                return;
+            }
+            //DS-14 end
+
             if (string.IsNullOrWhiteSpace(args.Text))
                 return;
 

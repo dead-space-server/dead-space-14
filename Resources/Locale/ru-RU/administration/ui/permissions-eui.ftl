@@ -34,6 +34,7 @@ permissions-eui-edit-admin-rank-window-title = Редактирование ад
 permissions-eui-edit-admin-rank-clear-all-button = Снять всё
 permissions-eui-edit-admin-rank-grant-all-button = Выдать всё
 permissions-eui-edit-admin-window-save-button = Сохранить
+permissions-eui-invalid-fields = Заполните имя или ID. В каждом поле допускается одна строка до { $max } символов без управляющих знаков.
 permissions-eui-edit-admin-window-remove-flag-button = Удалить
 cmd-permissions-desc = Открывает меню прав администрации.
 cmd-permissions-help = Использование: permissions

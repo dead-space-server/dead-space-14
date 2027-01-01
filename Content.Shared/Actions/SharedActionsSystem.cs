@@ -406,11 +406,13 @@ public abstract partial class SharedActionsSystem : EntitySystem
         var user = args.User;
         var target = GetCoordinates(netTarget);
 
-        if (ent.Comp.RotateOnUse)
-            _rotateToFace.TryFaceCoordinates(user, _transform.ToMapCoordinates(target).Position);
-
+        //DS-14 start
         if (!ValidateWorldTarget(user, target, ent))
+        {
+            args.Invalid = true;
             return;
+        }
+        //DS-14 end
 
         // if the client specified an entity it needs to be valid
         var targetEntity = GetEntity(args.Input.EntityTarget);
@@ -421,6 +423,11 @@ public abstract partial class SharedActionsSystem : EntitySystem
             args.Invalid = true;
             return;
         }
+
+        //DS-14 start
+        if (ent.Comp.RotateOnUse)
+            _rotateToFace.TryFaceCoordinates(user, _transform.ToMapCoordinates(target).Position);
+        //DS-14 end
 
         _adminLogger.Add(LogType.Action,
             $"{ToPrettyString(user):user} is performing the {Name(ent):action} action (provided by {args.Provider}) targeting {targetEntity} at {target:target}.");
@@ -467,6 +474,11 @@ public abstract partial class SharedActionsSystem : EntitySystem
 
     public bool ValidateWorldTarget(EntityUid user, EntityCoordinates target, Entity<WorldTargetActionComponent> ent)
     {
+        //DS-14 start
+        if (!_transform.IsValid(target))
+            return false;
+        //DS-14 end
+
         var targetAction = Comp<TargetActionComponent>(ent);
         return ValidateBaseTarget(user, target, (ent, targetAction));
     }
