@@ -5541,6 +5541,7 @@
   name: tts-voice-name-bava
   sex: Female
   speaker: "b_ava"
+  roundStart: false
 
 - type: ttsVoice
   id: Kira
@@ -5631,6 +5632,7 @@
   name: tts-voice-name-yaemikojp
   sex: Female
   speaker: "yae_miko/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BSah
@@ -5649,6 +5651,7 @@
   name: tts-voice-name-hutaojp
   sex: Female
   speaker: "hu_tao/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KzF2
@@ -5685,12 +5688,14 @@
   name: tts-voice-name-kleejp
   sex: Female
   speaker: "klee/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ShogunJp
   name: tts-voice-name-shogunjp
   sex: Female
   speaker: "raiden_shogun/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BBulb
@@ -5703,6 +5708,7 @@
   name: tts-voice-name-tartagliajp
   sex: Male
   speaker: "tartaglia/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Twilight
@@ -5715,6 +5721,7 @@
   name: tts-voice-name-albedojp
   sex: Male
   speaker: "albedo/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Applejack
@@ -5727,24 +5734,28 @@
   name: tts-voice-name-amberjp
   sex: Female
   speaker: "amber/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Discord
   name: tts-voice-name-discord
   sex: Female
   speaker: "discord/pony/en"
+  roundStart: false
 
 - type: ttsVoice
   id: XiaoJp
   name: tts-voice-name-xiaojp
   sex: Male
   speaker: "xiao/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: MonaJp
   name: tts-voice-name-monajp
   sex: Female
   speaker: "mona/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BKrc
@@ -5763,6 +5774,7 @@
   name: tts-voice-name-qiqijp
   sex: Female
   speaker: "qiqi/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Yuri
@@ -5775,6 +5787,7 @@
   name: tts-voice-name-zhonglijp
   sex: Male
   speaker: "zhongli/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Celestia
@@ -5811,6 +5824,7 @@
   name: tts-voice-name-ventijp
   sex: Male
   speaker: "venti/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Starlight
@@ -5823,6 +5837,7 @@
   name: tts-voice-name-rosariajp
   sex: Female
   speaker: "rosaria/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BMyv
@@ -5835,12 +5850,14 @@
   name: tts-voice-name-razorjp
   sex: Male
   speaker: "razor/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BarbaraJp
   name: tts-voice-name-barbarajp
   sex: Female
   speaker: "barbara/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Tesla
@@ -5859,6 +5876,7 @@
   name: tts-voice-name-lisajp
   sex: Female
   speaker: "lisa/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Truck
@@ -5883,12 +5901,14 @@
   name: tts-voice-name-laylajp
   sex: Female
   speaker: "layla/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: NahidaJp
   name: tts-voice-name-nahidajp
   sex: Female
   speaker: "nahida/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Conscript
@@ -5901,12 +5921,14 @@
   name: tts-voice-name-kokomijp
   sex: Female
   speaker: "sangonomiya_kokomi/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: YunJinJp
   name: tts-voice-name-yunjinjp
   sex: Female
   speaker: "yun_jin/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: EngineerRa
@@ -5919,6 +5941,7 @@
   name: tts-voice-name-mikajp
   sex: Male
   speaker: "mika/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BMrj
@@ -5931,18 +5954,21 @@
   name: tts-voice-name-yaoyaojp
   sex: Female
   speaker: "yaoyao/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: YoimiyaJp
   name: tts-voice-name-yoimiyajp
   sex: Female
   speaker: "yoimiya/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: XingqiuJp
   name: tts-voice-name-xingqiujp
   sex: Male
   speaker: "xingqiu/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BNog
@@ -5955,54 +5981,63 @@
   name: tts-voice-name-yelanjp
   sex: Female
   speaker: "yelan/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: XinyanJp
   name: tts-voice-name-xinyanjp
   sex: Female
   speaker: "xinyan/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ShenheJp
   name: tts-voice-name-shenhejp
   sex: Female
   speaker: "shenhe/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KiraraJp
   name: tts-voice-name-kirarajp
   sex: Female
   speaker: "kirara/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: AyakaJp
   name: tts-voice-name-ayakajp
   sex: Female
   speaker: "kamisato_ayaka/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: AlhaithamJp
   name: tts-voice-name-alhaithamjp
   sex: Male
   speaker: "alhaitham/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KavehJp
   name: tts-voice-name-kavehjp
   sex: Male
   speaker: "kaveh/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: EulaJp
   name: tts-voice-name-eulajp
   sex: Female
   speaker: "eula/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: WandererJp
   name: tts-voice-name-wandererjp
   sex: Male
   speaker: "wanderer/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BMhr
@@ -6021,36 +6056,42 @@
   name: tts-voice-name-candacejp
   sex: Female
   speaker: "candace/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: DilucJp
   name: tts-voice-name-dilucjp
   sex: Male
   speaker: "diluc/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: XianglingJp
   name: tts-voice-name-xianglingjp
   sex: Female
   speaker: "xiangling/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: DionaJp
   name: tts-voice-name-dionajp
   sex: Female
   speaker: "diona/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: GanyuJp
   name: tts-voice-name-ganyujp
   sex: Female
   speaker: "ganyu/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ThomaJp
   name: tts-voice-name-thomajp
   sex: Male
   speaker: "thoma/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Gi
@@ -6063,36 +6104,42 @@
   name: tts-voice-name-sayujp
   sex: Female
   speaker: "sayu/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: FischlJp
   name: tts-voice-name-fischljp
   sex: Female
   speaker: "fischl/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: NoelleJp
   name: tts-voice-name-noellejp
   sex: Female
   speaker: "noelle/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: AloyJp
   name: tts-voice-name-aloyjp
   sex: Female
   speaker: "aloy/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: SucroseJp
   name: tts-voice-name-sucrosejp
   sex: Female
   speaker: "sucrose/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: JeanJp
   name: tts-voice-name-jeanjp
   sex: Female
   speaker: "jean/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Scootaloo
@@ -6105,132 +6152,154 @@
   name: tts-voice-name-aratakiittojp
   sex: Male
   speaker: "arataki_itto/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: AyatoJp
   name: tts-voice-name-ayatojp
   sex: Male
   speaker: "kamisato_ayato/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KaeyaJp
   name: tts-voice-name-kaeyajp
   sex: Male
   speaker: "kaeya/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KazuhaJp
   name: tts-voice-name-kazuhajp
   sex: Male
   speaker: "kaedehara_kazuha/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: TighnariJp
   name: tts-voice-name-tighnarijp
   sex: Male
   speaker: "tighnari/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: YanfeiJp
   name: tts-voice-name-yanfeijp
   sex: Female
   speaker: "yanfei/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: CynoJp
   name: tts-voice-name-cynojp
   sex: Male
   speaker: "cyno/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: DoriJp
   name: tts-voice-name-dorijp
   sex: Female
   speaker: "dori/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BennettJp
   name: tts-voice-name-bennettjp
   sex: Male
   speaker: "bennett/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KeqingJp
   name: tts-voice-name-keqingjp
   sex: Female
   speaker: "keqing/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BaizhuJp
   name: tts-voice-name-baizhujp
   sex: Male
   speaker: "baizhu/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: BeidouJp
   name: tts-voice-name-beidoujp
   sex: Female
   speaker: "beidou/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ChongyunJp
   name: tts-voice-name-chongyunjp
   sex: Male
   speaker: "chongyun/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: KujouSaraJp
   name: tts-voice-name-kujousarajp
   sex: Female
   speaker: "kujou_sara/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: DehyaJp
   name: tts-voice-name-dehyajp
   sex: Female
   speaker: "dehya/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ShinobuJp
   name: tts-voice-name-shinobujp
   sex: Female
   speaker: "kuki_shinobu/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: FaruzanJp
   name: tts-voice-name-faruzanjp
   sex: Female
   speaker: "faruzan/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: ColleiJp
   name: tts-voice-name-colleijp
   sex: Female
   speaker: "collei/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: NingguangJp
   name: tts-voice-name-ningguangjp
   sex: Female
   speaker: "ningguang/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: NilouJp
   name: tts-voice-name-niloujp
   sex: Female
   speaker: "nilou/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: HeizouJp
   name: tts-voice-name-heizoujp
   sex: Male
   speaker: "shikanoin_heizou/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: GorouJp
   name: tts-voice-name-goroujp
   sex: Male
   speaker: "gorou/genshin/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: AdultMale
@@ -6273,6 +6342,7 @@
   name: tts-voice-name-gardevoir
   sex: Female
   speaker: "gardevoir/pokemon/jp"
+  roundStart: false
 
 - type: ttsVoice
   id: Gollum2
@@ -6405,6 +6475,7 @@
   name: tts-voice-name-youngfemale
   sex: Female
   speaker: "young_female/kingpin/ru"
+  roundStart: false
 
 - type: ttsVoice
   id: YoungMale
