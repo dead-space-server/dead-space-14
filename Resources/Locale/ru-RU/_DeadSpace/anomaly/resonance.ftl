@@ -1,8 +1,8 @@
 # Полезные свойства аномалий
 anomaly-resonance-active = [color=mediumpurple]Аномалия резонирует: { $effect }.[/color]
 anomaly-scanner-resonance = Резонанс: { $effect } { $active ->
-    [yes] [color=forestgreen](действует)[/color]
-   *[other] [color=gray](не вызван)[/color]
+    [yes] [color=forestgreen](включён)[/color]
+   *[other] [color=gray](выключен)[/color]
 }
 
 anomaly-resonance-pyroclastic = выбрасывает горючие сгустки

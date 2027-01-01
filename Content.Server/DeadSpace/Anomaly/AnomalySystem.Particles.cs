@@ -81,13 +81,17 @@ public sealed partial class AnomalySystem
     }
 
     /// <summary>
-    /// Таймер импульса, излучение и здоровье меняются частицами по одному разу за импульс.
+    /// Опасность, таймер импульса, излучение, здоровье и размер меняются частицами по одному разу за импульс.
+    /// Смена поведения тоже повышает опасность, поэтому тратит её попытку.
     /// Противоположные последствия расходуют общую попытку.
     /// </summary>
     private static AnomalyParticleEffect? GetPulseLimit(AnomalyParticleEffect effect)
     {
         return effect switch
         {
+            AnomalyParticleEffect.SeverityUp or AnomalyParticleEffect.SeverityDown or AnomalyParticleEffect.Behavior
+                => AnomalyParticleEffect.SeverityUp,
+            AnomalyParticleEffect.SizeUp or AnomalyParticleEffect.SizeDown => AnomalyParticleEffect.SizeUp,
             AnomalyParticleEffect.PulseDelay or AnomalyParticleEffect.PulseHasten => AnomalyParticleEffect.PulseDelay,
             AnomalyParticleEffect.RadiationUp or AnomalyParticleEffect.RadiationDown => AnomalyParticleEffect.RadiationUp,
             AnomalyParticleEffect.HealthUp or AnomalyParticleEffect.HealthDown => AnomalyParticleEffect.HealthUp,
@@ -158,6 +162,8 @@ public sealed partial class AnomalySystem
     {
         var (uid, comp) = anomaly;
 
+        // Повторная реакция на ту же комбинацию заменяет прежнюю запись.
+        profile.Observed.RemoveAll(entry => entry.Particle == particle.ParticleType);
         if (profile.Observed.Count >= MaxObserved)
             profile.Observed.RemoveAt(0);
 
@@ -184,7 +190,10 @@ public sealed partial class AnomalySystem
                 ChangeAnomalyStability(uid, vary(particle.StabilityPerWeakeningeHit), comp);
                 break;
             case AnomalyParticleEffect.Stabilize:
-                ChangeAnomalyStability(uid, (comp.DecayThreshold + comp.GrowthThreshold) / 2f - comp.Stability, comp);
+                // Шаг к середине между распадом и ростом: накопленное приходится отрабатывать теми же попаданиями.
+                var middle = (comp.DecayThreshold + comp.GrowthThreshold) / 2f;
+                var step = Math.Abs(vary(particle.StabilityPerWeakeningeHit));
+                ChangeAnomalyStability(uid, Math.Clamp(middle - comp.Stability, -step, step), comp);
                 break;
             case AnomalyParticleEffect.HealthUp:
                 ChangeAnomalyHealth(uid, Math.Abs(vary(particle.HealthPerWeakeningeHit)), comp);
@@ -224,18 +233,20 @@ public sealed partial class AnomalySystem
                 Dirty(anomaly);
                 break;
             case AnomalyParticleEffect.PulseTrigger:
+                ChangeAnomalySeverity(uid, profile.PulseTriggerSeverity, comp);
                 // Импульс случится в ближайшем обновлении, а не посреди обработки столкновения.
                 comp.NextPulseTime = Timing.CurTime;
                 Dirty(anomaly);
                 break;
             case AnomalyParticleEffect.Behavior:
                 SetBehavior(anomaly, GetRandomBehavior());
+                ChangeAnomalySeverity(uid, vary(particle.SeverityPerSeverityHit), comp);
                 break;
             case AnomalyParticleEffect.Teleport:
                 _jump.Jump(uid, 2f, 5f);
                 break;
             case AnomalyParticleEffect.Resonance:
-                _resonance.Activate(uid);
+                _resonance.Toggle(uid);
                 break;
             case AnomalyParticleEffect.Shockwave:
                 _repulse.TryRepulseAttract(_xform.GetMapCoordinates(uid), null, ShockwaveSpeed, ShockwaveRange);
@@ -273,10 +284,10 @@ public sealed partial class AnomalySystem
 
     private void ScaleAnomaly(EntityUid uid, AnomalyParticleProfileComponent profile, float factor)
     {
-        var current = _scale.GetSpriteScale(uid);
-        profile.OriginalScale ??= current;
-        var scale = Math.Clamp(current.X * factor, ScaleLimits.X, ScaleLimits.Y);
-        _scale.SetSpriteScale(uid, new Vector2(scale));
+        // Множитель поверх собственного роста: дворф, кобольд и фелинид сохраняют свои пропорции.
+        var original = profile.OriginalScale ??= _scale.GetSpriteScale(uid);
+        profile.ScaleFactor = Math.Clamp(profile.ScaleFactor * factor, ScaleLimits.X, ScaleLimits.Y);
+        _scale.SetSpriteScale(uid, original * profile.ScaleFactor);
     }
 
     private void ChangeRadiation(EntityUid uid, AnomalyParticleProfileComponent profile, float change)
@@ -291,8 +302,31 @@ public sealed partial class AnomalySystem
             profile.AddedRadiation = true;
         }
 
-        source.Intensity = Math.Clamp(source.Intensity + change, 0f, Math.Max(source.Intensity, profile.MaxRadiation));
+        var previous = source.Intensity;
+        source.Intensity = Math.Clamp(previous + change, 0f, Math.Max(previous, profile.MaxRadiation));
+        profile.RadiationChange += source.Intensity - previous;
         _radiation.SetSourceEnabled((uid, source), source.Intensity > 0f);
+    }
+
+    /// <summary>Излучение, добавленное частицами, понемногу греет воздух вокруг аномалии.</summary>
+    private void UpdateRadiationHeat(float frameTime)
+    {
+        var query = EntityQueryEnumerator<AnomalyParticleProfileComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var profile, out var xform))
+        {
+            if (profile.RadiationChange <= 0f)
+                continue;
+
+            var tile = _xform.GetGridTilePositionOrDefault((uid, xform));
+            if (_atmosphere.GetTileMixture(xform.GridUid, xform.MapUid, tile, true) is not { } air ||
+                air.Temperature >= profile.MaxRadiationHeat)
+            {
+                continue;
+            }
+
+            air.Temperature = Math.Min(profile.MaxRadiationHeat,
+                air.Temperature + profile.HeatPerRadiation * profile.RadiationChange * frameTime);
+        }
     }
 
     /// <summary>
@@ -322,8 +356,12 @@ public sealed partial class AnomalySystem
             msg.PushNewline();
             msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-resonance",
                 ("effect", Loc.GetString(resonance.Description)),
-                ("active", _resonance.IsActive((anomaly, resonance)) ? "yes" : "no")));
+                ("active", resonance.Active ? "yes" : "no")));
         }
+
+        msg.PushNewline();
+        msg.PushNewline();
+        AddBehaviorInfo(msg, anomaly.Comp1, secret, ignoreSecret);
 
         if (anomaly.Comp2.Observed.Count > 0)
         {

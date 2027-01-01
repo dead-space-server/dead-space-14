@@ -127,7 +127,7 @@ anomaly-effect-pulsehasten = Приближает импульс
 anomaly-effect-pulsetrigger = Вызывает импульс
 anomaly-effect-behavior = Меняет поведение
 anomaly-effect-teleport = Перемещает
-anomaly-effect-resonance = Вызывает резонанс
+anomaly-effect-resonance = Включает или выключает резонанс
 anomaly-effect-shockwave = Создаёт ударную волну
 
 # Что видит сканер, когда частица попала в цель
@@ -149,7 +149,7 @@ anomaly-effect-pulsehasten-observed = Мерцание учащается.
 anomaly-effect-pulsetrigger-observed = Содрогается.
 anomaly-effect-behavior-observed = Узор на поверхности перестраивается.
 anomaly-effect-teleport-observed = Исчезает и появляется в другом месте.
-anomaly-effect-resonance-observed = Входит в резонанс.
+anomaly-effect-resonance-observed = Ритм биения резко меняется.
 anomaly-effect-shockwave-observed = Отбрасывает всё вокруг.
 
 # Сканер

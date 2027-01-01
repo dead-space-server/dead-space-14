@@ -20,6 +20,7 @@ public sealed partial class HexGridControl : Control
 {
     private const float HexRadius = 32f;
     private const float IconSize = 32f;
+    private const float OutlineWidth = 2f;
 
     [Dependency] private IEntityManager _ent = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -179,10 +180,24 @@ public sealed partial class HexGridControl : Control
             handle.DrawRect(PixelSizeBox, BgColor);
 
         var center = PixelSize / 2f;
+        // Сначала вся заливка, потом обводка: иначе соседняя клетка закрашивает половину общей грани.
+        if (!PaperMode)
+        {
+            foreach (var cell in _cells)
+            {
+                DrawHex(handle, center + ToOffset(cell, Radius), null, CellFill);
+            }
+        }
+
         foreach (var cell in _cells)
         {
-            var outline = PaperMode ? PaperInk.WithAlpha(0.55f) : IsValidTarget(cell) ? HintColor : CellColor;
-            DrawHex(handle, center + ToOffset(cell, Radius), outline, PaperMode ? null : CellFill, PaperMode ? 2f : 1f);
+            DrawHex(handle, center + ToOffset(cell, Radius), PaperMode ? PaperInk.WithAlpha(0.55f) : CellColor, null);
+        }
+
+        foreach (var cell in _cells)
+        {
+            if (!PaperMode && IsValidTarget(cell))
+                DrawHex(handle, center + ToOffset(cell, Radius), HintColor, null);
         }
 
         var pulse = 0.5f + 0.5f * MathF.Sin((float) _timing.RealTime.TotalSeconds * 3f);
@@ -206,7 +221,7 @@ public sealed partial class HexGridControl : Control
         if (_hoverCell is { } hover && !_placed.ContainsKey(hover) && _brush is { } brush && CanAfford(brush))
         {
             var position = center + ToOffset(hover, Radius);
-            DrawHex(handle, position, IsRelatedToNeighbor(hover, brush) ? ValidColor : InvalidColor, null, 1f);
+            DrawHex(handle, position, IsRelatedToNeighbor(hover, brush) ? ValidColor : InvalidColor, null);
             DrawField(handle, position, brush, 0.4f);
         }
 
@@ -371,7 +386,7 @@ public sealed partial class HexGridControl : Control
         return new Vector2i((int) roundQ, (int) roundR);
     }
 
-    private void DrawHex(DrawingHandleScreen handle, Vector2 center, Color outline, Color? fill, float width)
+    private void DrawHex(DrawingHandleScreen handle, Vector2 center, Color? outline, Color? fill)
     {
         for (var i = 0; i < 6; i++)
         {
@@ -382,9 +397,12 @@ public sealed partial class HexGridControl : Control
         if (fill is { } color)
             handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, _corners, color);
 
+        if (outline is not { } line)
+            return;
+
         for (var i = 0; i < 6; i++)
         {
-            DrawThickLine(handle, _corners[i], _corners[(i + 1) % 6], outline, width);
+            DrawThickLine(handle, _corners[i], _corners[(i + 1) % 6], line, OutlineWidth);
         }
     }
 
@@ -400,7 +418,8 @@ public sealed partial class HexGridControl : Control
         _quad[1] = from - side;
         _quad[2] = to - side;
         _quad[3] = to + side;
-        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, _quad, color);
+        // Как и залитый круг, примитивы переводятся из sRGB дважды.
+        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, _quad, Color.ToSrgb(color));
     }
 
     private void DrawRing(DrawingHandleScreen handle, Vector2 center, float radius, Color color, float thickness)
@@ -408,7 +427,7 @@ public sealed partial class HexGridControl : Control
         var steps = Math.Max(1, (int) MathF.Round(thickness * UIScale));
         for (var i = 0; i < steps; i++)
         {
-            handle.DrawCircle(center, radius - i, color, false);
+            handle.DrawCircle(center, radius - i, Color.ToSrgb(color), false);
         }
     }
 }

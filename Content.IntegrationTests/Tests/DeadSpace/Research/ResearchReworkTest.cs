@@ -328,14 +328,16 @@ public sealed class ResearchReworkTest
         {
             anomaly = server.EntMan.SpawnEntity("AnomalyPyroclastic", map.GridCoords);
             comp = server.EntMan.GetComponent<AnomalyResonanceComponent>(anomaly);
-            resonance.Activate(anomaly);
-            Assert.That(resonance.IsActive((anomaly, comp)));
+            resonance.Toggle(anomaly);
+            Assert.That(comp.Active);
         });
         await pair.RunSeconds(21);
         await server.WaitAssertion(() =>
         {
-            Assert.That(resonance.IsActive((anomaly, comp)));
+            Assert.That(comp.Active);
             Assert.That(server.EntMan.Count<PyroclasticShardComponent>(), Is.GreaterThan(0));
+            resonance.Toggle(anomaly);
+            Assert.That(comp.Active, Is.False);
         });
         await pair.CleanReturnAsync();
     }

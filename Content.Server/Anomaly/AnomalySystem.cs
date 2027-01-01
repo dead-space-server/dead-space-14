@@ -123,6 +123,10 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         if (TryComp<AnomalyParticleProfileComponent>(anomaly, out var profile) &&
             profile.Effects.TryGetValue(particle.ParticleType, out var effect))
         {
+            if (profile.LastParticle == args.OtherEntity)
+                return;
+
+            profile.LastParticle = args.OtherEntity;
             ApplyParticle(anomaly, profile, particle, effect, VaryValue);
             var affected = new AnomalyAffectedByParticleEvent(anomaly, args.OtherEntity);
             RaiseLocalEvent(anomaly, ref affected);
@@ -200,6 +204,7 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
 
         UpdateGenerator();
         UpdateVessels();
+        UpdateRadiationHeat(frameTime); // DS14
     }
 
     #region Behavior
@@ -356,13 +361,23 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
         //Behavior
         msg.PushNewline();
         msg.PushNewline();
+        // DS14-start: общее с профилем частиц
+        AddBehaviorInfo(msg, anomalyComp, secret, component.IgnoreSecret);
+
+        //The timer at the end here is actually added in the ui itself.
+        return msg;
+    }
+
+    private void AddBehaviorInfo(FormattedMessage msg, AnomalyComponent anomalyComp, SecretDataAnomalyComponent? secret, bool ignoreSecret)
+    {
+        // DS14-end
         var behaviorTitle = Loc.GetString("anomaly-behavior-title");
-        if (secret != null && secret.Secret.Contains(AnomalySecretData.Behavior) && component.IgnoreSecret)
+        if (secret != null && secret.Secret.Contains(AnomalySecretData.Behavior) && ignoreSecret)
             behaviorTitle += " " + Loc.GetString("anomaly-secret-admin");
         msg.AddMarkupOrThrow(behaviorTitle);
         msg.PushNewline();
 
-        if (secret != null && secret.Secret.Contains(AnomalySecretData.Behavior) && !component.IgnoreSecret)
+        if (secret != null && secret.Secret.Contains(AnomalySecretData.Behavior) && !ignoreSecret)
             msg.AddMarkupOrThrow(Loc.GetString("anomaly-behavior-unknown"));
         else
         {
@@ -380,9 +395,6 @@ public sealed partial class AnomalySystem : SharedAnomalySystem
                 msg.AddMarkupOrThrow(Loc.GetString("anomaly-behavior-balanced"));
             }
         }
-
-        //The timer at the end here is actually added in the ui itself.
-        return msg;
     }
     #endregion
 }
