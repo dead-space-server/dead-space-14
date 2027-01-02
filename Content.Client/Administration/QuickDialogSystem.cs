@@ -8,6 +8,8 @@ namespace Content.Client.Administration;
 /// </summary>
 public sealed class QuickDialogSystem : EntitySystem
 {
+    private readonly Dictionary<int, DialogWindow> _windows = new(); //DS14
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -16,9 +18,21 @@ public sealed class QuickDialogSystem : EntitySystem
 
     private void OpenDialog(QuickDialogOpenEvent ev)
     {
+        // DS14-start
+        var existing = new List<DialogWindow>(_windows.Values);
+        _windows.Clear();
+        foreach (var old in existing)
+            old.Close();
+        // DS14-end
+
         var ok = (ev.Buttons & QuickDialogButtonFlag.OkButton) != 0;
         var cancel = (ev.Buttons & QuickDialogButtonFlag.CancelButton) != 0;
         var window = new DialogWindow(ev.Title, ev.Prompts, ok: ok, cancel: cancel);
+
+        // DS14-start
+        _windows[ev.DialogId] = window;
+        window.OnClose += () => _windows.Remove(ev.DialogId);
+        // DS14-end
 
         window.OnConfirmed += responses =>
         {
