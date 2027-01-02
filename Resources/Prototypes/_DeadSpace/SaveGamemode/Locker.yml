@@ -1,0 +1,117 @@
+- type: entity
+  id: LockerHeadOfPersonnelForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: head of personnel's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: hop
+    stateDoorOpen: hop_open
+    stateDoorClosed: hop_door
+  - type: AccessReader
+    access: [["HeadOfPersonnel"]]
+
+# CE
+- type: entity
+  id: LockerChiefEngineerForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: chief engineer's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: ce
+    stateDoorOpen: ce_open
+    stateDoorClosed: ce_door
+  - type: AccessReader
+    access: [ [ "ChiefEngineer" ] ]
+
+# CMO
+- type: entity
+  id: LockerChiefMedicalOfficerForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: chief medical officer's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: cmo
+    stateDoorOpen: cmo_open
+    stateDoorClosed: cmo_door
+  - type: AccessReader
+    access: [ [ "ChiefMedicalOfficer" ] ]
+
+# HoS
+- type: entity
+  id: LockerHeadOfSecurityForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: head of security's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: hos
+    stateDoorOpen: hos_open
+    stateDoorClosed: hos_door
+  - type: AccessReader
+    access: [["HeadOfSecurity"]]
+
+# Blue Shield
+- type: entity
+  id: LockerBlueShieldForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: blue shield locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: blueshield
+    stateDoorOpen: blueshield_open
+    stateDoorClosed: blueshield_door
+  - type: AccessReader
+    access: [["BlueShield"]]
+
+- type: entity
+  id: LockerQuarterMasterForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: quartermaster's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: qm
+    stateDoorOpen: qm_open
+    stateDoorClosed: qm_door
+  - type: AccessReader
+    access: [["Quartermaster"]]
+
+# Command
+- type: entity
+  id: LockerCaptainForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBaseSecure
+  name: captain's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: cap
+    stateDoorOpen: cap_open
+    stateDoorClosed: cap_door
+  - type: AccessReader
+    access: [["Captain"]]
+
+# Science
+- type: entity
+  id: LockerResearchDirectorForSaveGamemode
+  suffix: SaveGamemod
+  parent: LockerBase
+  name: research director's locker
+  components:
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateBaseClosed: rd
+    stateDoorOpen: rd_open
+    stateDoorClosed: rd_door
+  - type: AccessReader
+    access: [ [ "ResearchDirector" ] ]
