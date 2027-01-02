@@ -22,6 +22,10 @@ public sealed partial class ResearchExperimentPrototype : IPrototype
     [DataField(required: true)]
     public LocId Description;
 
+    /// <summary>Особое условие, без которого образцы не засчитываются. Показывается в консоли и сканером.</summary>
+    [DataField]
+    public LocId? Condition;
+
     /// <summary>Что засчитывается. Проверяется только сервером.</summary>
     [DataField(required: true, serverOnly: true)]
     public EntityWhitelist Whitelist = default!;

@@ -1,3 +1,4 @@
+using Content.Server.DeadSpace.Anomaly; // DS14
 using Content.Server.Physics.Components;
 using Content.Server.Singularity.Components;
 using Content.Shared.Anomaly.Components;
@@ -23,7 +24,12 @@ public sealed class GravityAnomalySystem : SharedGravityAnomalySystem
     private void OnSeverityChanged(Entity<GravityAnomalyComponent> anomaly, ref AnomalySeverityChangedEvent args)
     {
         if (TryComp<RadiationSourceComponent>(anomaly, out var radSource))
-            radSource.Intensity = anomaly.Comp.MaxRadiationIntensity * args.Severity;
+        {
+            // DS14-start: не стираем излучение, добавленное частицами
+            var change = CompOrNull<AnomalyParticleProfileComponent>(anomaly)?.RadiationChange ?? 0f;
+            radSource.Intensity = Math.Max(0f, anomaly.Comp.MaxRadiationIntensity * args.Severity + change);
+            // DS14-end
+        }
 
         if (TryComp<GravityWellComponent>(anomaly, out var gravityWell))
         {

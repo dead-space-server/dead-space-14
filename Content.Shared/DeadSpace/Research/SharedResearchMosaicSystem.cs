@@ -13,6 +13,9 @@ public sealed partial class SharedResearchMosaicSystem : EntitySystem
     /// <summary>Сколько очков старой системы приходится на одну единицу данных.</summary>
     public const int PointsPerData = 100;
 
+    /// <summary>Доля данных, которую дают артефакты. Без неё один артефакт приносил вчетверо больше изученной аномалии.</summary>
+    private const float ArtifactDataScale = 0.25f;
+
     /// <summary>Во сколько раз стоимость технологии больше стоимости одной клетки её матрицы.</summary>
     private const int CostPerCellData = 2000;
 
@@ -45,6 +48,14 @@ public sealed partial class SharedResearchMosaicSystem : EntitySystem
         }
 
         return 1;
+    }
+
+    /// <summary>Данные, которые даёт узел артефакта. Общий расчёт для сервера и окна консоли анализа.</summary>
+    public Dictionary<ProtoId<ResearchFieldPrototype>, int> SplitArtifactPoints(
+        Dictionary<ProtoId<ResearchFieldPrototype>, float> weights,
+        float points)
+    {
+        return SplitPoints(weights, points * ArtifactDataScale);
     }
 
     /// <summary>Переводит очки в данные и делит их между областями по весам.</summary>

@@ -1,0 +1,13 @@
+# Оружие, заряд которого собирают из трёх частиц
+- type: entity
+  abstract: true
+  id: BaseParticleComboGun
+  components:
+  - type: ParticleCombo
+  - type: ActivatableUI
+    key: enum.ParticleComboUiKey.Key
+    inHandsOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.ParticleComboUiKey.Key:
+        type: ParticleComboBoundUserInterface

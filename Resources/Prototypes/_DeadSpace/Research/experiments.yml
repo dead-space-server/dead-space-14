@@ -42,6 +42,7 @@
   id: ExperimentXenofaunaAutopsy
   name: research-experiment-xenofauna-autopsy
   description: research-experiment-xenofauna-autopsy-desc
+  condition: research-experiment-xenofauna-autopsy-condition
   whitelist:
     components:
     - MobState
@@ -172,6 +173,7 @@
   id: ExperimentHeavyGravity
   name: research-experiment-heavy-gravity
   description: research-experiment-heavy-gravity-desc
+  condition: research-experiment-heavy-gravity-condition
   whitelist:
     tags:
     - Ore
@@ -188,6 +190,7 @@
   id: ExperimentThermalStress
   name: research-experiment-thermal-stress
   description: research-experiment-thermal-stress-desc
+  condition: research-experiment-thermal-stress-condition
   whitelist:
     tags:
     - Sheet
@@ -204,6 +207,7 @@
   id: ExperimentFieldInduction
   name: research-experiment-field-induction
   description: research-experiment-field-induction-desc
+  condition: research-experiment-field-induction-condition
   whitelist:
     components:
     - PowerCell
@@ -220,6 +224,7 @@
   id: ExperimentFrozenDecay
   name: research-experiment-frozen-decay
   description: research-experiment-frozen-decay-desc
+  condition: research-experiment-frozen-decay-condition
   whitelist:
     components:
     - AnomalyCore

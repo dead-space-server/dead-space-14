@@ -1,5 +1,6 @@
 using Content.Shared.Access.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Anomaly; // DS14
 using Content.Shared.Examine;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
@@ -28,7 +29,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
 
     private void OnExamined(Entity<BatteryWeaponFireModesComponent> ent, ref ExaminedEvent args)
     {
-        if (ent.Comp.FireModes.Count < 2)
+        if (ent.Comp.FireModes.Count < 2 || HasComp<ParticleComboComponent>(ent)) // DS14
             return;
 
         var fireMode = GetMode(ent.Comp);
@@ -49,7 +50,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
         if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
             return;
 
-        if (component.FireModes.Count < 2)
+        if (component.FireModes.Count < 2 || HasComp<ParticleComboComponent>(uid)) // DS14
             return;
 
         if (!_accessReaderSystem.IsAllowed(args.User, uid))
@@ -83,7 +84,7 @@ public sealed partial class BatteryWeaponFireModesSystem : EntitySystem
 
     private void OnUseInHandEvent(Entity<BatteryWeaponFireModesComponent> ent, ref UseInHandEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || HasComp<ParticleComboComponent>(ent)) // DS14
             return;
 
         args.Handled = true;

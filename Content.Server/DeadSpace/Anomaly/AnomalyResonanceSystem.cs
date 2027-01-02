@@ -8,7 +8,6 @@ using Content.Shared.Botany.Systems;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
@@ -27,7 +26,6 @@ public sealed partial class AnomalyResonanceSystem : EntitySystem
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementModStatusSystem _movement = default!;
     [Dependency] private PlantHarvestSystem _plant = default!;
     [Dependency] private SharedAnomalyCoreSystem _core = default!;
@@ -50,14 +48,8 @@ public sealed partial class AnomalyResonanceSystem : EntitySystem
         var query = EntityQueryEnumerator<AnomalyResonanceComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var comp, out var xform))
         {
-            if (comp.EndTime is not { } end || _timing.CurTime < comp.NextTick)
+            if (!comp.Active || _timing.CurTime < comp.NextTick)
                 continue;
-
-            if (_timing.CurTime >= end)
-            {
-                comp.EndTime = null;
-                continue;
-            }
 
             comp.NextTick += comp.Interval;
             Tick((uid, comp, xform));
@@ -66,25 +58,18 @@ public sealed partial class AnomalyResonanceSystem : EntitySystem
 
     private void OnExamined(Entity<AnomalyResonanceComponent> ent, ref ExaminedEvent args)
     {
-        if (IsActive(ent))
+        if (ent.Comp.Active)
             args.PushMarkup(Loc.GetString("anomaly-resonance-active", ("effect", Loc.GetString(ent.Comp.Description))));
     }
 
-    public bool IsActive(Entity<AnomalyResonanceComponent> ent)
-    {
-        return ent.Comp.EndTime is { } end && _timing.CurTime < end;
-    }
-
-    /// <summary>Повторное облучение продлевает резонанс до полного времени.</summary>
-    public void Activate(Entity<AnomalyResonanceComponent?> ent)
+    /// <summary>Первое облучение включает резонанс, следующее выключает.</summary>
+    public void Toggle(Entity<AnomalyResonanceComponent?> ent)
     {
         if (!Resolve(ent, ref ent.Comp, false))
             return;
 
-        if (!IsActive((ent, ent.Comp)))
-            ent.Comp.NextTick = _timing.CurTime + ent.Comp.Interval;
-
-        ent.Comp.EndTime = _timing.CurTime + ent.Comp.Duration;
+        ent.Comp.Active = !ent.Comp.Active;
+        ent.Comp.NextTick = _timing.CurTime + ent.Comp.Interval;
     }
 
     /// <summary>Находится ли цель в поле подходящей резонирующей аномалии.</summary>
@@ -94,7 +79,7 @@ public sealed partial class AnomalyResonanceSystem : EntitySystem
         var query = EntityQueryEnumerator<AnomalyResonanceComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var comp, out var xform))
         {
-            if (IsActive((uid, comp)) &&
+            if (comp.Active &&
                 _transform.InRange(coords, xform.Coordinates, comp.Range) &&
                 _whitelist.IsValid(anomaly, uid))
             {
@@ -120,7 +105,7 @@ public sealed partial class AnomalyResonanceSystem : EntitySystem
                 if (comp.SpeedModifier < 1f)
                     _movement.TryUpdateMovementSpeedModDuration(mob, HeavyStatus, comp.Interval * 1.5, comp.SpeedModifier);
 
-                if (comp.Damage != null && !_mobState.IsDead(mob, mob.Comp))
+                if (comp.Damage != null)
                     _damageable.TryChangeDamage(mob.Owner, comp.Damage, true, false);
             }
         }

@@ -110,7 +110,12 @@ public sealed class LavaFishingTest : InteractionTest
             }
         });
         await AddAtmosphere();
-        await Client.WaitPost(() => Client.ResolveDependency<IConfigurationManager>().SetCVar(CVars.NetPredictLagBias, 0.2f));
+        await Client.WaitPost(() =>
+        {
+            Client.ResolveDependency<IConfigurationManager>().SetCVar(CVars.NetPredictLagBias, 0.2f);
+            // The pooled client may still hold focus on a control from an earlier test.
+            Client.Resolve<IUserInterfaceManager>().ReleaseKeyboardFocus();
+        });
         var rodNet = await SpawnTarget("AshWalkerFishingRod");
         var food = await PlaceInHands(fromBoat ? "FoodApple" : "FoodMeat");
         await RunTicks(5);

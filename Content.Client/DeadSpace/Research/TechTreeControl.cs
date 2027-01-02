@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using Content.Shared.Lathe;
 using Content.Shared.Research.Prototypes;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -26,6 +27,7 @@ public sealed partial class TechTreeControl : LayoutContainer
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IResourceCache _cache = default!;
 
+    private readonly SharedLatheSystem _lathe;
     private readonly SpriteSystem _sprite;
     private readonly Texture _spaceTex;
 
@@ -84,6 +86,7 @@ public sealed partial class TechTreeControl : LayoutContainer
     public TechTreeControl()
     {
         IoCManager.InjectDependencies(this);
+        _lathe = _ent.System<SharedLatheSystem>();
         _sprite = _ent.System<SpriteSystem>();
         _spaceTex = _cache.GetResource<TextureResource>("/Textures/Parallaxes/layer1.png").Texture;
         RectClipContent = true;
@@ -161,7 +164,7 @@ public sealed partial class TechTreeControl : LayoutContainer
 
                 _centers[t.ID] = cc + lp;
                 _nodeColors[t.ID] = NodeStateColor(t, isUnlocked, isAvailable);
-                _names[t.ID] = Normalize(Loc.GetString(t.Name) + " " + t.ID);
+                _names[t.ID] = GetSearchKey(t);
                 AddChild(node);
                 _nodes.Add((node, t.ID));
             }
@@ -332,6 +335,20 @@ public sealed partial class TechTreeControl : LayoutContainer
             ctrl.Visible = showNodes;
             LayoutContainer.SetPosition(ctrl, _centers[id] * _zoom + _pan - Half);
         }
+    }
+
+    /// <summary>Технологию находят и по её названию, и по предметам, которые она открывает.</summary>
+    private string GetSearchKey(TechnologyPrototype tech)
+    {
+        var parts = new List<string> { Normalize(Loc.GetString(tech.Name)), Normalize(tech.ID) };
+        foreach (var id in tech.RecipeUnlocks)
+        {
+            if (_proto.TryIndex(id, out var recipe))
+                parts.Add(Normalize(_lathe.GetRecipeName(recipe)));
+        }
+
+        // Разделитель не даёт запросу совпасть на стыке двух названий.
+        return string.Join('\n', parts);
     }
 
     private static string Normalize(string s)

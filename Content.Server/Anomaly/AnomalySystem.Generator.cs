@@ -12,6 +12,11 @@ using Robust.Shared.Physics.Components;
 using Content.Shared.Power;
 using Content.Shared.Humanoid;
 using Content.Server.Access.Systems;
+// DS14-start
+using Content.Server.Pinpointer;
+using Robust.Shared.Map;
+using Robust.Shared.Utility;
+// DS14-end
 
 namespace Content.Server.Anomaly;
 
@@ -25,6 +30,7 @@ public sealed partial class AnomalySystem
     [Dependency] private SharedMapSystem _mapSystem = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private IdCardSystem _idCardSystem = default!; // DS14
+    [Dependency] private NavMapSystem _navMap = default!; // DS14
 
     private void InitializeGenerator()
     {
@@ -89,10 +95,10 @@ public sealed partial class AnomalySystem
         UpdateGeneratorUi(uid, component);
     }
 
-    public void SpawnOnRandomGridLocation(EntityUid grid, string toSpawn)
+    public EntityCoordinates? SpawnOnRandomGridLocation(EntityUid grid, string toSpawn) // DS14: возвращает место
     {
         if (!TryComp<MapGridComponent>(grid, out var gridComp))
-            return;
+            return null; // DS14
 
         var xform = Transform(grid);
 
@@ -159,6 +165,7 @@ public sealed partial class AnomalySystem
         }
 
         Spawn(toSpawn, targetCoords);
+        return targetCoords; // DS14
     }
 
     private void OnGeneratingStartup(EntityUid uid, GeneratingAnomalyGeneratorComponent component, ComponentStartup args)
@@ -182,7 +189,7 @@ public sealed partial class AnomalySystem
         var generating = Comp<GeneratingAnomalyGeneratorComponent>(uid);
         var author = generating.Author;
 
-        SpawnOnRandomGridLocation(grid, generating.Anomaly ?? component.SpawnerPrototype);
+        var coords = SpawnOnRandomGridLocation(grid, generating.Anomaly ?? component.SpawnerPrototype);
         // DS14-end
         RemComp<GeneratingAnomalyGeneratorComponent>(uid);
         Appearance.SetData(uid, AnomalyGeneratorVisuals.Generating, false);
@@ -191,7 +198,12 @@ public sealed partial class AnomalySystem
         if (author.Length == 0)
             author = Loc.GetString("anomaly-generator-announcement-author-unknown");
 
-        var messageScience = Loc.GetString("anomaly-generator-announcement-science", ("author", author));
+        // DS14-start
+        var location = coords is { } target
+            ? FormattedMessage.RemoveMarkupPermissive(_navMap.GetNearestBeaconString(_transform.ToMapCoordinates(target))).Trim()
+            : Loc.GetString("nav-beacon-pos-no-beacons");
+        var messageScience = Loc.GetString("anomaly-generator-announcement-science", ("author", author), ("location", location));
+        // DS14-end
         var messageCommon = Loc.GetString("anomaly-generator-announcement");
 
         _radio.SendRadioMessage(uid, messageScience, _prototype.Index<RadioChannelPrototype>(component.ScienceChannel), uid);

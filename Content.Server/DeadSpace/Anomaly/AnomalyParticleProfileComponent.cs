@@ -17,9 +17,9 @@ public sealed partial class AnomalyParticleProfileComponent : Component
     [ViewVariables]
     public Dictionary<AnomalousParticleType, AnomalyParticleEffect> Effects = new();
 
-    /// <summary>Последние реакции на частицы, их показывает сканер. Новые в конце.</summary>
+    /// <summary>Что частицы уже изменили после последнего импульса. До следующего импульса второй раз не выйдет.</summary>
     [ViewVariables]
-    public List<(AnomalousParticleType Particle, AnomalyParticleEffect Effect)> Observed = new();
+    public HashSet<AnomalyParticleEffect> Spent = new();
 
     /// <summary>Во сколько раз больше данных даёт извлечение.</summary>
     [DataField]
@@ -37,6 +37,18 @@ public sealed partial class AnomalyParticleProfileComponent : Component
     [DataField]
     public float MaxRadiation = 4f;
 
+    /// <summary>На сколько градусов в секунду каждый добавленный частицами рад греет воздух.</summary>
+    [DataField]
+    public float HeatPerRadiation = 3f;
+
+    /// <summary>До какой температуры в кельвинах излучение греет воздух.</summary>
+    [DataField]
+    public float MaxRadiationHeat = 340f;
+
+    /// <summary>На сколько растёт опасность, если импульс вызван частицей, а не таймером.</summary>
+    [DataField]
+    public float PulseTriggerSeverity = 0.2f;
+
     /// <summary>Видимость после частицы невидимости: 1 видно полностью, -1 не видно совсем.</summary>
     [DataField]
     public float HiddenVisibility;
@@ -44,6 +56,17 @@ public sealed partial class AnomalyParticleProfileComponent : Component
     // Что частицы изменили в теле. Заражённому это возвращается после излечения.
     [ViewVariables]
     public Vector2? OriginalScale;
+
+    [ViewVariables]
+    public float ScaleFactor = 1f;
+
+    /// <summary>На сколько частицы изменили собственное излучение аномалии.</summary>
+    [ViewVariables]
+    public float RadiationChange;
+
+    /// <summary>Последний снаряд. Он может задеть сразу несколько фикстур, а засчитывается один раз.</summary>
+    [ViewVariables]
+    public EntityUid? LastParticle;
 
     [ViewVariables]
     public bool AddedStealth;

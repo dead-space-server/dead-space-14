@@ -2,9 +2,10 @@
   id: AnomalyInjectionBase
   abstract: true
   components:
-  # DS14-start: заражённых изучают как обычные аномалии, но без смертельного излучения и полной невидимости
+  # DS14-start: заражённых изучают как обычные аномалии, но со слабым излучением и полной невидимости
   - type: AnomalyParticleProfile
-    maxRadiation: 0.5
+    maxRadiation: 1.5
+    maxRadiationHeat: 315
     hiddenVisibility: 0.5
     rewardMultiplier: 1.5
     rewardBonus: 3000

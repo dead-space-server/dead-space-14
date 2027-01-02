@@ -99,6 +99,9 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/NewYear/festive.rsi
     state: olivier
+  # салат и холодец не суп: иначе ящик за 1500 закрывает заказ на суп за 6000
+  - type: Tag
+    tags: []
 
 - type: microwaveMealRecipe
   id: RecipeNewYearOlivier
@@ -122,6 +125,9 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/NewYear/festive.rsi
     state: herring
+  # салат и холодец не суп: иначе ящик за 1500 закрывает заказ на суп за 6000
+  - type: Tag
+    tags: []
 
 - type: microwaveMealRecipe
   id: RecipeNewYearHerring
@@ -145,6 +151,9 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/NewYear/festive.rsi
     state: mimosa
+  # салат и холодец не суп: иначе ящик за 1500 закрывает заказ на суп за 6000
+  - type: Tag
+    tags: []
 
 - type: microwaveMealRecipe
   id: RecipeNewYearMimosa
@@ -168,6 +177,9 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/NewYear/festive.rsi
     state: aspic
+  # салат и холодец не суп: иначе ящик за 1500 закрывает заказ на суп за 6000
+  - type: Tag
+    tags: []
 
 - type: microwaveMealRecipe
   id: RecipeNewYearAspic

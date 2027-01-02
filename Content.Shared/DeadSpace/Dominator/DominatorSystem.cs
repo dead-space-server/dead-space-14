@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Anomaly;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
@@ -65,7 +66,8 @@ public sealed partial class DominatorSystem : EntitySystem
         if (!_prototypeManager.TryIndex<EntityPrototype>(fireMode.Prototype, out var proto))
             return;
 
-        args.PushMarkup(Loc.GetString("gun-set-fire-mode", ("mode", proto.Name)));
+        if (!HasComp<ParticleComboComponent>(uid))
+            args.PushMarkup(Loc.GetString("gun-set-fire-mode", ("mode", proto.Name)));
 
         if (args.IsInDetailsRange && HasComp<EmaggedComponent>(uid))
             args.PushMarkup(Loc.GetString("dominator-compromised-examine"));
@@ -81,7 +83,7 @@ public sealed partial class DominatorSystem : EntitySystem
         if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract)
             return;
 
-        if (component.FireModes.Count < 2)
+        if (component.FireModes.Count < 2 || HasComp<ParticleComboComponent>(uid))
             return;
 
         for (var i = 0; i < component.FireModes.Count; i++)
@@ -101,7 +103,7 @@ public sealed partial class DominatorSystem : EntitySystem
                 DoContactInteraction = true,
                 Act = () =>
                 {
-                    SetFireMode(uid, component, index, args.User);
+                    TrySetFireMode(uid, component, index, args.User);
                 }
             };
 
@@ -111,7 +113,7 @@ public sealed partial class DominatorSystem : EntitySystem
 
     private void OnInteractHandEvent(EntityUid uid, DominatorComponent component, ActivateInWorldEvent args)
     {
-        if (component.FireModes.Count < 2)
+        if (component.FireModes.Count < 2 || HasComp<ParticleComboComponent>(uid))
             return;
 
         if (TryComp<UseDelayComponent>(uid, out var useDelay)
@@ -127,14 +129,14 @@ public sealed partial class DominatorSystem : EntitySystem
             return;
 
         var index = (component.CurrentFireMode + 1) % component.FireModes.Count;
-        SetFireMode(uid, component, index, user);
+        TrySetFireMode(uid, component, index, user);
     }
 
-    private void SetFireMode(EntityUid uid, DominatorComponent component, int index, EntityUid? user = null)
+    public bool TrySetFireMode(EntityUid uid, DominatorComponent component, int index, EntityUid? user = null)
     {
         if (TryComp<UseDelayComponent>(uid, out var useDelay)
             && _useDelay.IsDelayed((uid, useDelay)))
-            return;
+            return false;
 
         if (!HasComp<EmaggedComponent>(uid))
         {
@@ -143,7 +145,7 @@ public sealed partial class DominatorSystem : EntitySystem
                 if (!HasDominatorAccess(component))
                 {
                     _popupSystem.PopupClient(Loc.GetString("dominator-permission-denied"), uid, user.Value);
-                    return;
+                    return false;
                 }
             }
         }
@@ -155,7 +157,7 @@ public sealed partial class DominatorSystem : EntitySystem
         if (TryComp(uid, out BatteryAmmoProviderComponent? projectileBatteryAmmoProvider))
         {
             if (!_prototypeManager.TryIndex<EntityPrototype>(fireMode.Prototype, out var prototype))
-                return;
+                return false;
 
             projectileBatteryAmmoProvider.Prototype = fireMode.Prototype;
             projectileBatteryAmmoProvider.FireCost = fireMode.FireCost;
@@ -177,6 +179,8 @@ public sealed partial class DominatorSystem : EntitySystem
 
         if (useDelay != null)
             _useDelay.TryResetDelay((uid, useDelay));
+
+        return true;
     }
 
     public void GetAlternativeVerb(EntityUid uid, DominatorComponent component, GetVerbsEvent<AlternativeVerb> args)

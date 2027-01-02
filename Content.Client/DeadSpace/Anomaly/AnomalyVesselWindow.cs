@@ -8,15 +8,18 @@ using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.DeadSpace.Anomaly;
 
-/// <summary>Меню сосуда: двадцать частиц и выпадающий список последствий у каждой.</summary>
+/// <summary>Меню сосуда: комбинация частиц и последствие, которое ей приписывают.</summary>
 public sealed class AnomalyVesselWindow : FancyWindow
 {
     private const int UnknownId = -1;
 
-    private readonly Dictionary<AnomalousParticleType, OptionButton> _options = new();
+    private readonly List<AnomalyParticle> _slots = new();
+    private readonly ParticleComboControl _combo = new();
+    private readonly OptionButton _effect = new();
+    private Dictionary<AnomalousParticleType, AnomalyParticleEffect> _matches = new();
     private readonly RichTextLabel _noAnomaly;
     private readonly Label _progress;
-    private readonly ScrollContainer _list;
+    private readonly BoxContainer _editor;
     private readonly ConfirmButton _extract;
 
     public event Action<AnomalousParticleType, AnomalyParticleEffect?>? OnMatch;
@@ -26,8 +29,8 @@ public sealed class AnomalyVesselWindow : FancyWindow
     public AnomalyVesselWindow()
     {
         Title = Loc.GetString("anomaly-vessel-window-title");
-        SetSize = new Vector2(460, 620);
-        MinSize = new Vector2(400, 360);
+        SetSize = new Vector2(460, 480);
+        MinSize = new Vector2(400, 440);
 
         var root = new BoxContainer
         {
@@ -43,15 +46,41 @@ public sealed class AnomalyVesselWindow : FancyWindow
         _noAnomaly.SetMessage(Loc.GetString("anomaly-vessel-window-no-anomaly"));
         root.AddChild(_noAnomaly);
 
-        var rows = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 2 };
-        foreach (var type in AnomalyParticles.Types)
+        _combo.OnParticle += particle =>
         {
-            rows.AddChild(MakeRow(type));
+            AnomalyParticles.Add(_slots, particle);
+            UpdateCombo();
+        };
+        _combo.OnReset += () =>
+        {
+            _slots.Clear();
+            UpdateCombo();
+        };
+
+        _effect.AddItem(Loc.GetString("anomaly-vessel-window-unknown"), UnknownId);
+        foreach (var effect in AnomalyParticles.Effects)
+        {
+            _effect.AddItem(Loc.GetString(AnomalyParticles.GetLocKey(effect)), (int) effect);
         }
 
-        _list = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
-        _list.AddChild(rows);
-        root.AddChild(_list);
+        _effect.OnItemSelected += args =>
+        {
+            if (!AnomalyParticles.TryGetType(_slots, out var type))
+                return;
+
+            _effect.SelectId(args.Id);
+            OnMatch?.Invoke(type, args.Id == UnknownId ? null : (AnomalyParticleEffect) args.Id);
+        };
+
+        _editor = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            VerticalExpand = true,
+            SeparationOverride = 10,
+        };
+        _editor.AddChild(_combo);
+        _editor.AddChild(_effect);
+        root.AddChild(_editor);
 
         _progress = new Label();
         root.AddChild(_progress);
@@ -75,39 +104,26 @@ public sealed class AnomalyVesselWindow : FancyWindow
         SetState(false, new());
     }
 
-    private BoxContainer MakeRow(AnomalousParticleType type)
+    private void UpdateCombo()
     {
-        var option = new OptionButton { MinWidth = 220 };
-        option.AddItem(Loc.GetString("anomaly-vessel-window-unknown"), UnknownId);
-        foreach (var effect in AnomalyParticles.Effects)
-        {
-            option.AddItem(Loc.GetString(AnomalyParticles.GetLocKey(effect)), (int) effect);
-        }
-
-        option.OnItemSelected += args =>
-        {
-            option.SelectId(args.Id);
-            OnMatch?.Invoke(type, args.Id == UnknownId ? null : (AnomalyParticleEffect) args.Id);
-        };
-        _options[type] = option;
-
-        var row = new BoxContainer();
-        row.AddChild(new Label { Text = Loc.GetString(AnomalyParticles.GetLocKey(type)), HorizontalExpand = true });
-        row.AddChild(option);
-        return row;
+        _combo.SetSlots(_slots);
+        var complete = AnomalyParticles.TryGetType(_slots, out var type);
+        _effect.Disabled = !complete;
+        _effect.SelectId(complete && _matches.TryGetValue(type, out var effect) ? (int) effect : UnknownId);
     }
 
     public void SetState(bool hasAnomaly, Dictionary<AnomalousParticleType, AnomalyParticleEffect> matches)
     {
         _noAnomaly.Visible = !hasAnomaly;
-        _list.Visible = hasAnomaly;
+        _editor.Visible = hasAnomaly;
         _progress.Visible = hasAnomaly;
         _extract.Disabled = !hasAnomaly;
         _progress.Text = Loc.GetString("anomaly-vessel-window-progress", ("count", matches.Count), ("total", AnomalyParticles.Types.Length));
 
-        foreach (var (type, option) in _options)
-        {
-            option.SelectId(matches.TryGetValue(type, out var effect) ? (int) effect : UnknownId);
-        }
+        _matches = matches;
+        if (!hasAnomaly)
+            _slots.Clear();
+
+        UpdateCombo();
     }
 }

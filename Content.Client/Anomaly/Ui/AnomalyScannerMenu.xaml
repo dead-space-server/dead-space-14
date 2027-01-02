@@ -5,7 +5,11 @@
     MinSize="350 400"
     SetSize="350 400">
     <BoxContainer Orientation="Vertical" VerticalExpand="True" Margin="10 0 10 10">
-        <RichTextLabel Name="TextDisplay"></RichTextLabel>
+        <!-- DS14-start -->
+        <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+            <RichTextLabel Name="TextDisplay" HorizontalExpand="True" VerticalAlignment="Top"/>
+        </ScrollContainer>
+        <!-- DS14-end -->
     </BoxContainer>
 </controls:FancyWindow>
 

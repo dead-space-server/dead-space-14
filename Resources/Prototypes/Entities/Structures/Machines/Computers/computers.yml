@@ -561,7 +561,7 @@
   - type: Computer
     board: ResearchComputerCircuitboard
   - type: AccessReader
-    access: [["ResearchDirector"]] # DS14
+    access: [["Research"]]
   - type: PointLight
     radius: 1.5
     energy: 4.0

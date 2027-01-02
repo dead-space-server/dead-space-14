@@ -6,6 +6,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Server.Projectiles;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Database;
+using Content.Shared.DeadSpace.Anomaly; // DS14
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
@@ -36,6 +37,7 @@ namespace Content.Server.Singularity.EntitySystems
         // DS14-start: readonly dependency for the pre-v288 engine.
         [Dependency] private PowerStateSystem _powerState = default!;
         [Dependency] private Content.Server.DeadSpace.Anchoring.UnanchorEffectSystem _unanchorEffect = default!; // DS14
+        [Dependency] private ParticleComboSystem _particleCombo = default!; // DS14
         // DS14-end
 
         public override void Initialize()
@@ -47,7 +49,18 @@ namespace Content.Server.Singularity.EntitySystems
             SubscribeLocalEvent<EmitterComponent, ActivateInWorldEvent>(OnActivate);
             SubscribeLocalEvent<EmitterComponent, AnchorStateChangedEvent>(OnAnchorStateChanged);
             SubscribeLocalEvent<EmitterComponent, SignalReceivedEvent>(OnSignalReceived);
+            // DS14-start
+            Subs.BuiEvents<EmitterComponent>(ParticleComboUiKey.Key,
+                subs => subs.Event<ParticleComboToggleMessage>(OnComboToggle));
+            // DS14-end
         }
+
+        // DS14-start: у М.А.К.А.К. взаимодействие открывает окно, выключатель находится в нём
+        private void OnComboToggle(Entity<EmitterComponent> ent, ref ParticleComboToggleMessage args)
+        {
+            Toggle(ent, ent.Comp, args.Actor);
+        }
+        // DS14-end
 
         private void OnAnchorStateChanged(EntityUid uid, EmitterComponent component, ref AnchorStateChangedEvent args)
         {
@@ -59,14 +72,21 @@ namespace Content.Server.Singularity.EntitySystems
 
         private void OnActivate(EntityUid uid, EmitterComponent component, ActivateInWorldEvent args)
         {
-            if (args.Handled || !args.Complex)
+            // DS14-start
+            if (args.Handled || !args.Complex || HasComp<ParticleComboComponent>(uid))
                 return;
 
+            args.Handled = Toggle(uid, component, args.User);
+        }
+
+        private bool Toggle(EntityUid uid, EmitterComponent component, EntityUid user)
+        {
+            // DS14-end
             if (TryComp(uid, out LockComponent? lockComp) && lockComp.Locked)
             {
                 _popup.PopupEntity(Loc.GetString("comp-emitter-access-locked",
-                    ("target", uid)), uid, args.User);
-                return;
+                    ("target", uid)), uid, user); // DS14
+                return false; // DS14
             }
 
             var isOn = _powerState.GetWorkingState(uid);
@@ -76,25 +96,26 @@ namespace Content.Server.Singularity.EntitySystems
                 {
                     SwitchOn(uid, component);
                     _popup.PopupEntity(Loc.GetString("comp-emitter-turned-on",
-                        ("target", uid)), uid, args.User);
+                        ("target", uid)), uid, user); // DS14
                 }
                 else
                 {
                     SwitchOff(uid, component);
                     _popup.PopupEntity(Loc.GetString("comp-emitter-turned-off",
-                        ("target", uid)), uid, args.User);
+                        ("target", uid)), uid, user); // DS14
                 }
 
                 var stateText = isOn ? "on" : "off";
                 _adminLogger.Add(LogType.FieldGeneration,
                     isOn ? LogImpact.Medium : LogImpact.High,
-                    $"{ToPrettyString(args.User):player} toggled {ToPrettyString(uid):emitter} to {stateText}");
-                args.Handled = true;
+                    $"{ToPrettyString(user):player} toggled {ToPrettyString(uid):emitter} to {stateText}"); // DS14
+                return true; // DS14
             }
             else
             {
                 _popup.PopupEntity(Loc.GetString("comp-emitter-not-anchored",
-                    ("target", uid)), uid, args.User);
+                    ("target", uid)), uid, user); // DS14
+                return false; // DS14
             }
         }
 
@@ -219,6 +240,11 @@ namespace Content.Server.Singularity.EntitySystems
             if (!TryComp<GunComponent>(uid, out var gunComponent))
                 return;
 
+            // DS14-start
+            if (TryComp<ParticleComboComponent>(uid, out var combo) && !combo.Complete)
+                return;
+            // DS14-end
+
             var xform = Transform(uid);
             var ent = Spawn(component.BoltType, xform.Coordinates);
             // DS14-start: emitter bolt can be hitscan; keep projectile setup for alternate bolt types.
@@ -277,6 +303,7 @@ namespace Content.Server.Singularity.EntitySystems
             else if (component.SetTypePorts.TryGetValue(args.Port, out var boltType))
             {
                 component.BoltType = boltType;
+                _particleCombo.SetFromProjectile(uid, boltType); // DS14
             }
         }
     }

@@ -8,11 +8,12 @@ research-printer-experiment = [color={ $done ->
         [yes] #57c46f
        *[no] #e0a34f
     }]Эксперимент «{$name}»: {$count} из {$total}[/color]. {$description}
+research-printer-condition = [color=#3cc7c7]  Условие:[/color] {$condition}
 
 research-printer-subtitle = Лаборатория теоретической разработки - Реестр исследований
 research-printer-tree-header = Дисциплины исследований
 research-printer-detail-header = Технология
-research-printer-search = Поиск технологии по названию…
+research-printer-search = Название технологии или предмета…
 research-printer-count = Технологий в древе: {$n}
 research-printer-legend-unlocked = Изучено
 research-printer-legend-available = Доступно

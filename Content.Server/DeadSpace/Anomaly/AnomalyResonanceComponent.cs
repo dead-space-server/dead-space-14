@@ -6,16 +6,13 @@ using Robust.Shared.Prototypes;
 namespace Content.Server.DeadSpace.Anomaly;
 
 /// <summary>
-/// Полезное свойство аномалии. Включается резонансной частицей, действует в радиусе и понемногу повышает опасность.
+/// Полезное свойство аномалии. Резонансная частица включает и выключает его. Действует в радиусе и понемногу повышает опасность.
 /// </summary>
 [RegisterComponent, AutoGenerateComponentPause, Access(typeof(AnomalyResonanceSystem))]
 public sealed partial class AnomalyResonanceComponent : Component
 {
     [DataField(required: true)]
     public LocId Description;
-
-    [DataField]
-    public TimeSpan Duration = TimeSpan.FromMinutes(3);
 
     [DataField]
     public TimeSpan Interval = TimeSpan.FromSeconds(5);
@@ -26,8 +23,8 @@ public sealed partial class AnomalyResonanceComponent : Component
     [DataField]
     public float SeverityPerTick = 0.005f;
 
-    [DataField, AutoPausedField]
-    public TimeSpan? EndTime;
+    [DataField]
+    public bool Active;
 
     [DataField, AutoPausedField]
     public TimeSpan NextTick;
@@ -40,7 +37,7 @@ public sealed partial class AnomalyResonanceComponent : Component
     [DataField]
     public float SpeedModifier = 1f;
 
-    /// <summary>Отрицательный урон лечит живых существ.</summary>
+    /// <summary>Отрицательный урон лечит существ, в том числе мёртвых.</summary>
     [DataField]
     public DamageSpecifier? Damage;
 

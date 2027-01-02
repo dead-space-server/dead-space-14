@@ -76,7 +76,7 @@ public sealed partial class ArtifactAnalyzerSystem : SharedArtifactAnalyzerSyste
             if (research <= 0 || !TryComp<ResearchFieldYieldComponent>(node, out var yield))
                 continue;
 
-            var data = _mosaic.SplitPoints(yield.Fields, research);
+            var data = _mosaic.SplitArtifactPoints(yield.Fields, research);
             if (data.Count == 0)
                 continue;
 
