@@ -4,9 +4,9 @@ comms-console-announcement-title-centcom = Центральное Командо
 comms-console-announcement-title-soc = Корпус Специальных Операций
 comms-console-announcement-title-nukie = Ядерные оперативники
 comms-console-announcement-title-taipan = ННКСС Тайпан
-comms-console-announcement-title-station-ai-syndicate = Станционный ИИ Синдиката
+comms-console-announcement-title-station-ai-syndicate = Искусственный Интеллект Синдиката
 comms-console-menu-announcement-button-tooltip = Отправьте своё сообщение в качестве радиообъявления на всю станцию.
-comms-console-announcement-title-station-ai = Станционный ИИ
+comms-console-announcement-title-station-ai = Искусственный Интеллект
 # Popup
 comms-console-permission-denied = В доступе отказано
 comms-console-shuttle-unavailable = В настоящее время шаттл недоступен

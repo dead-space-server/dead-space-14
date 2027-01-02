@@ -71,7 +71,7 @@ job-name-scnt-leader = Лидер ОПНУ
 job-name-scnt-agent = Боец ОПНУ
 job-name-sierra-leader = Лидер РХБЗЗ Сьерры
 job-name-sierra-agent = Боец РХБЗЗ Сьерры
-job-name-deathsquad = Эскадрон смерти
+job-name-deathsquad = Эскадрон Cмерти
 job-name-boxer = Боксёр
 job-name-zookeeper = Зоотехник
 job-name-senior-engineer = Ведущий инженер
@@ -91,13 +91,13 @@ job-name-station-ai = Станционный ИИ
 # unused jobs
 # these are required for the agent ID job icon tooltips
 # I am keeping them for roleplaying opportunities
-job-name-geneticist = генетик
-job-name-no-id = нет ID
-job-name-prisoner = заключённый
-job-name-roboticist = робототехник
-job-name-syndicate = синдикат
-job-name-unknown = неизвестно
-job-name-zombie = зомби
+job-name-geneticist = Генетик
+job-name-no-id = Нет ID
+job-name-prisoner = Заключённый
+job-name-roboticist = Робототехник
+job-name-syndicate = Синдикат
+job-name-unknown = Неизвестно
+job-name-zombie = Зомби
 # Job titles
 job-title-visitor = Посетитель
 job-title-cluwne = Клувень
@@ -113,7 +113,7 @@ JobCentralCommandOfficial = Представитель ЦК
 JobCentralCommandAdministrator = Администратор ЦК
 JobCentralCommandOperator = Оператор ЦК
 JobCentralCommandSpecialOperationsOfficer = Офицер Специальных Операций
-JobCentralCommandOfficer = Офицер ЦК
+JobCentralCommandOfficer = Офицер безопасности ЦК
 JobChaplain = Священник
 JobChef = Повар
 JobChemist = Химик
@@ -141,7 +141,7 @@ JobERTSecurityGamma = Офицер безопасности ОБР (Гамма)
 JobERTChaplain = Священник ОБР
 JobCBURNLeader = Лидер РХБЗЗ
 JobCBURNAgent = Боец РХБЗЗ
-JobDeathSquad = Эскадрон смерти
+JobDeathSquad = Эскадрон Смерти
 JobHeadOfPersonnel = Глава персонала
 JobHeadOfSecurity = Глава службы безопасности
 JobJanitor = Уборщик

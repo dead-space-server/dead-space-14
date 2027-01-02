@@ -81,7 +81,7 @@ station-ai-centcomm-fax-status-sent = Обращение принято факс
 station-ai-centcomm-fax-notice-deactivation = [color=#d6a54b]Использование этого канала без весомого основания приведёт к немедленной деактивации ядра ИИ.[/color]
 station-ai-centcomm-fax-notice-no-response = [color=#7fa7b8]Центральное Командование не гарантирует ответ на полученные сообщения.[/color]
 station-ai-centcomm-fax-station-unknown = неизвестная станция
-station-ai-centcomm-fax-source-name = Станционный ИИ { $name }
+station-ai-centcomm-fax-source-name = ИИ станции { $name }
 station-ai-centcomm-fax-stamp = Канал ИИ-ЦК
 station-ai-centcomm-fax-document-name = ИИ-ЦК — обращение станционного ИИ
 station-ai-centcomm-fax-document =
@@ -92,7 +92,7 @@ station-ai-centcomm-fax-document =
     ═════════════════════════════════════
     Время от начала смены и дата: { $time } { $date }
     Составитель документа: { $sender }
-    Должность составителя: Станционный искусственный интеллект
+    Должность составителя: Искусственный Интеллект станции
     ─────────────────────────────────────
     Код линии связи: ИИ-ЦК
     Маршрут: защищённая факсимильная линия Центрального Командования
@@ -114,8 +114,8 @@ station-ai-icon-dorf = Приключение ждёт
 station-ai-icon-heartline = Линия жизни
 station-ai-icon-smiley = Улыбка
 station-ai-icon-knight = Замок
-station-ai-icon-murica = Мурика
-station-ai-icon-nanotrasen = Нанотрейзен
+station-ai-icon-murica = 'Murica
+station-ai-icon-nanotrasen = NanoTrasen™
 station-ai-hologram-female = Женский образ
 station-ai-hologram-male = Мужской образ
 station-ai-hologram-face = Бестелесная голова

@@ -1,7 +1,7 @@
 - type: entity
   parent: PaintingBase
   id: PaintingCentcomm
-  name: Портрет Администратора ЦК
+  name: портрет Администратора ЦК
   description: Портрет секторального управляющего, назначеного NanoTrasen. Кажись, вы не помните его имя.
   components:
   - type: Sprite
@@ -11,7 +11,7 @@
 - type: entity
   parent: PaintingBase
   id: PaintingCentcomm2
-  name: Портрет Офицера Специальных Операций
+  name: портрет Офицера Специальных Операций
   description: Портрет офицера Корпуса Специальных Операций NanoTrasen. Помехи скрывают лицо и знаки различия. Вероятно, так и было задумано.
   components:
   - type: Sprite
@@ -21,7 +21,7 @@
 - type: entity
   parent: PaintingBase
   id: PaintingCentcomm3
-  name: Портрет Магистрата
+  name: портрет Магистрата
   description: Портрет одного из заслуженных Магистратов NanoTrasen. Кажется, он уже признал вас виновным.
   components:
   - type: Sprite
@@ -31,7 +31,7 @@
 - type: entity
   parent: PaintingBase
   id: PaintingSyndie
-  name: Портрет неизвестного
+  name: портрет неизвестного
   description: Портрет мужчины в подозрительной униформе. Ни подписи, ни даты, ни объяснения тому, почему эта картина вообще здесь находится.
   components:
   - type: Sprite
