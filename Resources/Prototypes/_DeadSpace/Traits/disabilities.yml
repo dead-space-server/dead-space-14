@@ -32,3 +32,15 @@
   category: Disabilities
   components:
     - type: Uncloning
+
+- type: trait
+  id: Colorblindness
+  name: trait-colorblindness-name
+  description: trait-colorblindness-desc
+  traitGear: ClothingEyesGlassesColorCorrection
+  category: Disabilities
+  whitelist:
+    components:
+    - Blindable
+  components:
+  - type: Colorblindness

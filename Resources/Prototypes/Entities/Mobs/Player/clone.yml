@@ -16,6 +16,10 @@
   - NpcFactionMember
   # traits
   - BlackAndWhiteOverlay
+  - Colorblindness # DS14
+  - Arachnophobia # DS14
+  - Coulrophobia # DS14
+  - Thanatophobia # DS14
   - ImpairedMobility
   # - LegsParalyzed (you get healed)
   - LightweightDrunk

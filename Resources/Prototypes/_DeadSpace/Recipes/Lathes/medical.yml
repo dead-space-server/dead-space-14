@@ -35,6 +35,15 @@
   result: SurgerySaw
 
 - type: latheRecipe
+  id: ClothingEyesGlassesColorCorrection
+  result: ClothingEyesGlassesColorCorrection
+  completetime: 2
+  materials:
+    Steel: 200
+    Plastic: 300
+    Glass: 500
+
+- type: latheRecipe
   id: Tourniquet
   result: Tourniquet
   completetime: 1

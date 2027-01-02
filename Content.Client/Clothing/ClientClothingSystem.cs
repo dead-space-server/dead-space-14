@@ -109,8 +109,13 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         List<PrototypeLayerData>? layers = null;
 
         // first attempt to get species specific data.
-        if (inventory.SpeciesId != null)
+        //DS-14 start
+        if (inventory.SpeciesId != null && item.ClothingVisuals.Count > 0 &&
+            !item.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}-{inventory.TemplateId}", out layers))
+        {
             item.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
+        }
+        //DS-14 end
 
         // if that returned nothing, attempt to find generic data
         if (layers == null && !item.ClothingVisuals.TryGetValue(args.Slot, out layers))

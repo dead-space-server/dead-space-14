@@ -46,3 +46,50 @@
   - type: GuideHelp
     guides:
     - ScannersAndVessels
+
+- type: entity
+  parent: ClothingEyesBase
+  id: ClothingEyesGlassesColorCorrection
+  name: color correction glasses
+  description: These rose-tinted lenses help people with red-green color blindness distinguish the two colors. They distort colors for everyone else.
+  components:
+  - type: Colorblindness
+  - type: Tag
+    tags:
+    - HamsterWearable
+    - MukhtarWearable
+    - PetWearable
+  - type: Sprite
+    sprite: Clothing/Eyes/Glasses/glasses.rsi
+    layers:
+    - state: icon
+      color: "#FF91BA"
+  - type: Clothing
+    sprite: Clothing/Eyes/Glasses/glasses.rsi
+    clothingVisuals:
+      eyes:
+      - state: equipped-EYES
+        color: "#FF91BA"
+      eyes-arachnid:
+      - state: equipped-EYES-arachnid
+        color: "#FF91BA"
+      eyes-hamster:
+      - state: equipped-EYES-hamster
+        color: "#FF91BA"
+      eyes-dog:
+      - state: equipped-EYES-dog
+        color: "#FF91BA"
+      eyes-dog-petAdvanced:
+      - state: corgi-equipped-EYES-dog
+        color: "#FF91BA"
+      eyes-moth:
+      - state: equipped-EYES-moth
+        color: "#FF91BA"
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        color: "#FF91BA"
+      right:
+      - state: inhand-right
+        color: "#FF91BA"
