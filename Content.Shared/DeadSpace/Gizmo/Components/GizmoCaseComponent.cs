@@ -213,3 +213,6 @@ public sealed partial class GizmoEmbeddedComponent : Component
 public sealed partial class GizmoCassetteComponent : Component
 {
 }
+
+[RegisterComponent]
+public sealed partial class GizmoHostComponent : Component;

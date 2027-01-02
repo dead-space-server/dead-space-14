@@ -2,7 +2,7 @@
 
 namespace Content.Shared.DeadSpace.Gizmo;
 
-public static class GizmoExamples
+public static partial class GizmoExamples
 {
     public const string BeaconProgram = """
         on press button1
@@ -33,6 +33,18 @@ public static class GizmoExamples
     public static readonly IReadOnlyDictionary<string, (string Source, string Layout)> Library =
         new Dictionary<string, (string, string)>
         {
+            ["plotva"] = (PlotvaProgram, PlotvaPanel),
+            ["locker"] = (LockerProgram, LockerPanel),
+            ["flashlight"] = (FlashlightProgram, FlashlightPanel),
+            ["kit"] = (KitProgram, KitPanel),
+            ["gate"] = (GateProgram, GatePanel),
+            ["lamp"] = (LampProgram, LampPanel),
+            ["fill"] = (FillProgram, FillPanel),
+            ["route"] = (RouteProgram, RoutePanel),
+            ["transfer"] = (TransferProgram, TransferPanel),
+            ["forge"] = (ForgeProgram, ForgePanel),
+            ["line"] = (LineProgram, LinePanel),
+            ["ship"] = (ShipProgram, ShipPanel),
             ["dispatch"] = (
             """
             on start
@@ -83,6 +95,86 @@ public static class GizmoExamples
                 </column>
               </row>
               <log value="{entry}" lines="3" color="gold"/>
+            </screen>
+            """),
+            ["remote"] = (
+            """
+            on start
+              last = "Кликните по камере"
+            end
+            on click "drive"
+              last = input()
+              if last == "space:down" then
+                send wifi1 "action"
+              end
+            end
+            """,
+            """
+            <screen title="Пульт робота" skin="orbit" wall="off">
+              <pilot id="drive" mode="robot" access="owner"/>
+              <column background="black" access="owner">
+                <row weights="2,3">
+                  <text size="12" color="#69e1ca">ПОСЛЕДНИЙ ВВОД</text>
+                  <text value="{last}" align="right" color="white"/>
+                </row>
+              </column>
+            </screen>
+            """),
+            ["video"] = (
+            """
+            on start
+              ok = led("green")
+            end
+            """,
+            """
+            <screen title="Видеосвязь" skin="phosphor" wall="on">
+              <row>
+                <heading size="18">Камера робота</heading>
+                <text align="right" size="12">ОБЩИЙ ЭКРАН</text>
+              </row>
+              <camera/>
+            </screen>
+            """),
+            ["pda"] = (
+            """
+            on start
+              count = 0
+              served = 0
+            end
+            on click "add"
+              count = count + 1
+            end
+            on click "finish"
+              if count > 0 then
+                count = count - 1
+                served = served + 1
+              end
+            end
+            """,
+            """
+            <screen title="Счётчик заказов" skin="orbit" wall="off" gap="14">
+              <row weights="7,4" gap="10">
+                <column background="black" gap="16">
+                  <text size="12" color="#69e1ca">ПУНКТ ВЫДАЧИ</text>
+                  <heading size="26">Очередь заказов</heading>
+                  <text>Отметьте выдачу после передачи заказа.</text>
+                </column>
+                <sprite source="GizmoCaseController" height="158"/>
+              </row>
+              <row gap="10">
+                <column background="black">
+                  <text size="12">В ОЧЕРЕДИ</text>
+                  <readout value="{count}" size="24" unit="шт."/>
+                </column>
+                <column background="black">
+                  <text size="12">ВЫДАНО</text>
+                  <readout value="{served}" size="24" unit="шт."/>
+                </column>
+              </row>
+              <row access="owner" gap="10">
+                <button id="add" color="green">Новый заказ</button>
+                <button id="finish">Выдать заказ</button>
+              </row>
             </screen>
             """),
             ["pilot"] = (

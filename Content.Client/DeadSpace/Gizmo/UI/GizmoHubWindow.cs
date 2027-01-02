@@ -40,6 +40,7 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
     private readonly VectorFont _text = FontAt(11);
     private readonly VectorFont _mono = new(IoCManager.Resolve<IResourceCache>()
         .GetResource<FontResource>("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf"), 10);
+    private GizmoWikiWindow? _wiki;
     private GizmoHubRequest? _pending;
     private GizmoHubCard[] _cards = [];
     private bool _more;
@@ -184,6 +185,14 @@ internal sealed partial class GizmoHubWindow : GizmoLabWindow
         root.AddChild(_main);
         var footer = Row(root);
         _status = Line("", Orange, true);
+        Add(footer, "GizmosWiki", () =>
+        {
+            _wiki?.Close();
+            _wiki = new GizmoWikiWindow((category, key) => Learn(category, key), Parts);
+            _wiki.OnClose += () => _wiki = null;
+            _wiki.OpenCentered();
+        });
+        OnClose += () => _wiki?.Close();
         footer.AddChild(_status);
         footer.AddChild(Line("GIZMO  /  " + (mode == "" ? "PIXEL" : mode.ToUpperInvariant()), Soft, false, _mono));
     }

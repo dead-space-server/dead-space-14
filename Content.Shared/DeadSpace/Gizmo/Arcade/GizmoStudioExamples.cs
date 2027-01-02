@@ -4,7 +4,7 @@ namespace Content.Shared.DeadSpace.Gizmo.Arcade;
 
 public static class GizmoStudioExamples
 {
-    public const string Blackout = """
+    public static readonly string Blackout = """
         :design
         theme doom
         tile P spawn east
@@ -84,9 +84,9 @@ public static class GizmoStudioExamples
         :endlib
         :hud
         <screen dock="top"><text value="{task}"/></screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Scouts = """
+    public static readonly string Scouts = """
         :design
         theme top
         cash 0
@@ -169,9 +169,9 @@ public static class GizmoStudioExamples
           </row>
           <text>ЛКМ выделить. Shift добавить. ПКМ идти. Колесо меняет масштаб</text>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string TopBlank = """
+    public static readonly string TopBlank = """
         :design
         theme top
         cash 120
@@ -205,9 +205,9 @@ public static class GizmoStudioExamples
         ................................
         ................................
         :units
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Factory = """
+    public static readonly string Factory = """
         :design
         theme top
         cash 120
@@ -323,9 +323,9 @@ public static class GizmoStudioExamples
             <readout value="{cash}" unit=" кр."/>
           </row>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string King = """
+    public static readonly string King = """
         :design
         theme side
         :map
@@ -452,9 +452,9 @@ public static class GizmoStudioExamples
             <text>Патроны</text><readout value="{ammo}"/>
           </row>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Platforms = """
+    public static readonly string Platforms = """
         :design
         theme side
         skin guard medibot
@@ -478,9 +478,9 @@ public static class GizmoStudioExamples
           sound beep
           score 50
         end
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Sample = """
+    public static readonly string Sample = """
         :design
         theme doom
         tile P spawn east
@@ -548,10 +548,10 @@ public static class GizmoStudioExamples
         end
         :hud
         <screen><column><text value="{task}"/><progress value="{health}" max="100"/></column></screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
 
-    public const string Sudoku = """
+    public static readonly string Sudoku = """
         on start
           clues = ".165...829..3...46....4...774...38612.386....6.1.7.9231..6.4....792...5...4....1."
           solution = "416597382957382146832146597745923861293861475681475923128654739379218654564739218"
@@ -612,9 +612,9 @@ public static class GizmoStudioExamples
           <text align="center" value="{status}" size="15"/>
           <keypad id="pad"/>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Snake = """
+    public static readonly string Snake = """
         on start
           field = ".........................................112...3...................................................."
           body = "414243"
@@ -719,9 +719,9 @@ public static class GizmoStudioExamples
           <text align="center" value="{info}"/>
           <dpad id="pad"/>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Dashboard = """
+    public static readonly string Dashboard = """
         <screen dock="bottom" theme="industrial" gap="4">
           <row background="blue">
             <readout color="green" value="{health}" unit="HP" size="18"/>
@@ -732,9 +732,9 @@ public static class GizmoStudioExamples
           <progress value="{health}" max="100"/>
           <text value="{message}"/>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Rescue = """
+    public static readonly string Rescue = """
         :design
         theme doom
         tile P spawn east
@@ -806,9 +806,9 @@ public static class GizmoStudioExamples
           <progress value="{stage}" max="3"/>
           <text align="center" value="{task}"/>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Picnic = """
+    public static readonly string Picnic = """
         :design
         theme side
         skin player hamster
@@ -886,9 +886,9 @@ public static class GizmoStudioExamples
           <text align="center" value="{task}"/>
           <progress value="{health}" max="100"/>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
-    public const string Pairs = """
+    public static readonly string Pairs = """
         on start
           pool = "112233445566778811223344556677881122"
           deck = ""
@@ -959,5 +959,5 @@ public static class GizmoStudioExamples
             <readout value="{moves}" align="right"/>
           </row>
         </screen>
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 }

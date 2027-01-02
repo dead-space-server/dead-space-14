@@ -4,6 +4,19 @@
   parent: BaseStorageItem
   id: Medkit
   components:
+  #DS14 start
+  - type: GizmoHost
+  - type: ItemSlots
+    slots:
+      gizmo_control:
+        name: gizmo-slot-control
+        whitelist:
+          components: [ GizmoEmbedded ]
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+      gizmo_control: !type:ContainerSlot
+  #DS14 end
   - type: Sprite
     sprite: Objects/Specific/Medical/firstaidkits.rsi
     state: firstaid

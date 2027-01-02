@@ -106,7 +106,7 @@
   parent: GizmoPartBase
   id: GizmoPartDisplay
   name: экранчик
-  description: Маленький экран для текста.
+  description: Выводит текст по команде show. Подайте питание и соедините контакт s с процессором, чтобы открывать GizmoUI в отдельном окне.
   components:
   - type: Sprite
     state: display
@@ -800,6 +800,13 @@
     cargoSlots: 2
   - type: Appearance
   - type: GizmoMedic
+  - type: GizmoPanel
+    wall: false
+    passenger: true
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/medic.rsi
     drawdepth: HighFloorObjects
@@ -858,6 +865,12 @@
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/equipment.rsi
     state: safe
+  - type: GizmoPanel
+    wall: false
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
   - type: Item
     size: Huge
   - type: GizmoCase
@@ -942,3 +955,27 @@
   components:
   - type: GizmoGameCartridge
     source: 'loadmap "WL6"'
+
+- type: entity
+  id: ActionGizmoCommand
+  name: управление гизмосом
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+    useDelay: 0.2
+    icon: { sprite: _DeadSpace/Objects/Gizmo/parts.rsi, state: button }
+  - type: InstantAction
+    event: !type:GizmoShortcutEvent
+
+- type: entity
+  id: GizmoLightCone
+  name: направленный свет гизмоса
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: false
+    lightMask: ConeSingle
+    autoRot: true
+    netsync: true
+    radius: 5

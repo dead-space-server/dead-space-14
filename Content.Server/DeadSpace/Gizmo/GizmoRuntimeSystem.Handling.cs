@@ -8,6 +8,9 @@ using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.Interaction;
+using Content.Shared.Disposal.Components;
+using Content.Shared.Storage.Components;
+using Content.Shared.Access.Components;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Stacks;
@@ -95,7 +98,8 @@ public sealed partial class GizmoRuntimeSystem
         if (Comp<GizmoCaseComponent>(ent).Machine is { } linked)
             return InReach(ent, linked) ? linked : null;
         return At(ent, Facing(ent), uid => HasComp<ApcPowerReceiverComponent>(uid) ||
-            HasComp<GizmoWorkbenchComponent>(uid) || HasComp<GizmoCaseComponent>(uid) || HasComp<ConveyorComponent>(uid));
+            HasComp<GizmoWorkbenchComponent>(uid) || HasComp<GizmoCaseComponent>(uid) || HasComp<ConveyorComponent>(uid) ||
+            HasComp<EntityStorageComponent>(uid) || HasComp<DisposalUnitComponent>(uid));
     }
 
     private const string ToolRack = "gizmo_tools";
@@ -230,7 +234,7 @@ public sealed partial class GizmoRuntimeSystem
                 if (TryComp<GizmoRuntimeComponent>(machine, out var source) && source.Roles.ContainsKey(Role.Ejector)
                     && !Comp<GizmoCaseComponent>(machine).Locked)
                     item = Cargo(machine);
-                else if (HasComp<LatheComponent>(machine))
+                else if (HasComp<LatheComponent>(machine) || HasComp<MaterialReclaimerComponent>(machine))
                     item = MachineOutput(ent, machine);
             }
             if (item != null && Store(ent, item.Value))
@@ -264,6 +268,11 @@ public sealed partial class GizmoRuntimeSystem
     {
         if (TryComp<ApcPowerReceiverComponent>(target, out var power) && !power.Powered)
             return false;
+        if (TryComp<EntityStorageComponent>(target, out var box))
+            return box.Open && !Restricted(ent, "arm") && _lockers.CanInsert(item, target, box) && _lockers.Insert(item, target, box);
+        if (TryComp<DisposalUnitComponent>(target, out var unit))
+            return !Restricted(ent, "station") && !Restricted(ent, "arm") && !HasComp<AccessReaderComponent>(target) &&
+                unit.Container.ContainedEntities.Count == 0 && _waste.CanInsert(target, unit, item) && _waste.TryInsert(target, item, null, unit);
         if (TryComp<GizmoWorkbenchComponent>(target, out var bench))
         {
             if (HasComp<GizmoBoardComponent>(item))

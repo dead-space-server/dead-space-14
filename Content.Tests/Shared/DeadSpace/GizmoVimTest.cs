@@ -86,6 +86,19 @@ public sealed class GizmoVimTest
     }
 
     [Test]
+    public void PasteWikiExampleInInsertMode()
+    {
+        var buffer = Run("", "i");
+        buffer.PasteExternal("on press button1\r\n  out light1 1\r\nend", true, 1);
+        Assert.That(buffer.Text, Is.EqualTo("on press button1\n  out light1 1\nend"));
+        buffer.PasteExternal("\nfire", true, 1);
+        Assert.That(buffer.Text, Does.Not.Contain("fire"));
+        buffer.Escape();
+        buffer.Key('u');
+        Assert.That(buffer.Text, Is.Empty);
+    }
+
+    [Test]
     public void PasteValidatesTheResult()
     {
         var b = Run("fi", "$");

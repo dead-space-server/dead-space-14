@@ -2,6 +2,8 @@
 
 using Content.Shared.Buckle.Components;
 using System.Linq;
+using Content.Shared.DeadSpace.Gizmo;
+using Robust.Shared.Player;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.Mobs;
 
@@ -30,11 +32,20 @@ public sealed partial class GizmoRuntimeSystem
 
     private void OnMedicSeated(Entity<GizmoMedicComponent> ent, ref StrappedEvent args)
     {
-        SetChair(ent, args.Buckle.Owner, _mobState.IsIncapacitated(args.Buckle.Owner));
+        var user = args.Buckle.Owner;
+        Interaction(ent, "buckle", user);
+        SetChair(ent, user, _mobState.IsIncapacitated(user));
+        if (HasComp<ActorComponent>(user) && HasPanelContent(ent))
+            OpenPanel(ent, user);
     }
 
     private void OnMedicEmpty(Entity<GizmoMedicComponent> ent, ref UnstrappedEvent args)
     {
+        Interaction(ent, "unbuckle", args.Buckle.Owner);
+        if (TryComp<GizmoRuntimeComponent>(ent, out var runtime))
+            ClearShortcuts(runtime);
+        if (_viewers.Remove((ent.Owner, args.Buckle.Owner)))
+            _scopeUi.CloseUi(ent.Owner, GizmoPanelKey.Screen, args.Buckle.Owner);
         SetChair(ent, null, false);
     }
 

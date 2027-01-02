@@ -249,7 +249,7 @@ public sealed partial class GizmoRuntimeSystem
         {
             if (args.Length > 0 && !body.Locked)
             {
-                if (name.Length > 20 || !name.All(c => char.IsLetterOrDigit(c) || c == '_'))
+                if (ManagedBay(r, name) || name.Length > 20 || !name.All(c => char.IsLetterOrDigit(c) || c == '_'))
                     return V.Zero;
                 if (name != "" && !(name == "tools" && r.Hardware.Contains("ToolDrive")))
                 {

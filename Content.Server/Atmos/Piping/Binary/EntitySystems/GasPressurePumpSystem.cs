@@ -52,6 +52,10 @@ public sealed partial class GasPressurePumpSystem : SharedGasPressurePumpSystem
             var transferMoles = (pressureDelta * outlet.Air.Volume) / (inlet.Air.Temperature * Atmospherics.R);
 
             var removed = inlet.Air.Remove(transferMoles);
+            //DS14 start
+            if (TryComp<Content.Server.DeadSpace.Gizmo.GizmoFlowMeterComponent>(ent.Owner, out var meter))
+                meter.Record(ent.Comp.InletName, ent.Comp.OutletName, removed.TotalMoles);
+            //DS14 end
             _atmosphereSystem.Merge(outlet.Air, removed);
             _ambientSoundSystem.SetAmbience(ent, removed.TotalMoles > 0f);
         }

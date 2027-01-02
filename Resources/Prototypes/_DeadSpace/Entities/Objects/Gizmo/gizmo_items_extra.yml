@@ -65,6 +65,21 @@
     part: SpeciesScanner
 
 - type: entity
+  parent: BasePDACartridge
+  id: GizmoProgramCartridge
+  name: картридж гизмосов
+  description: Запускает интерфейсы ваших устройств с модулем связи с КПК.
+  components:
+  - type: UIFragment
+    ui: !type:GizmoProgramUi
+  - type: Cartridge
+    programName: gizmo-pda-title
+    icon:
+      sprite: _DeadSpace/Objects/Gizmo/parts.rsi
+      state: display
+  - type: GizmoProgram
+
+- type: entity
   parent: GizmoPartBase
   id: GizmoPartIdReader
   name: считыватель ID
@@ -225,7 +240,7 @@
   parent: GizmoCaseHandheld
   id: GizmoCaseController
   name: контроллер гизмоса
-  description: Корпус под несколько кнопок. Каждую можно нажать отдельно через меню.
+  description: Карманная консоль и пульт. Вставьте игровой картридж или плату с GizmoUI и откройте в руке. Отдельные кнопки доступны через меню.
   components:
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/cases.rsi
@@ -235,6 +250,33 @@
     heldPrefix: controller
   - type: GizmoCase
     individualButtons: true
+  - type: GizmoPanel
+    wall: false
+    portable: true
+  - type: ItemSlots
+    slots:
+      gizmo_board:
+        name: gizmo-slot-board
+        whitelist:
+          components: [ GizmoBoard ]
+      gizmo_disk:
+        name: gizmo-slot-disk
+        whitelist:
+          components: [ GizmoDisk ]
+      gizmo_game:
+        name: gizmo-slot-game
+        whitelist:
+          components:
+          - GizmoGameCartridge
+  - type: ContainerContainer
+    containers:
+      gizmo_board: !type:ContainerSlot
+      gizmo_disk: !type:ContainerSlot
+      gizmo_game: !type:ContainerSlot
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
 
 - type: entity
   parent: GizmoCaseHandheld
@@ -324,6 +366,13 @@
     heldPrefix: airlock
   - type: GizmoCase
     kind: Airlock
+  - type: GizmoPanel
+    portable: true
+    wall: false
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
 
 - type: entity
   parent: [ GizmoCaseMounted, BaseStorageItem ]

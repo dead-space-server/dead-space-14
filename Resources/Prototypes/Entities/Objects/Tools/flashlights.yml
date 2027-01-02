@@ -1,4 +1,4 @@
-﻿- type: entity
+- type: entity
   name: flashlight
   parent: BaseItem
   id: FlashlightLantern
@@ -42,8 +42,16 @@
   - type: ContainerContainer
     containers:
       cell_slot: !type:ContainerSlot
+      gizmo_control: !type:ContainerSlot #DS14
+  - type: GizmoHost #DS14
   - type: ItemSlots
     slots:
+      #DS14 start
+      gizmo_control:
+        name: gizmo-slot-control
+        whitelist:
+          components: [ GizmoEmbedded ]
+      #DS14 end
       cell_slot:
         name: power-cell-slot-component-slot-name-default
         startingItem: PowerCellMedium
@@ -97,11 +105,6 @@
     tags:
       - SecBeltEquip
       - Seclite # DS14
-  - type: ItemSlots
-    slots:
-      cell_slot:
-        name: power-cell-slot-component-slot-name-default
-        startingItem: PowerCellMedium
   - type: HandheldLight
     addPrefix: false
     wattage: 0.5
@@ -146,5 +149,11 @@
   components:
   - type: ItemSlots
     slots:
+      #DS14 start
+      gizmo_control:
+        name: gizmo-slot-control
+        whitelist:
+          components: [ GizmoEmbedded ]
+      #DS14 end
       cell_slot:
         name: power-cell-slot-component-slot-name-default

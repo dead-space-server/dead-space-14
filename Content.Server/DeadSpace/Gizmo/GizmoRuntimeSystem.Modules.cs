@@ -275,7 +275,7 @@ public sealed partial class GizmoRuntimeSystem
         {
             r.NextBlink = now + TimeSpan.FromSeconds(r.Blink);
             r.PanelPending = !r.PanelPending;
-            _light.SetEnabled(ent, r.PanelPending);
+            _light.SetEnabled(r.Beam ?? ent.Owner, r.PanelPending);
         }
     }
 
@@ -283,10 +283,11 @@ public sealed partial class GizmoRuntimeSystem
     {
         if (!ent.Comp.Roles.TryGetValue(Role.Touch, out var pads))
             return;
+        ent.Comp.TouchObject = item;
         ent.Comp.TouchUser = Name(user);
         ent.Comp.TouchItem = item is { } held ? Name(held) : "";
         foreach (var pad in pads)
-            Enqueue(ent, Ev.Touch, pad, "user", new V(Name(user)), user);
+            Enqueue(ent, Ev.Touch, pad, "user", new V(Name(user)), user, actor: user, held: item);
     }
 
     private void Noise(Device ent, EntityUid source, string type, float level)

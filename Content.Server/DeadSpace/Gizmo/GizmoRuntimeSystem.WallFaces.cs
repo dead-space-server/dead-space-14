@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Script;
 using Robust.Shared.Map.Components;
 
 namespace Content.Server.DeadSpace.Gizmo;
@@ -9,6 +10,25 @@ namespace Content.Server.DeadSpace.Gizmo;
 public sealed partial class GizmoRuntimeSystem
 {
     private TimeSpan _nextWallFace;
+
+    private static GizmoValue SetPanelLed(GizmoRuntimeComponent runtime, string value)
+    {
+        var color = value.ToLowerInvariant() switch
+        {
+            "auto" => null,
+            "0" or "off" => "#212330",
+            "1" or "on" or "white" => "#ffffff",
+            "red" => "#ff514b",
+            "green" => "#62f6ac",
+            "blue" => "#69cfff",
+            "amber" or "yellow" => "#ffbf49",
+            _ => value,
+        };
+        if (color != null && !GizmoLayout.Hex(color))
+            return GizmoValue.Zero;
+        runtime.PanelLed = color == null ? null : Color.FromHex(color);
+        return GizmoValue.One;
+    }
 
     private (int Width, int Height) ScreenSize(EntityUid uid)
     {
@@ -42,10 +62,11 @@ public sealed partial class GizmoRuntimeSystem
         return (layout.Width, layout.Height);
     }
 
-    private void PublishFace(EntityUid uid, GizmoPanelComponent panel, GizmoWallFace? face)
+    private void PublishFace(EntityUid uid, GizmoPanelComponent panel, GizmoWallFace? face, Color? led = null)
     {
-        if (face == null ? panel.Face == null : face.Matches(panel.Face))
+        if (panel.Led == led && (face == null ? panel.Face == null : face.Matches(panel.Face)))
             return;
+        panel.Led = led;
         panel.Face = face;
         Dirty(uid, panel);
     }
@@ -58,19 +79,22 @@ public sealed partial class GizmoRuntimeSystem
         var query = EntityQueryEnumerator<GizmoPanelComponent>();
         while (query.MoveNext(out var uid, out var panel))
         {
-            if (_matches.ContainsKey(uid))
+            if (!panel.Wall || _matches.ContainsKey(uid))
                 continue;
             GizmoWallFace? face = null;
-            if (TryComp<GizmoRuntimeComponent>(uid, out var runtime) && runtime.Layout is { } layout &&
-                TileOf(uid, (uid, runtime)) && runtime.Vm is { } vm &&
-                _itemSlots.GetItemOrNull(uid, "gizmo_game") == null)
+            Color? led = null;
+            if (TryComp<GizmoRuntimeComponent>(uid, out var runtime) && runtime.Vm is { } vm &&
+                _itemSlots.GetItemOrNull(uid, "gizmo_game") == null && PanelPowered((uid, runtime)))
             {
-                face = GizmoWallFace.Read(layout, runtime.PanelPage, key =>
-                    runtime.Fields.GetValueOrDefault(key) ?? vm.Variables.GetValueOrDefault(key).ToString());
+                led = runtime.PanelLed;
+                if (runtime.Layout is { } layout)
+                    face = GizmoWallFace.Read(layout, runtime.PanelPage, key =>
+                        runtime.Fields.GetValueOrDefault(key) ?? vm.Variables.GetValueOrDefault(key).ToString(),
+                        WallCamera((uid, runtime), layout));
                 if (face is { Width: > 1 } or { Height: > 1 } && ScreenSize(uid) == (1, 1))
                     face = face with { Width = 1, Height = 1 };
             }
-            PublishFace(uid, panel, face);
+            PublishFace(uid, panel, face, led);
         }
     }
 }

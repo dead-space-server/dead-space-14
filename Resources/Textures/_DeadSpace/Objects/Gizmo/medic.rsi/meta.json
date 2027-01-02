@@ -64,6 +64,14 @@
     {
       "name": "restraint",
       "directions": 4
+    },
+    {
+      "name": "reverse",
+      "directions": 4
+    },
+    {
+      "name": "reverse-bed",
+      "directions": 4
     }
   ]
 }

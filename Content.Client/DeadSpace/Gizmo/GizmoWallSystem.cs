@@ -32,14 +32,18 @@ internal readonly record struct GizmoWallView(int Width, int Height, Direction F
 
 internal sealed class GizmoWallSurface : IDisposable
 {
+    public static readonly GizmoWallFace IndicatorOnly =
+        new("", "", true, false, "", "", "", "", "", "", -1, false, 1, 1);
     private readonly IRenderTexture _target;
     private GizmoArcadeTexture? _game;
     private readonly Texture[] _sections;
     private readonly List<int> _history;
     private GizmoWallFace? _painted;
+    private Color? _paintedLed;
     private int _step = -1;
     public EntityUid Panel;
     public GizmoWallFace Face;
+    public Color? Led;
     public bool Visible;
     public bool Ready => _step >= 0;
     public readonly (int Width, int Height) Size;
@@ -65,17 +69,19 @@ internal sealed class GizmoWallSurface : IDisposable
 
     public void Render(DrawingHandleScreen handle, GizmoWallPainter painter, int step)
     {
-        if (Ready && ReferenceEquals(Face, _painted) && (!Face.Marquee || _step == step))
+        if (Ready && ReferenceEquals(Face, _painted) && _paintedLed == Led && ((!Face.Marquee && Face.Camera == null) || _step == step))
             return;
         if (!Face.Chart || _painted?.Heading != Face.Heading)
             _history.Clear();
-        if (Face.Chart && Face.Percent >= 0 && !ReferenceEquals(_painted, Face))
+        if (Face.Chart && Face.Percent >= 0 && !Face.Matches(_painted))
         {
             if (_history.Count == 32)
                 _history.RemoveAt(0);
             _history.Add(Face.Percent);
         }
         Texture? view = null;
+        if (Face.Camera is { } camera)
+            view = IoCManager.Resolve<IEntityManager>().System<GizmoCameraSystem>().Image(camera);
         if (_game != null && (_game.Level.Stage != Face.Arcade?.Stage || _game.Level.Map != Face.Arcade?.Map || _game.Revision != Face.Arcade?.Revision))
         {
             _game.Dispose();
@@ -90,13 +96,32 @@ internal sealed class GizmoWallSurface : IDisposable
         }
         handle.RenderInRenderTarget(_target, () =>
         {
-            if (view == null)
-            {
-                painter.Paint(handle, Face, Size, step, _history);
-                return;
-            }
             var w = Size.Width * GizmoWallPainter.Cell;
             var h = Size.Height * GizmoWallPainter.Cell;
+            if (Face.Camera != null)
+            {
+                handle.DrawRect(new UIBox2(6, 8, w - 6, h - 14), Color.Black);
+                if (view != null)
+                {
+                    var side = Math.Min(w - 12, h - 22);
+                    var x = (w - side) / 2;
+                    var y = (h - side) / 2 - 3;
+                    handle.DrawTextureRect(view, new UIBox2(x, y, x + side, y + side));
+                }
+                GizmoWallPainter.Frame(handle, w / 2, h / 2, Led ?? Color.Aquamarine);
+                return;
+            }
+            if (ReferenceEquals(Face, IndicatorOnly))
+            {
+                if (Led is { } led)
+                    handle.DrawRect(new UIBox2(30, 48, 34, 50), led);
+                return;
+            }
+            if (view == null)
+            {
+                painter.Paint(handle, Face, Size, step, _history, Led);
+                return;
+            }
             handle.DrawRect(new UIBox2(0, 0, w, h), Color.Black);
             var height = MathF.Min(h - 4, (w - 4) * 0.75f);
             var width = MathF.Min(w - 4, height * 16f / 9);
@@ -104,6 +129,7 @@ internal sealed class GizmoWallSurface : IDisposable
                 (w + width) / 2, (h + height) / 2));
         }, Color.Transparent);
         _painted = Face;
+        _paintedLed = Led;
         _step = step;
     }
 
@@ -205,7 +231,8 @@ public sealed partial class GizmoWallSystem : EntitySystem
         var query = EntityQueryEnumerator<GizmoPanelComponent, TransformComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out var panel, out var transform, out var sprite))
         {
-            if (panel.Face is not { } face || !transform.Anchored || transform.MapID != _eye.CurrentEye.Position.MapId ||
+            var face = panel.Face ?? (panel.Wall && panel.Led != null ? GizmoWallSurface.IndicatorOnly : null);
+            if (face == null || !transform.Anchored || transform.MapID != _eye.CurrentEye.Position.MapId ||
                 !sprite.Visible || panel.Wall && !HasComp<WallMountComponent>(uid) ||
                 !bounds.Contains(_transform.GetWorldPosition(transform)))
                 continue;
@@ -225,6 +252,7 @@ public sealed partial class GizmoWallSystem : EntitySystem
             surface.Visible = true;
             surface.Panel = uid;
             surface.Face = face;
+            surface.Led = panel.Led;
             if (!surface.Ready)
             {
                 _next = now;
@@ -241,8 +269,8 @@ public sealed partial class GizmoWallSystem : EntitySystem
                 var at = transform.Coordinates.Offset(new Vector2(x, -y));
                 foreach (var tile in _map.GetAnchoredEntities(grid, map, at))
                 {
-                    if (TryComp<GizmoPanelComponent>(tile, out var neighbor) && neighbor.Face == null &&
-                        (!neighbor.Wall || HasComp<WallMountComponent>(tile)))
+                    if (TryComp<GizmoPanelComponent>(tile, out var neighbor) && neighbor.Wall &&
+                        neighbor.Face == null && HasComp<WallMountComponent>(tile))
                         Bind(tile, surface, view.Project(x, y));
                 }
             }

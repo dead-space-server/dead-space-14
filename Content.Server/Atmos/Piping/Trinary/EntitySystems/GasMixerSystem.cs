@@ -102,6 +102,10 @@ public sealed partial class GasMixerSystem : SharedGasMixerSystem
         {
             transferred = true;
             var removed = inletOne.Air.Remove(transferMolesOne);
+            //DS14 start
+            if (TryComp<Content.Server.DeadSpace.Gizmo.GizmoFlowMeterComponent>(ent.Owner, out var meter))
+                meter.Record(ent.Comp.InletOne, ent.Comp.Outlet, removed.TotalMoles);
+            //DS14 end
             _atmosphereSystem.Merge(outlet.Air, removed);
         }
 
@@ -109,6 +113,10 @@ public sealed partial class GasMixerSystem : SharedGasMixerSystem
         {
             transferred = true;
             var removed = inletTwo.Air.Remove(transferMolesTwo);
+            //DS14 start
+            if (TryComp<Content.Server.DeadSpace.Gizmo.GizmoFlowMeterComponent>(ent.Owner, out var meter))
+                meter.Record(ent.Comp.InletTwo, ent.Comp.Outlet, removed.TotalMoles);
+            //DS14 end
             _atmosphereSystem.Merge(outlet.Air, removed);
         }
 

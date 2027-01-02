@@ -183,8 +183,10 @@ public sealed class GizmoCodeEdit : Control
     private async void PasteFromClipboard(bool before, int count)
     {
         var original = _buffer.Lines;
+        var inserting = _insert;
         var text = await IoCManager.Resolve<IClipboardManager>().GetText();
-        if (Disposed || !HasKeyboardFocus() || text == null || original != _buffer.Lines || _prompt != '\0')
+        if (Disposed || !HasKeyboardFocus() || text == null || original != _buffer.Lines ||
+            _prompt != '\0' || _help || _insert != inserting)
             return;
         _buffer.PasteExternal(text, before, count);
     }
@@ -534,6 +536,12 @@ public sealed class GizmoCodeEdit : Control
 
     private void OnKey(GUIBoundKeyEventArgs args)
     {
+        if (args.Function == EngineKeyFunctions.TextPaste && HasKeyboardFocus() && !_help && _prompt == '\0')
+        {
+            args.Handle();
+            PasteFromClipboard(true, 1);
+            return;
+        }
         if (args.Function == EngineKeyFunctions.UIClick)
         {
             args.Handle();
@@ -615,7 +623,7 @@ public sealed class GizmoCodeEdit : Control
         "u :redo . undo / redo / repeat",
         "/ ? n N   search / repeat",
         ":%s/a/b/g replace literal text",
-        ":hub  :nuggets  :help git  :learn  :errors  :q",
+        ":wiki  :hub  :nuggets  :help git  :learn  :errors  :q",
         ":make  :step  :flash  :flashcart",
     };
 
@@ -708,14 +716,16 @@ public sealed class GizmoCodeEdit : Control
                 GizmoTermTheme.Get(_saveConfirmed ? GizmoInk.Code : GizmoInk.Errors));
     }
 
-    internal static void DrawLine(DrawingHandleScreen handle, Font font, string line, float x, float y, float advance)
+    internal static void DrawLine(DrawingHandleScreen handle, Font font, string line, float x, float y, float advance,
+        Func<GizmoInk, Color>? palette = null, float scale = 1f)
     {
+        Color Ink(GizmoInk ink) => palette?.Invoke(ink) ?? GizmoTermTheme.Get(ink);
         var i = 0;
         while (i < line.Length)
         {
             if (line[i] == '#')
             {
-                handle.DrawString(font, new Vector2(x + i * advance, y), line[i..], GizmoTermTheme.Get(GizmoInk.Comments));
+                handle.DrawString(font, new Vector2(x + i * advance, y), line[i..], scale, Ink(GizmoInk.Comments));
                 return;
             }
 
@@ -725,7 +735,7 @@ public sealed class GizmoCodeEdit : Control
                 if (end < 0)
                     end = line.Length - 1;
                 var chunk = line[i..(end + 1)];
-                handle.DrawString(font, new Vector2(x + i * advance, y), chunk, GizmoTermTheme.Get(GizmoInk.Strings));
+                handle.DrawString(font, new Vector2(x + i * advance, y), chunk, scale, Ink(GizmoInk.Strings));
                 i += chunk.Length;
                 continue;
             }
@@ -735,7 +745,7 @@ public sealed class GizmoCodeEdit : Control
                 var start = i;
                 while (i < line.Length && (char.IsDigit(line[i]) || line[i] == '.'))
                     i++;
-                handle.DrawString(font, new Vector2(x + start * advance, y), line[start..i], GizmoTermTheme.Get(GizmoInk.Numbers));
+                handle.DrawString(font, new Vector2(x + start * advance, y), line[start..i], scale, Ink(GizmoInk.Numbers));
                 continue;
             }
 
@@ -745,12 +755,12 @@ public sealed class GizmoCodeEdit : Control
                 while (i < line.Length && (char.IsLetterOrDigit(line[i]) || line[i] == '_'))
                     i++;
                 var word = line[start..i];
-                var color = GizmoTermTheme.Get(GizmoParser.IsKeyword(word.ToLowerInvariant()) ? GizmoInk.Keyword : GizmoInk.Code);
-                handle.DrawString(font, new Vector2(x + start * advance, y), word, color);
+                var color = Ink(GizmoParser.IsKeyword(word.ToLowerInvariant()) ? GizmoInk.Keyword : GizmoInk.Code);
+                handle.DrawString(font, new Vector2(x + start * advance, y), word, scale, color);
                 continue;
             }
 
-            handle.DrawString(font, new Vector2(x + i * advance, y), line[i].ToString(), GizmoTermTheme.Get(GizmoInk.Code));
+            handle.DrawString(font, new Vector2(x + i * advance, y), line[i].ToString(), scale, Ink(GizmoInk.Code));
             i++;
         }
     }

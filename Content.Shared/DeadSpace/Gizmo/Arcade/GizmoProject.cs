@@ -36,8 +36,11 @@ public static class GizmoProject
         var rows = 1;
         var column = 0;
         var stages = 1;
-        foreach (var c in text)
+        for (var i = 0; i < text.Length; i++)
         {
+            var c = text[i];
+            if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                continue;
             if (c == '\n')
             {
                 if (++rows > MaxLines)
@@ -84,5 +87,5 @@ public static class GizmoProject
     }
 
     public static string Combine(string body, string hud) =>
-        string.IsNullOrWhiteSpace(hud) ? body : body + "\n:hud\n" + hud;
+        string.IsNullOrWhiteSpace(hud) ? body : body + (body.EndsWith('\r') ? "\n:hud\r\n" : "\n:hud\n") + hud;
 }

@@ -182,6 +182,12 @@ gizmo-hub-try-hint = Lessons open as drafts. Flash or build separately
 gizmo-hub-title-beacon = Emergency lights
 gizmo-hub-title-dispatch = Dispatch
 gizmo-hub-title-pilot = Pilot console
+gizmo-hub-title-remote = Robot camera controller
+gizmo-hub-title-video = Video wall
+gizmo-hub-title-pda = PDA app
+gizmo-hub-lesson-remote = Install Wi-Fi on both units and a motor and camera on the robot. Touch the robot with the controller. Open the controller and click the video to drive. Space sends action to the robot.
+gizmo-hub-lesson-video = Touch a Wi-Fi wall display with a controller paired to a robot. Anyone nearby can see the feed. For private viewing set wall="off" and give the camera access="owner".
+gizmo-hub-lesson-pda = Connect a PDA link and touch your device with a PDA. Open Gizmos and select the counter. Each click adds an order.
 gizmo-hub-title-batch = Sorter
 gizmo-hub-title-grid = Power grid
 gizmo-hub-title-air = Atmosphere

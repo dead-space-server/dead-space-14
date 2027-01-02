@@ -2,7 +2,9 @@
 
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Script;
+using Content.Shared.Movement.Components;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.Server.DeadSpace.Gizmo;
 
@@ -53,10 +55,17 @@ public sealed partial class GizmoRuntimeComponent : Component
     public string Typed = "";
 
     public GizmoDriveMode Drive = GizmoDriveMode.Stop;
+    internal NoRotateOnMoveComponent? ReverseLock;
     public EntityUid? Operator;
     public GizmoLayout? Layout;
+    public GizmoWidget[] Shortcuts = [];
+    public readonly Dictionary<string, EntityUid> Actions = new();
+    public EntityUid? ActionUser;
+    public TimeSpan NextShortcut;
     public string PanelPage = "";
+    public Color? PanelLed;
     public EntityUid? PanelUser;
+    public bool PanelCancelled;
     public string PanelInput = "";
     public readonly Dictionary<string, string> Fields = new();
     public Content.Shared.DoAfter.DoAfter? ArmWork;
@@ -70,6 +79,8 @@ public sealed partial class GizmoRuntimeComponent : Component
     public TimeSpan EndPose;
     public EntityUid? WatchedMachine;
     public TimeSpan NextMachine;
+    public readonly Dictionary<string, (EntityUid Device, TimeSpan At, double Moles)> PipeReadings = new();
+    public string DoorResult = "idle";
     public string LastSignal = "";
     public string LastShuttle = "";
     public Dictionary<int, string>? SeenOrders;
@@ -121,6 +132,7 @@ public sealed partial class GizmoRuntimeComponent : Component
     public EntityUid? NoteSource;
     public TimeSpan NoteEnd;
     public EntityUid? SirenLight;
+    public EntityUid? Beam;
     public EntityUid? SirenAudio;
     public string SirenSound = "silent";
     public TimeSpan SirenEnd;
@@ -183,6 +195,15 @@ public sealed partial class GizmoRuntimeComponent : Component
     public TimeSpan NextPanel;
     public TimeSpan FinishArm;
     public TimeSpan NextBlink;
+    public float Fade;
+    public (Color Start, Color Target, float From, float To, TimeSpan At, float Duration)? Lamp;
+    public TimeSpan NextLamp;
+    public int[]? Score;
+    public int Step;
+    public bool Repeat;
+    public int Gain;
+    public string Instrument = "chime";
+    public TimeSpan NextStep;
     public TimeSpan LastNoise;
     public string ArmAction = "";
     public string ArmName = "";
@@ -219,6 +240,10 @@ public sealed partial class GizmoRuntimeComponent : Component
     public int Depth;
     public bool Discharged;
     public bool Tripped;
+    public HashSet<string>? WakeOn;
+    public EntityUid? EventUser;
+    public EntityUid? EventItem;
+    public EntityUid? TouchObject;
     public bool PendingStart;
     public TimeSpan NextPresence;
     public bool HasTick;
@@ -235,6 +260,9 @@ public sealed partial class GizmoRuntimeComponent : Component
     public float Blink;
     public string Address = "";
     public string Recipient = "";
+    public EntityUid? PairedDevice;
+    public EntityUid? PairedBoard;
+    public EntityUid? PairedOperator;
     public string Channel = "";
     public string Sender = "";
     public string Prompt = "";

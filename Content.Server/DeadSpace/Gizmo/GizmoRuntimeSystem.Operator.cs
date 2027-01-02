@@ -181,9 +181,13 @@ public sealed partial class GizmoRuntimeSystem
         {
             "channel" => new V(channel?.ID ?? ""),
             "tts" => Setting(ent, part, "tts"),
-            "ready" => Flag(channel != null),
-            "sender" => Setting(ent, part, "sender"),
-            _ => Setting(ent, part, "message"),
+            "ready" => Flag(channel != null && Setting(ent, part, "listen").Text != "off"),
+            "listen" => Flag(Setting(ent, part, "listen").Text != "off"),
+            "volume" => Setting(ent, part, "volume"),
+            "signal" => Flag(channel != null && Setting(ent, part, "listen").Text != "off" &&
+                Setting(ent, part, "received").AsNumber() > _timing.CurTime.TotalSeconds),
+            "sender" => channel == null ? V.Zero : Setting(ent, part, "sender"),
+            _ => channel == null ? V.Zero : Setting(ent, part, "message"),
         };
     }
 
@@ -218,7 +222,7 @@ public sealed partial class GizmoRuntimeSystem
 
         foreach (var part in receivers)
         {
-            if (!r.Net.LinkedToProcessor(r.Parts[part]) || StationChannel(ent, part, keys)?.ID != args.Channel.ID ||
+            if (Setting(ent, part, "listen").Text == "off" || !r.Net.LinkedToProcessor(r.Parts[part]) || StationChannel(ent, part, keys)?.ID != args.Channel.ID ||
                 !Usable(ent, part, out _))
                 continue;
 
@@ -226,6 +230,10 @@ public sealed partial class GizmoRuntimeSystem
             var sender = Name(args.MessageSource);
             r.Settings[part + ".sender"] = new V(sender);
             r.Settings[part + ".message"] = message;
+            r.Settings[part + ".received"] = new V(_timing.CurTime.TotalSeconds + 15);
+            var volume = Setting(ent, part, "volume");
+            if (volume.AsNumber() > 0)
+                Notify(ent, "click", new V(2), volume);
             Enqueue(ent, Ev.Signal, part, "signal", message, sender: sender, fromGizmo: fromGizmo);
         }
     }

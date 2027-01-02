@@ -12,7 +12,7 @@ namespace Content.Shared.DeadSpace.Gizmo.Arcade;
 
 public sealed partial class GizmoArcadeLevel
 {
-    public const string Example = """
+    public static readonly string Example = """
         :design
         theme doom
         tile # wall STARTAN3
@@ -27,7 +27,7 @@ public sealed partial class GizmoArcadeLevel
         ###S###..~~~..#
         #..A..#....E..#
         ###############
-        """;
+        """.Replace("\r\n", "\n").Replace('\r', '\n');
 
     private sealed partial class Builder(GizmoArcadeLevel level)
     {

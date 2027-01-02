@@ -1027,6 +1027,12 @@
   name: стационарная платформа
   description: Стационарный контроллер с двумя гнёздами для ёмкостей. Нужны ключ и питание.
   components:
+  - type: GizmoPanel
+    wall: false
+  - type: UserInterface
+    interfaces:
+      enum.GizmoPanelKey.Screen:
+        type: GizmoPanelBoundUserInterface
   - type: Sprite
     sprite: _DeadSpace/Objects/Gizmo/frames.rsi
     state: industrial
