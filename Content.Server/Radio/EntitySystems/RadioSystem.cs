@@ -22,6 +22,10 @@ using Content.Shared.Inventory;
 using Content.Shared.PDA;
 using Content.Shared.Access.Components;
 using Content.Shared.Corvax.TTS;
+//DS-14 start
+using System.Linq;
+using System.Text;
+//DS-14 end
 using System.Text.RegularExpressions;
 using Content.Shared.DeadSpace.Languages.Components;
 using Content.Server.DeadSpace.Languages;
@@ -54,7 +58,7 @@ public sealed partial class RadioSystem : EntitySystem
 
     // DS14-start
     // Fix this
-    private readonly Dictionary<string, string[]> _departments = new Dictionary<string, string[]>
+    private static readonly Dictionary<string, string[]> Departments = new() //DS-14
     {
         { "fcdf03", ["командование", "кэп", "капитан", "глава персонала"] },
         { "d98b71", ["юридический отдел", "магистрат", "юрист", "агент внутренних дел"] },
@@ -68,6 +72,11 @@ public sealed partial class RadioSystem : EntitySystem
         { "fb77f3", ["клуня", "клоун"] },
         { "d0d0d0", ["мим"] }
     };
+    //DS-14 start
+    private static readonly (string Color, Regex Pattern)[] Highlights = Departments
+        .Select(pair => (pair.Key, BuildHighlightPattern(pair.Value)))
+        .ToArray();
+    //DS-14 end
     // DS14-end
 
     public override void Initialize()
@@ -172,6 +181,21 @@ public sealed partial class RadioSystem : EntitySystem
         if (!_messages.Add(message))
             return;
 
+        //DS-14 start
+        try
+        {
+            DeliverRadioMessage(messageSource, message, channel, radioSource, escapeMarkup);
+        }
+        finally
+        {
+            _messages.Remove(message);
+        }
+    }
+
+    private void DeliverRadioMessage(EntityUid messageSource, string message, RadioChannelPrototype channel,
+        EntityUid radioSource, bool escapeMarkup)
+    {
+        //DS-14 end
         var evt = new TransformSpeakerNameEvent(messageSource, MetaData(messageSource).EntityName);
         RaiseLocalEvent(messageSource, evt);
 
@@ -384,7 +408,6 @@ public sealed partial class RadioSystem : EntitySystem
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName}: {message}");
 
         _replay.RecordServerMessage(clean.Chat);
-        _messages.Remove(message);
     }
 
     /// <inheritdoc cref="TelecomServerComponent"/>
@@ -404,44 +427,54 @@ public sealed partial class RadioSystem : EntitySystem
     }
 
     // DS14-start
-    private string Highlight(string msg)
+    //DS-14 start
+    private static string Highlight(string msg)
     {
-
-        foreach (var department in _departments)
+        List<(int Start, int Length, string Color)>? spans = null;
+        foreach (var (color, pattern) in Highlights)
         {
-            string color = department.Key;
-            foreach (string word in department.Value)
+            foreach (var match in pattern.EnumerateMatches(msg))
             {
-                string redex_word = RedexWord(word);
-
-                Regex regex = new Regex($@"\w*{redex_word}\w*", RegexOptions.IgnoreCase);
-                MatchCollection matches = regex.Matches(msg);
-
-                foreach (Match match in matches)
-                {
-                    msg = msg.Replace(match.Value, "[color=#" + color + "]" + match.Value + "[/color]");
-                }
+                spans ??= [];
+                spans.Add((match.Index, match.Length, color));
             }
         }
-        return msg;
-    }
 
-    private string RedexWord(string word)
-    {
-        string redex_word = "";
-        foreach (char letter in word)
+        if (spans == null)
+            return msg;
+
+        spans.Sort((a, b) => a.Start != b.Start ? a.Start.CompareTo(b.Start) : b.Length.CompareTo(a.Length));
+        var result = new StringBuilder(msg.Length);
+        var offset = 0;
+        foreach (var (start, length, color) in spans)
         {
-            string add_letter = letter.ToString();
-            if (letter == 'л')
-                add_letter = "[лв]";
-            if (letter == 'р')
-                add_letter = "[рв]";
-            if (letter == 'ы')
-                add_letter = "[иы]";
-            redex_word += add_letter + "+";
+            if (start < offset)
+                continue;
+
+            result.Append(msg, offset, start - offset)
+                .Append("[color=#").Append(color).Append(']')
+                .Append(msg, start, length).Append("[/color]");
+            offset = start + length;
         }
 
-        return redex_word.Remove(redex_word.Length - 1);
+        return result.Append(msg, offset, msg.Length - offset).ToString();
     }
+
+    private static Regex BuildHighlightPattern(string[] words)
+    {
+        static string Letter(char c) => c switch
+        {
+            'л' => "[лв]",
+            'р' => "[рв]",
+            'ы' => "[иы]",
+            _ => Regex.Escape(c.ToString()),
+        };
+
+        var alternatives = words.OrderByDescending(word => word.Length)
+            .Select(word => string.Join("+", word.Select(Letter)));
+        return new Regex(@"\w*(?:" + string.Join("|", alternatives) + @")\w*",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    }
+    //DS-14 end
     // DS14-end
 }

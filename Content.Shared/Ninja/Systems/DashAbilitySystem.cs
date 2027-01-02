@@ -126,6 +126,11 @@ public abstract partial class SharedDashAbilitySystem : EntitySystem
 
     public bool TryDash(Entity<DashAbilityComponent> ent, EntityUid user, EntityCoordinates target, bool predicted = true)
     {
+        //DS-14 start
+        if (!_transform.IsValid(target))
+            return false;
+        //DS-14 end
+
         var (uid, comp) = ent;
         if (!CheckDash(uid, user))
             return false;

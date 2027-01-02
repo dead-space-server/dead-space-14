@@ -19,6 +19,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Players.RateLimiting;
 using Robust.Shared.Configuration;
+using Robust.Shared.Network; //DS-14
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -63,6 +64,7 @@ public sealed partial class TTSSystem : EntitySystem
 
     private const int MaxMessageChars = 100 * 3; // same as SingleBubbleCharLimit * 3
     private bool _isEnabled = false;
+    private readonly PreviewQueue _previews = new(); //DS-14
 
     public override void Initialize()
     {
@@ -82,6 +84,7 @@ public sealed partial class TTSSystem : EntitySystem
     // DS14-start
     public override void Shutdown()
     {
+        _previews.Clear(); //DS-14
         _announcementTimers.Cancel();
         _announcementTimers.Dispose();
         _ttsManager.ResetCache();
@@ -90,6 +93,7 @@ public sealed partial class TTSSystem : EntitySystem
 
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
+        _previews.Clear(); //DS-14
         _announcementTimers.Cancel();
         _announcementTimers.Dispose();
         _announcementTimers = new();
@@ -103,22 +107,83 @@ public sealed partial class TTSSystem : EntitySystem
             !_prototypeManager.TryIndex<TTSVoicePrototype>(ev.VoiceId, out var protoVoice))
             return;
 
-        // DS14-start
-        var provider = _cfg.GetCVar(TTSProviderCVars.Provider);
-        if (protoVoice.Provider != provider)
-            return;
-        // DS14-end
-
-        if (HandleRateLimit(args.SenderSession) != RateLimitStatus.Allowed)
+        //DS-14 start
+        var voice = new PreviewVoice(protoVoice.Provider, protoVoice.Speaker);
+        if (!IsPreviewEnabled(voice))
             return;
 
-        var previewText = _rng.Pick(_sampleText);
-        var soundData = await GenerateTTS(previewText, protoVoice.Speaker, provider); // DS14
-        if (soundData is null)
+        var session = args.SenderSession;
+        var channel = session.Channel;
+        var soundData = await _previews.Request(channel, voice, HandleRateLimit(session), GeneratePreview, IsPreviewEnabled);
+        if (soundData == null || !channel.IsConnected || session.Channel != channel)
             return;
 
-        RaiseNetworkEvent(new PlayTTSEvent(soundData), Filter.SinglePlayer(args.SenderSession));
+        RaiseNetworkEvent(new PlayTTSEvent(soundData), Filter.SinglePlayer(session));
     }
+
+    private bool IsPreviewEnabled(PreviewVoice voice)
+    {
+        return _isEnabled && voice.Provider == _cfg.GetCVar(TTSProviderCVars.Provider);
+    }
+
+    private Task<byte[]?> GeneratePreview(PreviewVoice voice)
+    {
+        return GenerateTTS(_rng.Pick(_sampleText), voice.Speaker, voice.Provider);
+    }
+
+    internal readonly record struct PreviewVoice(string Provider, string Speaker);
+
+    internal sealed class PreviewQueue
+    {
+        private readonly Dictionary<INetChannel, Preview> _active = new();
+
+        public async Task<byte[]?> Request(INetChannel channel, PreviewVoice voice, RateLimitStatus limit,
+            Func<PreviewVoice, Task<byte[]?>> generate, Func<PreviewVoice, bool> enabled)
+        {
+            var allowed = limit == RateLimitStatus.Allowed;
+            if (_active.TryGetValue(channel, out var preview))
+            {
+                preview.Voice = allowed ? voice : null;
+                return null;
+            }
+
+            if (!allowed)
+                return null;
+
+            preview = new Preview(voice);
+            _active.Add(channel, preview);
+            try
+            {
+                while (channel.IsConnected && preview.Voice is { } selected && enabled(selected))
+                {
+                    var sound = await generate(selected);
+                    if (!channel.IsConnected || _active.GetValueOrDefault(channel) != preview)
+                        return null;
+
+                    if (preview.Voice == selected)
+                        return enabled(selected) ? sound : null;
+                }
+
+                return null;
+            }
+            finally
+            {
+                if (_active.GetValueOrDefault(channel) == preview)
+                    _active.Remove(channel);
+            }
+        }
+
+        public void Clear()
+        {
+            _active.Clear();
+        }
+
+        private sealed class Preview(PreviewVoice voice)
+        {
+            public PreviewVoice? Voice = voice;
+        }
+    }
+    //DS-14 end
 
     private async void OnEntitySpoke(EntityUid uid, TTSComponent component, EntitySpokeEvent args)
     {

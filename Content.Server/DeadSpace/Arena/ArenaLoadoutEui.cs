@@ -43,8 +43,8 @@ public sealed class ArenaLoadoutEui : BaseEui
                 break;
 
             case ArenaCostumeEquipMessage equip:
-                _arena.SetEquippedCostumes(_session, equip.CostumeIndexes);
-                StateDirty();
+                if (equip.CostumeIndexes is { } indexes && _arena.TrySetEquippedCostumes(_session, indexes))
+                    StateDirty();
                 break;
         }
     }

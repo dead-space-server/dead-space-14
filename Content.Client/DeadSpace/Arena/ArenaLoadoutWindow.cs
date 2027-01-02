@@ -356,11 +356,16 @@ public sealed partial class ArenaLoadoutWindow : DefaultWindow
 
     private void OnToggleEquip(int costumeIndex)
     {
+        if (costumeIndex < 0 || costumeIndex >= _costumes.Count || !_owned.Contains(costumeIndex))
+            return;
+
         var equipped = new List<int>(_equipped);
-        if (equipped.Contains(costumeIndex))
-            equipped.Remove(costumeIndex);
-        else
+        if (!equipped.Remove(costumeIndex))
+        {
+            var slot = _costumes[costumeIndex].Slot;
+            equipped.RemoveAll(index => _costumes[index].Slot == slot);
             equipped.Add(costumeIndex);
+        }
 
         _equipped = equipped;
         OnCostumeEquip?.Invoke(equipped);

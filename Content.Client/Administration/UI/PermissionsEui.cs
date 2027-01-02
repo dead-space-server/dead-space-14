@@ -138,6 +138,26 @@ namespace Content.Client.Administration.UI
             window.Close();
         }
 
+        //DS-14 start
+        private static void BindSaveButton(Button save, LineEdit? name, LineEdit? title = null)
+        {
+            void Refresh()
+            {
+                save.Disabled = name != null && !IsValidName(name.Text) || !IsValidTitle(title?.Text);
+                save.ToolTip = save.Disabled
+                    ? Loc.GetString("permissions-eui-invalid-fields", ("max", MaxFieldLength))
+                    : null;
+            }
+
+            if (name != null)
+                name.OnTextChanged += _ => Refresh();
+            if (title != null)
+                title.OnTextChanged += _ => Refresh();
+
+            Refresh();
+        }
+        //DS-14 end
+
         private void SaveAdminPressed(EditAdminWindow popup)
         {
             popup.CollectSetFlags(out var pos, out var neg);
@@ -773,6 +793,7 @@ namespace Content.Client.Administration.UI
                     HorizontalAlignment = HAlignment.Right,
                     StyleClasses = { DeadSpaceStyleClass.ControlPositive }, // DS14
                 };
+                BindSaveButton(SaveButton, NameEdit, TitleEdit); //DS-14
 
                 SuspendedCheckbox = new CheckBox
                 {
@@ -1066,6 +1087,7 @@ namespace Content.Client.Administration.UI
                     HorizontalAlignment = HAlignment.Right,
                     StyleClasses = { DeadSpaceStyleClass.ControlPositive }, // DS14
                 };
+                BindSaveButton(SaveButton, NameEdit); //DS-14
                 // DS14-start
                 ClearAllButton = new Button
                 {

@@ -114,9 +114,17 @@ public sealed partial class SpaceHeaterSystem : EntitySystem
         if (!TryComp<GasThermoMachineComponent>(uid, out var thermoMachine))
             return;
 
-        thermoMachine.TargetTemperature = float.Clamp(thermoMachine.TargetTemperature + args.Temperature,
-                                                      spaceHeater.MinTemperature,
-                                                      spaceHeater.MaxTemperature);
+        //DS-14 start
+        var target = thermoMachine.TargetTemperature + args.Temperature;
+        if (!float.IsFinite(target))
+            return;
+
+        target = float.Clamp(target, spaceHeater.MinTemperature, spaceHeater.MaxTemperature);
+        if (target == thermoMachine.TargetTemperature)
+            return;
+
+        thermoMachine.TargetTemperature = target;
+        //DS-14 end
 
         UpdateAppearance(uid);
         DirtyUI(uid, spaceHeater);
@@ -126,6 +134,11 @@ public sealed partial class SpaceHeaterSystem : EntitySystem
     {
         if (!TryComp<GasThermoMachineComponent>(uid, out var thermoMachine))
             return;
+
+        //DS-14 start
+        if (!Enum.IsDefined(args.Mode) || args.Mode == spaceHeater.Mode)
+            return;
+        //DS-14 end
 
         spaceHeater.Mode = args.Mode;
 
@@ -141,6 +154,11 @@ public sealed partial class SpaceHeaterSystem : EntitySystem
     {
         if (!TryComp<GasThermoMachineComponent>(uid, out var thermoMachine))
             return;
+
+        //DS-14 start
+        if (!Enum.IsDefined(args.PowerLevel) || args.PowerLevel == spaceHeater.PowerLevel)
+            return;
+        //DS-14 end
 
         spaceHeater.PowerLevel = args.PowerLevel;
 

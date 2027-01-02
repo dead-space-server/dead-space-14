@@ -39,12 +39,15 @@ namespace Content.Server.Administration.Managers
         [Dependency] private CaptchaManager _captcha = default!; // DS14
 
         private readonly Dictionary<ICommonSession, AdminReg> _admins = new();
-        private readonly HashSet<NetUserId> _promotedPlayers = new();
+        //DS-14 start
+        private readonly HashSet<ICommonSession> _promotedPlayers = new();
+        private readonly Dictionary<ICommonSession, object> _pendingLoads = new();
+        //DS-14 end
 
         public event Action<AdminPermsChangedEventArgs>? OnPermsChanged;
 
         public IEnumerable<ICommonSession> ActiveAdmins => _admins
-            .Where(p => p.Value.Data.Active)
+            .Where(p => p.Value.Data.Active && !_pendingLoads.ContainsKey(p.Key)) //DS-14
             .Select(p => p.Key);
 
         public IEnumerable<ICommonSession> AllAdmins => _admins.Select(p => p.Key);
@@ -56,7 +59,7 @@ namespace Content.Server.Administration.Managers
         // Not available to any player on a live server, even with the HOST flag.
         // cvar is here because it can change which FFmpeg executable the server starts.
         internal static readonly string[] BlockedCommands =
-            ["scsi", "csi", "sudo", "cvar", "vvinvoke", "loadprototype"];
+            ["scsi", "csi", "sudo", "cvar", "vvinvoke", "loadprototype", "uploadfile", "uploadfolder", "promotehost"]; //DS-14
 
         internal bool ExecutionBlocked { get; private set; }
         // DS14-end
@@ -70,6 +73,11 @@ namespace Content.Server.Administration.Managers
 
         public AdminData? GetAdminData(ICommonSession session, bool includeDeAdmin = false)
         {
+            //DS-14 start
+            if (_pendingLoads.ContainsKey(session))
+                return null;
+            //DS-14 end
+
             if (_admins.TryGetValue(session, out var reg) && (reg.Data.Active || includeDeAdmin))
             {
                 return reg.Data;
@@ -196,7 +204,11 @@ namespace Content.Server.Administration.Managers
 
         public async void ReloadAdmin(ICommonSession player)
         {
-            var data = await LoadAdminData(player);
+            //DS-14 start
+            var (current, data) = await LoadAdminData(player);
+            if (!current)
+                return;
+            //DS-14 end
             var curAdmin = _admins.GetValueOrDefault(player);
 
             if (data == null && curAdmin == null)
@@ -231,12 +243,11 @@ namespace Content.Server.Administration.Managers
                     // Perms changed.
                     curAdmin.IsSpecialLogin = special;
                     curAdmin.RankId = rankId;
+                    aData.Active &= curAdmin.Data.Active; //DS-14
                     curAdmin.Data = aData;
 
                     if (curAdmin.Data.Active)
                     {
-                        aData.Active = true;
-
                         _chat.DispatchServerMessage(player, Loc.GetString("admin-manager-admin-permissions-updated-message"));
                     }
                 }
@@ -315,7 +326,7 @@ namespace Content.Server.Administration.Managers
                 _toolshedCommandPermissions.LoadPermissionsFromStream(toolshedPerms);
             }
 
-#if FULL_RELEASE
+#if FULL_RELEASE || !DEBUG //DS-14
             BlockExecution(); // DS14
 #endif
 
@@ -330,6 +341,11 @@ namespace Content.Server.Administration.Managers
             ExecutionBlocked = true;
             foreach (var command in BlockedCommands)
             {
+                //DS-14 start
+                _commandPermissions.AnyCommands.Remove(command);
+                _toolshedCommandPermissions.AnyCommands.Remove(command);
+                _toolshedCommandPermissions.AdminCommands.Remove(command);
+                //DS-14 end
                 _commandPermissions.AdminCommands.Remove(command);
             }
         }
@@ -337,7 +353,13 @@ namespace Content.Server.Administration.Managers
 
         public void PromoteHost(ICommonSession player)
         {
-            _promotedPlayers.Add(player.UserId);
+            //DS-14 start
+            if (player.Status != SessionStatus.InGame || !player.Channel.IsConnected)
+                return;
+
+            _promotedPlayers.Add(player);
+            _sawmill.Info("Host access granted for the current session of {UserId}", player.UserId);
+            //DS-14 end
 
             ReloadAdmin(player);
         }
@@ -379,6 +401,10 @@ namespace Content.Server.Administration.Managers
             }
             else if (e.NewStatus == SessionStatus.Disconnected)
             {
+                //DS-14 start
+                _promotedPlayers.Remove(e.Session);
+                _pendingLoads.Remove(e.Session);
+                //DS-14 end
                 if (_admins.Remove(e.Session, out var reg ) && _cfg.GetCVar(CCVars.AdminAnnounceLogout))
                 {
                     if (reg.Data.Stealth)
@@ -398,8 +424,10 @@ namespace Content.Server.Administration.Managers
 
         private async void LoginAdminMaybe(ICommonSession session)
         {
-            var adminDat = await LoadAdminData(session);
-            if (adminDat == null)
+            //DS-14 start
+            var (current, adminDat) = await LoadAdminData(session);
+            if (!current || adminDat == null)
+            //DS-14 end
             {
                 // Not an admin.
                 return;
@@ -444,22 +472,37 @@ namespace Content.Server.Administration.Managers
             UpdateAdminStatus(session);
         }
 
-        private async Task<(AdminData dat, int? rankId, bool specialLogin)?> LoadAdminData(ICommonSession session)
+        //DS-14 start
+        private async Task<(bool current, (AdminData dat, int? rankId, bool specialLogin)? data)> LoadAdminData(ICommonSession session)
         {
-            var result = await LoadAdminDataCore(session);
+            var request = new object();
+            _pendingLoads[session] = request;
+            (AdminData dat, int? rankId, bool specialLogin)? result;
+            try
+            {
+                result = await LoadAdminDataCore(session);
+            }
+            catch (Exception e)
+            {
+                _sawmill.Error($"Could not load permissions for {session.UserId}: {e}");
+                result = null;
+            }
 
-            // Make sure admin didn't disconnect while data was loading.
-            if (session.Status != SessionStatus.InGame)
-                return null;
+            if (_pendingLoads.GetValueOrDefault(session) != request)
+                return (false, null);
 
-            return result;
+            _pendingLoads.Remove(session);
+            return (session.Status == SessionStatus.InGame && session.Channel.IsConnected, result);
         }
+        //DS-14 end
 
         private async Task<(AdminData dat, int? rankId, bool specialLogin)?> LoadAdminDataCore(ICommonSession session)
         {
-            var promoteHost = IsLocal(session) && _cfg.GetCVar(CCVars.ConsoleLoginLocal)
-                              || _promotedPlayers.Contains(session.UserId)
-                              || IsLoginHostUser(session.Name, _cfg.GetCVar(CCVars.ConsoleLoginHostUser)); // DS14
+            //DS-14 start
+            var promoteHost = !ExecutionBlocked && IsLocal(session) && _cfg.GetCVar(CCVars.ConsoleLoginLocal)
+                              || _promotedPlayers.Contains(session)
+                              || IsLoginHostUser(session.AuthType, session.UserId, _cfg.GetCVar(CCVars.ConsoleLoginHostUser));
+            //DS-14 end
 
             if (promoteHost)
             {
@@ -474,6 +517,11 @@ namespace Content.Server.Administration.Managers
             }
             else
             {
+                //DS-14 start
+                if (session.AuthType != LoginType.LoggedIn)
+                    return null;
+                //DS-14 end
+
                 var dbData = await _dbManager.GetAdminDataForAsync(session.UserId);
 
                 if (dbData == null)
@@ -527,12 +575,13 @@ namespace Content.Server.Administration.Managers
             }
         }
 
-        // DS14-start: the CVar is empty by default, which must not match a player with an empty name.
-        internal static bool IsLoginHostUser(string userName, string hostUser)
+        //DS-14 start
+        internal static bool IsLoginHostUser(LoginType auth, NetUserId userId, string hostUser)
         {
-            return !string.IsNullOrWhiteSpace(hostUser) && userName == hostUser;
+            return auth == LoginType.LoggedIn && Guid.TryParse(hostUser, out var hostId) &&
+                   hostId != Guid.Empty && userId.UserId == hostId;
         }
-        // DS14-end
+        //DS-14 end
 
         private static bool IsLocal(ICommonSession player)
         {
@@ -568,6 +617,12 @@ namespace Content.Server.Administration.Managers
 
         public bool CanCommand(ICommonSession session, string cmdName)
         {
+            //DS-14 start
+            if (session.Status == SessionStatus.Disconnected ||
+                BlockedCommands.Contains(cmdName) && (ExecutionBlocked || !IsLocal(session)))
+                return false;
+            //DS-14 end
+
             // DS14-start: commands such as OOC already work before the player is let into the game.
             if (_captcha.IsBlocked(session))
                 return false;
@@ -612,7 +667,10 @@ namespace Content.Server.Administration.Managers
             }
 
             // DS14-start
-            if (_captcha.IsBlocked(user))
+            //DS-14 start
+            if (user.Status == SessionStatus.Disconnected || _captcha.IsBlocked(user) ||
+                BlockedCommands.Contains(command.Cmd.Name) && (ExecutionBlocked || !IsLocal(user)))
+            //DS-14 end
             {
                 error = new NoPermissionError(command);
                 return false;
@@ -692,7 +750,7 @@ namespace Content.Server.Administration.Managers
 
         public bool CanScript(ICommonSession session)
         {
-            return !ExecutionBlocked && (GetAdminData(session)?.CanScript() ?? false); // DS14
+            return !ExecutionBlocked && IsLocal(session) && (GetAdminData(session)?.CanScript() ?? false); //DS-14
         }
 
         public bool CanAdminMenu(ICommonSession session)
@@ -702,7 +760,7 @@ namespace Content.Server.Administration.Managers
 
         public bool CanAdminReloadPrototypes(ICommonSession session)
         {
-            return GetAdminData(session)?.CanAdminReloadPrototypes() ?? false;
+            return !ExecutionBlocked && IsLocal(session) && (GetAdminData(session)?.CanAdminReloadPrototypes() ?? false); //DS-14
         }
 
         private void SendPermsChangedEvent(ICommonSession session)

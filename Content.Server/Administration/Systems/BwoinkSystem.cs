@@ -646,6 +646,11 @@ namespace Content.Server.Administration.Systems
             base.OnBwoinkTextMessage(message, eventArgs);
             var senderSession = eventArgs.SenderSession;
 
+            //DS-14 start
+            if (message.Text is null || message.Text.Length > MaxInputLength || string.IsNullOrWhiteSpace(message.Text))
+                return;
+            //DS-14 end
+
             // DS14: no ahelp spam from connections that have not solved the captcha.
             if (_captcha.IsBlocked(senderSession))
                 return;
@@ -656,9 +661,6 @@ namespace Content.Server.Administration.Systems
                 return;
             }
 
-            _activeConversations[message.UserId] = DateTime.Now;
-
-            // TODO: Sanitize text?
             // Confirm that this person is actually allowed to send a message here.
             var personalChannel = senderSession.UserId == message.UserId;
             var senderAdmin = _adminManager.GetAdminData(senderSession);
@@ -673,6 +675,7 @@ namespace Content.Server.Administration.Systems
             if (_rateLimit.CountAction(eventArgs.SenderSession, RateLimitKey) != RateLimitStatus.Allowed)
                 return;
 
+            _activeConversations[message.UserId] = DateTime.Now; //DS-14
             var escapedText = FormattedMessage.EscapeText(message.Text);
 
             // DS14-color-depends-on-the-admin-color

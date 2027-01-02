@@ -104,6 +104,9 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
             return;
 
         var target = GetCoordinates(msg.Target);
+        if (!_transform.IsValid(target))
+            return;
+
         var origin = _transform.GetMapCoordinates(user);
         var targetMap = _transform.ToMapCoordinates(target);
         var damage = EnsureComp<BlinkUserComponent>(user);
@@ -112,7 +115,7 @@ public sealed partial class BlinkSystem : SharedBlinkSystem
         var lockout = style is not { Style: BlinkStyle.Dash };
 
         if (now < blink.NextUse || lockout && now < damage.LastDamaged + blink.DamageLockout ||
-            origin.MapId != targetMap.MapId || !_transform.IsValid(target))
+            origin.MapId != targetMap.MapId)
             return;
 
         if (Vector2.Distance(origin.Position, targetMap.Position) > blink.Range || _arenas.IsJumpBlockedByEdge(user, targetMap))

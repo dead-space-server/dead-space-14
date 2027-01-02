@@ -38,6 +38,103 @@ public sealed class NetMessageSizeTest
     }
 
     [Test]
+    public void ConstructionFavoritesRoundTripAtLimit()
+    {
+        var sent = new MsgUpdateConstructionFavorites();
+        for (var i = 0; i < 15; i++)
+            sent.Favorites.Add($"Recipe{i}");
+
+        var received = new MsgUpdateConstructionFavorites();
+        received.ReadFromBuffer(RoundTrip(sent.WriteToBuffer), null);
+        Assert.That(received.Favorites, Is.EqualTo(sent.Favorites));
+    }
+
+    [Test]
+    public void ConstructionFavoritesRejectSixteenthOnWrite()
+    {
+        var sent = new MsgUpdateConstructionFavorites();
+        for (var i = 0; i < 16; i++)
+            sent.Favorites.Add($"Recipe{i}");
+
+        Assert.Throws<InvalidOperationException>(() => RoundTrip(sent.WriteToBuffer));
+    }
+
+    [Test]
+    public void ConstructionFavoritesRejectSixteenthOnRead()
+    {
+        var packet = Incoming();
+        packet.WriteVariableInt32(16);
+        for (var i = 0; i < 16; i++)
+            packet.Write($"Recipe{i}");
+        packet.Position = 0;
+
+        var received = new MsgUpdateConstructionFavorites();
+        Assert.Throws<InvalidOperationException>(() => received.ReadFromBuffer(packet, null));
+        Assert.That(received.Favorites, Is.Empty);
+    }
+
+    [Test]
+    public void FavoriteIdAtUtf8ByteLimitRoundTripsInBothMessages()
+    {
+        var id = new string('Я', MsgUpdateConstructionFavorites.MaxFavoriteIdBytes / 2);
+        var update = new MsgUpdateConstructionFavorites { Favorites = [id] };
+        var remove = new MsgRemoveConstructionFavorite { Favorite = id };
+        var received = new MsgUpdateConstructionFavorites();
+        var removed = new MsgRemoveConstructionFavorite();
+
+        received.ReadFromBuffer(RoundTrip(update.WriteToBuffer), null);
+        removed.ReadFromBuffer(RoundTrip(remove.WriteToBuffer), null);
+        Assert.That(received.Favorites, Is.EqualTo(update.Favorites));
+        Assert.That(removed.Favorite.Id, Is.EqualTo(id));
+    }
+
+    [Test]
+    public void BothFavoriteMessagesCheckUtf8LengthBeforeWriting()
+    {
+        var id = new string('Я', MsgUpdateConstructionFavorites.MaxFavoriteIdBytes / 2) + "A";
+        var update = new MsgUpdateConstructionFavorites { Favorites = ["Girder", id] };
+        var remove = new MsgRemoveConstructionFavorite { Favorite = id };
+
+        Assert.Throws<InvalidOperationException>(() => RoundTrip(update.WriteToBuffer));
+        Assert.Throws<InvalidOperationException>(() => RoundTrip(remove.WriteToBuffer));
+    }
+
+    [Test]
+    public void InvalidFavoriteIdIsRejectedBeforeReadingItsContents()
+    {
+        var id = new string('Я', MsgUpdateConstructionFavorites.MaxFavoriteIdBytes / 2) + "A";
+        var update = Incoming();
+        update.WriteVariableInt32(2);
+        update.Write("Girder");
+        var next = update.LengthBits;
+        update.Write(id);
+        update.Position = 0;
+        var message = new MsgUpdateConstructionFavorites();
+        Assert.Throws<InvalidOperationException>(() => message.ReadFromBuffer(update, null));
+        Assert.That(update.Position, Is.EqualTo(next));
+        Assert.That(message.Favorites, Is.Empty);
+
+        var remove = Incoming();
+        remove.Write(id);
+        remove.Position = 0;
+        Assert.Throws<InvalidOperationException>(() => new MsgRemoveConstructionFavorite().ReadFromBuffer(remove, null));
+        Assert.That(remove.Position, Is.Zero);
+    }
+
+    [Test]
+    public void EmptyAndTruncatedFavoriteIdsAreRejected()
+    {
+        var empty = Incoming();
+        empty.Write(string.Empty);
+        empty.Position = 0;
+        Assert.Throws<InvalidOperationException>(() => new MsgRemoveConstructionFavorite().ReadFromBuffer(empty, null));
+
+        var truncated = RoundTrip(new MsgUpdateConstructionFavorites { Favorites = ["Girder"] }.WriteToBuffer);
+        truncated.LengthBits -= 8;
+        Assert.Throws<InvalidOperationException>(() => new MsgUpdateConstructionFavorites().ReadFromBuffer(truncated, null));
+    }
+
+    [Test]
     public void UpdateCharacterDoesNotAllocateFakeLength()
     {
         var packet = Incoming();

@@ -91,7 +91,10 @@ namespace Content.Server.EUI
 
         private void RxMsgMessage(MsgEuiMessage message)
         {
-            if (!_players.TryGetSessionByChannel(message.MsgChannel, out var ply))
+            //DS-14 start
+            if (!_players.TryGetSessionByChannel(message.MsgChannel, out var ply) ||
+                ply.Channel != message.MsgChannel || !message.MsgChannel.IsConnected)
+            //DS-14 end
             {
                 return;
             }
