@@ -79,8 +79,8 @@ public sealed partial class ShuttleSystem
     // Lua-end
 
     // DS14-start
-    private const int ExpeditionLandingRings = 6;
-    private const int ExpeditionLandingSpokes = 8;
+    private const int ExpeditionLandingRings = 8;
+    private const int ExpeditionLandingSpokes = 16;
 
     private const float ExpeditionLandingMinOffset = 10f;
     private const float ExpeditionLandingMaxOffset = 72f;
@@ -90,13 +90,26 @@ public sealed partial class ShuttleSystem
     /// How many times we try to proximity warp close to something before falling back to map-wideAABB.
     /// </summary>
     private const int FTLProximityIterations = 5;
-    private const int FTLProximityCandidateAttempts = 32;
+    private const int FTLProximityCandidateAttempts = 64; // DS14
+
+    // DS14-start
+    private const int FTLProximityFarRings = 4;
+    private const float FTLProximityRingGrowth = 2f;
+    private const int FTLProximityFarAttempts = 32;
+    private const float FTLPlacementMargin = 0.5f;
+    private const float FTLObstructionMinSize = 1f;
+    private const int FTLEmptySpaceFallbackAttempts = 16;
+    private const float FTLEmptySpaceFallbackMinDistance = 2000f;
+    private const float FTLEmptySpaceFallbackMaxDistance = 4000f;
+    // DS14-end
+
     private const float LavalandTendrilFTLExclusionRange = 8f;
 
     private readonly HashSet<EntityUid> _lookupEnts = new();
     private readonly HashSet<EntityUid> _immuneEnts = new();
     private readonly HashSet<Entity<NoFTLComponent>> _noFtls = new();
     private List<Entity<MapGridComponent>> _ftlCandidateGrids = new();
+    private readonly HashSet<EntityUid> _ftlCandidateEnts = new(); // DS14
 
     private EntityQuery<BodyComponent> _bodyQuery;
     private EntityQuery<FTLSmashImmuneComponent> _immuneQuery;
@@ -583,6 +596,7 @@ public sealed partial class ShuttleSystem
         QueueDel(entity.Comp1.VisualizerEntity);
         entity.Comp1.VisualizerEntity = null;
 
+        // DS14-start
         if (!Exists(entity.Comp1.TargetCoordinates.EntityId))
         {
             // Uhh good luck
@@ -591,7 +605,14 @@ public sealed partial class ShuttleSystem
             var map = maps.Min(o => o.GetHashCode());
 
             mapId = new MapId(map);
-            TryFTLProximity(uid, _mapSystem.GetMap(mapId));
+            var mapUid = _mapSystem.GetMap(mapId);
+            if (!TryFTLProximity(uid, mapUid) &&
+                !FTLEmptySpaceFallback(uid, mapUid, Vector2.Zero))
+            {
+                Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                QueueDel(uid);
+                return;
+            }
         }
         // Docking FTL
         else if (HasComp<MapGridComponent>(target.EntityId) &&
@@ -599,26 +620,42 @@ public sealed partial class ShuttleSystem
         {
             var config = _dockSystem.GetDockingConfigAt(uid, target.EntityId, target, entity.Comp1.TargetAngle);
             var mapCoordinates = _transform.ToMapCoordinates(target);
+            mapId = mapCoordinates.MapId;
 
             // Couldn't dock somehow so just fallback to regular position FTL.
             if (config == null)
             {
-                TryFTLProximity(uid, target.EntityId);
+                if (!TryFTLProximity(uid, target.EntityId) &&
+                    !FTLEmptySpaceFallback(uid, _mapSystem.GetMap(mapId), mapCoordinates.Position))
+                {
+                    Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                    QueueDel(uid);
+                    return;
+                }
             }
             else
             {
                 FTLDock((uid, xform), config);
             }
-
-            mapId = mapCoordinates.MapId;
         }
         // Position ftl
         else
         {
-            // TODO: This should now use tryftlproximity
             mapId = _transform.GetMapId(target);
-            _transform.SetCoordinates(uid, xform, target, rotation: entity.Comp1.TargetAngle);
+
+            if (IsFTLTargetCoordinatesValid(uid, target, entity.Comp1.TargetAngle))
+            {
+                _transform.SetCoordinates(uid, xform, target, rotation: entity.Comp1.TargetAngle);
+            }
+            else if (!TryFTLProximity((uid, xform), target) &&
+                     !FTLEmptySpaceFallback(uid, _mapSystem.GetMap(mapId), _transform.ToMapCoordinates(target).Position))
+            {
+                Log.Error($"Unable to find empty space for arriving shuttle {ToPrettyString(uid)}; deleting it");
+                QueueDel(uid);
+                return;
+            }
         }
+        // DS14-end
 
         if (_physicsQuery.TryGetComponent(uid, out body))
         {
@@ -972,45 +1009,64 @@ public sealed partial class ShuttleSystem
 
         var offset = -shuttleAABB.Center;
         var randomizePosition = nearbyGrids.Count > 1 || !HasComp<MapComponent>(targetXform.GridUid);
-        var candidateAttempts = randomizePosition ? FTLProximityCandidateAttempts : 1;
 
-        for (var attempt = 0; attempt < candidateAttempts; attempt++)
+        // DS14-start
+        var halfSize = targetAABB.Size * 0.5f;
+        for (var ring = 0; ring <= FTLProximityFarRings; ring++)
         {
-            // TODO: This should prefer the position's angle instead.
-            // TODO: This is pretty crude for multiple landings.
-            Vector2 spawnPos;
-            if (randomizePosition)
+            var ringMaxOffset = maxOffset * MathF.Pow(FTLProximityRingGrowth, ring);
+            var candidateAttempts = ring == 0
+                ? (randomizePosition ? FTLProximityCandidateAttempts : 1)
+                : FTLProximityFarAttempts;
+        // DS14-end
+
+            for (var attempt = 0; attempt < candidateAttempts; attempt++)
             {
-                var offsetAngle = _random.NextAngle();
+                // TODO: This should prefer the position's angle instead.
+                // TODO: This is pretty crude for multiple landings.
+                Vector2 spawnPos;
+                // DS14-start
+                if (ring == 0 && !randomizePosition)
+                {
+                    if (shuttleBody != null)
+                        (spawnPos, _) = _transform.GetWorldPositionRotation(targetXform);
+                    else
+                        spawnPos = _transform.GetWorldPosition(targetXform);
+                }
+                else
+                {
+                    var offsetAngle = _random.NextAngle();
 
-                // Our valid spawn positions are <targetAABB width / height +  offset> away.
-                var minRadius = MathF.Max(targetAABB.Width / 2f, targetAABB.Height / 2f);
-                spawnPos = targetAABB.Center + offsetAngle.RotateVec(new Vector2(_random.NextFloat(minRadius + minOffset, minRadius + maxOffset), 0f));
+                    // Our valid spawn positions are <targetAABB surface +  offset> away.
+                    var direction = offsetAngle.RotateVec(new Vector2(1f, 0f));
+                    var surfaceDist = float.MaxValue;
+
+                    if (direction.X != 0f)
+                        surfaceDist = MathF.Min(surfaceDist, halfSize.X / MathF.Abs(direction.X));
+
+                    if (direction.Y != 0f)
+                        surfaceDist = MathF.Min(surfaceDist, halfSize.Y / MathF.Abs(direction.Y));
+
+                    spawnPos = targetAABB.Center + offsetAngle.RotateVec(new Vector2(_random.NextFloat(surfaceDist + minOffset, surfaceDist + ringMaxOffset), 0f));
+                }
+                // DS14-end
+
+                if (!HasComp<MapComponent>(targetXform.GridUid))
+                    angle = _random.NextAngle();
+                else
+                    angle = Angle.Zero;
+
+                // Rotate our localcenter around so we spawn exactly where we "think" we should (center of grid on the dot).
+                var transform = new Transform(spawnPos, angle);
+                spawnPos = Robust.Shared.Physics.Transform.Mul(transform, offset);
+
+                var candidateCoordinates = new EntityCoordinates(targetXform.MapUid.Value, spawnPos - offset);
+                if (!IsFTLTargetCoordinatesValid(shuttleUid, candidateCoordinates, angle, shuttleGrid))
+                    continue;
+
+                coordinates = candidateCoordinates;
+                return true;
             }
-            else if (shuttleBody != null)
-            {
-                (spawnPos, angle) = _transform.GetWorldPositionRotation(targetXform);
-            }
-            else
-            {
-                spawnPos = _transform.GetWorldPosition(targetXform);
-            }
-
-            if (!HasComp<MapComponent>(targetXform.GridUid))
-                angle = _random.NextAngle();
-            else
-                angle = Angle.Zero;
-
-            // Rotate our localcenter around so we spawn exactly where we "think" we should (center of grid on the dot).
-            var transform = new Transform(spawnPos, angle);
-            spawnPos = Robust.Shared.Physics.Transform.Mul(transform, offset);
-
-            var candidateCoordinates = new EntityCoordinates(targetXform.MapUid.Value, spawnPos - offset);
-            if (!IsFTLTargetCoordinatesValid(shuttleUid, candidateCoordinates, angle, shuttleGrid))
-                continue;
-
-            coordinates = candidateCoordinates;
-            return true;
         }
 
         if (IsFTLTargetCoordinatesValid(shuttleUid, targetCoordinates, Angle.Zero, shuttleGrid))
@@ -1023,7 +1079,7 @@ public sealed partial class ShuttleSystem
         return false;
     }
 
-    private bool IsFTLTargetCoordinatesValid(
+    public bool IsFTLTargetCoordinatesValid( // DS14
         EntityUid shuttleUid,
         EntityCoordinates coordinates,
         Angle angle,
@@ -1041,7 +1097,7 @@ public sealed partial class ShuttleSystem
             return false;
 
         var shuttleBounds = new Box2Rotated(
-            shuttleGrid.LocalAABB.Translated(mapCoordinates.Position),
+            shuttleGrid.LocalAABB.Enlarged(FTLPlacementMargin).Translated(mapCoordinates.Position), // DS14
             angle,
             mapCoordinates.Position);
 
@@ -1068,6 +1124,45 @@ public sealed partial class ShuttleSystem
             return false;
         }
 
+        // DS14-start
+        _ftlCandidateEnts.Clear();
+        _lookup.GetLocalEntitiesIntersecting(mapUid, shuttleBounds.CalcBoundingBox(), _ftlCandidateEnts, flags: LookupFlags.Uncontained);
+
+        foreach (var ent in _ftlCandidateEnts)
+        {
+            if (ent == shuttleUid)
+                continue;
+
+            if (!_xformQuery.TryComp(ent, out var entXform) || entXform.GridUid is { Valid: true })
+                continue;
+
+            if (!_physicsQuery.TryComp(ent, out var entBody) || !entBody.CanCollide)
+                continue;
+
+            if (!TryComp(ent, out FixturesComponent? entFixtures))
+                continue;
+
+            var entTransform = _physics.GetRelativePhysicsTransform((ent, entXform), mapUid);
+            Box2 entAabb = default;
+            var anyFixture = false;
+
+            foreach (var fixture in entFixtures.Fixtures.Values)
+            {
+                if (!fixture.Hard)
+                    continue;
+
+                var fixtureAabb = fixture.Shape.ComputeAABB(entTransform, 0);
+                entAabb = anyFixture ? entAabb.Union(fixtureAabb) : fixtureAabb;
+                anyFixture = true;
+            }
+
+            if (!anyFixture || MathF.Max(entAabb.Width, entAabb.Height) < FTLObstructionMinSize)
+                continue;
+
+            return false;
+        }
+        // DS14-end
+
         return true;
     }
 
@@ -1092,6 +1187,12 @@ public sealed partial class ShuttleSystem
             return false;
         }
 
+        // DS14-start
+        var center = _physicsQuery.TryComp(shuttleUid, out var shuttleBody)
+            ? shuttleBody.LocalCenter
+            : shuttleGrid.LocalAABB.Center;
+        // DS14-end
+
         for (var ring = 0; ring < ExpeditionLandingRings; ring++)
         {
             var radius = ExpeditionLandingMinOffset +
@@ -1103,11 +1204,19 @@ public sealed partial class ShuttleSystem
                 var direction = Angle.FromDegrees(spoke * 360f / ExpeditionLandingSpokes);
                 var position = beacon.Position + direction.RotateVec(new Vector2(radius, 0f));
 
-                if (!IsExpeditionLandingSpotClear(mapUid, mapGrid, shuttleGrid.LocalAABB, position, angle))
+                // DS14-start
+                var origin = position + angle.RotateVec(-center);
+                // DS14-end
+
+                if (!IsExpeditionLandingSpotClear(mapUid, mapGrid, shuttleGrid.LocalAABB, origin, angle))
                     continue;
 
-                // Centre the grid on the dot, same as TryGetFTLProximity does.
-                coordinates = new EntityCoordinates(mapUid, position - shuttleGrid.LocalAABB.Center);
+                // DS14-start
+                if (!IsFTLTargetCoordinatesValid(shuttleUid, new EntityCoordinates(mapUid, origin), angle))
+                    continue;
+                // DS14-end
+
+                coordinates = new EntityCoordinates(mapUid, position);
                 return true;
             }
         }
@@ -1119,11 +1228,11 @@ public sealed partial class ShuttleSystem
         EntityUid mapUid,
         MapGridComponent mapGrid,
         Box2 shuttleAabb,
-        Vector2 position,
+        Vector2 origin,
         Angle angle)
     {
         // The map entity is its own grid on expedition maps, so map coordinates are grid coordinates.
-        var bounds = new Box2Rotated(shuttleAabb.Translated(position), angle, position).CalcBoundingBox();
+        var bounds = new Box2Rotated(shuttleAabb.Translated(origin), angle, origin).CalcBoundingBox();
 
         for (var x = (int) MathF.Floor(bounds.Left); x <= MathF.Ceiling(bounds.Right); x++)
         {
@@ -1282,6 +1391,51 @@ public sealed partial class ShuttleSystem
         _transform.SetCoordinates(shuttle, shuttle.Comp, coords, rotation: angle);
         return true;
     }
+
+    // DS14-start
+    internal bool FTLEmptySpaceFallback(EntityUid shuttle, EntityUid targetUid)
+    {
+        if (!TryComp(targetUid, out TransformComponent? targetXform) ||
+            targetXform.MapUid == null ||
+            !targetXform.MapUid.Value.IsValid())
+        {
+            return false;
+        }
+
+        return FTLEmptySpaceFallback(shuttle, targetXform.MapUid.Value, _transform.GetWorldPosition(targetXform));
+    }
+
+    internal bool FTLEmptySpaceFallback(EntityUid shuttle, EntityUid mapUid, Vector2 origin)
+    {
+        if (!mapUid.IsValid())
+            return false;
+
+        Log.Warning($"Failed to place {ToPrettyString(shuttle)} near {ToPrettyString(mapUid)}; dumping it far out in empty space");
+
+        var shuttleXform = _xformQuery.GetComponent(shuttle);
+
+        for (var attempt = 0; attempt < FTLEmptySpaceFallbackAttempts; attempt++)
+        {
+            var extraDistance = attempt * 250f;
+            var farCoords = new EntityCoordinates(
+                mapUid,
+                origin + _random.NextAngle().RotateVec(new Vector2(
+                    _random.NextFloat(FTLEmptySpaceFallbackMinDistance + extraDistance,
+                        FTLEmptySpaceFallbackMaxDistance + extraDistance), 0f)));
+
+            if (TryFTLProximity((shuttle, shuttleXform), farCoords))
+                return true;
+
+            if (!IsFTLTargetCoordinatesValid(shuttle, farCoords, Angle.Zero))
+                continue;
+
+            _transform.SetCoordinates(shuttle, shuttleXform, farCoords, rotation: Angle.Zero);
+            return true;
+        }
+
+        return false;
+    }
+    // DS14-end
 
     /// <summary>
     /// Flattens / deletes everything under the grid upon FTL.
