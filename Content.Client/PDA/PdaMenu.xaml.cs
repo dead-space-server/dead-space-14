@@ -187,7 +187,7 @@ namespace Content.Client.PDA
 
             StationTimeLabel.SetMarkup(Loc.GetString("comp-pda-ui-station-time",
                 ("time", stationTime.ToString("hh\\:mm\\:ss")),
-                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2710")));
+                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2711")));
 
             var alertLevel = state.PdaOwnerInfo.StationAlertLevel;
             var alertColor = state.PdaOwnerInfo.StationAlertColor;
@@ -454,7 +454,7 @@ namespace Content.Client.PDA
 
             StationTimeLabel.SetMarkup(Loc.GetString("comp-pda-ui-station-time",
                 ("time", stationTime.ToString("hh\\:mm\\:ss")),
-                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2710")));
+                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2711")));
         }
     }
 }

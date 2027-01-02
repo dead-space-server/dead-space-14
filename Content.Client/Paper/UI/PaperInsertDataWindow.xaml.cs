@@ -183,7 +183,7 @@ public sealed partial class PaperInsertDataWindow : FancyWindow
 
     private string GetDateTime()
     {
-        return $"{_ticker.RoundDuration():hh\\:mm\\:ss} {DateTime.UtcNow.AddHours(3).ToString("dd.MM", CultureInfo.InvariantCulture)}.2710";
+        return $"{_ticker.RoundDuration():hh\\:mm\\:ss} {DateTime.UtcNow.AddHours(3).ToString("dd.MM", CultureInfo.InvariantCulture)}.2711";
     }
 
     protected override void FrameUpdate(FrameEventArgs args)

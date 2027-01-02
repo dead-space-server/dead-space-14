@@ -93,7 +93,7 @@ public sealed partial class StationAiCentCommFaxSystem : EntitySystem
         var sender = Name(ent.Owner);
         var stationName = GetStationName(ent.Owner);
         var shiftTime = _timing.CurTime.Subtract(_gameTicker.RoundStartTimeSpan).ToString(@"hh\:mm\:ss");
-        var date = DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2710";
+        var date = DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2711";
         var document = Loc.GetString("station-ai-centcomm-fax-document",
             ("sender", sender),
             ("station", stationName),
