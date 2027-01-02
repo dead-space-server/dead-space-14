@@ -27,7 +27,7 @@ criminal-records-console-reason-placeholder = Пример: { $placeholder }
 
 criminal-records-console-print-button = Распечатать
 criminal-records-console-detained-articles = Статьи
-criminal-records-console-detained-articles-placeholder = Например: ст. 305 Кража, ст. 200 Сопротивление аресту
+criminal-records-console-detained-articles-placeholder = Например: ст. 305 Кража, ст. 200 Неповиновение представителю власти
 criminal-records-console-detained-sentence = Наказание
 criminal-records-console-detained-sentence-placeholder = Например: 15 минут заключения
 
