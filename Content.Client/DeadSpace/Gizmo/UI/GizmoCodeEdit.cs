@@ -725,7 +725,7 @@ public sealed class GizmoCodeEdit : Control
         {
             if (line[i] == '#')
             {
-                handle.DrawString(font, new Vector2(x + i * advance, y), line[i..], scale, Ink(GizmoInk.Comments));
+                handle.DrawString(font, new Vector2(x + i * advance, y), line.AsSpan(i), scale, Ink(GizmoInk.Comments));
                 return;
             }
 
@@ -745,7 +745,7 @@ public sealed class GizmoCodeEdit : Control
                 var start = i;
                 while (i < line.Length && (char.IsDigit(line[i]) || line[i] == '.'))
                     i++;
-                handle.DrawString(font, new Vector2(x + start * advance, y), line[start..i], scale, Ink(GizmoInk.Numbers));
+                handle.DrawString(font, new Vector2(x + start * advance, y), line.AsSpan(start, i - start), scale, Ink(GizmoInk.Numbers));
                 continue;
             }
 
