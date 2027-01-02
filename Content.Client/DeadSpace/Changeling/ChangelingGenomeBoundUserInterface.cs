@@ -69,7 +69,7 @@ public sealed partial class ChangelingGenomeBoundUserInterface(EntityUid owner, 
             prev.CanRevert == genome.CanRevert && prev.MonsterDrain == genome.MonsterDrain &&
             prev.UltimateReady == genome.UltimateReady && prev.Genes.SequenceEqual(genome.Genes) &&
             prev.Morphs.SequenceEqual(genome.Morphs) && prev.Pair == genome.Pair &&
-            prev.Face == genome.Face && prev.Faces.SequenceEqual(genome.Faces))
+            prev.JobIcon == genome.JobIcon && prev.Face == genome.Face && prev.Faces.SequenceEqual(genome.Faces))
             return;
         _displayed = genome;
         _window.SetForm(SkinKey(genome));
@@ -198,6 +198,31 @@ public sealed partial class ChangelingGenomeBoundUserInterface(EntityUid owner, 
                 new ChangelingGenomeMessage(ChangelingGenomeCommand.Select, genome.Primary.GetValueOrDefault()));
             reserve.Track(grow, genome.RegrowCost);
             return;
+        }
+
+        if (genome.Genes.Any(gene => gene.Open && gene.Form == ChangelingForm.Envy))
+        {
+            var icons = IoCManager.Resolve<IPrototypeManager>().EnumeratePrototypes<Content.Shared.Roles.JobPrototype>()
+                .Where(job => !string.IsNullOrEmpty(job.Name))
+                .OrderBy(job => job.LocalizedName).DistinctBy(job => job.Icon.Id).ToArray();
+            var choose = new OptionButton { HorizontalExpand = true };
+            choose.AddItem(Loc.GetString("changeling-icon-default"), 0);
+            var selected = 0;
+            for (var i = 0; i < icons.Length; i++)
+            {
+                choose.AddItem(icons[i].LocalizedName, i + 1);
+                if (icons[i].Icon.Id == genome.JobIcon)
+                    selected = i + 1;
+            }
+            choose.SelectId(selected);
+            choose.OnItemSelected += args =>
+            {
+                choose.SelectId(args.Id);
+                send(new ChangelingGenomeMessage(ChangelingGenomeCommand.JobIcon,
+                    morph: args.Id == 0 ? null : icons[args.Id - 1].Icon.Id));
+            };
+            controls.AddChild(new Label { Text = Loc.GetString("changeling-icon-label") });
+            controls.AddChild(choose);
         }
 
         controls.AddChild(Notice(Loc.GetString("changeling-wheel-help"), skin));

@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Prototypes;
+using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.Humanoid;
@@ -114,6 +115,16 @@ public sealed partial class GeneticsSystem
                     continue;
 
                 genome.SuspendedParts[uid] = (site.Parent, site.Slot, type);
+                if (ZoneOf(Comp<BodyPartComponent>(uid)) is { } zone &&
+                    TryComp<HumanoidAppearanceComponent>(patient, out var look))
+                {
+                    var layers = new List<HumanoidVisualLayers>();
+                    LimbLookRules.Collect(zone, layers);
+                    layers.RemoveAll(look.PermanentlyHidden.Contains);
+                    genome.SuspendedLayers[uid] = layers;
+                    foreach (var layer in layers)
+                        _humanoid.SetLayerVisibility((patient, look), layer, false);
+                }
                 count--;
             }
             return;
@@ -170,6 +181,7 @@ public sealed partial class GeneticsSystem
         if (TerminatingOrDeleted(uid))
         {
             genome.SuspendedParts.Remove(uid);
+            genome.SuspendedLayers.Remove(uid);
             return false;
         }
 
@@ -178,6 +190,11 @@ public sealed partial class GeneticsSystem
             return false;
 
         genome.SuspendedParts.Remove(uid);
+        if (genome.SuspendedLayers.Remove(uid, out var layers) && TryComp<HumanoidAppearanceComponent>(patient, out var look))
+        {
+            foreach (var layer in layers)
+                _humanoid.SetLayerVisibility((patient, look), layer, true);
+        }
         return true;
     }
 

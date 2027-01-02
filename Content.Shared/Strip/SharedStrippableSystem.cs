@@ -313,8 +313,8 @@ public abstract partial class SharedStrippableSystem : EntitySystem
             return false;
         // DS14-end
 
-        // DS14-start: re-check during the strip do-after so entering a cocoon cancels it.
-        if (IsEntityStripBlocked(target))
+        //DS-14 start
+        if (CocoonBlocksRemoval(user, target) || IsEntityStripBlocked(target))
             return false;
         // DS14-end
 
@@ -581,6 +581,11 @@ public abstract partial class SharedStrippableSystem : EntitySystem
         if (!Resolve(target, ref target.Comp))
             return false;
 
+        //DS-14 start
+        if (CocoonBlocksRemoval(user, target.Owner))
+            return false;
+        //DS-14 end
+
         if (!target.Comp.CanBeStripped)
             return false;
 
@@ -840,6 +845,15 @@ public abstract partial class SharedStrippableSystem : EntitySystem
     }
 
     // DS14-start
+    private bool CocoonBlocksRemoval(EntityUid user, EntityUid target)
+    {
+        if (!HasComp<Content.Shared.DeadSpace.Changeling.ChangelingCocoonedComponent>(target))
+            return false;
+
+        _popupSystem.PopupPredicted(Loc.GetString("changeling-cocoon-sticky"), target, user);
+        return true;
+    }
+
     private bool IsEntityStripBlocked(EntityUid target)
     {
         return TryComp<HandsComponent>(target, out var hands)

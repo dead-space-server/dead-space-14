@@ -37,6 +37,7 @@ public sealed partial class GeneticsSystem : EntitySystem
 
     public override void Initialize()
     {
+        SubscribeLocalEvent<GeneticPrimateComponent, Content.Shared.Chemistry.EntitySystems.SolutionContainerChangedEvent>(OnPrimateDose);
         SubscribeLocalEvent<PendingPlantRecoveryComponent, Robust.Shared.Player.PlayerAttachedEvent>(OnRecoveryAttached);
         SubscribeLocalEvent<GeneticsWorkbenchComponent, BoundUserInterfaceMessageAttempt>(OnInputAttempt);
         SubscribeLocalEvent<GeneticsWorkbenchComponent, BoundUIOpenedEvent>(OnOpen);

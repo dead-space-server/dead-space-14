@@ -55,18 +55,23 @@ job-title-scientist-geneticist = Geneticist
 
 genetics-field-reference = [head=2]Morphogenetics field reference[/head]
     Place the patient in the chamber. In the DNA editor, select a segment, digit and step. A focused beam takes longer to aim. Clothing does not block the pulse.
-    [head=3]Activation[/head]
+    Inject a living monkey with a total of 100 units of unstable mutagen to transform it into a human. Watch for radiation damage between doses.
+    { "[" }head=3]Tissues and compatibility[/head]
+    Rerouting a gene from its native tissue costs 2 extra load. Each pair of active, customized genes with positive load in the same tissue adds 1 load. Default and insulated genes do not count toward pairs.
+    Genes marked as requiring blood need a non-soft species that can bleed and has a bloodstream. No donor blood sample is needed.
+    A red address beside the range points to the gene holding absorbed minds.
+    { "[" }head=3]Activation[/head]
     Edit B and C on an enabled gene. The following hexadecimal examples use the native tissue route and neutral regulator.
     B selects the trigger. 00 is continuous, 01 injury, 02 hypoxia, 03 electric shock and 10 a manual action.
     Unlock other modes by hitting their source gene with a precise pulse. Use 11 for darkness (dark sight), 12 for vacuum (oxygen reserve), 13 for alcohol (living brewery), 20 for coffee (hunger), 21 for water (aquaphobia) and 22 for critical condition (pale repair).
     C sets event duration. Use 00 for 8 seconds, 04 for 20 or 08 for 45. Add 10 to conceal the gene until it triggers. B 01 and C 14 conceal a gene that activates for 20 seconds after injury. Scan for concealed genes in Patient status.
-    [head=3]Transfers and treatment[/head]
+    { "[" }head=3]Transfers and treatment[/head]
     Save the genome to a slot. Changing species adds 8 temporary strain. Appearance costs 12 biomass and requires humanoids of the same species. A full transfer also costs biomass. Use a blank disk from the lab kit to store a slot. Apply it to the console to read it.
     A repeat dose within 20 minutes or a course of at least 20 minutes can become permanent. Mixing genes increases the risk of a harmful mutation.
     The morphogenic scaffold enables patient-specific limbs. Grow arms and legs for 10 biomass each, hands and feet separately for 7. Standard printing works without the scaffold.
     Apply fresh donor tissue to the console with the recipient in the chamber. Adaptation costs 2 biomass and prevents rejection for this recipient, including compatible cross-species grafts. Normal tissue restrictions apply.
     Fill the chamber with medicine. Enter 1 to 100 units in Patient status and press Inject.
-    [head=3]Changelings[/head]
+    { "[" }head=3]Changelings[/head]
     When captive minds are present, pulse the red segment. Load infector extract from infected necromorph meat and select a mind. Extraction also works on dead changelings. Transferring a special gene carries a 25 to 50% chance of necromorph conversion.
 
 genetics-manifest-regrowth = The edges of your wounds tighten under your skin.
@@ -211,7 +216,6 @@ genetics-injection-dose = Dose, oz
 genetics-inject = Inject
 genetics-inject-failed = Injection failed. Check the patient and available volume.
 genetics-injected = Dose injected.
-genetics-language-found = Language found · { $language }
 genetics-incubator-print-button = Grow
 genetics-incubator-printed = Transplant ready - {$name}.
 genetics-incubator-started = Growth started.

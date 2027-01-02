@@ -1,6 +1,12 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Linq;
+using Content.Shared.Hands;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Item;
+using Content.Shared.Speech;
+using Content.Shared.Standing;
+using Content.Shared.Throwing;
 using Content.Shared.Humanoid;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
@@ -30,7 +36,7 @@ public static class ChangelingSkills
         "MobMouse", "MobMouse1", "MobMouse2", "MobCorgiMouse", "MobSlug", "MobMoproach", "MobFrog",
         "MobCockroach", "MobBat", "MobParrot", "MobCrab", "MobChicken", "MobChicken1", "MobChicken2",
         "MobDuckMallard", "MobDuckWhite", "MobDuckBrown", "MobGoose", "MobPossum", "MobRaccoon", "MobSnake",
-        "MobHamster", "MobFerret", "MobPig", "MobSheep", "MobCatCalico", "MobCatKitten",
+        "MobHamster", "MobFerret", "MobPig", "MobSheep", "MobCat", "MobLizard", "MobCatCalico", "MobCatKitten",
         "MobPenguin", "MobFenek", "MobTurtle", "MobSnail", "MobScurret", "MobBingus", "MobCarp", "MobCarpRainbow",
     ];
 
@@ -76,6 +82,40 @@ public static class ChangelingSkills
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ChangelingDiamondComponent : Component;
 
+[RegisterComponent, NetworkedComponent]
+public sealed partial class ChangelingCocoonedComponent : Component;
+
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+public sealed partial class ChangelingThreadComponent : Component
+{
+    [AutoNetworkedField] public TimeSpan End;
+}
+
+public sealed partial class ChangelingCompulsionSystem : EntitySystem
+{
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<ChangelingCompelledComponent, InteractionAttemptEvent>(OnInteract);
+        SubscribeLocalEvent<ChangelingCompelledComponent, AttackAttemptEvent>(OnAttack);
+        SubscribeLocalEvent<ChangelingCompelledComponent, SpeakAttemptEvent>(Block);
+        SubscribeLocalEvent<ChangelingCompelledComponent, DownAttemptEvent>(Block);
+        SubscribeLocalEvent<ChangelingCompelledComponent, UseAttemptEvent>(Block);
+        SubscribeLocalEvent<ChangelingCompelledComponent, PickupAttemptEvent>(Block);
+        SubscribeLocalEvent<ChangelingCompelledComponent, DropAttemptEvent>(Block);
+        SubscribeLocalEvent<ChangelingCompelledComponent, ThrowAttemptEvent>(Block);
+    }
+
+    private void OnInteract(Entity<ChangelingCompelledComponent> ent, ref InteractionAttemptEvent args)
+        => args.Cancelled = true;
+
+    private void OnAttack(Entity<ChangelingCompelledComponent> ent, ref AttackAttemptEvent args)
+        => args.Cancel();
+
+    private void Block(EntityUid uid, ChangelingCompelledComponent comp, CancellableEntityEventArgs args)
+        => args.Cancel();
+}
+
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class ChangelingCompelledComponent : Component
 {
@@ -92,6 +132,8 @@ public sealed partial class ChangelingVitalsComponent : Component
     [AutoNetworkedField] public bool Shell;
     [AutoNetworkedField] public bool Masquerade;
     [AutoNetworkedField] public int BeamMeals;
+    [AutoNetworkedField] public bool DigestOnly;
+    [AutoNetworkedField] public bool Chitin;
     [AutoNetworkedField] public NetEntity? Eye;
     [AutoNetworkedField] public NetEntity[] Watched = [];
     [AutoNetworkedField] public MapCoordinates[] Prey = [];
@@ -131,6 +173,10 @@ public sealed partial class ChangelingBiomassSystem : EntitySystem
     private void OnChangeRate(Entity<ChangelingVitalsComponent> ent, ref ModifySatiationRateEvent args)
     {
         if (args.Type == ChangelingSkills.BiomassType)
-            args.Rate += ent.Comp.BeamMeals * ChangelingSkills.RegenPerMeal;
+        {
+            args.Rate = ent.Comp.DigestOnly ? 0 : args.Rate + ent.Comp.BeamMeals * ChangelingSkills.RegenPerMeal;
+            if (ent.Comp.Chitin)
+                args.Rate *= 0.5f;
+        }
     }
 }

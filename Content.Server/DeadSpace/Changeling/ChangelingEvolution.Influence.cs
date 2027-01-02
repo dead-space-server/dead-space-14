@@ -1,5 +1,8 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
+using System.Numerics;
+using Content.Server.Chat.Systems;
+using Content.Shared.Chat;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.Humanoid;
@@ -46,12 +49,18 @@ public sealed partial class ChangelingEvolutionSystem
         var link = AddComp<ChangelingCompelledComponent>(target);
         link.Source = eye ?? owner;
         link.Controller = owner;
-        link.Until = _timing.CurTime + TimeSpan.FromSeconds(6);
+        link.Until = _timing.CurTime + TimeSpan.FromSeconds(eye == null ? 8 : 6);
+        if (eye == null)
+            SpeakCommand(owner, "changeling-command-come");
         Dirty(target, link);
         _popup.PopupEntity(Loc.GetString("changeling-command-target"), target, target);
         _popup.PopupEntity(Loc.GetString("changeling-command-start"), owner, owner);
         return true;
     }
+
+    private void SpeakCommand(EntityUid owner, string phrase)
+        => EntityManager.System<ChatSystem>().TrySendInGameICMessage(owner, Loc.GetString(phrase),
+            InGameICChatType.Speak, hideChat: false, checkRadioPrefix: false);
 
     private bool DisarmMind(EntityUid owner, EntityUid target)
     {
@@ -63,6 +72,10 @@ public sealed partial class ChangelingEvolutionSystem
 
         if (!_hands.TryGetActiveItem(target, out var held) || !_hands.TryDrop(target, held.Value, checkActionBlocker: false))
             return PowerHint(owner, "changeling-empty-hand");
+        SpeakCommand(owner, "changeling-command-throw");
+        var away = _transform.GetWorldPosition(target) - _transform.GetWorldPosition(owner);
+        var direction = away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : _transform.GetWorldRotation(target).ToWorldVec();
+        _throwing.TryThrow(held.Value, direction * 5f, 7f, target, recoil: false);
         _popup.PopupEntity(Loc.GetString("changeling-open-hand"), target, target);
         return true;
     }

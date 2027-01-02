@@ -410,6 +410,7 @@ public sealed partial class GeneticsSystem
     public override void Update(float frameTime)
     {
         var now = _timing.CurTime;
+        UpdatePrimates();
         PulseAuras(now);
         UpdateResonance(now);
         UpdateSpecialTraits(now);

@@ -162,7 +162,7 @@ public sealed class GenomeSpliceControl : GenomePixelDisplay
             var lamp = voice ? GenomeTraceControl.Red : locked ? Amber : hovered ? Scan : Steel;
             var bounds = new UIBox2(12 * unit, top, width - 12 * unit, bottom);
             if (locked || hovered || voice)
-                handle.DrawRect(bounds, lamp.WithAlpha(locked ? 0.24f + 0.42f * _pulse : 0.17f));
+                handle.DrawRect(bounds, lamp.WithAlpha(voice ? 0.53f : locked ? 0.24f + 0.42f * _pulse : 0.17f));
             if (locked)
                 handle.DrawLine(bounds.TopLeft, bounds.TopRight, lamp.WithAlpha(0.85f));
 

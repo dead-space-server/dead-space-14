@@ -1,7 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
-using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
@@ -66,7 +65,7 @@ public sealed partial class ChangelingAbsoluteEyeSystem : EntitySystem
         if (_next > _timing.CurTime)
             return;
         _next = _timing.CurTime + TimeSpan.FromSeconds(0.1);
-        if (_player.LocalEntity is not { } user || !TryComp<LimbAimComponent>(user, out var aim) || !aim.Aiming ||
+        if (_player.LocalEntity is not { } user ||
             !_hands.TryGetActiveItem(user, out var held) || !HasComp<GunComponent>(held.Value) ||
             !_input.MouseScreenPosition.IsValid)
             return;

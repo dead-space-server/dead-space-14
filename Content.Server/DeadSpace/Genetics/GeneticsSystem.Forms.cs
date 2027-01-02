@@ -6,6 +6,8 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Polymorph.Components;
 using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Database;
 using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.Humanoid;
@@ -16,9 +18,63 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.DeadSpace.Genetics;
 
+[RegisterComponent]
+public sealed partial class GeneticPrimateComponent : Component
+{
+    public FixedPoint2 Previous;
+    public FixedPoint2 Dose;
+}
+
 public sealed partial class GeneticsSystem
 {
     [Dependency] private GhostRoleSystem _formGhostRoles = default!;
+
+    private readonly HashSet<EntityUid> _primates = new();
+
+    private void OnPrimateDose(Entity<GeneticPrimateComponent> ent, ref SolutionContainerChangedEvent args)
+    {
+        if (!TryComp<BloodstreamComponent>(ent, out var blood) || args.SolutionId != blood.BloodSolutionName)
+            return;
+
+        var amount = args.Solution.GetTotalPrototypeQuantity("UnstableMutagen");
+        if (amount > ent.Comp.Previous)
+            ent.Comp.Dose += amount - ent.Comp.Previous;
+        ent.Comp.Previous = amount;
+        if (ent.Comp.Dose >= 100)
+            _primates.Add(ent.Owner);
+    }
+
+    private void UpdatePrimates()
+    {
+        if (_primates.Count == 0)
+            return;
+
+        foreach (var patient in _primates.ToArray())
+        {
+            _primates.Remove(patient);
+            if (TerminatingOrDeleted(patient) || !_mobs.IsAlive(patient) ||
+                !HasComp<GeneticPrimateComponent>(patient) ||
+                HasComp<Content.Shared.DeadSpace.Changeling.ChangelingEvolutionComponent>(patient) || AnimalForm(patient)?.Humanoid is not { } humanoid)
+                continue;
+
+            Entity<GeneticsWorkbenchComponent>? lab = null;
+            if (_containers.TryGetContainingContainer(patient, out var slot))
+            {
+                if (!TryComp<GeneticsChamberComponent>(slot.Owner, out var chamber) ||
+                    chamber.Console is not { } console || !TryComp<GeneticsWorkbenchComponent>(console, out var workbench) ||
+                    Subject((console, workbench)) != patient)
+                    continue;
+                lab = (console, workbench);
+            }
+
+            var species = _prototypes.Index(humanoid);
+            if (ChangeForm(patient, species.Prototype, species, lab) is not { } transformed)
+                continue;
+
+            if (_solutions.TryGetInjectableSolution(transformed, out var destination, out var mixture))
+                _solutions.RemoveReagent(destination.Value, "UnstableMutagen", mixture.GetTotalPrototypeQuantity("UnstableMutagen"));
+        }
+    }
 
     private static readonly EntProtoId AnimalFormAnimation = "GeneticsAnimalFormEffect";
     private static readonly EntProtoId HumanoidFormAnimation = "GeneticsHumanoidFormEffect";

@@ -408,10 +408,6 @@ public sealed partial class GeneticsWindow : DefaultWindow
 
     private string PulseStatus(GeneticsState state)
     {
-        if (state.Pulse?.Locus is { } language && state.Status.Id == "genetics-language-found" &&
-            _prototypes.TryIndex<LanguagePrototype>(language, out var prototype))
-            return Loc.GetString(state.Status, ("language", prototype.Name));
-
         return state.Pulse?.Locus is { } id && state.Status.Id is "genetics-trait-found" or "genetics-isolated"
             ? Loc.GetString(state.Status, ("trait", TraitName(id)))
             : Loc.GetString(state.Status);

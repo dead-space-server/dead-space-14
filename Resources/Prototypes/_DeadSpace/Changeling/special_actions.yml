@@ -21,7 +21,7 @@
   components:
   - type: Action
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: seal_wounds }
-    useDelay: 35
+    useDelay: 17.5
   - type: InstantAction
     event: !type:ChangelingInstantPowerEvent
       power: SealWounds
@@ -88,12 +88,12 @@
 - type: entity
   parent: BaseAction
   id: ActionChangelingFollowThrough
-  name: Combat focus
-  description: Focus your aim for three seconds.
+  name: Chitinous armor
+  description: Grow chitinous armor for 50 seconds. Movement and biomass regeneration slow down.
   components:
   - type: Action
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: follow_through }
-    useDelay: 35
+    useDelay: 80
   - type: InstantAction
     event: !type:ChangelingInstantPowerEvent
       power: FollowThrough

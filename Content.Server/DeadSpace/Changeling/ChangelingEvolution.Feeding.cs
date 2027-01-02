@@ -70,7 +70,7 @@ public sealed partial class ChangelingEvolutionSystem
     private bool CanDrainTarget(Entity<ChangelingEvolutionComponent> ent, EntityUid target, ChangelingGenomeComponent genome)
         => ent.Comp.DrainAction != null && CanDrainGenome(genome) && _mobs.IsAlive(ent) &&
            !ent.Comp.Worm && !ent.Comp.Dragon && !HasComp<ChangelingMorphComponent>(ent) &&
-           target != ent.Owner && !TerminatingOrDeleted(target) && _mobs.IsAlive(target) &&
+           target != ent.Owner && !TerminatingOrDeleted(target) && (_mobs.IsCritical(target) || _mobs.IsDead(target)) &&
            HasComp<HumanoidAppearanceComponent>(target) &&
            !ChangelingSkills.IsIpc(EntityManager, target) && !HasComp<ChangelingEvolutionComponent>(target) &&
            !_containers.IsEntityOrParentInContainer(target) && !_containers.IsEntityOrParentInContainer(ent.Owner);
@@ -109,6 +109,8 @@ public sealed partial class ChangelingEvolutionSystem
             return;
 
         AcceptDonor(ent, mind, genome, args.Target);
+        _popup.PopupEntity(Loc.GetString("changeling-sting-pain"), args.Target, args.Target, Content.Shared.Popups.PopupType.LargeCaution);
+        _genetics.StingMutations(args.Target);
     }
 
     private void OnDevoured(ref ChangelingDevouredEvent args)
@@ -183,15 +185,15 @@ public sealed partial class ChangelingEvolutionSystem
         AddComp(ent, caster);
     }
 
-    private int OrganicValue(EntityUid target, bool worm)
+    private int OrganicValue(EntityUid target)
     {
         if (HasComp<ChangelingEvolutionComponent>(target) || ChangelingSkills.IsIpc(EntityManager, target) ||
             _containers.IsEntityOrParentInContainer(target) || Transform(target).Anchored)
             return 0;
         if (HasComp<MobStateComponent>(target))
         {
-            if (!_mobs.IsDead(target) || worm || HasComp<HumanoidAppearanceComponent>(target) ||
-                !HasComp<ButcherableComponent>(target))
+            if (!_mobs.IsDead(target) || HasComp<HumanoidAppearanceComponent>(target) ||
+                !HasComp<ButcherableComponent>(target) && _genetics.AnimalForm(target) == null)
                 return 0;
             return 26;
         }
@@ -212,7 +214,7 @@ public sealed partial class ChangelingEvolutionSystem
     private bool EatOrganic(Entity<ChangelingEvolutionComponent> ent, EntityUid target)
     {
         var dragon = !ent.Comp.Worm && IsOriginalDragon(target);
-        if (ent.Owner == target || !dragon && OrganicValue(target, ent.Comp.Worm) == 0)
+        if (ent.Owner == target || !dragon && OrganicValue(target) == 0)
             return false;
 
         var args = new DoAfterArgs(EntityManager, ent.Owner, TimeSpan.FromSeconds(dragon ? 12 : 1.5),
@@ -237,7 +239,7 @@ public sealed partial class ChangelingEvolutionSystem
             return;
 
         var dragon = !ent.Comp.Worm && IsOriginalDragon(target);
-        var amount = dragon ? ChangelingGenomeComponent.Capacity : OrganicValue(target, ent.Comp.Worm);
+        var amount = dragon ? ChangelingGenomeComponent.Capacity : OrganicValue(target);
         if (amount <= 0)
             return;
 

@@ -469,3 +469,14 @@
         - BulletImpassable
   - type: TimedDespawn
     lifetime: 0.8
+
+- type: entity
+  id: ChangelingChitinVisual
+  name: chitinous armor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Effects
+    sprite: Clothing/OuterClothing/Armor/lingarmor.rsi
+    state: equipped-OUTERCLOTHING
+    noRot: true

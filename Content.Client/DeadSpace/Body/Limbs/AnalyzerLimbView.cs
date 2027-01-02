@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Content.Shared.DeadSpace.Body.Limbs;
+using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.Humanoid;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -63,6 +64,7 @@ public sealed class AnalyzerLimbView : Control
         if (Entity is not { } uid || !_entities.TryGetComponent(uid, out SpriteComponent? sprite))
             return;
 
+        _entities.TryGetComponent<GeneticPhenotypeComponent>(uid, out var anatomy);
         var box = new UIBox2(Vector2.Zero, PixelSize);
         foreach (var (zone, layer) in Layers)
         {
@@ -88,6 +90,22 @@ public sealed class AnalyzerLimbView : Control
             {
                 handle.DrawTextureRect(texture, box, Color.White);
                 handle.DrawTextureRect(texture, box, Tint(tintZone));
+                if (anatomy != null && zone != LimbZone.Eyes)
+                {
+                    foreach (var extra in anatomy.HitParts)
+                    {
+                        if (extra.Zone != zone)
+                            continue;
+
+                        var side = extra.Index % 2 == 0 ? -1 : 1;
+                        var row = extra.Index / 2;
+                        var offset = new Vector2(side * (zone == LimbZone.Head ? 6 + row * 4 : 4 + row), row * 3 + 1);
+                        var origin = offset / 32f * (Vector2) PixelSize;
+                        var copy = new UIBox2(origin, origin + (Vector2) PixelSize);
+                        handle.DrawTextureRect(texture, copy, Color.White);
+                        handle.DrawTextureRect(texture, copy, Tint(tintZone));
+                    }
+                }
                 continue;
             }
 

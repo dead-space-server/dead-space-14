@@ -6,6 +6,12 @@ using Content.Server.DeadSpace.Genetics;
 using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Polymorph.Systems;
+using Content.Shared.Changeling.Components;
+using Content.Shared.Changeling.Systems;
+using Content.Shared.Humanoid;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Popups;
+using Robust.Shared.Random;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Changeling;
@@ -46,6 +52,7 @@ public sealed partial class ChangelingEvolutionSystem
     private static readonly EntProtoId EscapeCloud = "ChangelingEscapeCloud";
     private void InitializeMorphs()
     {
+        SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingOccupyDoAfterEvent>(OnOccupation);
         SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingEscapeActionEvent>(OnEscape);
         SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingReturnBodyEvent>(OnReturnBody);
         SubscribeLocalEvent<ChangelingEvolutionComponent, GetVerbsEvent<AlternativeVerb>>(OnWormVerbs);
@@ -153,6 +160,12 @@ public sealed partial class ChangelingEvolutionSystem
                 speech.SelectedLanguage = "GeneralLanguage";
                 Dirty(body, speech);
             }
+            var vitals = EnsureComp<ChangelingVitalsComponent>(body);
+            vitals.DigestOnly = true;
+            Dirty(body, vitals);
+            _satiation.SetValue((body, Comp<SatiationComponent>(body)), ChangelingSkills.BiomassType, 0f);
+            GrantMorphAction((body, evolution), "ActionChangelingOccupy");
+            GrantMorphAction((body, evolution), "ActionChangelingStasisWeak");
             GrantMorphAction((body, evolution), "ActionChangelingEatOrganic");
             GrantMorphAction((body, evolution), "ActionChangelingWormBite");
         }
@@ -217,11 +230,61 @@ public sealed partial class ChangelingEvolutionSystem
         if (RestoreBody(ent.Owner) is not { } result || !TryComp<ChangelingEvolutionComponent>(result, out var evolution))
             return;
 
-        _damage.SetAllDamage(result, 0);
+        EntityManager.System<RegenerativeStasisSystem>().RestoreBody(result);
         AddBiomass((result, evolution), genome, -ChangelingGenomeComponent.RegrowCost);
         ExpressGenes((result, evolution), genome);
         _genetics.PlayFormAnimation(ent, result);
         SpawnAtPosition("ChangelingRegrowVisual", Transform(result).Coordinates);
+    }
+
+    private bool CanOccupy(Entity<ChangelingEvolutionComponent> worm, EntityUid target)
+    {
+        return worm.Comp.Worm && _mobs.IsAlive(worm) && Biomass(worm) >= ChangelingGenomeComponent.OccupyCost &&
+               !TerminatingOrDeleted(target) && _mobs.IsDead(target) &&
+               (HasComp<HumanoidAppearanceComponent>(target) || _genetics.AnimalForm(target)?.Animal.Id == "MobMonkey") &&
+               !ChangelingSkills.IsIpc(EntityManager, target) && !HasComp<ChangelingIdentityComponent>(target) &&
+               !HasComp<ChangelingEvolutionComponent>(target) && !HasComp<ChangelingMorphComponent>(target) &&
+               !_containers.IsEntityOrParentInContainer(worm.Owner) && !_containers.IsEntityOrParentInContainer(target) &&
+               _interaction.InRangeUnobstructed(worm.Owner, target, 1.5f);
+    }
+
+    private bool BeginOccupation(Entity<ChangelingEvolutionComponent> worm, EntityUid target)
+    {
+        if (!CanOccupy(worm, target))
+            return PowerHint(worm.Owner, "changeling-occupy-invalid");
+
+        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, worm.Owner, TimeSpan.FromSeconds(5),
+            new ChangelingOccupyDoAfterEvent(), worm.Owner, target: target)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = true,
+            RequireCanInteract = false,
+            DuplicateCondition = DuplicateConditions.SameEvent,
+        });
+    }
+
+    private void OnOccupation(Entity<ChangelingEvolutionComponent> worm, ref ChangelingOccupyDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled || args.Target is not { } target || !CanOccupy(worm, target) ||
+            !TryGenome(worm, out var mind, out var genome))
+            return;
+
+        args.Handled = true;
+        EnsureComp<ChangelingBodyGenomeComponent>(target).Stored = genome.Profile;
+        CopyReserve(worm, target);
+        ChangeReserve(target, -ChangelingGenomeComponent.OccupyCost);
+        _mind.TransferTo(mind, target);
+        EnsureComp<ChangelingIdentityComponent>(target);
+        EnsureComp<DestructionResistanceComponent>(target);
+        EnsureComp<Content.Shared.Revolutionary.Components.RevolutionaryImmuneComponent>(target);
+        EnsureComp<Content.Shared.Zombies.ZombieImmuneComponent>(target);
+        var metabolism = EnsureComp<AddMetabolismComponent>(target);
+        metabolism.AddedMetabolizer = "Changeling";
+        Dirty(target, metabolism);
+        EnsureComp<ChangelingEvolutionComponent>(target);
+        EntityManager.System<RegenerativeStasisSystem>().RestoreBody(target);
+        SpawnAtPosition("ChangelingRegrowVisual", Transform(target).Coordinates);
+        QueueDel(worm.Owner);
     }
 
     private void RevertMorph(Entity<ChangelingEvolutionComponent> ent, ChangelingGenomeComponent genome)
@@ -287,6 +350,10 @@ public sealed partial class ChangelingEvolutionSystem
         var damage = new DamageSpecifier();
         damage.DamageDict.Add("Piercing", 4);
         _damage.TryChangeDamage(container.Owner, damage, origin: ent.Owner);
+        _popup.PopupEntity(Loc.GetString("changeling-worm-bite-victim"), container.Owner, container.Owner, PopupType.LargeCaution);
+        EntityManager.System<Content.Server.Chat.Systems.ChatSystem>().TryEmoteWithChat(container.Owner, "Scream", forceEmote: true);
+        if (_random.Prob(0.5f))
+            _hands.TryDrop(container.Owner, ent.Owner, checkActionBlocker: false);
         return true;
     }
 }

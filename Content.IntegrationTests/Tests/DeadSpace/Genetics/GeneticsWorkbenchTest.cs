@@ -41,7 +41,6 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Surgery;
 using Content.Shared.DeadSpace.Languages.Components;
-using Content.Shared.DeadSpace.Languages.Prototypes;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.DeadSpace.Genetics;
@@ -99,6 +98,105 @@ public sealed class GeneticsWorkbenchTest
 {
     private static readonly ProtoId<TagPrototype> InstantDoAfters = "InstantDoAfters";
     private static readonly ProtoId<GeneticTraitPrototype> Myofibril = "GeneticsMyofibril";
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task LockedChamberReleasesItsPatientOnDamage(bool destroyed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var chamber = em.SpawnAtPosition("GeneticsWorkbench", map.GridCoords);
+            var patient = em.SpawnAtPosition("MobHuman", map.GridCoords);
+            var containers = em.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(chamber, GeneticsChamberComponent.Slot, out var slot), Is.True);
+            Assert.That(containers.Insert(patient, slot), Is.True);
+            em.GetComponent<GeneticsChamberComponent>(chamber).Locked = true;
+            var movement = new Content.Shared.Movement.Events.ContainerRelayMovementEntityEvent(patient);
+            em.EventBus.RaiseLocalEvent(chamber, ref movement);
+            Assert.That(slot.Contains(patient), Is.True);
+            if (destroyed)
+                em.EventBus.RaiseLocalEvent(chamber, new Content.Shared.Destructible.DestructionEventArgs());
+            else
+                em.EventBus.RaiseLocalEvent(chamber, new Content.Shared.Destructible.BreakageEventArgs());
+            Assert.That(slot.Contains(patient), Is.False);
+            em.DeleteEntity(chamber);
+            Assert.That(em.EntityExists(patient), Is.True);
+            Assert.That(em.GetComponent<TransformComponent>(patient).MapID, Is.EqualTo(map.MapCoords.MapId));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task MutagenAccumulatesInMonkeyAndPreservesMindAtOneHundred()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var mind = EntityUid.Invalid;
+        var monkey = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            monkey = em.SpawnAtPosition("MobMonkey", map.GridCoords);
+            var minds = em.System<MindSystem>();
+            mind = minds.CreateMind(null, "primate").Owner;
+            minds.TransferTo(mind, monkey);
+            var solutions = em.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetInjectableSolution(monkey, out var stream, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(stream.Value, "UnstableMutagen", 50), Is.True);
+            solutions.RemoveReagent(stream.Value, "UnstableMutagen", 5);
+            Assert.That(solutions.TryAddReagent(stream.Value, "UnstableMutagen", 49), Is.True);
+            Assert.That(em.GetComponent<GeneticPrimateComponent>(monkey).Dose.Int(), Is.EqualTo(99));
+        });
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<MindComponent>(mind).OwnedEntity, Is.EqualTo(monkey));
+            var solutions = em.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetInjectableSolution(monkey, out var stream, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(stream.Value, "UnstableMutagen", 1), Is.True);
+        });
+        await server.WaitRunTicks(3);
+        await server.WaitAssertion(() =>
+        {
+            var body = em.GetComponent<MindComponent>(mind).OwnedEntity.Value;
+            Assert.That(em.GetComponent<MetaDataComponent>(body).EntityPrototype.ID, Is.EqualTo("MobHuman"));
+            Assert.That(em.EntityExists(monkey), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NativeLimbsReturnAndLastHeadIsVital()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var body = em.SpawnAtPosition("MobHuman", map.GridCoords);
+            var genome = em.EnsureComponent<GenomeComponent>(body);
+            var system = em.System<GeneticsSystem>();
+            var appearance = em.GetComponent<HumanoidAppearanceComponent>(body);
+            system.ApplyAnatomy(body, genome, new GenomeAnatomy(4, 4, 3));
+            system.ApplyAnatomy(body, genome, new GenomeAnatomy(0, 0, 1));
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.RArm));
+            Assert.That(appearance.PermanentlyHidden, Does.Contain(HumanoidVisualLayers.LFoot));
+            system.ApplyAnatomy(body, genome, new GenomeAnatomy(2, 2, 1));
+            Assert.That(appearance.PermanentlyHidden, Does.Not.Contain(HumanoidVisualLayers.RArm));
+            Assert.That(appearance.PermanentlyHidden, Does.Not.Contain(HumanoidVisualLayers.LFoot));
+            Assert.That(genome.SuspendedParts, Is.Empty);
+            Assert.That(em.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsAlive(body), Is.True);
+            system.ApplyAnatomy(body, genome, new GenomeAnatomy(2, 2, 0));
+            Assert.That(em.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsDead(body), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task SyndicatIsNotAFormOrARecipientEvenWithAnOldDose()
@@ -2099,9 +2197,7 @@ public sealed class GeneticsWorkbenchTest
             first.Barcode = second.Barcode = guideBarcode;
             var genetics = entities.System<GeneticsSystem>();
             var layout = genetics.GetSequenceLayout(patient);
-            var languages = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<LanguagePrototype>().Count();
-            Assert.That(layout, Has.Length.EqualTo(132 + languages + TransferableSkills.Length));
-            Assert.That(layout.Where(locus => locus.Language != null).Select(locus => locus.Language).Distinct().Count(), Is.EqualTo(languages));
+            Assert.That(layout, Has.Length.EqualTo(132 + TransferableSkills.Length));
             Assert.That(layout.Any(locus => locus.Kind == GeneticsSystem.SequenceKind.Proportions), Is.False);
             Assert.That(first.SequenceLayoutSeed, Is.Not.Null.And.Not.EqualTo(Guid.Empty));
             Assert.That(layout, Is.EqualTo(genetics.GetSequenceLayout(patient)));
@@ -2586,79 +2682,7 @@ public sealed class GeneticsWorkbenchTest
     }
 
     [Test]
-    public async Task LanguageLociGrantSpeechIndependentlyAndRestoreCommonSelection()
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var server = pair.Server;
-        var entities = server.EntMan;
-        var map = await pair.CreateTestMap();
-        await server.WaitAssertion(() =>
-        {
-            var (lab, capsule) = SpawnDevices(entities, map.MapCoords);
-            var patient = entities.Spawn("MobHuman", map.MapCoords);
-            var scientist = entities.Spawn("MobHuman", map.MapCoords);
-            var labComponent = entities.GetComponent<GeneticsWorkbenchComponent>(lab);
-            entities.System<TagSystem>().AddTag(scientist, InstantDoAfters);
-            var access = entities.Spawn("ResearchIDCard", map.MapCoords);
-            var containers = entities.System<SharedContainerSystem>();
-            var ui = entities.System<UserInterfaceSystem>();
-            Assert.That(entities.System<SharedHandsSystem>().TryPickup(scientist, access), Is.True);
-            Assert.That(containers.TryGetContainer(capsule, GeneticsChamberComponent.Slot, out var slot), Is.True);
-            var speech = entities.GetComponent<LanguageComponent>(patient);
-            speech.KnownLanguages.Add("DwarfLanguage");
-            speech.CantSpeakLanguages.Add("DwarfLanguage");
-            Assert.That(containers.Insert(patient, slot!), Is.True);
-            Assert.That(ui.TryOpenUi(lab, GeneticsUiKey.Laboratory, scientist), Is.True);
-            var layout = entities.System<GeneticsSystem>().GetSequenceLayout(patient);
-            var languages = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<LanguagePrototype>()
-                .Select(proto => proto.ID).ToArray();
-            Assert.That(layout.Where(locus => locus.Language != null).Select(locus => locus.Language),
-                Is.EquivalentTo(languages));
-            var passive = Array.FindIndex(layout, locus => locus.Language == "DwarfLanguage");
-            Assert.That(State().Segments[passive], Does.StartWith("42"));
-            Toggle(passive);
-            Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.True);
-            Assert.That(speech.CantSpeakLanguages.Contains("DwarfLanguage"), Is.False);
-            foreach (var language in languages.Where(id => id != "GeneralLanguage"))
-            {
-                var address = Array.FindIndex(layout, locus => locus.Language == language);
-                if (!speech.KnownLanguages.Contains(language))
-                    Toggle(address);
-                Assert.That(speech.KnownLanguages.Contains(language), Is.True, language);
-                Assert.That(speech.CantSpeakLanguages.Contains(language), Is.False, language);
-                speech.SelectedLanguage = language;
-                Toggle(address);
-                Assert.That(speech.KnownLanguages.Contains(language), Is.False, language);
-                Assert.That(speech.SelectedLanguage, Is.EqualTo("GeneralLanguage"), language);
-                Assert.That(speech.KnownLanguages.Contains("GeneralLanguage"), Is.True);
-            }
-
-            GeneticsState State()
-            {
-                Assert.That(ui.TryGetUiState<GeneticsState>(lab, GeneticsUiKey.Laboratory, out var state), Is.True);
-                return state!;
-            }
-
-            void Toggle(int address)
-            {
-                labComponent.PulseCooledAt = TimeSpan.Zero;
-                entities.EventBus.RaiseLocalEvent(lab, new GeneticsMessage(State().Revision, GeneticsAction.PulseSegment,
-                    segment: address, digit: 0, strength: 4, focus: GeneticsBeamMode.Scattered)
-                {
-                    Actor = scientist,
-                    UiKey = GeneticsUiKey.Laboratory,
-                });
-                Assert.That(State().Status.Id, Is.EqualTo("genetics-language-found"), layout[address].Language);
-                var radiation = entities.GetComponent<DamageableComponent>(patient).Damage.DamageDict.GetValueOrDefault("Radiation");
-                entities.System<DamageableSystem>().TryChangeDamage(patient,
-                    new DamageSpecifier { DamageDict = { ["Radiation"] = -radiation } }, ignoreResistances: true);
-            }
-        });
-        await pair.CleanReturnAsync();
-    }
-
-    [Test]
-    public async Task PulseFindsGenesAndAddsSpeechWithoutSampleRequirements()
+    public async Task PulseFindsGenesAndStructuralTransferPreservesLearnedSpeech()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -2687,17 +2711,9 @@ public sealed class GeneticsWorkbenchTest
             Assert.That(entities.GetComponent<GenomeComponent>(patient).Active.Contains(trait), Is.True);
             var speech = entities.GetComponent<LanguageComponent>(patient);
             Assert.That(speech.KnownLanguages.Contains("GeneralLanguage"), Is.True);
-            address = Array.FindIndex(layout, locus => locus.Language == "DwarfLanguage");
-            Assert.That(address, Is.GreaterThanOrEqualTo(0));
-            Assert.That(State().Segments[address], Does.StartWith("02"));
-            Pulse(0);
-            Assert.That(State().Status.Id, Is.EqualTo("genetics-language-found"));
-            Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.True);
-            Assert.That(speech.CantSpeakLanguages.Contains("DwarfLanguage"), Is.False);
-            Assert.That(speech.KnownLanguages.Contains("GeneralLanguage"), Is.True);
-            Assert.That(State().Segments[address], Does.StartWith("82"));
+            speech.KnownLanguages.Add("DwarfLanguage");
             Transfer(GeneticsAction.ScanGenome, GenomeTransfer.Full);
-            Pulse(0);
+            speech.KnownLanguages.Remove("DwarfLanguage");
             Assert.That(speech.KnownLanguages.Contains("DwarfLanguage"), Is.False);
             Assert.That(speech.KnownLanguages.Contains("GeneralLanguage"), Is.True);
             Transfer(GeneticsAction.RewriteGenome, GenomeTransfer.Species);

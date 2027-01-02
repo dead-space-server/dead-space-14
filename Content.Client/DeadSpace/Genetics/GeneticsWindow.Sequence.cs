@@ -265,6 +265,18 @@ public sealed partial class GeneticsWindow
                 ("last", $"{Math.Min(count - 1, firstAddress + GenomeSpliceControl.BankSize - 1):X2}"))
             : "-";
 
+        if (online && state?.VoiceAddress is >= 0 and var voice)
+        {
+            BankLabel.Text += $"  {voice:X2}";
+            BankLabel.FontColorOverride = GenomeTraceControl.Red;
+            BankLabel.ToolTip = Loc.GetString("genetics-captive-address", ("address", $"{voice:X2}"));
+        }
+        else
+        {
+            BankLabel.FontColorOverride = null;
+            BankLabel.ToolTip = null;
+        }
+
         SegmentLabel.Text = selected ? Loc.GetString("genetics-sequence-lock", ("address", $"{_address:X2}")) :
             Loc.GetString("genetics-sequence-search");
         SegmentLabel.FontColorOverride = selected ? GenomeConsoleSkin.MonitorBlue :

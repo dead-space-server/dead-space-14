@@ -28,7 +28,6 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private SharedHandsSystem _hands = default!; // DS14
     [Dependency] private ChangelingCocoonAbilitySystem _cocoon = default!; // DS14
     [Dependency] private SharedCuffableSystem _cuffs = default!; // DS14
     [Dependency] private MetaDataSystem _metaData = default!;
@@ -66,7 +65,7 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
             if (TryComp<RegenerativeStasisActionComponent>(action, out var stasis) && stasis.IsInStasis)
             {
                 CancelStasis((action, stasis));
-                RestoreStrip(ent.Owner);
+                RemComp<Content.Shared.DeadSpace.Changeling.ChangelingCocoonedComponent>(ent.Owner);
                 RemoveCuffs(ent.Owner); // DS14
             }
         }
@@ -113,12 +112,10 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
         _popup.PopupPredicted(Loc.GetString("changeling-stasis-enter"), null, target, target, PopupType.MediumCaution); // DS14
 
         // DS14-start
-        if (_cocoon.IsEnabled(target) &&
-            TryComp<HandsComponent>(target, out var cocoonHands) &&
-            cocoonHands.CanBeStripped)
+        if (_cocoon.IsEnabled(target))
         {
             ent.Comp.CocoonActive = true;
-            _hands.SetCanBeStripped((target, cocoonHands), false);
+            EnsureComp<Content.Shared.DeadSpace.Changeling.ChangelingCocoonedComponent>(target);
             _popup.PopupPredicted(Loc.GetString("changeling-stasis-cocoon-enter"), null, target, target); // DS14
             Dirty(ent);
         }
@@ -153,6 +150,31 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
         if (!ent.Comp.IsInStasis)
             return;
 
+        RestoreBody(target); //DS-14
+
+        _popup.PopupPredicted(Loc.GetString("changeling-stasis-exit"), Loc.GetString("changeling-stasis-exit-others", ("user", Identity.Entity(target, EntityManager))), target, target, PopupType.MediumCaution);
+        _audio.PlayPredicted(ent.Comp.ExitSound, target, target);
+
+        // DS14-start
+        ent.Comp.IsInStasis = false;
+        ent.Comp.CocoonActive = false;
+        RemComp<Content.Shared.DeadSpace.Changeling.ChangelingCocoonedComponent>(target);
+        RemoveCuffs(target);
+        // DS14-end
+        Dirty(ent);
+
+        if (ent.Comp.InitialName != null)
+            _metaData.SetEntityName(ent, ent.Comp.InitialName);
+        if (ent.Comp.InitialDescription != null)
+            _metaData.SetEntityDescription(ent, ent.Comp.InitialDescription);
+
+        _actions.SetToggled(ent.Owner, ent.Comp.IsInStasis);
+
+    }
+
+    //DS-14 start
+    public void RestoreBody(EntityUid target)
+    {
         // Heal all damage.
         _damage.ClearAllDamage(target);
 
@@ -171,29 +193,10 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
         // Revive.
         _mobs.ChangeMobState(target, MobState.Alive);
 
-        _popup.PopupPredicted(Loc.GetString("changeling-stasis-exit"), Loc.GetString("changeling-stasis-exit-others", ("user", Identity.Entity(target, EntityManager))), target, target, PopupType.MediumCaution);
-        _audio.PlayPredicted(ent.Comp.ExitSound, target, target);
-
-        // DS14-start
-        ent.Comp.IsInStasis = false;
-        ent.Comp.CocoonActive = false;
-        RestoreStrip(target);
-        RemoveCuffs(target);
-        // DS14-end
-        Dirty(ent);
-
-        if (ent.Comp.InitialName != null)
-            _metaData.SetEntityName(ent, ent.Comp.InitialName);
-        if (ent.Comp.InitialDescription != null)
-            _metaData.SetEntityDescription(ent, ent.Comp.InitialDescription);
-
-        _actions.SetToggled(ent.Owner, ent.Comp.IsInStasis);
-
-        //DS-14 start
         var healed = new RegenerativeStasisExitedEvent(target);
         RaiseLocalEvent(ref healed);
-        //DS-14 end
     }
+    //DS-14 end
 
     /// <summary>
     /// Cancel the stasis without healing.
@@ -219,12 +222,6 @@ public sealed partial class RegenerativeStasisSystem : EntitySystem
     }
 
     // DS14-start
-    private void RestoreStrip(EntityUid target)
-    {
-        if (TryComp<HandsComponent>(target, out var hands) && !hands.CanBeStripped)
-            _hands.SetCanBeStripped((target, hands), true);
-    }
-
     private void RemoveCuffs(EntityUid target)
     {
         if (!TryComp<CuffableComponent>(target, out var cuffable) || cuffable.Container.ContainedEntities.Count == 0)

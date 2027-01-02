@@ -32,11 +32,11 @@ public sealed partial class GeneticsSystem
 
     internal enum SequenceKind : byte
     {
-        Arms, Legs, Heads, EyeCount, Species, Sex, Age, Proportions, Eyes, Skin, HairGradient, Pigment, Contour, Circuit, Form, Language,
+        Arms, Legs, Heads, EyeCount, Species, Sex, Age, Proportions, Eyes, Skin, HairGradient, Pigment, Contour, Circuit, Form,
     }
 
     internal readonly record struct SequenceLocus(SequenceKind Kind, HumanoidVisualLayers Layer = default,
-        GeneticTraitPrototype? Trait = null, string? Language = null);
+        GeneticTraitPrototype? Trait = null);
 
     private static readonly SequenceLocus[] BodyLoci =
     [
@@ -63,12 +63,10 @@ public sealed partial class GeneticsSystem
                     !trait.ExposureOnly && trait.TrophyAnalog == null && trait.Trigger == GeneticTrigger.Immediate && (seed != Guid.Empty || !trait.Morphogenic))
                 .Select(trait => new SequenceLocus(SequenceKind.Circuit, Trait: trait)))
             .Append(new SequenceLocus(SequenceKind.Form))
-            .Concat(_prototypes.EnumeratePrototypes<LanguagePrototype>()
-                .Select(language => new SequenceLocus(SequenceKind.Language, Language: language.ID)))
             .Where(locus => seed == Guid.Empty || locus.Kind != SequenceKind.Proportions)
             .OrderBy(locus => seed == Guid.Empty ? GuideSequenceGroup(locus) : 0)
             .ThenBy(locus => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-                $"{key}:{locus.Kind}:{locus.Layer}:{locus.Language ?? locus.Trait?.SequenceKey ?? locus.Trait?.ID}"))), StringComparer.Ordinal).ToArray();
+                $"{key}:{locus.Kind}:{locus.Layer}:{locus.Trait?.SequenceKey ?? locus.Trait?.ID}"))), StringComparer.Ordinal).ToArray();
         if (seed == Guid.Empty && ReadMorphogenicLocus(patient) is { } special)
             return [.. layout, new SequenceLocus(SequenceKind.Circuit, Trait: _prototypes.Index<GeneticTraitPrototype>(special))];
 
@@ -77,9 +75,6 @@ public sealed partial class GeneticsSystem
 
     private static int GuideSequenceGroup(SequenceLocus locus)
     {
-        if (locus.Kind == SequenceKind.Language)
-            return 4;
-
         if (locus.Trait?.SequenceExpansion == true)
             return 3;
 
@@ -122,7 +117,6 @@ public sealed partial class GeneticsSystem
         var anatomy = MeasureAnatomy(patient);
         var signatureBase = genome.SequenceLayoutSeed == Guid.Empty ? GuideBarcode[^1] : genome.SequenceLayoutSeed.GetHashCode();
         var native = ReadMorphogenicLocus(patient);
-        var speech = CompOrNull<LanguageComponent>(patient);
         var read = new uint[layout.Length];
         for (var address = 0; address < layout.Length; address++)
         {
@@ -131,14 +125,6 @@ public sealed partial class GeneticsSystem
             if (locus.Kind == SequenceKind.Form)
             {
                 read[address] = Pack((appearance == null ? 128 : 0) | formVariant, 0, signature, 0);
-                continue;
-            }
-
-            if (locus.Language is { } language)
-            {
-                var known = speech?.KnownLanguages.Contains(language) == true;
-                var passive = speech?.CantSpeakLanguages.Contains(language) == true;
-                read[address] = Pack(known ? passive ? 0x42 : 0x82 : 0x02, 0, 0, signature);
                 continue;
             }
 
@@ -474,12 +460,6 @@ public sealed partial class GeneticsSystem
         }
         _logs.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(pulse.Actor)} irradiated sequence {address:X2} of genome {genome.Barcode} to {code:X8} ({locus.Kind}, {locus.Layer}, {locus.Trait?.ID})");
-        if (!missed && locus.Language is { } language && Subject(lab) == patient)
-        {
-            session.Pulse = session.Pulse.Value with { Locus = language };
-            return "genetics-language-found";
-        }
-
         if (!missed && locus.Trait is { } trait && (sourceOnly || (code & 0x80000000u) != 0) &&
             Subject(lab) == patient && CanPulseSubject(patient, covert))
         {
@@ -515,21 +495,6 @@ public sealed partial class GeneticsSystem
         var fourth = (byte) code;
         if (locus.Kind == SequenceKind.Form)
             return RewriteFormSequence(lab, patient, (first & 128) != 0, first & 127);
-
-        if (locus.Language is { } language)
-        {
-            if (HasComp<PrisonBoundComponent>(patient))
-                return false;
-
-            var speech = EnsureComp<LanguageComponent>(patient);
-            var active = (first & 128) != 0;
-            if (!active && (first & 64) != 0 && speech.CantSpeakLanguages.Contains(language))
-                return true;
-            var known = speech.KnownLanguages.Select(id => id.Id).Where(id => id != language);
-            var passive = speech.CantSpeakLanguages.Select(id => id.Id).Where(id => id != language);
-            ApplyLanguages(patient, active ? known.Append(language) : known, passive);
-            return true;
-        }
 
         if (locus.Kind == SequenceKind.Circuit)
         {
@@ -580,7 +545,7 @@ public sealed partial class GeneticsSystem
                 {
                     SequenceKind.Arms => layout with { Arms = Math.Min(GenomeAnatomy.Limit, first & 31) },
                     SequenceKind.Legs => layout with { Legs = Math.Min(GenomeAnatomy.Limit, first & 31) },
-                    SequenceKind.Heads => layout with { Heads = Math.Clamp(first & 7, 1, GenomeAnatomy.HeadLimit) },
+                    SequenceKind.Heads => layout with { Heads = Math.Min(first & 7, GenomeAnatomy.HeadLimit) },
                     _ => layout with { Eyes = Math.Min(GenomeAnatomy.EyeLimit, first & 15) },
                 };
                 if (rewritten == layout)

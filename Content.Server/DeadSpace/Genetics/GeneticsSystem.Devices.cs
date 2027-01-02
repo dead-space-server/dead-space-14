@@ -3,6 +3,8 @@
 using Content.Server.DeviceLinking.Systems;
 using Content.Shared.Botany.Items.Components;
 using Content.Shared.DeadSpace.Genetics;
+using Content.Shared.Destructible;
+using Content.Shared.Movement.Events;
 using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Humanoid;
@@ -33,6 +35,9 @@ public sealed partial class GeneticsSystem
         SubscribeLocalEvent<GeneticsWorkbenchComponent, AnchorStateChangedEvent>(OnConsoleAnchor);
         SubscribeLocalEvent<GeneticsIncubatorLinkComponent, LinkAttemptEvent>(OnIncubatorLinkAttempt);
         SubscribeLocalEvent<GeneticsIncubatorLinkComponent, PowerChangedEvent>(OnIncubatorPower);
+        SubscribeLocalEvent<GeneticsChamberComponent, DestructionEventArgs>(OnChamberDestroyed);
+        SubscribeLocalEvent<GeneticsChamberComponent, BreakageEventArgs>(OnChamberBroken);
+        SubscribeLocalEvent<GeneticsChamberComponent, ContainerRelayMovementEntityEvent>(OnChamberMovement);
         SubscribeLocalEvent<GeneticsChamberComponent, LinkAttemptEvent>(OnChamberLinkAttempt);
         SubscribeLocalEvent<GeneticsChamberComponent, InteractUsingEvent>(OnSeedInsert);
         SubscribeLocalEvent<GeneticsChamberComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
@@ -288,6 +293,28 @@ public sealed partial class GeneticsSystem
         InterruptCorrection(args.Entity);
         _appearance.SetData(chamber.Owner, GeneticsVisuals.Occupied, false);
         RefreshConnectedConsole(chamber.Comp);
+    }
+
+    private void OnChamberDestroyed(EntityUid uid, GeneticsChamberComponent chamber, DestructionEventArgs args)
+        => EvacuateChamber(uid, chamber);
+
+    private void OnChamberBroken(EntityUid uid, GeneticsChamberComponent chamber, BreakageEventArgs args)
+        => EvacuateChamber(uid, chamber);
+
+    private void EvacuateChamber(EntityUid uid, GeneticsChamberComponent chamber)
+    {
+        chamber.Locked = false;
+        if (Occupant(uid) is { } patient)
+            _containers.RemoveEntity(uid, patient);
+    }
+
+    private void OnChamberMovement(Entity<GeneticsChamberComponent> chamber, ref ContainerRelayMovementEntityEvent args)
+    {
+        if (chamber.Comp.Locked || Occupant(chamber.Owner) != args.Entity)
+            return;
+
+        EntityManager.System<Content.Shared.Climbing.Systems.ClimbSystem>().ForciblySetClimbing(args.Entity, chamber.Owner);
+        _containers.RemoveEntity(chamber.Owner, args.Entity);
     }
 
     private void OnChamberPower(Entity<GeneticsChamberComponent> chamber, ref PowerChangedEvent args)

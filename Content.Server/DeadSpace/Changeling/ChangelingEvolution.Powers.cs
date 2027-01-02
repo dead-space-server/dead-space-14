@@ -42,6 +42,13 @@ public sealed partial class ChangelingCarapaceComponent : Component
 }
 
 [RegisterComponent]
+public sealed partial class ChangelingChitinComponent : Component
+{
+    public TimeSpan End;
+    public EntityUid? Visual;
+}
+
+[RegisterComponent]
 public sealed partial class ChangelingEyeDurationComponent : Component
 {
     public TimeSpan End;
@@ -76,6 +83,9 @@ public sealed partial class ChangelingEvolutionSystem
         SubscribeLocalEvent<ChangelingEvolutionComponent, ChangelingChargedPowerEvent>(OnChargeFinished);
         SubscribeLocalEvent<ChangelingEvolutionComponent, EntityTerminatingEvent>(OnBodyDeleting);
         SubscribeLocalEvent<ChangelingMonstrosityComponent, DamageChangedEvent>(OnMonsterDamaged);
+        SubscribeLocalEvent<ChangelingChitinComponent, DamageModifyEvent>(OnChitinHit);
+        SubscribeLocalEvent<ChangelingChitinComponent, RefreshMovementSpeedModifiersEvent>(OnChitinSpeed);
+        SubscribeLocalEvent<ChangelingChitinComponent, ComponentShutdown>(OnChitinRemoved);
         SubscribeLocalEvent<ChangelingCarapaceComponent, DamageModifyEvent>(OnArmorHit);
         SubscribeLocalEvent<ChangelingCarapaceComponent, ComponentShutdown>(OnCarapaceShutdown);
         SubscribeLocalEvent<ChangelingCarapaceComponent, RefreshMovementSpeedModifiersEvent>(OnArmorSpeed);
@@ -83,6 +93,7 @@ public sealed partial class ChangelingEvolutionSystem
         SubscribeLocalEvent<ChangelingCarapaceComponent, AttackAttemptEvent>(OnShieldAttack);
         SubscribeLocalEvent<GunComponent, ShotAttemptedEvent>(OnShieldShot);
         InitializeTricks();
+        InitializeFollowers();
         SubscribeLocalEvent<ChangelingEvolutionComponent, Content.Shared.Changeling.ShadowMealCheck>(OnShadowMeal);
         SubscribeLocalEvent<MobStateComponent, Content.Shared.Weapons.Melee.Events.AttackedEvent>(OnFeastHit);
         SubscribeLocalEvent<ChangelingLentFaceComponent, ComponentShutdown>(OnFaceRemoved);
@@ -98,12 +109,12 @@ public sealed partial class ChangelingEvolutionSystem
                 ChangelingPower.ShedShell or ChangelingPower.ShieldShove => ChangelingForm.Greed,
             ChangelingPower.Eye or ChangelingPower.Sidestep or ChangelingPower.Hamstring or
                 ChangelingPower.Feint or ChangelingPower.FollowThrough => ChangelingForm.Wrath,
-            ChangelingPower.Compel or ChangelingPower.DisarmMind or ChangelingPower.Spear or
+            ChangelingPower.Recruit or ChangelingPower.Compel or ChangelingPower.DisarmMind or ChangelingPower.Spear or
                 ChangelingPower.SpearFan or ChangelingPower.HookSpear or ChangelingPower.TendonThread => ChangelingForm.Lust,
             ChangelingPower.Breach or ChangelingPower.Rush or ChangelingPower.Stomp or ChangelingPower.Shoulder or
                 ChangelingPower.Brace or ChangelingPower.HurlDebris => ChangelingForm.Sloth,
-            ChangelingPower.Eat or ChangelingPower.Sniff or ChangelingPower.Spit or ChangelingPower.Inhale or ChangelingPower.Jaws or ChangelingPower.Beam => ChangelingForm.Hunger,
-            ChangelingPower.ViewEye or ChangelingPower.ShadowEye or ChangelingPower.ShadowSnare or ChangelingPower.ShadowWatch or ChangelingPower.ShadowRealm => ChangelingForm.Pride,
+            ChangelingPower.Brood or ChangelingPower.Eat or ChangelingPower.Sniff or ChangelingPower.Spit or ChangelingPower.Inhale or ChangelingPower.Jaws or ChangelingPower.Beam => ChangelingForm.Hunger,
+            ChangelingPower.ShadowTrap or ChangelingPower.ViewEye or ChangelingPower.ShadowEye or ChangelingPower.ShadowSnare or ChangelingPower.ShadowWatch or ChangelingPower.ShadowRealm => ChangelingForm.Pride,
             _ => ChangelingForm.Honk,
         };
     }
@@ -116,7 +127,7 @@ public sealed partial class ChangelingEvolutionSystem
             return false;
         if (ent.Comp.Worm)
             return power == ChangelingPower.Bite ||
-                power == ChangelingPower.Eat && !_containers.IsEntityOrParentInContainer(ent.Owner);
+                power is ChangelingPower.Eat or ChangelingPower.Occupy && !_containers.IsEntityOrParentInContainer(ent.Owner);
 
         if (HasComp<ChangelingMonstrosityComponent>(ent))
             return (power is ChangelingPower.MonsterBite or ChangelingPower.MonsterGrasp or ChangelingPower.MonsterSweep) &&
@@ -139,12 +150,13 @@ public sealed partial class ChangelingEvolutionSystem
             ChangelingPower.Shield => Carapace(ent, genome, true),
             ChangelingPower.Eye => AbsoluteEye(ent, genome),
             ChangelingPower.Sniff => Sniff(ent),
+            ChangelingPower.Brood => CallBrood(ent),
             ChangelingPower.ViewEye => ViewEye(ent),
             ChangelingPower.ShadowRealm => SummonShadowRealm(ent, genome),
             ChangelingPower.HonkExit => HonkExit(ent, genome),
             ChangelingPower.SealWounds => SealWounds(ent, genome),
             ChangelingPower.ShedShell => ShedShell(ent),
-            ChangelingPower.FollowThrough => FocusAttack(ent),
+            ChangelingPower.FollowThrough => GrowChitin(ent),
             ChangelingPower.Stomp => Stomp(ent),
             ChangelingPower.Brace => Brace(ent),
             _ => false,
@@ -168,6 +180,7 @@ public sealed partial class ChangelingEvolutionSystem
             ChangelingPower.LendFace => LendFace(ent.Owner, genome, target),
             ChangelingPower.RecordFauna => RecordFauna(ent, genome, target),
             ChangelingPower.Eat => EatOrganic(ent, target),
+            ChangelingPower.Occupy => BeginOccupation(ent, target),
             ChangelingPower.Spear when HasComp<MobStateComponent>(target) =>
                 Charge(ent, args.Power, Transform(target).Coordinates, target, 0.65),
             ChangelingPower.Breach => IsOrdinaryWall(target)
@@ -186,6 +199,7 @@ public sealed partial class ChangelingEvolutionSystem
             ChangelingPower.Hamstring when _mobs.IsAlive(target) => ApplyPiercingDamage(ent, target, 8, 4),
             ChangelingPower.Feint when _mobs.IsAlive(target) => Trip(ent, target),
             ChangelingPower.Compel => Compel(ent, target),
+            ChangelingPower.Recruit => StartRecruitment(ent, target, genome),
             ChangelingPower.DisarmMind => DisarmMind(ent, target),
             ChangelingPower.HookSpear => Repel(ent, target),
             ChangelingPower.TendonThread => TendonThread(target),
@@ -203,6 +217,7 @@ public sealed partial class ChangelingEvolutionSystem
         args.Handled = args.Power switch
         {
             ChangelingPower.HurlDebris => HurlDebris(ent, point),
+            ChangelingPower.ShadowTrap => SetShadowTrap(ent, point),
             ChangelingPower.Spit => Spit(ent, point),
             ChangelingPower.Sidestep => Sidestep(ent, point),
             ChangelingPower.SpearFan when CanUseUltimate(ent, genome, 25) => Charge(ent, args.Power, point, null, 0.9),
@@ -352,7 +367,7 @@ public sealed partial class ChangelingEvolutionSystem
         if (shield)
             EnsureComp<ChangelingDiamondComponent>(body);
         else
-            armor.Visual = SpawnAtPosition("ChangelingCarapaceVisual", new EntityCoordinates(body, Vector2.Zero));
+            armor.Visual = SpawnAttachedTo("ChangelingCarapaceVisual", new EntityCoordinates(body, Vector2.Zero));
         _movement.RefreshMovementSpeedModifiers(body);
         return true;
     }
@@ -368,6 +383,25 @@ public sealed partial class ChangelingEvolutionSystem
             vitals.Shell = false;
             Dirty(ent, vitals);
         }
+    }
+
+    private static readonly EntProtoId ChitinArmor = "ClothingOuterArmorChangeling";
+
+    private void OnChitinHit(Entity<ChangelingChitinComponent> ent, ref DamageModifyEvent args)
+    {
+        if (_prototypes.Index(ChitinArmor)
+            .TryComp<Content.Shared.Armor.ArmorComponent>(out var armor, EntityManager.ComponentFactory))
+            args.Damage = DamageSpecifier.ApplyModifierSet(args.Damage, armor.Modifiers);
+    }
+
+    private void OnChitinSpeed(Entity<ChangelingChitinComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
+        => args.ModifySpeed(0.7375f, 0.7375f);
+
+    private void OnChitinRemoved(Entity<ChangelingChitinComponent> ent, ref ComponentShutdown args)
+    {
+        QueueDel(ent.Comp.Visual);
+        if (!TerminatingOrDeleted(ent.Owner))
+            SetChitin(ent.Owner, false);
     }
 
     private void OnArmorHit(Entity<ChangelingCarapaceComponent> ent, ref DamageModifyEvent args)
@@ -413,8 +447,16 @@ public sealed partial class ChangelingEvolutionSystem
         return true;
     }
 
-    internal bool TendonThread(EntityUid target) => _mobs.IsAlive(target) &&
-        !ChangelingSkills.IsIpc(EntityManager, target) && Slow(target, 4, 0.62f);
+    internal bool TendonThread(EntityUid target)
+    {
+        if (!_mobs.IsAlive(target) || ChangelingSkills.IsIpc(EntityManager, target) || !Slow(target, 4, 0.62f))
+            return false;
+
+        var thread = EnsureComp<ChangelingThreadComponent>(target);
+        thread.End = _timing.CurTime + TimeSpan.FromSeconds(4);
+        Dirty(target, thread);
+        return true;
+    }
 
     private bool Slow(EntityUid target, double seconds, float speed)
         => _slowdown.TryUpdateMovementSpeedModDuration(target, MovementModStatusSystem.TaserSlowdown, TimeSpan.FromSeconds(seconds), speed);
@@ -652,12 +694,12 @@ public sealed partial class ChangelingEvolutionSystem
                     EntityManager.System<AbsorbedVoiceSystem>().Remember(mind, genome, target);
                     meals++;
                 }
-                ChangeReserve(ent, OrganicValue(target, false));
+                ChangeReserve(ent, OrganicValue(target));
                 QueueDel(target);
                 continue;
             }
 
-            var amount = OrganicValue(target, false);
+            var amount = OrganicValue(target);
             if (amount <= 0)
                 continue;
             ChangeReserve(ent, amount);
@@ -757,6 +799,7 @@ public sealed partial class ChangelingEvolutionSystem
 
     private void ClearPowers(EntityUid body)
     {
+        RemComp<ChangelingChitinComponent>(body);
         var refresh = RemComp<ChangelingCarapaceComponent>(body);
         refresh |= RemComp<ChangelingHeavyHaulComponent>(body);
         if (refresh)
@@ -764,6 +807,7 @@ public sealed partial class ChangelingEvolutionSystem
         RemComp<ChangelingAbsoluteEyeComponent>(body);
         RemComp<ChangelingEyeDurationComponent>(body);
         ClearShadow(body);
+        ClearFollowers(body);
         if (TryComp<ChangelingRemoteEyeComponent>(body, out var remote))
             LeaveEye(body, remote);
         if (RemComp<ChangelingScentComponent>(body))
@@ -773,6 +817,7 @@ public sealed partial class ChangelingEvolutionSystem
     private void OnBodyDeleting(Entity<ChangelingEvolutionComponent> ent, ref EntityTerminatingEvent args)
     {
         ClearEye(ent);
+        ClearFollowers(ent.Owner);
         if (ent.Comp.Dragon)
             ReleaseStomach(ent);
     }
@@ -781,6 +826,16 @@ public sealed partial class ChangelingEvolutionSystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
+        var threads = EntityQueryEnumerator<ChangelingThreadComponent>();
+        while (threads.MoveNext(out var victim, out var thread))
+            if (thread.End <= now)
+                RemComp<ChangelingThreadComponent>(victim);
+
+        var shells = EntityQueryEnumerator<ChangelingChitinComponent>();
+        while (shells.MoveNext(out var body, out var shell))
+            if (shell.End <= now)
+                RemComp<ChangelingChitinComponent>(body);
+
         var armor = EntityQueryEnumerator<ChangelingCarapaceComponent>();
         while (armor.MoveNext(out var owner, out var carapace))
         {
@@ -797,6 +852,7 @@ public sealed partial class ChangelingEvolutionSystem
             RemComp<ChangelingAbsoluteEyeComponent>(owner);
             RemComp<ChangelingEyeDurationComponent>(owner);
         }
+        UpdateFollowers(now);
         UpdateCompelled(now);
         UpdateDragonMeals();
         UpdateTricks(now);

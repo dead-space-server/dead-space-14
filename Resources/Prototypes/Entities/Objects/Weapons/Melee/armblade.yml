@@ -35,6 +35,7 @@
     parryableWeapons:
       tags:
       - ParryStandardWeapon
+      - CombatKnife
   - type: Tag
     tags:
     - ParryStandardWeapon

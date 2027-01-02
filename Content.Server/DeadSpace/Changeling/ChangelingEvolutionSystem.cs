@@ -170,7 +170,8 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
             MainForms.Count(genome.Forms.Contains), Biomass(ent), ent.Comp.Worm ? ChangelingGenomeComponent.RegrowCost : 0,
             !ent.Comp.Worm && HasComp<ChangelingMorphComponent>(ent),
             CompOrNull<ChangelingMonstrosityComponent>(ent)?.CurrentDrain ?? -1, genome.UltimateReady,
-            genome.Profile.Pair, Faces(ent, genome), genome.Profile.Face is { } face ? GetNetEntity(face).ToString() : null);
+            genome.Profile.Pair, Faces(ent, genome), genome.Profile.Face is { } face ? GetNetEntity(face).ToString() : null,
+            CompOrNull<ChangelingJobMaskComponent>(ent)?.Icon);
         _ui.SetUiState(ent.Owner, ChangelingEvolutionUi.Key, state);
         if (ent.Comp.QuickAction != null)
             _ui.SetUiState(ent.Owner, ChangelingEvolutionUi.Quick, state);
@@ -184,6 +185,20 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
             args.Actor != ent.Owner || args.UiKey is not ChangelingEvolutionUi.Key && !fromDisguises ||
             !TryGenome(ent, out var mind, out var genome) || !CanOperate(ent, args.Command, args.Form, args.Morph, genome))
             return;
+
+        if (args.Command == ChangelingGenomeCommand.JobIcon)
+        {
+            var selected = args.Morph;
+            if (!TryComp<ChangelingJobMaskComponent>(ent, out var mask) ||
+                selected != null && !_prototypes.EnumeratePrototypes<Content.Shared.Roles.JobPrototype>()
+                    .Any(job => job.Icon.Id == selected))
+                return;
+
+            mask.Icon = selected;
+            Dirty(ent.Owner, mask);
+            Refresh(ent, genome);
+            return;
+        }
 
         if (args.Command is ChangelingGenomeCommand.Pair or ChangelingGenomeCommand.Face)
         {
@@ -241,6 +256,7 @@ public sealed partial class ChangelingEvolutionSystem : EntitySystem
 
         return command switch
         {
+            ChangelingGenomeCommand.JobIcon => genome.Forms.Contains(ChangelingForm.Envy),
             ChangelingGenomeCommand.Pair or ChangelingGenomeCommand.Face => !ent.Comp.Dragon && genome.Primary != null,
             ChangelingGenomeCommand.Select => genome.Primary == null && MainForms.Contains(form),
             ChangelingGenomeCommand.Implant => genome.Primary != null && genome.Samples.Contains(form) && !genome.Forms.Contains(form),

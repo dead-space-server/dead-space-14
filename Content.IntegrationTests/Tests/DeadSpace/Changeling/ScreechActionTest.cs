@@ -108,6 +108,7 @@ public sealed class ScreechActionTest
                         "ActionChangelingGenome",
                         "ActionChangelingEscape",
                         "ActionChangelingWormBite",
+                        "ActionChangelingOccupy",
                         "ActionChangelingMonsterBite",
                         "ActionChangelingMonsterGrasp",
                         "ActionChangelingMonsterSweep",
@@ -229,7 +230,7 @@ public sealed class ScreechActionTest
                     .ToArray();
                 var drain = form is not (ChangelingForm.Envy or ChangelingForm.Hunger);
                 Assert.That(granted.Contains("ActionChangelingDrainGenome"), Is.EqualTo(drain));
-                var expected = form == ChangelingForm.Hunger ? 7 : 8;
+                var expected = form is ChangelingForm.Pride or ChangelingForm.Lust ? 9 : 8;
                 Assert.That(granted.Contains("ActionChangelingLendFace"), Is.EqualTo(form == ChangelingForm.Envy));
                 Assert.That(granted.Distinct().Count(), Is.EqualTo(expected), form.ToString());
                 Assert.That(granted, Has.Length.EqualTo(expected), $"{form} grants a duplicate action.");

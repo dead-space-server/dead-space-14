@@ -103,11 +103,11 @@ changeling-disarm-reach = Get within 1.5 tiles or compel the target first.
 changeling-empty-hand = The active hand is empty or the item cannot be dropped.
 changeling-open-hand = You involuntarily release your grip.
 ent-ActionChangelingCompel = Suggest approach
-    .desc = A humanoid follows you for 6 s. Damage to the target, cover, or distance breaks the link. Mindshields and other changelings resist.
+    .desc = A humanoid follows you for 8 s and cannot speak, lie down or use their hands. Damage to the target, cover, or distance breaks the link. Mindshields and other changelings resist.
 ent-ActionChangelingDisarmMind = Suggest release
-    .desc = Make a humanoid drop their held item within 1.5 tiles or 5 while following you. Mindshields and changelings resist.
+    .desc = Make a humanoid throw their held item away within 1.5 tiles or 5 while following you. Mindshields and changelings resist.
 ent-ActionChangelingDrainGenome = Extract genome
-    .desc = Stay next to a carrier for 5 seconds to extract a genome sample. The target must be alive and out of critical condition when you start and finish. Deals 50 caustic and 25 cellular damage. The target keeps their identity.
+    .desc = Stay next to a carrier for 5 seconds to extract a genome sample. The target must be dead or in critical condition at the start and end. Deals 50 caustic and 25 cellular damage. The target keeps their identity.
 ent-ActionChangelingQuickForm = Reflexes
     .desc = Pick an implanted gene and use one of its abilities. With one gene, the ability wheel opens directly.
 
@@ -148,3 +148,31 @@ reagent-name-changeling-resin = sticky saliva
 reagent-desc-changeling-resin = A viscous yellow-green secretion that dries quickly.
 changeling-beam-spent = Beam recharging for 15 minutes. Characters devoured this shot - { $count }. Total bonus +{ $bonus } biomass/s.
 changeling-beam-charge = Beam cooldown { $minutes } min. Shared ultimate cooldown { $seconds } s.
+
+ent-ActionChangelingOccupy = Occupy a corpse
+    .desc = Spend 40 biomass to inhabit a dead humanoid or monkey. Hold still for five seconds.
+
+changeling-occupy-invalid = You need 40 biomass and a nearby dead humanoid or monkey.
+
+changeling-worm-bite-victim = The worm bites into your hand!
+changeling-cocoon-sticky = The items are stuck fast to the body!
+changeling-command-come = Come here!
+changeling-command-throw = Throw it!
+changeling-sting-pain = A sharp sting! Something is moving under your skin.
+changeling-icon-default = Use ID card
+changeling-icon-label = HUD job icon
+changeling-role-thrall = Changeling thrall
+changeling-recruit-warning = { $owner } is taking control of your mind! Move away or interrupt them!
+changeling-recruit-brief = You are bound to { $owner }. Follow their orders, help them and keep their identity secret.
+changeling-recruit-success = { $victim } now obeys you.
+changeling-brood-command = Point at an enemy to attack or at the floor to recall your worms.
+changeling-trap-limit = Place up to three traps with room between them.
+changeling-trap-hit = Shadows bind your feet!
+ent-ActionChangelingRecruit = Bind a thrall
+    .desc = Bind one humanoid in five seconds. The target is warned. Mindshields and IPCs resist.
+ent-ActionChangelingBrood = Call the brood
+    .desc = Three worms follow you for 60 seconds. Point to attack a target or return to you.
+ent-ActionChangelingShadowTrap = Lay a shadow trap
+    .desc = Place up to three traps in shadows for 90 seconds. They arm after a second and slow victims by 92% for three seconds.
+ent-MobChangelingFamiliar = ravenous worm
+ent-ChangelingShadowTrap = shadow trap

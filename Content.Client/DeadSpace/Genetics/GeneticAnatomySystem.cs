@@ -1,6 +1,9 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
+using Content.Shared.Clothing;
+using Content.Shared.Inventory;
+using Content.Shared.Inventory.Events;
 using Content.Shared.DeadSpace.Genetics;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -17,6 +20,7 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
 {
     private static readonly SpriteSpecifier.Rsi Eye = new(new ResPath("/Textures/_DeadSpace/Genetics/ocular.rsi"), "eye");
     private static readonly ProtoId<ShaderPrototype> EyeSheen = "GeneticEyeSheen";
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MarkingManager _geneticMarkings = default!;
     [Dependency] private SpriteSystem _sprites = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -26,6 +30,20 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<GeneticPhenotypeComponent, GeneticAnatomyChangedEvent>(OnAnatomyChanged);
+        SubscribeLocalEvent<GeneticPhenotypeComponent, DidEquipEvent>(OnEquip);
+        SubscribeLocalEvent<GeneticPhenotypeComponent, DidUnequipEvent>(OnUnequip);
+    }
+
+    private void OnEquip(Entity<GeneticPhenotypeComponent> ent, ref DidEquipEvent args)
+    {
+        if (TryComp<GeneticSpriteLayersComponent>(ent, out var layers))
+            layers.Refresh = true;
+    }
+
+    private void OnUnequip(Entity<GeneticPhenotypeComponent> ent, ref DidUnequipEvent args)
+    {
+        if (TryComp<GeneticSpriteLayersComponent>(ent, out var layers))
+            layers.Refresh = true;
     }
 
     private void OnAnatomyChanged(Entity<GeneticPhenotypeComponent> ent, ref GeneticAnatomyChangedEvent args)
@@ -40,8 +58,11 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
         while (layers.MoveNext(out var uid, out var genetics, out var sprite, out var xform))
         {
             var facing = GetFacing(sprite, xform);
-            if (genetics.Facing != facing)
+            if (genetics.Refresh || genetics.Facing != facing)
+            {
+                genetics.Refresh = false;
                 UpdateLayers(uid);
+            }
         }
     }
 
@@ -90,6 +111,16 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
         if (!hasChanges && !HasComp<GeneticSpriteLayersComponent>(uid))
             return;
 
+        if (TryComp<GeneticSpriteLayersComponent>(uid, out var old))
+        {
+            foreach (var key in old.Equipment)
+            {
+                if (_sprites.LayerMapTryGet((uid, sprite), key, out var index, false))
+                    sprite[index].Visible = false;
+            }
+            old.Equipment.Clear();
+        }
+
         var facing = GetFacing(sprite, Transform(uid));
         if (hasChanges)
         {
@@ -118,11 +149,11 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
             var right = index % 2 == 0;
             var side = right == (facing == RsiDirection.North) ? 1f : -1f;
             var row = index / 2;
-            var armVisible = !profile || right == (facing == RsiDirection.East);
+            var armVisible = !profile || right == (facing == RsiDirection.East) || (phenotype.Appendages.Arms & (1 << (index ^ 1))) == 0;
             var armScale = (phenotype.Appendages.AtrophiedArms & bit) != 0 ? 0.72f : 1f;
             var legScale = (phenotype.Appendages.AtrophiedLegs & bit) != 0 ? 0.78f : 1f;
-            var armTilt = Angle.FromDegrees(side * (33 + row * 6));
-            var legTilt = Angle.FromDegrees(side * (28 + row * 7));
+            var armTilt = Angle.FromDegrees(side * (profile ? 21 + row * 5 : 33 + row * 6));
+            var legTilt = Angle.FromDegrees(side * (profile ? 16 + row * 5 : 28 + row * 7));
             var shoulder = JointOffset(new Vector2(side * (profile ? 2.5f : 5f), profile ? 3f : 4f),
                 new Vector2(side * (profile ? 2.5f : 4.5f), 3f - row * 1.15f), armTilt, armScale);
             var pelvis = JointOffset(new Vector2(side * (profile ? 0.75f : 2.5f), -7.5f),
@@ -146,15 +177,53 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
                 pelvis, legTilt, (phenotype.Appendages.Legs & bit) != 0, legScale);
             SetLayer(uid, sprite, appearance, $"genetic-foot-{index}", right ? HumanoidVisualLayers.RFoot : HumanoidVisualLayers.LFoot,
                 pelvis, legTilt, (phenotype.Appendages.Feet & bit) != 0, legScale);
+            if (extras != null && armVisible && (phenotype.Appendages.Hands & bit) != 0)
+                DrawEquipment(uid, sprite, extras, index, "gloves", shoulder, armTilt);
+            if (extras != null && (phenotype.Appendages.Feet & bit) != 0)
+                DrawEquipment(uid, sprite, extras, index, "shoes", pelvis, legTilt);
+
             if (index >= GenomeAnatomy.HeadLimit)
                 continue;
 
-            var headTilt = Angle.FromDegrees(-side * (31 + row * 29));
+            var headTilt = Angle.FromDegrees(-side * (profile ? 14 + row * 8 : 24 + row * 18));
             var neckX = facing == RsiDirection.East ? 1f : 0f;
             var head = JointOffset(new Vector2(neckX, profile ? 5.5f : 6f),
-                new Vector2(neckX + side * (3.25f + row * 0.7f), 5f - row * 2.5f), headTilt, 1f);
-            var hasHead = (phenotype.Appendages.Heads & bit) != 0 && armVisible;
+                new Vector2(neckX + side * (profile ? 4f + row * 2f : 4.5f + row), 5f - row * 3f), headTilt, 1f);
+            var hasHead = (phenotype.Appendages.Heads & bit) != 0;
             SetLayer(uid, sprite, appearance, $"genetic-head-{index}", HumanoidVisualLayers.Head, head, headTilt, hasHead);
+            if (hasHead && extras != null)
+            {
+                foreach (var slot in GeneticEquipmentSlot.HeadSlots)
+                    DrawEquipment(uid, sprite, extras, index, slot, head, headTilt);
+            }
+        }
+    }
+
+    private void DrawEquipment(EntityUid uid, SpriteComponent sprite, GeneticSpriteLayersComponent layers,
+        int index, string slot, Vector2 offset, Angle angle)
+    {
+        var single = slot is not ("gloves" or "shoes");
+        var name = new GeneticEquipmentSlot(slot, single ? index : index / 2).Name;
+        if (!_inventory.TryGetSlotEntity(uid, name, out var item))
+        {
+            if (slot is not ("head" or "gloves" or "shoes") || !_inventory.TryGetSlotEntity(uid, slot, out item))
+                return;
+        }
+
+        var visuals = new GetEquipmentVisualsEvent(uid, slot);
+        RaiseLocalEvent(item.Value, visuals);
+        var number = 0;
+        foreach (var (_, data) in visuals.Layers)
+        {
+            var key = $"genetic-cover-{slot}-{index}-{number++}";
+            var layer = _sprites.LayerMapReserve((uid, sprite), key);
+            layers.Equipment.Add(key);
+            if (data.RsiPath == null && data.TexturePath == null && TryComp<SpriteComponent>(item, out var clothing))
+                _sprites.LayerSetRsi((uid, sprite), layer, clothing.BaseRSI);
+            _sprites.LayerSetData((uid, sprite), layer, data);
+            _sprites.LayerSetOffset((uid, sprite), layer, offset);
+            _sprites.LayerSetRotation((uid, sprite), layer, angle);
+            sprite[layer].Visible = true;
         }
     }
 
@@ -212,7 +281,8 @@ public sealed partial class GeneticAnatomySystem : EntitySystem
 
     private static Vector2 JointOffset(Vector2 pivot, Vector2 socket, Angle rotation, float scale)
     {
-        return (socket - rotation.RotateVec(pivot * scale)) / EyeManager.PixelsPerMeter;
+        var offset = socket - rotation.RotateVec(pivot * scale);
+        return new Vector2(MathF.Round(offset.X), MathF.Round(offset.Y)) / EyeManager.PixelsPerMeter;
     }
 
     private void UpdateEyes(EntityUid uid, SpriteComponent sprite, HumanoidAppearanceComponent appearance, int count,
@@ -274,5 +344,7 @@ public sealed partial class GeneticSpriteLayersComponent : Component
 {
     public RsiDirection Facing;
     public bool SkinTinted;
+    public bool Refresh;
+    public readonly HashSet<string> Equipment = new();
     public readonly Dictionary<int, HashSet<string>> Held = new();
 }

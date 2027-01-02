@@ -1,7 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using System.Numerics;
-using Content.Shared.DeadSpace.Body.Limbs;
 using Content.Shared.DeadSpace.Changeling;
 using Content.Shared.Physics;
 using Content.Shared.Weapons.Ranged.Components;
@@ -29,7 +28,7 @@ public sealed partial class ChangelingEvolutionSystem
     }
 
     private bool IsAimingGun(EntityUid shooter)
-        => _mobs.IsAlive(shooter) && TryComp<LimbAimComponent>(shooter, out var aim) && aim.Aiming &&
+        => _mobs.IsAlive(shooter) &&
             _hands.TryGetActiveItem(shooter, out var item) && HasComp<GunComponent>(item.Value);
 
     private void OnAimSample(ChangelingAimSample message, EntitySessionEventArgs args)

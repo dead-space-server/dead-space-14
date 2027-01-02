@@ -16,7 +16,7 @@ public sealed class ChangelingHeadlessSystem : EntitySystem
 
     private void OnBrainLeaves(Entity<ChangelingIdentityComponent> ent, ref BrainMindTransferAttemptEvent args)
     {
-        if (Stasis(ent.Owner) != null)
+        if (HasComp<ChangelingEvolutionComponent>(ent) || Stasis(ent.Owner) != null)
             args.Cancelled = true;
     }
 

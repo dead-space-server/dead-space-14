@@ -51,3 +51,4 @@ genetics-resonance-aggression-warning = Голоса сливаются в од�
 genetics-resonance-conversion-warning = Сигнал заглушает мысли. Тело перестраивается.
 genetics-resonance-role = Некроморф
 genetics-resonance-role-objective = Действуй вместе с некроморфами и уничтожай живых.
+genetics-captive-address = Сознания поглощённых жертв обнаружены по адресу { $address }.

@@ -42,8 +42,6 @@
   - type: DragInsertContainer
     containerId: subject
     entryDelay: 2
-  - type: ExitContainerOnMove
-    containerId: subject
   - type: ContainerContainer
     containers:
       subject: !type:ContainerSlot

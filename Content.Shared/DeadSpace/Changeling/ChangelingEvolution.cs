@@ -44,6 +44,7 @@ public enum ChangelingGenomeCommand : byte
     Revert,
     Pair,
     Face,
+    JobIcon,
 }
 
 [Serializable, NetSerializable]
@@ -74,7 +75,8 @@ public sealed class ChangelingGenomeState(
     TimeSpan ultimateReady = default,
     ChangelingPair pair = ChangelingPair.None,
     ChangelingFace[]? faces = null,
-    string? face = null) : BoundUserInterfaceState
+    string? face = null,
+    string? jobIcon = null) : BoundUserInterfaceState
 {
     public ChangelingForm? Primary { get; } = primary;
     public ChangelingGeneEntry[] Genes { get; } = genes;
@@ -87,6 +89,7 @@ public sealed class ChangelingGenomeState(
     public ChangelingPair Pair { get; } = pair;
     public ChangelingFace[] Faces { get; } = faces ?? [];
     public string? Face { get; } = face;
+    public string? JobIcon { get; } = jobIcon;
     public int MonsterDrain { get; } = monsterDrain;
 }
 
@@ -123,6 +126,18 @@ public sealed partial class ChangelingDrainGenomeEvent : EntityTargetActionEvent
 [Serializable, NetSerializable]
 public sealed partial class ChangelingDrainGenomeDoAfterEvent : SimpleDoAfterEvent;
 
+[Serializable, NetSerializable]
+public sealed partial class ChangelingOccupyDoAfterEvent : SimpleDoAfterEvent;
+
+[Serializable, NetSerializable]
+public sealed partial class ChangelingRecruitDoAfterEvent : SimpleDoAfterEvent;
+
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+public sealed partial class ChangelingJobMaskComponent : Component
+{
+    [AutoNetworkedField] public string? Icon;
+}
+
 public enum ChangelingPower : byte
 {
     RecordFauna,
@@ -131,6 +146,10 @@ public enum ChangelingPower : byte
     Eat,
     Sniff,
     Bite,
+    Occupy,
+    Recruit,
+    Brood,
+    ShadowTrap,
     Carapace,
     Shield,
     Eye,

@@ -12,9 +12,11 @@ public sealed partial class ChangelingGenomeComponent : Component
 {
     public const int GeneCount = 7;
     public const int Capacity = 100;
-    public const int RegrowCost = 55;
+    public const int RegrowCost = 80;
+    public const int OccupyCost = 40;
     public ChangelingProfile Profile = new();
     public EntityUid? Origin;
+    public EntityUid? Thrall;
     public int LastVoice { get => Profile.LastVoice; set => Profile.LastVoice = value; }
     public ChangelingForm? Primary { get => Profile.Primary; set => Profile.Primary = value; }
     public HashSet<ChangelingForm> Forms => Profile.Forms;

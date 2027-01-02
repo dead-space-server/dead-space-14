@@ -83,6 +83,15 @@ public sealed partial class ChangelingAbsoluteEyeSystem
                         .FirstOrDefault(animal => animal.AlternateBodies.Contains(new EntProtoId(prototype.ID)));
                 return form != null && ChangelingSkills.AllowedFauna.Contains(form.Animal) &&
                     vitals?.Animals.Any(animal => animal.Id == form.Animal.Id) != true;
+            case "ActionChangelingOccupy":
+                return _mobs.IsDead(target) && (person || prototype?.ID == "MobMonkey") &&
+                    !ChangelingSkills.IsIpc(EntityManager, target) && !HasComp<ChangelingEvolutionComponent>(target);
+            case "ActionChangelingDrainGenome":
+                return person && (_mobs.IsCritical(target) || _mobs.IsDead(target)) &&
+                    !ChangelingSkills.IsIpc(EntityManager, target) && !HasComp<ChangelingEvolutionComponent>(target);
+            case "ActionChangelingRecruit":
+                return person && alive && !ChangelingSkills.IsIpc(EntityManager, target) &&
+                    !HasComp<ChangelingEvolutionComponent>(target);
             case "ActionChangelingDevour":
                 return _devour.CanDevour(viewer, target, showPopup: false);
             case "ActionChangelingBreach":
@@ -180,6 +189,22 @@ public sealed partial class ChangelingAbsoluteEyeSystem
             if (sys.TryComp<ChangelingShadowBoundComponent>(viewer, out var bound) &&
                 sys.Exists(bound.Anchor) && sys._transform.GetMapCoordinates(bound.Anchor).MapId == args.MapId)
                 Outline(handle, bound.Anchor, bound.Tiles, Shadow);
+            var threads = sys.EntityQueryEnumerator<ChangelingThreadComponent>();
+            while (threads.MoveNext(out var caught, out var thread))
+            {
+                var point = sys._transform.GetMapCoordinates(caught);
+                if (point.MapId != args.MapId || thread.End <= sys._timing.CurTime)
+                    continue;
+
+                var pos = point.Position;
+                for (var i = -1; i <= 1; i++)
+                {
+                    var y = i * 0.16f;
+                    Line(handle, pos + new Vector2(-0.31f, y - 0.09f), pos + new Vector2(0.31f, y + 0.09f), Link);
+                    Line(handle, pos + new Vector2(-0.31f, y + 0.09f), pos + new Vector2(0.31f, y - 0.09f), Link);
+                }
+            }
+
             var links = sys.EntityQueryEnumerator<ChangelingCompelledComponent>();
             while (links.MoveNext(out var victim, out var link))
             {

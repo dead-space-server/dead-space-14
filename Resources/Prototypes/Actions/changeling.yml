@@ -133,13 +133,13 @@
   parent: BaseAction
   id: ActionChangelingStingDna
   name: Extract DNA
-  description: "Sneakily absorb the identity of unsuspecting victims. Does not grant DNA to your store or objective progress. \n\nRequires 50 Chemicals."
+  description: "Copy an identity with a painful sting that activates two harmful genes. Does not grant DNA to your store or objective progress. \n\nRequires 50 Chemicals."
   components:
   - type: Action
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: extract_dna_off }
     itemIconStyle: BigAction
     priority: 1
-    useDelay: 20
+    useDelay: 120
     raiseOnUser: true
   - type: ActionRequireSatiation
     satiation: Chemicals

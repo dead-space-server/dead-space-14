@@ -51,3 +51,4 @@ genetics-resonance-role = Necromorph
 genetics-resonance-role-objective = Work with the necromorphs and eliminate the living.
 genetics-beam-wide = Scattered
 genetics-beam-tight = Focused
+genetics-captive-address = Absorbed minds detected at address { $address }.

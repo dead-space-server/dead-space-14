@@ -219,6 +219,23 @@ public sealed partial class GeneticsSystem
             _popup.PopupEntity(Loc.GetString("genetics-trial-mutation", ("gene", Loc.GetString(mutation.Name))), patient, patient);
     }
 
+    internal void StingMutations(EntityUid patient)
+    {
+        string[] penalties = ["GeneticsSlowFibers", "GeneticsMonochromacy", "GeneticsParacusia", "GeneticsVessels", "GeneticsHunger"];
+        _random.Shuffle(penalties);
+        var count = 0;
+        foreach (var id in penalties)
+        {
+            var gene = _prototypes.Index<GeneticTraitPrototype>(id);
+            if (gene.Load >= 0 || !Introduce(patient, [gene]))
+                continue;
+
+            _popup.PopupEntity(Loc.GetString("genetics-trial-mutation", ("gene", Loc.GetString(gene.Name))), patient, patient);
+            if (++count == 2)
+                break;
+        }
+    }
+
     private EntProtoId? InjectionMorph(EntityUid patient, GenomeComponent genome, IReadOnlyList<GeneticTraitPrototype> traits)
     {
         if (AnimalForm(patient) is not { } form)

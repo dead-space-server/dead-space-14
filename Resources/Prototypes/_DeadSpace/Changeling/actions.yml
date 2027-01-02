@@ -196,7 +196,7 @@
   parent: BaseAction
   id: ActionChangelingEatOrganic
   name: Digest into biomass
-  description: Target nearby food, plant seeds, or an organic item to convert it into biomass. In Hunger form you can also target animal carcasses.
+  description: Target nearby food, plant seeds, or an organic item to convert it into biomass. Worms and Hunger can also digest animal carcasses.
   components:
   - type: Action
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: eat_organic }
@@ -539,7 +539,7 @@
   parent: BaseAction
   id: ActionChangelingDrainGenome
   name: Extract genome
-  description: Stay close for five seconds to extract a compatible genome. Deals 50 caustic and 25 cellular damage without absorbing the victim's identity.
+  description: Stay close to a critical or dead carrier for five seconds to extract a compatible genome. Deals 50 caustic and 25 cellular damage without absorbing the victim's identity.
   components:
   - type: Action
     icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: devour }
@@ -549,3 +549,59 @@
     range: 1.5
   - type: EntityTargetAction
     event: !type:ChangelingDrainGenomeEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingOccupy
+  name: Occupy a corpse
+  description: Spend 40 biomass to inhabit a dead humanoid or monkey. Takes five seconds.
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: take_over_corpse }
+    useDelay: 1
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    canTargetSelf: false
+    event: !type:ChangelingEntityPowerEvent
+      power: Occupy
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingRecruit
+  name: Bind a thrall
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: form_lust }
+    useDelay: 90
+  - type: TargetAction
+    range: 1.5
+  - type: EntityTargetAction
+    event: !type:ChangelingEntityPowerEvent
+      power: Recruit
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingBrood
+  name: Call the brood
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: form_hunger }
+    useDelay: 75
+  - type: InstantAction
+    event: !type:ChangelingInstantPowerEvent
+      power: Brood
+
+- type: entity
+  parent: BaseAction
+  id: ActionChangelingShadowTrap
+  name: Lay a shadow trap
+  components:
+  - type: Action
+    icon: { sprite: _DeadSpace/Changeling/actions.rsi, state: form_pride }
+    useDelay: 20
+  - type: TargetAction
+    range: 5
+  - type: WorldTargetAction
+    event: !type:ChangelingWorldPowerEvent
+      power: ShadowTrap

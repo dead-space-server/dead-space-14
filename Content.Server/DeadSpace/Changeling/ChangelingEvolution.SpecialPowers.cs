@@ -95,17 +95,31 @@ public sealed partial class ChangelingEvolutionSystem
         _movement.RefreshMovementSpeedModifiers(user);
         BreakStun(user);
         SpawnAtPosition("ChangelingWallDebris", Transform(user).Coordinates);
+        var stamina = EntityManager.System<Content.Shared.Damage.Systems.SharedStaminaSystem>();
+        stamina.TryExitStaminaCritical(user);
+        stamina.TakeStaminaDamage(user, -100f, visual: false, ignoreResist: true);
         return true;
     }
 
-    private bool FocusAttack(EntityUid user)
+    private bool GrowChitin(EntityUid user)
     {
-        if (HasComp<ChangelingEyeDurationComponent>(user))
+        if (HasComp<ChangelingChitinComponent>(user))
             return false;
 
-        EnsureComp<ChangelingAbsoluteEyeComponent>(user);
-        EnsureComp<ChangelingEyeDurationComponent>(user).End = _timing.CurTime + TimeSpan.FromSeconds(3);
+        var shell = AddComp<ChangelingChitinComponent>(user);
+        shell.End = _timing.CurTime + TimeSpan.FromSeconds(50);
+        shell.Visual = SpawnAttachedTo("ChangelingChitinVisual", new EntityCoordinates(user, Vector2.Zero));
+        SetChitin(user, true);
         return true;
+    }
+
+    private void SetChitin(EntityUid user, bool active)
+    {
+        var vitals = EnsureComp<ChangelingVitalsComponent>(user);
+        vitals.Chitin = active;
+        Dirty(user, vitals);
+        ChangeReserve(user, 0);
+        _movement.RefreshMovementSpeedModifiers(user);
     }
 
     private bool PushLiving(EntityUid user, EntityUid target, float distance)

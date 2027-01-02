@@ -165,7 +165,7 @@ public sealed partial class GeneticsSystem
             return;
         }
 
-        if (!PromoteHead(body, head, phenotype) && AttachedHeads(body).Length > 0 &&
+        if (!PromoteHead(body, head, phenotype) && !HasComp<Content.Shared.DeadSpace.Changeling.ChangelingEvolutionComponent>(body) &&
             TryComp<LimbBodyComponent>(body, out var limbs) && limbs.HeadVital)
             _wounds.KillByLimbs(body, limbs);
     }
@@ -180,10 +180,12 @@ public sealed partial class GeneticsSystem
         if (remaining is not { } successor)
             return false;
 
-        if (_cranialMind.TryGetMind(body, out var original, out var originalMind))
-            _cranialMind.TransferTo(original, null, ghostCheckOverride: true, mind: originalMind);
         if (_cranialMind.TryGetMind(successor, out var guest, out var guestMind))
+        {
+            if (_cranialMind.TryGetMind(body, out var original, out var originalMind))
+                _cranialMind.TransferTo(original, null, ghostCheckOverride: true, mind: originalMind);
             _cranialMind.TransferTo(guest, body.Owner, ghostCheckOverride: true, mind: guestMind);
+        }
 
         var eyeDamage = CompOrNull<BlindableComponent>(successor)?.EyeDamage ?? 0;
         ReleaseSecondaryHead(successor, killOccupant: false);

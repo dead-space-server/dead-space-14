@@ -183,6 +183,7 @@ public sealed partial class GenomeComponent : Component
     [DataField] public GenomeAnatomy? AnatomyProgram;
     public readonly Dictionary<(BodyPartType Type, int Index), EntityUid> ExtraParts = new();
     public readonly Dictionary<EntityUid, (EntityUid Parent, string Slot, BodyPartType Type)> SuspendedParts = new();
+    public readonly Dictionary<EntityUid, List<Content.Shared.Humanoid.HumanoidVisualLayers>> SuspendedLayers = new();
     public readonly Dictionary<EntityUid, EntityUid> HeadBrains = new();
     public readonly HashSet<EntityUid> InactiveHeads = new();
     public bool RewritingAnatomy;

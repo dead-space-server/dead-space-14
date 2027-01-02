@@ -102,6 +102,7 @@ public sealed class ChromosomeTest
                 var sting = new Content.Shared.Changeling.Systems.ChangelingStingDnaEvent { Performer = host, Target = donor };
                 em.EventBus.RaiseLocalEvent(host, sting);
                 Assert.That(sting.Handled, Is.True);
+                Assert.That(em.GetComponent<GenomeComponent>(donor).Active, Has.Count.EqualTo(2));
                 Assert.That(server.System<Content.Shared.Changeling.Systems.SharedChangelingIdentitySystem>()
                     .HasIdentity(host, donor), Is.True);
             }
@@ -135,6 +136,283 @@ public sealed class ChromosomeTest
                 ChangelingEvolutionUi.Quick, out var state), Is.True);
             Assert.That(state.Genes.Count(g => g.Open), Is.EqualTo(2));
         });
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("MobHuman")]
+    [TestCase("MobMonkey")]
+    public async Task WormEatsACatThenOccupiesACorpse(string species)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ticks = server.ResolveDependency<IConfigurationManager>().GetCVar(CVars.NetTickrate);
+        var mind = EntityUid.Invalid;
+        var worm = EntityUid.Invalid;
+        var target = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            var host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            mind = minds.CreateMind(null, "ling").Owner;
+            minds.TransferTo(mind, host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Wrath);
+            var escape = new ChangelingEscapeActionEvent { Performer = host };
+            em.EventBus.RaiseLocalEvent(host, escape);
+            worm = em.GetComponent<MindComponent>(mind).OwnedEntity.Value;
+            Assert.That(Reserve(em, worm), Is.Zero);
+            Assert.That(Action(em, worm, "ActionChangelingStasisWeak"), Is.Not.EqualTo(EntityUid.Invalid));
+            var states = server.System<Content.Shared.Mobs.Systems.MobStateSystem>();
+            var cat = em.SpawnAtPosition("MobCat", map.GridCoords.Offset(new Vector2(0.9f, 0)));
+            states.ChangeMobState(cat, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(Target(em, worm, cat, ChangelingPower.Eat), Is.True);
+        });
+        await server.WaitRunTicks(ticks * 5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Reserve(em, worm), Is.EqualTo(26f));
+            var states = server.System<Content.Shared.Mobs.Systems.MobStateSystem>();
+            target = em.SpawnAtPosition(species, map.GridCoords.Offset(new Vector2(0.9f, 0)));
+            states.ChangeMobState(target, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(Target(em, worm, target, ChangelingPower.Occupy), Is.False);
+            SetReserve(em, worm, 60);
+            Assert.That(Target(em, worm, target, ChangelingPower.Occupy), Is.True);
+        });
+        await server.WaitRunTicks(ticks * 5 + 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<MindComponent>(mind).OwnedEntity, Is.EqualTo(target));
+            Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsAlive(target), Is.True);
+            Assert.That(Reserve(em, target), Is.InRange(20f, 21f));
+            Assert.That(em.GetComponent<ChangelingGenomeComponent>(mind).Forms, Does.Contain(ChangelingForm.Wrath));
+            Assert.That(em.EntityExists(worm), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task EnvyRemembersCommonAnimalsAndMasksOnlyTheHud()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            var mind = minds.CreateMind(null, "ling");
+            minds.TransferTo(mind, host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Envy);
+            var cat = em.SpawnAtPosition("MobCat", map.GridCoords);
+            var lizard = em.SpawnAtPosition("MobLizard", map.GridCoords);
+            server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(cat, Content.Shared.Mobs.MobState.Dead);
+            Assert.That(Target(em, host, cat, ChangelingPower.RecordFauna), Is.True);
+            Assert.That(Target(em, host, lizard, ChangelingPower.RecordFauna), Is.True);
+            var real = em.GetComponent<Content.Shared.StatusIcon.Components.JobStatusComponent>(host).JobStatusIcon;
+            void Mask(string icon) => em.EventBus.RaiseLocalEvent(host,
+                new ChangelingGenomeMessage(ChangelingGenomeCommand.JobIcon, morph: icon)
+                {
+                    Actor = host,
+                    UiKey = ChangelingEvolutionUi.Key,
+                });
+            Mask("JobIconCaptain");
+            Assert.That(em.GetComponent<ChangelingJobMaskComponent>(host).Icon, Is.EqualTo("JobIconCaptain"));
+            Mask("BadIcon");
+            Assert.That(em.GetComponent<ChangelingJobMaskComponent>(host).Icon, Is.EqualTo("JobIconCaptain"));
+            Assert.That(em.GetComponent<Content.Shared.StatusIcon.Components.JobStatusComponent>(host).JobStatusIcon, Is.EqualTo(real));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task BroodFollowsAndTakesOrdersWithoutGrowingPastThree()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var host = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            minds.TransferTo(minds.CreateMind(null, "ling"), host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Hunger);
+            Assert.That(Invoke(em, host, ChangelingPower.Brood), Is.True);
+            Assert.That(Invoke(em, host, ChangelingPower.Brood), Is.False);
+            var brood = em.GetComponent<ChangelingBroodComponent>(host);
+            Assert.That(brood.Worms, Has.Count.EqualTo(3));
+            var enemy = em.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(1f, 0)));
+            var point = new Content.Shared.Pointing.AfterPointedAtEvent(enemy);
+            em.EventBus.RaiseLocalEvent(host, ref point);
+            Assert.That(brood.Target, Is.EqualTo(enemy));
+        });
+        await server.WaitRunTicks(20);
+        await server.WaitAssertion(() =>
+        {
+            var recall = new Content.Shared.Pointing.AfterPointedAtEvent(host);
+            em.EventBus.RaiseLocalEvent(host, ref recall);
+            Assert.That(em.GetComponent<ChangelingBroodComponent>(host).Target, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RecruitmentRechecksMindshieldAndBindsOnlyOneMind()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ticks = server.ResolveDependency<IConfigurationManager>().GetCVar(CVars.NetTickrate);
+        var host = EntityUid.Invalid;
+        var victim = EntityUid.Invalid;
+        var victimMind = EntityUid.Invalid;
+        var ling = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            ling = minds.CreateMind(null, "ling").Owner;
+            minds.TransferTo(ling, host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Lust);
+            victim = em.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(1f, 0)));
+            victimMind = minds.CreateMind(null, "victim").Owner;
+            minds.TransferTo(victimMind, victim);
+            Assert.That(Target(em, host, victim, ChangelingPower.Recruit), Is.True);
+            em.EnsureComponent<MindShieldComponent>(victim);
+        });
+        await server.WaitRunTicks(ticks * 5 + 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<ChangelingGenomeComponent>(ling).Thrall, Is.Null);
+            em.RemoveComponent<MindShieldComponent>(victim);
+            Assert.That(Target(em, host, victim, ChangelingPower.Recruit), Is.True);
+        });
+        await server.WaitRunTicks(ticks * 5 + 2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<ChangelingGenomeComponent>(ling).Thrall, Is.EqualTo(victimMind));
+            var other = em.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(-1f, 0)));
+            var minds = server.System<MindSystem>();
+            minds.TransferTo(minds.CreateMind(null, "other"), other);
+            Assert.That(Target(em, host, other, ChangelingPower.Recruit), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ShellFollowsOwnerAndCocoonDoesNotHideTheMenu()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            minds.TransferTo(minds.CreateMind(null, "ling"), host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Greed);
+            Assert.That(Invoke(em, host, ChangelingPower.Carapace), Is.True);
+            var shell = em.GetComponent<ChangelingCarapaceComponent>(host);
+            Assert.That(em.GetComponent<TransformComponent>(shell.Visual.Value).ParentUid, Is.EqualTo(host));
+            var stamina = server.System<SharedStaminaSystem>();
+            stamina.TakeStaminaDamage(host, 50f);
+            Assert.That(Invoke(em, host, ChangelingPower.ShedShell), Is.True);
+            Assert.That(stamina.GetStaminaDamage(host), Is.Zero);
+            var stasis = server.System<RegenerativeStasisSystem>();
+            var action = Action(em, host, "ActionChangelingStasis");
+            stasis.EnterStasis(action, host);
+            Assert.That(em.HasComponent<ChangelingCocoonedComponent>(host), Is.True);
+            Assert.That(em.GetComponent<Content.Shared.Hands.Components.HandsComponent>(host).CanBeStripped, Is.True);
+            stasis.ExitStasis(action, host);
+            Assert.That(em.HasComponent<ChangelingCocoonedComponent>(host), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task HeadlessWrathCanEscapeAndRegrowALivingBody()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ticks = server.ResolveDependency<IConfigurationManager>().GetCVar(CVars.NetTickrate);
+        var host = EntityUid.Invalid;
+        var mind = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            host = em.SpawnAtPosition("MobLing", map.GridCoords);
+            var minds = server.System<MindSystem>();
+            mind = minds.CreateMind(null, "ling").Owner;
+            minds.TransferTo(mind, host);
+            Command(em, host, ChangelingGenomeCommand.Select, ChangelingForm.Wrath);
+            Assert.That(server.System<LimbWoundSystem>().Amputate(host, LimbZone.Head), Is.True);
+            Assert.That(em.GetComponent<MindComponent>(mind).OwnedEntity, Is.EqualTo(host));
+            server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(host, Content.Shared.Mobs.MobState.Dead);
+            var escape = Action(em, host, "ActionChangelingEscape");
+            server.System<SharedActionsSystem>().PerformAction(host, (escape, em.GetComponent<ActionComponent>(escape)), predicted: false);
+            var worm = em.GetComponent<MindComponent>(mind).OwnedEntity.Value;
+            Assert.That(em.GetComponent<ChangelingEvolutionComponent>(worm).Worm, Is.True);
+            SetReserve(em, worm, 80);
+            Command(em, worm, ChangelingGenomeCommand.Select, ChangelingForm.Wrath);
+        });
+        await server.WaitRunTicks(ticks * 5 + 6);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<MindComponent>(mind).OwnedEntity, Is.EqualTo(host));
+            Assert.That(server.System<LimbWoundSystem>().HasPart(host, LimbZone.Head), Is.True);
+            Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsAlive(host), Is.True);
+            Assert.That(Reserve(em, host), Is.LessThan(1f));
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ChitinAndShadowTrapHaveIndependentDurations()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ticks = server.ResolveDependency<IConfigurationManager>().GetCVar(CVars.NetTickrate);
+        EntityCoordinates Cell(int x) => new(map.Grid.Owner, x + 0.5f, 0.5f);
+        var victim = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            for (var x = 0; x <= 5; x++)
+                server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            var host = em.SpawnAtPosition("MobLing", Cell(0));
+            var minds = server.System<MindSystem>();
+            var mind = minds.CreateMind(null, "ling");
+            var genome = em.EnsureComponent<ChangelingGenomeComponent>(mind.Owner);
+            genome.Primary = ChangelingForm.Wrath;
+            genome.Forms.UnionWith([ChangelingForm.Wrath, ChangelingForm.Pride]);
+            minds.TransferTo(mind, host);
+            Assert.That(Invoke(em, host, ChangelingPower.FollowThrough), Is.True);
+            var armor = em.GetComponent<ChangelingChitinComponent>(host);
+            Assert.That(armor.End - server.ResolveDependency<IGameTiming>().CurTime, Is.EqualTo(System.TimeSpan.FromSeconds(50)));
+            Assert.That(em.GetComponent<ActionComponent>(Action(em, host, "ActionChangelingFollowThrough")).UseDelay,
+                Is.EqualTo(System.TimeSpan.FromSeconds(80)));
+            Assert.That(em.HasComponent<ChangelingAbsoluteEyeComponent>(host), Is.False);
+            Assert.That(CastAt(em, host, Cell(2), ChangelingPower.ShadowTrap), Is.False);
+            var lamp = em.SpawnAtPosition(null, Cell(0).Offset(new Vector2(0, 3)));
+            var source = em.EnsureComponent<Robust.Server.GameObjects.PointLightComponent>(lamp);
+            var lights = server.System<SharedPointLightSystem>();
+            lights.SetRadius(lamp, 5, source);
+            lights.SetEnabled(lamp, true, source);
+            Assert.That(CastAt(em, host, Cell(2), ChangelingPower.ShadowTrap), Is.True);
+            Assert.That(CastAt(em, host, Cell(2), ChangelingPower.ShadowTrap), Is.False);
+            victim = em.SpawnAtPosition("MobHuman", Cell(2));
+        });
+        await server.WaitRunTicks(2 * ticks);
+        await server.WaitAssertion(() =>
+            Assert.That(server.System<Content.Shared.StatusEffectNew.StatusEffectsSystem>()
+                .HasStatusEffect(victim, Content.Shared.Movement.Systems.MovementModStatusSystem.TaserSlowdown), Is.True));
         await pair.CleanReturnAsync();
     }
 
@@ -189,6 +467,7 @@ public sealed class ChromosomeTest
             var genome = em.GetComponent<ChangelingGenomeComponent>(mindId);
             genome.Donors[carrier.Owner] = ChangelingForm.Envy;
             genome.DonorBodies[carrier.Owner] = victim;
+            server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(victim, Content.Shared.Mobs.MobState.Dead);
             var drain = new ChangelingDrainGenomeEvent { Performer = host, Target = victim };
             em.EventBus.RaiseLocalEvent(host, drain);
             Assert.That(drain.Handled, Is.True);
@@ -212,7 +491,7 @@ public sealed class ChromosomeTest
     }
 
     [Test]
-    public async Task DrainRejectsDeadCarriersBeforeAndDuringExtraction()
+    public async Task DrainRejectsConsciousCarriersBeforeAndDuringExtraction()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -235,6 +514,7 @@ public sealed class ChromosomeTest
             var genome = em.GetComponent<ChangelingGenomeComponent>(mindId);
             genome.Donors[carrier.Owner] = ChangelingForm.Envy;
             genome.DonorBodies[carrier.Owner] = victim;
+            server.System<Content.Shared.Mobs.Systems.MobStateSystem>().ChangeMobState(victim, Content.Shared.Mobs.MobState.Dead);
             var drain = new ChangelingDrainGenomeEvent { Performer = host, Target = victim };
             em.EventBus.RaiseLocalEvent(host, drain);
             Assert.That(drain.Handled, Is.True);
@@ -242,11 +522,11 @@ public sealed class ChromosomeTest
         await server.WaitRunTicks(ticks);
         await server.WaitAssertion(() =>
             server.System<Content.Shared.Mobs.Systems.MobStateSystem>()
-                .ChangeMobState(victim, Content.Shared.Mobs.MobState.Dead));
+                .ChangeMobState(victim, Content.Shared.Mobs.MobState.Alive));
         await server.WaitRunTicks(ticks * 4 + 2);
         await server.WaitAssertion(() =>
         {
-            Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsDead(victim), Is.True);
+            Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsAlive(victim), Is.True);
             Assert.That(em.GetComponent<ChangelingGenomeComponent>(mindId).Samples, Is.Empty);
             var damage = em.GetComponent<Content.Shared.Damage.Components.DamageableComponent>(victim).Damage;
             Assert.That(damage.DamageDict.GetValueOrDefault("Caustic").Float(), Is.Zero);
@@ -443,7 +723,7 @@ public sealed class ChromosomeTest
             minds.TransferTo(mind, host);
             var skills = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<ChangelingFormPrototype>()
                 .SelectMany(ChangelingSkills.Abilities).ToArray();
-            Assert.That(skills.Distinct().Count(), Is.EqualTo(57));
+            Assert.That(skills.Distinct().Count(), Is.EqualTo(60));
             foreach (var id in skills)
                 Assert.That(Action(em, host, id.Id), Is.Not.EqualTo(EntityUid.Invalid), id.Id);
             var armor = Action(em, host, "ActionChangelingAbsoluteShield");
@@ -527,10 +807,11 @@ public sealed class ChromosomeTest
             if (injury > 0)
                 Hit(injury);
             Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsCritical(worm), Is.EqualTo(injury > 0));
-            SetReserve(em, worm, 54);
+            Assert.That(Reserve(em, worm), Is.Zero);
+            SetReserve(em, worm, 79);
             Command(em, worm, ChangelingGenomeCommand.Select, ChangelingForm.Wrath);
             Assert.That(em.HasComponent<Content.Shared.DoAfter.ActiveDoAfterComponent>(worm), Is.False);
-            SetReserve(em, worm, 75);
+            SetReserve(em, worm, 100);
         });
         await pair.RunTicksSync(16);
         await client.WaitAssertion(() =>
@@ -580,7 +861,7 @@ public sealed class ChromosomeTest
             {
                 Assert.That(body, Is.Not.EqualTo(host));
                 Assert.That(server.System<Content.Shared.Mobs.Systems.MobStateSystem>().IsDead(worm), Is.EqualTo(interruption >= 25));
-                Assert.That(Reserve(em, worm), Is.GreaterThanOrEqualTo(75f));
+                Assert.That(Reserve(em, worm), Is.EqualTo(100f));
                 Assert.That(em.HasComponent<Content.Shared.DoAfter.ActiveDoAfterComponent>(worm), Is.False);
             }
         });
@@ -642,8 +923,7 @@ public sealed class ChromosomeTest
             var wheel = Tree(ui.RootControl).OfType<SimpleRadialMenu>().Single();
             var branches = Tree(wheel).OfType<RadialMenuButton>().Where(b => b.TargetLayer != null).ToArray();
             Assert.That(branches.Length, Is.EqualTo(2));
-            foreach (var branch in branches)
-                Assert.That(branch.TargetLayer.ChildCount, Is.EqualTo(7));
+            Assert.That(branches.Select(branch => branch.TargetLayer.ChildCount), Is.EquivalentTo(new[] { 7, 8 }));
             var skill = Tree(wheel).OfType<RadialMenuButton>().First(button => button.ToolTip?.Contains("110") == true);
             Assert.That(skill.TooltipSupplier, Is.Not.Null);
             var card = skill.TooltipSupplier!(skill);
@@ -651,7 +931,7 @@ public sealed class ChromosomeTest
             Assert.That(card.MinWidth, Is.EqualTo(card.MaxWidth));
             Assert.That(Tree(card).All(control => control.MouseFilter == Control.MouseFilterMode.Ignore), Is.True);
             Assert.That(Tree(wheel).OfType<Content.Client.DeadSpace.Changeling.ChangelingClock>()
-                .Count(clock => clock.Skill != null), Is.EqualTo(14));
+                .Count(clock => clock.Skill != null), Is.EqualTo(15));
             wheel.Close();
             var shed = client.System<Content.Client.Actions.ActionsSystem>().GetClientActions().Single(a =>
                 client.EntMan.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == "ActionChangelingShedShell");
@@ -790,7 +1070,7 @@ public sealed class ChromosomeTest
             Assert.That(Target(em, host, shielded, ChangelingPower.Compel), Is.False);
             Assert.That(Target(em, host, victim, ChangelingPower.Compel), Is.True);
             Assert.That(em.GetComponent<ChangelingCompelledComponent>(victim).Until,
-                Is.EqualTo(server.ResolveDependency<IGameTiming>().CurTime + System.TimeSpan.FromSeconds(6)));
+                Is.EqualTo(server.ResolveDependency<IGameTiming>().CurTime + System.TimeSpan.FromSeconds(8)));
             Assert.That(Target(em, host, victim, ChangelingPower.DisarmMind), Is.True);
             Assert.That(hands.IsHolding(victim, item), Is.False);
         });

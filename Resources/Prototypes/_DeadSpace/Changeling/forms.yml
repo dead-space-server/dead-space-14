@@ -18,7 +18,7 @@
 - type: changelingForm
   id: ChangelingFormLust
   form: Lust
-  actions: [ActionChangelingCompel, ActionChangelingDisarmMind, ActionChangelingStingMute, ActionChangelingSpear, ActionChangelingSpearFan, ActionChangelingHookSpear, ActionChangelingTendonThread]
+  actions: [ActionChangelingCompel, ActionChangelingDisarmMind, ActionChangelingStingMute, ActionChangelingSpear, ActionChangelingSpearFan, ActionChangelingHookSpear, ActionChangelingTendonThread, ActionChangelingRecruit]
 
 - type: changelingForm
   id: ChangelingFormSloth
@@ -28,13 +28,13 @@
 - type: changelingForm
   id: ChangelingFormHunger
   form: Hunger
-  actions: [ActionChangelingEatOrganic, ActionChangelingSniff, ActionChangelingSpit, ActionChangelingInhale, ActionChangelingJaws, ActionChangelingBeam]
+  actions: [ActionChangelingEatOrganic, ActionChangelingSniff, ActionChangelingSpit, ActionChangelingInhale, ActionChangelingJaws, ActionChangelingBeam, ActionChangelingBrood]
   grants: [ChangelingHungerGrant]
 
 - type: changelingForm
   id: ChangelingFormPride
   form: Pride
-  actions: [ActionChangelingStingBlind, ActionChangelingStingHallucinogenic, ActionChangelingShadowEye, ActionChangelingShadowWatch, ActionChangelingShadowSnare, ActionChangelingShadowRealm]
+  actions: [ActionChangelingStingBlind, ActionChangelingStingHallucinogenic, ActionChangelingShadowEye, ActionChangelingShadowWatch, ActionChangelingShadowSnare, ActionChangelingShadowRealm, ActionChangelingShadowTrap]
   grants: [ChangelingNightVisionDummy]
 
 - type: changelingForm
@@ -48,6 +48,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: ChangelingTransform
+  - type: ChangelingJobMask
   - type: FakeMindShield
 
 - type: entity
@@ -278,3 +279,61 @@
   components:
   - type: ChangelingLocusDose
     testGenes: [ Envy, Greed, Wrath, Lust, Sloth, Hunger, Pride, Honk ]
+
+- type: entity
+  parent: BaseMindRoleAntag
+  id: MindRoleChangelingThrall
+  name: Changeling thrall
+  components:
+  - type: MindRole
+    antagPrototype: Changeling
+    subtype: changeling-role-thrall
+    roleType: TeamAntagonist
+    exclusiveAntag: true
+
+- type: entity
+  parent: MobChangelingWorm
+  id: MobChangelingFamiliar
+  name: ravenous worm
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HTN
+    rootTask:
+      task: RatServantCompound
+    blackboard:
+      IdleRange: !type:Single
+        3.5
+      FollowCloseRange: !type:Single
+        1.0
+      FollowRange: !type:Single
+        2.0
+  - type: CombatMode
+  - type: NpcFactionMember
+    factions: [ SimpleHostile ]
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      25: Dead
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcClaw
+    damage:
+      types:
+        Piercing: 4
+  - type: TimedDespawn
+    lifetime: 60
+
+- type: entity
+  id: ChangelingShadowTrap
+  name: shadow trap
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChangelingShadowTrap
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _DeadSpace/Changeling/effects.rsi
+    state: shadow_snare
+    color: "#8461A366"
+    scale: 0.65, 0.65
+  - type: TimedDespawn
+    lifetime: 90
