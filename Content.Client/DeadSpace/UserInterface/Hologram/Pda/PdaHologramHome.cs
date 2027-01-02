@@ -248,7 +248,7 @@ public sealed partial class PdaHologramHome : BoxContainer
         _time = shiftTime.ToString("hh\\:mm\\:ss");
         _clockLabel.Text = _time;
         _dateLabel.Text = Loc.GetString("pda-hologram-shift",
-                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2710"))
+                ("date", DateTime.UtcNow.AddHours(3).ToString("dd.MM") + ".2711"))
             .ToUpperInvariant();
     }
 
