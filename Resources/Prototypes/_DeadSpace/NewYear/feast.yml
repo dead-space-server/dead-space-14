@@ -91,8 +91,16 @@
     lifetime: 90
 
 - type: entity
-  id: NewYearOlivier
+  abstract: true
+  id: NewYearBowl
   parent: FoodBowlBase
+  components:
+  - type: Tag
+    tags: []
+
+- type: entity
+  id: NewYearOlivier
+  parent: NewYearBowl
   name: оливье
   description: Кто-то снова приготовил целый таз. Хватит до следующей смены.
   components:
@@ -104,18 +112,18 @@
   id: RecipeNewYearOlivier
   name: оливье
   result: NewYearOlivier
-  time: 8
+  time: 10
   group: Salad
   solids:
     FoodBowlBig: 1
     FoodPotato: 1
     FoodCarrot: 1
     FoodMeatCooked: 1
-    FoodEggBoiled: 1
+    FoodEgg: 1
 
 - type: entity
   id: NewYearHerring
-  parent: FoodBowlBase
+  parent: NewYearBowl
   name: селёдка под шубой
   description: Рыбный салат под густой шапкой из овощей.
   components:
@@ -127,7 +135,7 @@
   id: RecipeNewYearHerring
   name: селёдка под шубой
   result: NewYearHerring
-  time: 8
+  time: 10
   group: Salad
   solids:
     FoodBowlBig: 1
@@ -138,7 +146,7 @@
 
 - type: entity
   id: NewYearMimosa
-  parent: FoodBowlBase
+  parent: NewYearBowl
   name: салат «Мимоза»
   description: Аккуратная горка тёртого желтка. Ботаник велел поливать два раза в день.
   components:
@@ -150,18 +158,18 @@
   id: RecipeNewYearMimosa
   name: салат «Мимоза»
   result: NewYearMimosa
-  time: 8
+  time: 10
   group: Salad
   solids:
     FoodBowlBig: 1
-    FoodEggBoiled: 1
+    FoodEgg: 1
     FoodMeatFish: 1
     FoodCheeseSlice: 1
     FoodOnionSlice: 1
 
 - type: entity
   id: NewYearAspic
-  parent: FoodBowlBase
+  parent: NewYearBowl
   name: холодец
   description: Едва заметно дрожит. В научном отделе уверяют, что он не чувствует страха.
   components:
@@ -173,7 +181,7 @@
   id: RecipeNewYearAspic
   name: холодец
   result: NewYearAspic
-  time: 8
+  time: 10
   group: Salad
   solids:
     FoodBowlBig: 1

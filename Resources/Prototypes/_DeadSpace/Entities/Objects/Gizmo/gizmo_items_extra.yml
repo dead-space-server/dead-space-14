@@ -70,6 +70,8 @@
   name: картридж гизмосов
   description: Запускает интерфейсы ваших устройств с модулем связи с КПК.
   components:
+  - type: Sprite
+    state: cart-y
   - type: UIFragment
     ui: !type:GizmoProgramUi
   - type: Cartridge
