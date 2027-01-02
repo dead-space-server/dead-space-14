@@ -1,5 +1,6 @@
 - type: entity
   id: LockerHeadOfPersonnelForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: head of personnel's locker
   components:
@@ -14,6 +15,7 @@
 # CE
 - type: entity
   id: LockerChiefEngineerForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: chief engineer's locker
   components:
@@ -28,6 +30,7 @@
 # CMO
 - type: entity
   id: LockerChiefMedicalOfficerForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: chief medical officer's locker
   components:
@@ -42,6 +45,7 @@
 # HoS
 - type: entity
   id: LockerHeadOfSecurityForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: head of security's locker
   components:
@@ -56,6 +60,7 @@
 # Blue Shield
 - type: entity
   id: LockerBlueShieldForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: blue shield locker
   components:
@@ -69,6 +74,7 @@
 
 - type: entity
   id: LockerQuarterMasterForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: quartermaster's locker
   components:
@@ -83,6 +89,7 @@
 # Command
 - type: entity
   id: LockerCaptainForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBaseSecure
   name: captain's locker
   components:
@@ -97,6 +104,7 @@
 # Science
 - type: entity
   id: LockerResearchDirectorForSaveGamemode
+  suffix: SaveGamemod
   parent: LockerBase
   name: research director's locker
   components:
