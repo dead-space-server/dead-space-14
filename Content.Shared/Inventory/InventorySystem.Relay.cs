@@ -35,6 +35,7 @@ using Content.Shared.Zombies;
 using Content.Shared.Corvax.TTS;
 using Content.Shared.DeadSpace.PatrolTablet;
 using Content.Shared.DeadSpace.PersonnelRecords.Overlays;
+using Content.Shared.DeadSpace.Traits; //DS-14
 using Content.Shared.DeadSpace.Virus;
 
 namespace Content.Shared.Inventory;
@@ -108,6 +109,7 @@ public partial class InventorySystem
         SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<ShowPersonnelRecordIconsComponent>>(RefRelayInventoryEvent);
         // DS14-end
         SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<BlackAndWhiteOverlayComponent>>(RefRelayInventoryEvent);
+        SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<ColorblindnessComponent>>(RefRelayInventoryEvent); //DS-14
         SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<NoirOverlayComponent>>(RefRelayInventoryEvent);
         SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<ThermalSightComponent>>(RefRelayInventoryEvent);
         SubscribeLocalEvent<InventoryComponent, RefreshEquipmentHudEvent<ShowPatrolIconsComponent>>(RefRelayInventoryEvent);

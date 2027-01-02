@@ -83,3 +83,8 @@
   id: DeadSpaceProcessorVision
   kind: source
   path: "/Textures/_DeadSpace/Shaders/processor_vision.swsl"
+
+- type: shader
+  id: Colorblindness
+  kind: source
+  path: "/Textures/_DeadSpace/Shaders/colorblindness.swsl"

@@ -104,6 +104,7 @@
     ClothingHeadPropellerHat: 2 # DS14
     ClothingBeltStorageWaistbag: 4 # DS14-value
     ClothingEyesGlasses: 4 # DS14
+    ClothingEyesGlassesColorCorrection: 2 # DS14
     ClothingEyesGlassesBigSunglasses: 2 # DS14
     ADTClothingSandals: 2 # DS14
     # DS14-start

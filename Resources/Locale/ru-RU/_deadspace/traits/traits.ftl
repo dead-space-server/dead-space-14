@@ -18,3 +18,6 @@ trait-scale-gigant-desc = Кушал много растишки.
 
 trait-wheelchair-user-name = Инвалид колясочник
 trait-wheelchair-user-desc = Morris i can't move it move it anymore...
+
+trait-colorblindness-name = Дальтонизм
+trait-colorblindness-desc = Вы с трудом различаете красные и зелёные оттенки. В начале смены вы получите очки для коррекции цветовосприятия.

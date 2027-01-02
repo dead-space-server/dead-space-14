@@ -66,6 +66,7 @@
   - ClothingHandsGlovesLatex
   - ClothingHandsGlovesNitrile
   - ClothingMaskSterile
+  - ClothingEyesGlassesColorCorrection # DS14
 
 # These are all empty
 - type: latheRecipePack

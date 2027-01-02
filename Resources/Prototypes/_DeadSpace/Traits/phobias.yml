@@ -1,0 +1,132 @@
+# Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
+
+- type: traitCategory
+  id: Phobias
+  name: trait-category-phobias
+
+- type: trait
+  id: Coulrophobia
+  name: trait-coulrophobia-name
+  description: trait-coulrophobia-desc
+  category: Phobias
+  whitelist:
+    components:
+    - Blindable
+  components:
+  - type: Coulrophobia
+
+- type: trait
+  id: Thanatophobia
+  name: trait-thanatophobia-name
+  description: trait-thanatophobia-desc
+  category: Phobias
+  whitelist:
+    components:
+    - Blindable
+  components:
+  - type: Thanatophobia
+
+- type: trait
+  id: Arachnophobia
+  name: trait-arachnophobia-name
+  description: trait-arachnophobia-desc
+  category: Phobias
+  whitelist:
+    components:
+    - Blindable
+  components:
+  - type: Arachnophobia
+
+- type: phobiaEffect
+  id: Coulrophobia
+  sprite: { sprite: _DeadSpace/Effects/phobias.rsi, state: grin }
+  sound:
+    path: /Audio/Voice/Cluwne/cluwnelaugh1.ogg
+    params:
+      pitch: 0.8
+      volume: -7
+  secondarySound:
+    path: /Audio/Voice/Cluwne/cluwnelaugh2.ogg
+    params:
+      pitch: 0.74
+      volume: -11
+
+- type: phobiaEffect
+  id: Thanatophobia
+  range: 3.5
+  cooldown: 40
+  sound:
+    path: /Audio/Voice/Talk/speak_3.ogg
+    params:
+      pitch: 0.6
+      volume: -6
+  secondarySound:
+    path: /Audio/Voice/Talk/speak_3_ask.ogg
+    params:
+      pitch: 0.65
+      volume: -6
+  phrases:
+  - phobia-whisper-rescue
+  - phobia-whisper-stay
+  - phobia-whisper-cold
+  - phobia-whisper-hand
+  - phobia-whisper-eyes
+  - phobia-whisper-light
+  - phobia-whisper-bag
+  - phobia-whisper-zipper
+  - phobia-whisper-listen
+  - phobia-whisper-mother
+  - phobia-whisper-promise
+  - phobia-whisper-name-tag
+  - phobia-whisper-blanket
+  - phobia-whisper-pulse
+  - phobia-whisper-chest
+  - phobia-whisper-shock
+  - phobia-whisper-scanner
+  - phobia-whisper-monitor
+  - phobia-whisper-morgue
+  - phobia-whisper-drawer
+  - phobia-whisper-clone
+  - phobia-whisper-memory
+  - phobia-whisper-medic
+  - phobia-whisper-shuttle
+  - phobia-whisper-shift
+  - phobia-whisper-coffee
+  - phobia-whisper-locker
+  - phobia-whisper-radio
+  - phobia-whisper-channel
+  - phobia-whisper-airlock
+  - phobia-whisper-helmet
+  - phobia-whisper-window
+  - phobia-whisper-boots
+  - phobia-whisper-late
+  - phobia-whisper-floor
+  - phobia-whisper-breath
+  - phobia-whisper-heartbeat
+  - phobia-whisper-blink
+  - phobia-whisper-behind
+  - phobia-whisper-shadow
+  - phobia-whisper-count
+  - phobia-whisper-silence
+  - phobia-whisper-voice
+  - phobia-whisper-teeth
+  - phobia-whisper-hall
+  - phobia-whisper-place
+  - phobia-whisper-next
+  - phobia-whisper-time
+  - phobia-whisper-dream
+  - phobia-whisper-alone
+
+- type: phobiaEffect
+  id: Arachnophobia
+  sprite: { sprite: Mobs/Animals/spider.rsi, state: hunter-moving }
+  secondarySprite: { sprite: Mobs/Animals/spider.rsi, state: tarantula-moving }
+  sound:
+    path: /Audio/Voice/Misc/lowHiss1.ogg
+    params:
+      volume: -9
+  secondarySound:
+    path: /Audio/Effects/rustle1.ogg
+    params:
+      pitch: 1.15
+      volume: -9

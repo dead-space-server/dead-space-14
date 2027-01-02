@@ -343,6 +343,7 @@
   - type: IdentityBlocker
   - type: Tag
     tags:
+    - MimeMask # DS14
     - HamsterWearable
     - WhitelistChameleon
   - type: HideLayerClothing
