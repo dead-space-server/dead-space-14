@@ -191,7 +191,8 @@
     - id: BoxFolderYellow # DS14
     - id: BoxTapeRecorder # DS14
     - id: PlushieLizardJobDetective
-      prob: 0.02
+      prob: 0.02 
+    - id: BoxTracker # DS14
 
 - type: entity
   id: ClosetBombFilled

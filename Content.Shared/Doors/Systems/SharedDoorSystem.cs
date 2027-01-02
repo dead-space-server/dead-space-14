@@ -372,6 +372,8 @@ public abstract partial class SharedDoorSystem : EntitySystem
 
         if (lastState == DoorState.Emagging && TryComp<DoorBoltComponent>(uid, out var doorBoltComponent))
             SetBoltsDown((uid, doorBoltComponent), true, user, true);
+
+        RaiseLocalEvent(uid, new DoorOpenedEvent(user)); //DS14
     }
 
     /// <summary>
