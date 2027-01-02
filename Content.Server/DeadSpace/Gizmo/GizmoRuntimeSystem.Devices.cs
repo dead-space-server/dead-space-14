@@ -92,7 +92,7 @@ public sealed partial class GizmoRuntimeSystem
         ["boop"] = new SoundPathSpecifier("/Audio/Machines/beep.ogg"),
     };
 
-    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence, GizmoWeaponScan WeaponScan, bool FromOperator, EntityCoordinates? Position, bool FromGizmo);
+    private readonly record struct Queued(EntityUid Gizmo, GizmoEventKind Kind, string Target, string Variable, GizmoValue Value, EntityUid? Subject, GizmoRuntimeComponent Runtime, string Sender, int Sequence, GizmoWeaponScan WeaponScan, bool FromOperator, EntityCoordinates? Position, bool FromGizmo, EntityUid? Actor, EntityUid? Held);
 
     private readonly List<Queued> _queue = new();
     private readonly List<Queued> _processing = new();
@@ -111,20 +111,27 @@ public sealed partial class GizmoRuntimeSystem
         SubscribeLocalEvent<GizmoCaseComponent, ActivateImplantEvent>(OnImplantActivated);
     }
 
-    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default, EntityUid? subject = null, string sender = "", int sequence = 0, bool fromOperator = false, EntityCoordinates? position = null, bool fromGizmo = false)
+    private void Enqueue(EntityUid gizmo, GizmoEventKind kind, string target, string variable = "", GizmoValue value = default, EntityUid? subject = null, string sender = "", int sequence = 0, bool fromOperator = false, EntityCoordinates? position = null, bool fromGizmo = false, EntityUid? actor = null, EntityUid? held = null)
     {
         if (!TryComp<GizmoRuntimeComponent>(gizmo, out var r) || r.Vm == null || !r.Vm.Has(kind, target))
             return;
         if (_queue.Count >= (kind == GizmoEventKind.Signal ? 192 : 512) || r.Queued >= 32)
         {
             r.Dropped++;
-            return;
+            var priority = r.Vm.Priority(kind, target);
+            if (priority == 0)
+                return;
+            var index = _queue.FindLastIndex(q => q.Runtime == r && r.Vm.Priority(q.Kind, q.Target) < priority);
+            if (index < 0)
+                return;
+            _queue.RemoveAt(index);
+            r.Queued--;
         }
         if (value.Text is { Length: > GizmoInterpreter.MaxText } text)
             value = new GizmoValue(GizmoInterpreter.Clip(text));
         sender = GizmoInterpreter.Clip(sender);
         r.Queued++;
-        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence, r.WeaponScan, fromOperator, position, fromGizmo || r.ReplyingToGizmo));
+        _queue.Add(new Queued(gizmo, kind, target, variable, value, subject, r, sender, sequence, r.WeaponScan, fromOperator, position, fromGizmo || r.ReplyingToGizmo, actor, held));
     }
 
     private void ProcessQueue()
@@ -160,6 +167,15 @@ public sealed partial class GizmoRuntimeSystem
                 continue;
             if (item.Subject is { } subject && TerminatingOrDeleted(subject))
                 continue;
+            if (!Wake(runtime, item.Kind, item.Target))
+                continue;
+            if (item.Kind == GizmoEventKind.Touch)
+            {
+                runtime.TouchObject = item.Held;
+                runtime.TouchItem = item.Held is { } held && !TerminatingOrDeleted(held) ? Name(held) : "";
+                runtime.TouchUser = item.Value.ToString();
+                runtime.Samples.Clear();
+            }
             if (item.Kind == GizmoEventKind.Point)
             {
                 runtime.Pointed = item.Subject;
@@ -195,6 +211,8 @@ public sealed partial class GizmoRuntimeSystem
             var latest = runtime.WeaponScan;
             if (item.Kind == GizmoEventKind.Scan)
                 runtime.WeaponScan = item.WeaponScan;
+            runtime.EventUser = item.Actor;
+            runtime.EventItem = item.Held;
             runtime.ReplyingToGizmo = item.FromGizmo;
             try
             {
@@ -204,6 +222,8 @@ public sealed partial class GizmoRuntimeSystem
             {
                 runtime.ReplyingToGizmo = false;
                 runtime.WeaponScan = latest;
+                runtime.EventUser = null;
+                runtime.EventItem = null;
             }
         }
     }
@@ -491,6 +511,13 @@ public sealed partial class GizmoRuntimeSystem
         if (args.Handled)
             return;
 
+        if (TryComp<GizmoRuntimeComponent>(ent, out var host) &&
+            PairRemote((ent.Owner, host), args.Used, args.User))
+        {
+            args.Handled = true;
+            return;
+        }
+
         if (_tools.HasQuality(args.Used, PulseTool) && TryComp<GizmoRuntimeComponent>(ent, out var programmable) &&
             programmable.Vm is { Config.Count: > 0 } && Configure((ent.Owner, programmable), args.User, args.Used))
         {
@@ -688,6 +715,9 @@ public sealed partial class GizmoRuntimeSystem
             return new GizmoValue(field == "delivered" ? ent.Comp.Delivered : ent.Comp.Skipped);
         if (field == "result")
             return Setting(ent, part, "result");
+        if (field == "passenger" && proto.Role == GizmoPartRole.Microphone)
+            return Flag(ent.Comp.EventUser is { } speaker && !Restricted(ent, "people") &&
+                TryComp<Content.Shared.Buckle.Components.StrapComponent>(ent, out var chair) && Enumerable.Contains(chair.BuckledEntities, speaker));
         if (field is "source" or "operator" && proto.Role == GizmoPartRole.Microphone)
             return Setting(ent, part, field);
         if (proto.Role == GizmoPartRole.Gps && field.Contains(':'))
@@ -702,6 +732,17 @@ public sealed partial class GizmoRuntimeSystem
             return ReadSpeech(ent, part, field);
         if (proto.Role == GizmoPartRole.Pointer)
             return ReadPoint(ent, field);
+        if (proto.Role == GizmoPartRole.Light && field is "color" or "direction" or "brightness" or "blink" or "fade")
+            return Setting(ent, part, field);
+        if (proto.Role == GizmoPartRole.Intake && field == "type")
+            return new GizmoValue(Cargo(ent) is { } stored ? Prototype(stored)?.ID ?? "" : "");
+        if (proto.Role == GizmoPartRole.StackControl)
+        {
+            if (field == "count")
+                return Cargo(ent) is { } item && TryComp<Content.Shared.Stacks.StackComponent>(item, out var stack)
+                    ? new GizmoValue(stack.Count) : GizmoValue.Zero;
+            return Setting(ent, part, field == "result" ? "result" : "issued");
+        }
         if (proto.Role == GizmoPartRole.StationRadio)
             return ReadStationRadio(ent, part, field);
         if (field == "ready" && proto.Harmful)
@@ -863,6 +904,8 @@ public sealed partial class GizmoRuntimeSystem
             }
             case GizmoPartRole.Usb:
             {
+                if (ItemHost(ent) is { } host)
+                    return HostReading(host, field);
                 if (UsbReadTarget(ent) is not { } machine)
                     return GizmoValue.Zero;
                 if (field == "name")
@@ -1063,7 +1106,10 @@ public sealed partial class GizmoRuntimeSystem
         var receivers = proto.Role == GizmoPartRole.Wireless ? _wireless : _bands.GetValueOrDefault((int) Math.Round(frequency * 10));
         if (receivers == null)
             return;
-        var destinations = receivers.Take(256).ToArray();
+        var paired = proto.Role == GizmoPartRole.Wireless && ent.Comp.PairedDevice != null && ent.Comp.Recipient == "";
+        var destinations = paired
+            ? Peer(ent) is { } target ? new[] { target.Owner } : Array.Empty<EntityUid>()
+            : receivers.Take(256).ToArray();
         var offset = ent.Comp.SendOffset;
         if (offset < 0)
             offset = Array.IndexOf(destinations, ent.Owner) + 1;
@@ -1077,7 +1123,8 @@ public sealed partial class GizmoRuntimeSystem
             if (uid == ent.Owner || !TryComp<GizmoRuntimeComponent>(uid, out var other) ||
                 !Exists(uid) || Transform(uid).MapID != xform.MapID ||
                 ent.Comp.Recipient != "" && other.Address != ent.Comp.Recipient ||
-                proto.Role == GizmoPartRole.Wireless && ent.Comp.Channel != other.Channel)
+                proto.Role == GizmoPartRole.Wireless && !paired &&
+                (other.PairedDevice != null ? Peer((uid, other))?.Owner != ent.Owner : ent.Comp.Channel != other.Channel))
                 continue;
 
             if (proto.Role == GizmoPartRole.Wireless)
@@ -1221,6 +1268,7 @@ public sealed partial class GizmoRuntimeSystem
 
     private void Door(Entity<GizmoRuntimeComponent> ent, string mode)
     {
+        ent.Comp.DoorResult = "unavailable";
         if (Restricted(ent, "station"))
             return;
         if (Kind(ent) == GizmoCaseKind.Robot && Attached(ent, RobotCard) is { } card)
@@ -1235,7 +1283,10 @@ public sealed partial class GizmoRuntimeSystem
 
         var bolting = mode is "bolt" or "unbolt";
         if (!CanControl(grant, bolting))
+        {
+            ent.Comp.DoorResult = "denied";
             return;
+        }
 
         if (mode == "toggle")
             mode = door.State == DoorState.Closed ? "open" : "close";
@@ -1248,6 +1299,9 @@ public sealed partial class GizmoRuntimeSystem
                 _doors.TrySetBoltDown((grant.Target, bolts), mode == "bolt", grant.Card),
             _ => false
         };
+        ent.Comp.DoorResult = changed ? "ok" : door.State == DoorState.Welded ? "welded" :
+            TryComp<DoorBoltComponent>(grant.Target, out var latch) && latch.BoltsDown ? "bolted" :
+            TryComp<ApcPowerReceiverComponent>(grant.Target, out var supply) && !supply.Powered ? "unpowered" : "blocked";
         if (changed)
             _adminLog.Add(LogType.Action, bolting ? LogImpact.High : LogImpact.Low,
                 $"Gizmo {ToPrettyString(ent):gizmo} used {mode} on {ToPrettyString(grant.Target):door} authorized by {ToPrettyString(grant.User):user} with {ToPrettyString(grant.Card):card}");
@@ -1323,7 +1377,7 @@ public sealed partial class GizmoRuntimeSystem
 
     private void UsbOut(Entity<GizmoRuntimeComponent> ent, bool on)
     {
-        if (ent.Comp.PowerGrant is not { } grant || !Ready(ent, "usb", 0.5f))
+        if (ControlHost(ent, on) || ent.Comp.PowerGrant is not { } grant || !Ready(ent, "usb", 0.5f))
             return;
 
         var machine = grant.Target;

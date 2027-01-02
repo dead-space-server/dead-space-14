@@ -286,6 +286,97 @@ public sealed partial class GizmoRuntimeSystem
             Enqueue(dev, Ev.Event, "hit", "value", new V(amount));
     }
 
+    private void PlayNote(Device dev, GizmoCaseComponent body, string instrument, float note, int volume, double duration)
+    {
+        var r = dev.Comp;
+        if (r.NoteSource is { } source)
+            _audio.Stop(source);
+        r.NoteSource = volume == 0 ? null : _audio.PlayPvs(SoundBank[instrument], dev,
+            AudioParams.Default.WithVolume(Volume(body, volume)).WithPitchScale(MathF.Pow(2, note / 12)))?.Entity;
+        r.NoteEnd = _timing.CurTime + TimeSpan.FromSeconds(duration);
+    }
+
+    private void NextNote(Device dev, GizmoCaseComponent body, TimeSpan now)
+    {
+        var r = dev.Comp;
+        if (r.Score is not { } notes || body.VolumeLimit <= 0 || Restricted(dev, "audio") || r.Tripped)
+        {
+            r.Score = null;
+            return;
+        }
+        var duration = 60.0 / Math.Clamp(r.Beat, 40, 200);
+        r.NextStep = now + TimeSpan.FromSeconds(duration);
+        if (!SpendGlobal(ref _signalsRemaining))
+            return;
+        PlayNote(dev, body, r.Instrument, notes[r.Step++], r.Gain, duration);
+        if (r.Step < notes.Length)
+            return;
+        r.Step = 0;
+        if (!r.Repeat)
+            r.Score = null;
+    }
+
+    private void AimLamp(Device dev, float? direction)
+    {
+        var r = dev.Comp;
+        var source = r.Beam ?? dev.Owner;
+        if (!TryComp<Robust.Server.GameObjects.PointLightComponent>(source, out var lamp))
+            return;
+
+        if (direction is { } angle)
+        {
+            r.Beam ??= SpawnAttachedTo("GizmoLightCone", new EntityCoordinates(dev.Owner, default));
+            _transform.SetLocalRotation(r.Beam.Value, Angle.FromDegrees(angle));
+        }
+        else
+            r.Beam = null;
+
+        var target = r.Beam ?? dev.Owner;
+        if (source == target)
+            return;
+        _light.SetColor(target, lamp.Color);
+        _light.SetEnergy(target, lamp.Energy);
+        _light.SetRadius(target, lamp.Radius);
+        _light.SetEnabled(target, lamp.Enabled);
+        _light.SetEnabled(source, false);
+        if (source != dev.Owner)
+            QueueDel(source);
+    }
+
+    private void SetLamp(Device dev, Color? color = null, float? energy = null)
+    {
+        if (!TryComp<Robust.Server.GameObjects.PointLightComponent>(dev.Comp.Beam ?? dev.Owner, out var lamp))
+            return;
+        var r = dev.Comp;
+        r.Lamp = (lamp.Color, color ?? r.Lamp?.Target ?? lamp.Color, lamp.Energy,
+            energy ?? r.Lamp?.To ?? lamp.Energy, _timing.CurTime, r.Fade);
+        UpdateLamp(dev, _timing.CurTime);
+    }
+
+    private void UpdateLamp(Device dev, TimeSpan now)
+    {
+        var r = dev.Comp;
+        if (r.Lamp is not { } change)
+            return;
+        r.NextLamp = now + TimeSpan.FromSeconds(0.1);
+        var t = change.Duration == 0 ? 1f : Math.Clamp((float) (now - change.At).TotalSeconds / change.Duration, 0, 1);
+        _light.SetColor(r.Beam ?? dev.Owner, Color.InterpolateBetween(change.Start, change.Target, t));
+        _light.SetEnergy(r.Beam ?? dev.Owner, change.From + (change.To - change.From) * t);
+        if (t >= 1)
+            r.Lamp = null;
+    }
+
+    private void UpdateEffects(Device dev, GizmoCaseComponent body, TimeSpan now)
+    {
+        var r = dev.Comp;
+        if (r.Lamp != null && now >= r.NextLamp)
+            UpdateLamp(dev, now);
+        if (r.Score != null && now >= r.NextStep)
+            NextNote(dev, body, now);
+        if (r.NoteSource is { } playing && (now >= r.NoteEnd || body.VolumeLimit == 0 || Restricted(dev, "audio")))
+            r.NoteSource = _audio.Stop(playing);
+    }
+
     private void KitTick(Device dev, GizmoCaseComponent body, TimeSpan now)
     {
         var r = dev.Comp;
@@ -293,8 +384,6 @@ public sealed partial class GizmoRuntimeSystem
             AnnounceWinner(dev);
         if (body.Guard || r.Barrier != null)
             SyncGuard(dev, body);
-        if (r.NoteSource is { } playing && (now >= r.NoteEnd || body.VolumeLimit == 0 || Restricted(dev, "audio")))
-            r.NoteSource = _audio.Stop(playing);
         if (r.Cycle != null)
             CycleTick(dev);
         if ((r.WatchedMachine != null || r.LastShuttle != "") && now >= r.NextMachine)
@@ -476,23 +565,42 @@ public sealed partial class GizmoRuntimeSystem
                 return HardwareRead(dev, "Companion", id);
             case "mood" when r.Hardware.Contains("Companion"):
                 return new V(body.Joy);
+            case "music" when r.Hardware.Contains("Synth"):
+                if (a.ToString() == "stop")
+                {
+                    r.Score = null;
+                    r.NoteSource = _audio.Stop(r.NoteSource);
+                    return V.One;
+                }
+                if (args.Length == 0)
+                    return Flag(r.Score != null);
+                if (a.List is not { Cells.Length: > 0 and <= 128 } list ||
+                    list.Cells.Any(v => v.AsNumber() is < -12 or > 12) || Restricted(dev, "audio") ||
+                    body.VolumeLimit <= 0 || !Ready(dev, "music", 0.5f))
+                    return V.Zero;
+                var voice = args.Length > 3 ? args[3].ToString() : "chime";
+                if (voice is not ("beep" or "ding" or "click" or "chime" or "boop"))
+                    return V.Zero;
+                r.Instrument = voice;
+                r.Score = list.Cells.Select(v => (int) v.AsNumber()).ToArray();
+                r.Step = 0;
+                r.Repeat = b.Truthy;
+                r.Gain = args.Length > 2 ? Math.Clamp((int) args[2].AsNumber(), 0, 100) : 80;
+                r.NextStep = now;
+                return V.One;
             case "rhythm" when r.Hardware.Contains("Synth"):
                 if (args.Length != 0)
                     r.Beat = Math.Clamp((int) a.AsNumber(), 40, 200);
                 return new V((int) (now.TotalSeconds * r.Beat / 60));
             case "note" when r.Hardware.Contains("Synth") && a.AsNumber() is >= -12 and <= 12 &&
                 !Restricted(dev, "audio") && body.VolumeLimit > 0 && Ready(dev, "note", 0.25f) && SpendGlobal(ref _signalsRemaining):
-                var pitch = MathF.Pow(2, (float) a.AsNumber() / 12);
+                r.Score = null;
                 var instrument = args.Length > 1 ? b.ToString() : "beep";
                 if (instrument is not ("beep" or "ding" or "click" or "chime" or "boop"))
                     return V.Zero;
                 var duration = args.Length > 2 ? Math.Clamp(args[2].AsNumber(), 0.05, 2) : 0.4;
                 var volume = args.Length > 3 ? Math.Clamp((int) args[3].AsNumber(), 0, 100) : 80;
-                if (r.NoteSource is { } source)
-                    _audio.Stop(source);
-                r.NoteSource = volume == 0 ? null : _audio.PlayPvs(SoundBank[instrument], dev,
-                    AudioParams.Default.WithVolume(Volume(body, volume)).WithPitchScale(pitch))?.Entity;
-                r.NoteEnd = now + TimeSpan.FromSeconds(duration);
+                PlayNote(dev, body, instrument, (float) a.AsNumber(), volume, duration);
                 return V.One;
             default:
                 return null;

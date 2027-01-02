@@ -104,9 +104,23 @@ public sealed partial class GizmoRuntimeSystem
             case Role.Arm:
                 StartArm(ent, part, key == "rotate" ? text : key, (int) value.AsNumber());
                 break;
+            case Role.StationRadio when key == "channel":
+                r.Settings.Remove(part + ".sender");
+                r.Settings.Remove(part + ".message");
+                r.Settings.Remove(part + ".received");
+                break;
+            case Role.Light when key == "fade":
+                r.Fade = (float) Math.Clamp(value.AsNumber(), 0, 30);
+                break;
+            case Role.Light when key == "brightness":
+                SetLamp(ent, energy: (float) Math.Clamp(value.AsNumber(), 0.05, 3));
+                break;
+            case Role.Light when key == "direction":
+                AimLamp(ent, text == "center" ? null : (float) (value.AsNumber() % 360));
+                break;
             case Role.Light when key == "color":
                 if (Color.TryFromHex(text, out var color))
-                    _light.SetColor(ent, color);
+                    SetLamp(ent, color);
                 break;
             case Role.Light when key == "blink":
                 r.Blink = value.Truthy ? (float) Math.Clamp(value.AsNumber(), 0.25, 30) : 0;
@@ -201,7 +215,7 @@ public sealed partial class GizmoRuntimeSystem
             if (r.Tripped)
             {
                 r.Blink = 0;
-                _light.SetEnabled(ent, false);
+                _light.SetEnabled(r.Beam ?? ent.Owner, false);
                 r.Drive = GizmoDriveMode.Stop;
                 _steering.Unregister(ent);
             }
@@ -357,9 +371,25 @@ public sealed partial class GizmoRuntimeSystem
                 }
                 break;
             case Role.StackControl:
-                if (Cargo(ent) is { } stack && TryComp<StackComponent>(stack, out var count) &&
-                    number >= 1 && number < count.Count && ClearFront(ent))
-                    _stack.Split((stack, count), (int) number, Facing(ent));
+                r.Settings[part + ".issued"] = V.Zero;
+                var status = "empty";
+                if (Cargo(ent) is { } stack && TryComp<StackComponent>(stack, out var count))
+                {
+                    if (body.Locked || Restricted(ent, "arm") || !ClearFront(ent) || FrontItem(ent) != null)
+                        status = "blocked";
+                    else if (number < 1 || number != Math.Truncate(number) || number > count.Count)
+                        status = "short";
+                    else if (number == count.Count ? ReleaseCargo(ent, stack, Facing(ent)) :
+                             _stack.Split((stack, count), (int) number, Facing(ent)) != null)
+                    {
+                        r.Settings[part + ".issued"] = new V(number);
+                        Enqueue(ent, Ev.Released, part);
+                        status = "ok";
+                    }
+                    else
+                        status = "failed";
+                }
+                r.Settings[part + ".result"] = new V(status);
                 break;
             case Role.Pump:
             case Role.Doser:

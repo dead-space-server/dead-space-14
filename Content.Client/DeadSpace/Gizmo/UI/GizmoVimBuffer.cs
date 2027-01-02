@@ -344,8 +344,13 @@ public sealed class GizmoVimBuffer
 
     public void PasteExternal(string text, bool before, int count)
     {
-        if (text.Length == 0 || text.Length > MaxText || InsertMode)
+        if (text.Length == 0 || text.Length > MaxText)
             return;
+        if (InsertMode)
+        {
+            Type(text);
+            return;
+        }
         text = text.Replace("\r", "").Replace("\t", "  ");
         if (text.Any(c => c < ' ' && c != '\n'))
             return;

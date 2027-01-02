@@ -6,6 +6,7 @@ using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using NUnit.Framework;
+using Robust.Shared.Analyzers;
 using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
@@ -72,7 +73,8 @@ public sealed class GizmoScriptTest : ContentUnitTest
     private static readonly ProtoId<GizmoPartPrototype> TestLightId = "TestLight";
     private IPrototypeManager _proto;
 
-    private sealed class Host : IGizmoHost
+    [Virtual]
+    private class Host : IGizmoHost
     {
         public readonly List<string> Log = new();
         public readonly Dictionary<string, double> Inputs = new();
@@ -98,6 +100,66 @@ public sealed class GizmoScriptTest : ContentUnitTest
         public void Fire() => Log.Add("fire");
         public void Target(string mode) => Log.Add($"target {mode}");
         public void Throw(string part) => Log.Add($"throw {part}");
+    }
+
+    private sealed class LineHost : Host, IGizmoAutomation
+    {
+        public string State = "missing:Steel";
+        public int Batches;
+        public bool Exists(Robust.Shared.GameObjects.EntityUid id) => false;
+
+        public GizmoValue Execute(string command, GizmoValue[] args)
+        {
+            if (command != "machine")
+                return GizmoValue.Zero;
+            switch (args[0].ToString())
+            {
+                case "state":
+                    return new GizmoValue(State);
+                case "batch":
+                    Assert.That(args[1].ToString(), Is.EqualTo("Wrench"));
+                    Assert.That(State, Is.EqualTo("idle"));
+                    Batches++;
+                    State = "running";
+                    return GizmoValue.One;
+                default:
+                    return GizmoValue.Zero;
+            }
+        }
+    }
+
+    [Test]
+    public void ProductionPanelWaitsForMaterialsAndDoesNotRepeatAnOrder()
+    {
+        var program = GizmoParser.Parse(GizmoExamples.Library["line"].Source, Parts, Harmful, out var errors);
+        Assert.That(errors, Is.Empty, string.Join("\n", errors));
+        var host = new LineHost();
+        var vm = new GizmoInterpreter(program, host);
+        void Run(string state)
+        {
+            host.State = state;
+            for (var i = 0; i < 9; i++)
+            {
+                host.Time++;
+                Assert.That(vm.Fire(GizmoEventKind.Tick, ""), Is.Null);
+            }
+        }
+        Assert.That(vm.Fire(GizmoEventKind.Start, ""), Is.Null);
+        Assert.That(vm.Fire(GizmoEventKind.Click, "request"), Is.Null);
+        Run("missing:Steel");
+        Assert.That(host.Batches, Is.Zero);
+        Assert.That(vm.Variables["status"].ToString(), Is.EqualTo("Нужна сталь"));
+        Run("blocked");
+        Assert.That(host.Batches, Is.Zero);
+        Run("idle");
+        Assert.That(host.Batches, Is.EqualTo(1));
+        Assert.That(vm.Fire(GizmoEventKind.Click, "request"), Is.Null);
+        Run("blocked");
+        Run("idle");
+        Assert.That(host.Batches, Is.EqualTo(1));
+        Assert.That(vm.Fire(GizmoEventKind.Click, "request"), Is.Null);
+        Run("idle");
+        Assert.That(host.Batches, Is.EqualTo(2));
     }
 
     [OneTimeSetUp]
@@ -692,6 +754,30 @@ end";
         var program = GizmoParser.Parse(source, Parts, Harmful, out var errors);
         Assert.That(errors, Is.Empty);
         Assert.That(new GizmoInterpreter(program, new Host()).Fire(GizmoEventKind.Start), Is.Not.Null);
+    }
+
+    [TestCase("orbit")]
+    [TestCase("foundry")]
+    [TestCase("phosphor")]
+    public void PanelSkinKeepsWallThemeAndBindings(string skin)
+    {
+        var source = $$"""
+            <screen skin="{{skin}}" theme="medical">
+              <sprite source="GizmoRobotWalker" height="128"/>
+              <meter value="{charge}"/>
+              <button id="go">Go</button>
+            </screen>
+            """;
+        Assert.That(GizmoLayout.TryParse(source, out var panel, out _), Is.True);
+        Assert.That(panel.Skin, Is.EqualTo(skin));
+        Assert.That(panel.Theme, Is.EqualTo("medical"));
+        Assert.That(panel.Root.Children[0].Children[0].Height, Is.EqualTo(128));
+        Assert.That(panel.Bindings, Does.Contain("charge"));
+        Assert.That(panel.Inputs.ContainsKey("go"), Is.True);
+        Assert.That(GizmoLayout.TryParse(source.Replace("128", "193"), out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse(source.Replace(skin, "unknown"), out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse("<screen/>", out var classic, out _), Is.True);
+        Assert.That(classic.Skin, Is.Empty);
     }
 
     [Test]

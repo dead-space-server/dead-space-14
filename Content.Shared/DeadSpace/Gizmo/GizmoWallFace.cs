@@ -13,9 +13,10 @@ public sealed record GizmoWallGrid(int Columns, int Rows, int Group, string[] Ti
 public sealed record GizmoWallFace(
     string Theme, string Background, bool Glow, bool Marquee,
     string Heading, string HeadingColor, string Value, string ValueColor, string Detail,
-    string Icon, int Percent, bool Chart, int Width, int Height, GizmoFigure[]? Figures = null, GizmoArcadeFrame? Arcade = null, GizmoWallGrid? Grid = null)
+    string Icon, int Percent, bool Chart, int Width, int Height, GizmoFigure[]? Figures = null, GizmoArcadeFrame? Arcade = null, GizmoWallGrid? Grid = null,
+    NetEntity? Camera = null)
 {
-    public static GizmoWallFace? Read(GizmoLayout layout, string page, Func<string, string> read)
+    public static GizmoWallFace? Read(GizmoLayout layout, string page, Func<string, string> read, NetEntity? camera = null)
     {
         if (!layout.PublicWall || layout.Mode != "shared")
             return null;
@@ -84,6 +85,9 @@ public sealed record GizmoWallFace(
         }
 
         Visit(layout.Root);
+        if (camera != null)
+            return new GizmoWallFace(layout.Theme, layout.Background, true, false, "", "", "", "", "", "", -1, false,
+                layout.Width, layout.Height, Camera: camera);
         if (value == "" && percent >= 0)
             value = percent.ToString(CultureInfo.InvariantCulture) + "%";
         if (heading == "" && value == "" && icon == "")

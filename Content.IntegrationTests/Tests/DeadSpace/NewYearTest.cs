@@ -5,6 +5,9 @@ using System.Numerics;
 using System.Linq;
 using Content.Client.DeadSpace.NewYear;
 using Content.Server.Maps;
+using Content.Server.Kitchen.Components;
+using Content.Server.Kitchen.EntitySystems;
+using Content.Shared.Kitchen;
 using Content.Shared.Maps;
 using Content.Shared.GameTicking.Prototypes;
 using Robust.Client.ResourceManagement;
@@ -301,6 +304,32 @@ public sealed class NewYearTest : InteractionTest
             MapData.Grid.Owner, MapData.Grid.Comp));
         await RunTicks(4);
         await FindEntity("NewYearMistletoe");
+    }
+
+    [TestCase("NewYearOlivier", 10u, "FoodBowlBig", "FoodPotato", "FoodCarrot", "FoodMeatCooked", "FoodEgg")]
+    [TestCase("NewYearHerring", 10u, "FoodBowlBig", "FoodMeatFish", "FoodPotato", "FoodOnionRedSlice", "FoodCarrot")]
+    [TestCase("NewYearMimosa", 10u, "FoodBowlBig", "FoodEgg", "FoodMeatFish", "FoodCheeseSlice", "FoodOnionSlice")]
+    [TestCase("NewYearAspic", 10u, "FoodBowlBig", "FoodMeatCooked", "FoodGarlic", "FoodOnionSlice")]
+    [TestCase("NewYearCookie", 5u, "FoodBakedCookie", "Paper")]
+    public async Task MicrowaveDish(string dish, uint seconds, params string[] ingredients)
+    {
+        var oven = await SpawnTarget("KitchenMicrowave");
+        await Server.WaitAssertion(() =>
+        {
+            var microwave = SEntMan.GetComponent<MicrowaveComponent>(ToServer(oven));
+            ProtoId<FoodRecipePrototype> id = "Recipe" + dish;
+            var recipe = Server.ProtoMan.Index(id);
+            Assert.That(recipe.Result, Is.EqualTo(dish));
+            Assert.That(recipe.CookTime, Is.EqualTo(seconds));
+            Assert.That(recipe.CookTime % 5, Is.Zero);
+            Assert.That(recipe.CookTime, Is.LessThanOrEqualTo(microwave.MaxCookTime));
+            Assert.That(recipe.IngredientsSolids.Keys, Is.EquivalentTo(ingredients));
+
+            microwave.CurrentCookTimerTime = seconds;
+            var solids = ingredients.ToDictionary(item => item, _ => 1);
+            var (_, portions) = MicrowaveSystem.CanSatisfyRecipe(microwave, recipe, solids, []);
+            Assert.That(portions, Is.EqualTo(1));
+        });
     }
 
     [Test]

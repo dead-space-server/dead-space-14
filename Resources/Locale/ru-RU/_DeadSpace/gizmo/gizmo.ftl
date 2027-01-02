@@ -392,6 +392,19 @@ gizmo-part-reagent-scanner = Сканер реагентов
 gizmo-part-material-scanner = Сканер материалов
 gizmo-part-species-scanner = Биометрия
 gizmo-part-id-reader = Считыватель ID
+gizmo-pda-title = Гизмосы
+gizmo-pda-empty = Нет доступных приложений в радиусе 10 тайлов.
+gizmo-pda-refresh = Обновить список
+gizmo-pda-installed = Приложение «Гизмосы» установлено на КПК.
+gizmo-pda-full = Не удалось установить «Гизмосы». Проверьте свободное место на КПК.
+gizmo-pair-ok = { CAPITALIZE($device) } теперь связан с устройством «{ $target }».
+gizmo-pair-clear = Разорвать связь Wi-Fi
+gizmo-pair-cleared = Привязка Wi-Fi снята.
+gizmo-pilot-help = Клик для управления · WASD · мышь · E Q F · 1-4 · пробел · Esc для выхода
+gizmo-camera-off = НЕТ ВИДЕО
+gizmo-pilot-off = УПРАВЛЕНИЕ НЕДОСТУПНО
+gizmo-pilot-idle = ГОТОВ К УПРАВЛЕНИЮ
+gizmo-pilot-active = УПРАВЛЕНИЕ АКТИВНО
 gizmo-part-direction = Пеленгатор
 gizmo-part-view-sensor = Оптический датчик
 gizmo-part-radio = Радио
@@ -502,10 +515,10 @@ gizmo-game-sprite-berries = Ягоды
 gizmo-game-sprite-hamster = Хомяк
 gizmo-game-sprite-pipe = Труба
 
-gizmo-os-booted = Оболочка готова. Команды: help, motd, hub, edit, blocks, play, disk.
+gizmo-os-booted = Оболочка готова. Команды: wiki, help, motd, hub, edit, blocks, play, disk.
 gizmo-os-booting = Ещё грузится.
 gizmo-os-not-found = Нет такой команды.
-gizmo-os-editor = Ввод через i, выход через Esc. :hub открывает проекты, :nuggets библиотеки, :make проверяет код.
+gizmo-os-editor = Справка по гизмосам в :wiki. Ввод через i, выход через Esc. :hub открывает проекты, :nuggets библиотеки, :make проверяет код.
 gizmo-os-help = help   help parts   help save   help git   help bench   help siren   help robots   help functions   edit   hub   nuggets   blocks   play   disk
 gizmo-os-launched = Запущено { $name }. Тег сверху только переключает уже открытое.
 gizmo-os-tag-empty = Тег { $tag } пуст. В оболочке набери { $name }.
@@ -786,8 +799,8 @@ ent-GizmoPartSpeechSynthesizer = синтезатор речи
     .desc = Ставится вместо динамика. В роботе озвучивает текст голосом ЦИИ, охранного или обычного борга. Выберите голос командой write tts1 "voice" "male".
 gizmo-robot-halt = Аварийно остановить робота
 gizmo-robot-resume = Возобновить работу робота
-gizmo-robot-load-id = Вставить ID-карту для дверей
-gizmo-robot-eject-id = Извлечь ID-карту для дверей
+gizmo-robot-load-id = Вставить ID-карту управления
+gizmo-robot-eject-id = Извлечь ID-карту управления
 gizmo-robot-transfer = Передать управление ({ $name })
 gizmo-robot-control = Теперь вы управляете роботом.
 gizmo-robot-camera = Камера робота
@@ -984,15 +997,19 @@ gizmo-guide-events = Укажите событие после on. Для дат�
 gizmo-guide-functions = В скобках указаны параметры. Многоточие означает, что аргументы зависят от операции.
 gizmo-guide-ui =
     GizmoUI
+    Экранчик с питанием и сигналом от процессора открывает интерфейс только в окне. После прошивки используйте корпус в руке или выберите «Открыть управление» через ПКМ. Для вывода на стену нужен настенный дисплей.
     Справочник по тегу или атрибуту. Введите :help ui slider или :help GizmoUI tiles.
     :ui   :preview   :board   :make   :flash
     screen page row column grid table scroll when
     style heading text icon lamp readout progress meter chart log
     button switch input slider select number stepper tabs list dpad keypad
+    access verb action inspect component sprite portrait map drag
+    dialog palette slot ledger notice effect tip
     id value options name min max step equals unit lines
     theme color background size align gap cols weights height
     mode wall tiles glow marquee mount network limits
     :example dispatch   :example batch   :example pilot
+    :example remote   :example video   :example pda
     Монтаж. Возьмите дисплей в руку и нажмите ЛКМ по стене. Снимайте гаечным ключом.
     Том 9 содержит справочник и готовые панели. Команда :example air загружает программу и разметку.
 gizmo-guide-game = Откройте :game, напишите обработчики, проверьте программу и запустите её через :run. Запишите игру на картридж командой :flashcart.
@@ -1097,6 +1114,7 @@ gizmo-guide-multitool =
     Для обновления платы см. help network.
 
 gizmo-guide-radio =
+    У станционного приёмника выберите channel из channels. Режим listen принимает on или off, signal показывает приём за 15 секунд. Для тихого сигнала уведомления задайте volume от 1 до 100 и установите звуковой банк.
     Связь и подтверждение доставки
     На приёмнике задайте write wifi1 "address" "dock". На отправителе укажите write wifi1 "to" "dock", затем send wifi1 "check".
     При рассылке всем получатели обслуживаются по кругу. Под нагрузкой часть сообщений пропускается.
@@ -1128,6 +1146,7 @@ gizmo-guide-watchdog =
     Подавайте сигнал сторожевому таймеру чаще чем раз в 15 секунд. listen("backup") разрешает откат к сохранённой безопасной версии.
 
 gizmo-guide-note =
+    Для партии используйте music(notes, repeat, volume, instrument). До 128 чисел от -12 до 12 в массиве. Темп задаёт rhythm(bpm). Остановить партию можно через music("stop").
     Звуки   ding, beep, boop, chime, click. Длительность от 0,05 до 2 секунд. Громкость ограничена настройкой volume.
 
 gizmo-guide-gps =
@@ -1146,6 +1165,9 @@ gizmo-guide-motion =
     move(vector(x, y)) действует в пределах 15 клеток. Для дальних поездок используйте GPS. См. :help gps.
 
 gizmo-guide-machine =
+    Производство   state, output, stock, batch, pause, resume, composition, reclaimstate, reclaim.
+    Газ   pipe, supply, canister, tank, fill. Нужна карта атмосферного техника. Точный пример доступен через :example fill.
+    machine("state","SheetSteel") проверяет рецепт, выход и запас сырья. missing:Coal означает нехватку угля.
     Для станка запросите recipes, materials, queue или jobs. Для почты используйте destinations, address, recipient, mail и forward. Для мусоропровода есть pressure, count, ready. Подписка на прибытие через machine("watch").
 
 gizmo-guide-station =
@@ -1302,7 +1324,12 @@ gizmo-guide-ui-name =
 gizmo-guide-ui-theme =
     theme   Тема окна
     У screen тема station даёт мятный акцент по умолчанию. У medical он голубой, у mono белый, у engineering и industrial золотистый. Для отдельной надписи задайте color.
-    <screen theme="medical"><text>OK</text></screen>
+    Параметр skin меняет оформление окна. Доступны orbit, foundry и phosphor. Цвет табло в мире по-прежнему задаёт theme.
+    <screen theme="medical" skin="orbit">
+      <sprite source="GizmoRobotWalker" height="128"/>
+      <meter value="{ "{" }charge{ "}" }"/>
+    </screen>
+    Для крупных спрайтов задайте высоту от 64 до 192. Чёрный фон группы получает цвет панели, кнопка с color="green" получает акцент оформления.
     :help ui color   :help ui background
 
 gizmo-guide-ui-color =
@@ -1341,6 +1368,13 @@ gizmo-guide-ui-mode =
     <screen mode="personal"><text>OK</text></screen>
     :help ui page   :help ui wall
 
+gizmo-guide-led =
+    Диод в нижней рамке настенного дисплея. На составном табло один диод. Управляйте им с основной платы.
+    ok = led("green")   Включить зелёный. Доступны red, green, blue, amber, yellow, white и цвет в формате #RRGGBB.
+    ok = led(1)   Белый свет. led(0) гасит диод. led("auto") возвращает цвет темы.
+    При wall="off" диод работает отдельно, содержимое окна остаётся скрытым.
+    Функция возвращает 1 при успехе и 0 для неверного цвета или неподходящего корпуса.
+
 gizmo-guide-ui-wall =
     wall   Вывод на стену
     У screen по умолчанию on. Для вывода нужен shared. При off остаётся окно. На стену попадают заголовок, основное показание, деталь, значок и шкала. Кнопки доступны в окне.
@@ -1348,7 +1382,7 @@ gizmo-guide-ui-wall =
       <heading>O2</heading>
       <text value="{ "{" }oxygen{ "}" }"/>
     </screen>
-    :help ui tiles   :help ui glow   :help ui marquee
+    :help ui tiles   :help ui glow   :help ui marquee   :help led
 
 gizmo-guide-ui-tiles =
     tiles   Размер табло
@@ -1394,6 +1428,28 @@ gizmo-guide-ui-stepper =
     <stepper id="set" value="{ "{" }rate{ "}" }" max="60" step="5"/>
     :help ui min   :help ui max   :help ui step
 
+gizmo-guide-ui-pilot =
+    pilot   Управление с клавиатуры и мыши
+    <pilot id="drive" mode="robot" access="owner"/>
+    Подключите Wi-Fi на обоих устройствах. Приложите пульт к своему роботу с мотором.
+    Кликните по области управления. WASD задаёт движение, мышь поворачивает робота, Esc отпускает управление.
+    on click "drive" получает через input() события w:down, w:up, aim:90 и другие.
+    Доступны w a s d space e q f 1 2 3 4 mouse1 mouse2. Угол от востока против часовой стрелки.
+    mode="keys" передаёт только события программе. По умолчанию выбран этот режим.
+    :example remote
+gizmo-guide-ui-camera =
+    camera   Видео с камеры робота
+    <camera/> показывает видео в окне. Настенный дисплей в режиме shared выводит его и в мир.
+    Приложите пульт к роботу с камерой, затем к дисплею. Каждому устройству нужен Wi-Fi.
+    Радиус Wi-Fi 10 тайлов. При наличии сервера на гриде видео работает до 15 тайлов.
+    Для личного просмотра используйте <camera access="owner"/>. Чтобы отключить вывод в мир, задайте wall="off" у screen.
+    :example video
+gizmo-guide-ui-pda =
+    КПК   Свои приложения
+    Подключите модуль связи с КПК и сохраните программу с GizmoUI.
+    Приложите КПК к своему устройству. Откройте «Гизмосы» на КПК в руке или в слоте ID.
+    В списке появятся ваши приложения в радиусе 10 тайлов. Название берётся из title у screen.
+    :example pda
 gizmo-guide-ui-dpad =
     dpad   Пульт движения
     Каждое нажатие передаёт одно слово из up, left, stop, right, down. В on click "drive" прочитайте input(). Дальнейшее движение или отправку команды роботу задаёт программа.
@@ -1545,3 +1601,92 @@ gizmo-guide-injector =
     result равен 1 при успехе, last даёт введённую дозу, status сообщает причину отказа.
     idle   ещё не включали. ok   введено. empty   мало смеси. dose   неверная доза. cooldown   идёт перезарядка.
     no_target   нет цели. range   не дотянуться. denied   запрещено. blocked   укол невозможен.
+gizmo-open-controls = Открыть управление
+gizmo-ui-maximize = На весь экран
+gizmo-ui-restore = Свернуть в окно
+gizmo-ui-apply = Применить
+gizmo-ui-reset = Вернуть
+gizmo-reading-stale = показания устарели
+gizmo-dialog-ok = Применить
+gizmo-dialog-cancel = Отмена
+
+gizmo-guide-ui-access =
+    access   Права доступа
+    Значения owner, passenger или ID доступа. Правило наследуют вложенные элементы. Сервер проверяет доступ при каждом нажатии. Для ввода используйте mode="personal".
+    <row access="Engineering"><button id="fix">Сервис</button></row>
+
+gizmo-guide-ui-verb =
+    verb   Действие через ПКМ
+    Вложите в when для проверки условия. Выбор вызывает on click "status". Для иконки доступны button, motor, display, sensor, light, speaker, battery.
+    <verb id="status" icon="display">Проверить</verb>
+
+gizmo-guide-ui-action =
+    action   Панель действий
+    В руке и на сиденье появляются быстрые действия. При потере управления они исчезают. Ввод поступает в on click.
+    <action id="brake" icon="motor" access="passenger">Остановиться</action>
+
+gizmo-guide-ui-inspect =
+    inspect   Осмотр
+    Выводит подсказку или показание с единицами при осмотре. Значение обновляет программа.
+    <inspect value="{ "{" }level{ "}" }" unit="%">Заряд</inspect>
+
+gizmo-guide-ui-component =
+    component   Повторяемые элементы
+    Вставьте шаблон через use. В шаблоне $id заменяется префиксом, $label подписью. Вложенные шаблоны запрещены.
+    <component id="key"><button id="$id">$label</button></component>
+    <use component="key" prefix="go" label="Поехали"/>
+
+gizmo-guide-ui-sprite =
+    sprite   Изображение предмета
+    Укажите ID прототипа или имя доступного гнезда. Для передачи предмета используйте slot.
+    <sprite source="Wrench"/>
+
+gizmo-guide-ui-portrait =
+    portrait   Портрет
+    self показывает пользователя, passenger пассажира, target видимую цель.
+    <portrait source="self"/>
+
+gizmo-guide-ui-map =
+    map   Карта
+    Перетащите карту для обзора. Щелчок передаёт локальные координаты клетки x,y через input(). Значение для меток имеет вид 3,2|5,7.
+    <map id="where" value="{ "{" }points{ "}" }"/>
+
+gizmo-guide-ui-drag =
+    drag   Перетаскивание
+    Перенесите элемент drag в drop. В on click "dst" вызовите input() для чтения ID источника.
+    <drag id="src">Ключ</drag><drop id="dst" options="src">Приёмник</drop>
+
+gizmo-guide-ui-dialog =
+    dialog   Диалог
+    Без options запрашивает строку. С options предлагает выбор. Отмена даёт input("cancelled") = 1. Пустая строка отличается от отмены.
+    <dialog id="pick" options="А|Б">Выберите сектор</dialog>
+
+gizmo-guide-ui-palette =
+    palette   Палитра
+    Предпросмотр локальный. При подтверждении input() возвращает цвет в формате #RRGGBB.
+    <palette id="tone" value="{ "{" }tint{ "}" }"/>
+
+gizmo-guide-ui-slot =
+    slot   Физическое гнездо
+    При нажатии предмет переходит между рукой и гнездом. Доступны gizmo_in, gizmo_out, gizmo_aux, gizmo_disk. В сейфе доступны bay1 ... bay8.
+    <slot id="inlet" source="gizmo_in">Поставить или забрать</slot>
+
+gizmo-guide-ui-ledger =
+    ledger   Выдача инструментов
+    В сейфе отображает свои выдачи и возвраты. Установщик платы и заведующий складом видят общий журнал. Пример открывается через :example locker.
+    <ledger/>
+
+gizmo-guide-ui-notice =
+    notice   Сообщение
+    Значение показывается при изменении. Для ответа одному посетителю вызовите screen("msg", text, "personal") внутри on click.
+    <notice value="{ "{" }msg{ "}" }"/>
+
+gizmo-guide-ui-effect =
+    effect   Анимация
+    blink включает мигание, fade плавное появление, smooth сглаживает движение индикатора.
+    <progress value="{ "{" }qty{ "}" }" max="100" effect="smooth"/>
+
+gizmo-guide-ui-tip =
+    tip   Подсказка и подтверждение
+    Задайте tip для пояснения. Атрибут confirm у button или slot требует повторного нажатия.
+    <button id="halt" tip="Остановка привода" confirm="Подтвердить">Стоп</button>

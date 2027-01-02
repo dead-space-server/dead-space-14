@@ -19,17 +19,28 @@ public sealed partial class GizmoMapSourceComponent : Component
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 public sealed partial class GizmoPanelComponent : Component
 {
-    [DataField] public bool Wall = true;
+    [DataField, AutoNetworkedField] public bool Wall = true;
+    [DataField] public bool Portable;
+    [DataField] public bool Passenger;
+    public bool FromDisplay;
+    public bool Mobile => Portable || Passenger || FromDisplay;
     [AutoNetworkedField] public GizmoWallFace? Face;
+    [AutoNetworkedField] public Color? Led;
 }
 
 [Serializable, NetSerializable]
 public enum GizmoPanelKey : byte { Screen }
 
 [Serializable, NetSerializable]
-public sealed class GizmoPanelInput(string id, string value, int revision) : BoundUserInterfaceMessage
+public sealed class GizmoPanelReady : BoundUserInterfaceMessage
+{
+}
+
+[Serializable, NetSerializable]
+public sealed class GizmoPanelInput(string id, string value, int revision, bool cancelled = false) : BoundUserInterfaceMessage
 {
     public readonly string Id = id;
+    public readonly bool Cancelled = cancelled;
     public readonly string Value = value;
     public readonly int Revision = revision;
 }
@@ -45,12 +56,20 @@ public sealed class GizmoPanelView(string layout, string page, Dictionary<string
     public readonly int Revision = revision;
 }
 
+public sealed partial class GizmoShortcutEvent : Content.Shared.Actions.InstantActionEvent;
+
 public sealed class GizmoWidget(string kind)
 {
     public readonly string Kind = kind;
     public string Id = "";
     public string Caption = "";
+    public string Tip = "";
+    public string Confirm = "";
+    public string Access = "";
+    public string Effect = "";
+    public string Source = "";
     public string Binding = "";
+    public bool Direct;
     public string Page = "";
     public string Color = "";
     public string Background = "";
@@ -76,8 +95,10 @@ public sealed class GizmoWidget(string kind)
     public string Align = "left";
     public string[] Choices = [];
     public readonly List<GizmoWidget> Children = new();
+    public static bool IsBay(string name) => name is ['b', 'a', 'y', >= '1' and <= '8'];
     public bool Input => Kind is "cells" or "button" or "switch" or "input" or "slider" or "select"
-        or "number" or "stepper" or "dpad" or "keypad" or "tabs" or "list";
+        or "number" or "stepper" or "dpad" or "keypad" or "tabs" or "list"
+        or "verb" or "action" or "dialog" or "palette" or "slot" or "map" or "drop" or "pilot";
 
     public bool VisibleFor(Func<string, string> read)
     {
@@ -103,7 +124,11 @@ public sealed class GizmoWidget(string kind)
         {
             "cells" => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var cell) &&
                 cell >= 0 && cell < Columns * Rows,
-            "button" => text == "1",
+            "button" or "verb" or "action" => text == "1",
+            "slot" => text == "" || NetEntity.TryParse(text, out _),
+            "palette" => GizmoLayout.Hex(text),
+            "drop" => Choices.Contains(text),
+            "map" => Point(text),
             "switch" => text is "1" or "0",
             "select" or "tabs" => Choices.Contains(text),
             "list" => Items(read(Binding)).Contains(text),
@@ -113,8 +138,16 @@ public sealed class GizmoWidget(string kind)
             "dpad" => text is "up" or "left" or "stop" or "right" or "down",
             "keypad" => text is "clear" or "enter" || text.Length == 1 && char.IsAsciiDigit(text[0]),
             "input" => true,
+            "dialog" => Choices.Length == 0 || Choices.Contains(text),
             _ => false,
         };
+    }
+
+    private static bool Point(string text)
+    {
+        var pair = text.Split(',');
+        return pair.Length == 2 && pair.All(p => int.TryParse(p, NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out var n) && n is >= -2048 and <= 2048);
     }
 
     public string Reading(string raw)
@@ -139,6 +172,10 @@ public sealed class GizmoLayout
         </screen>
         """;
     public readonly GizmoWidget Root = new("root");
+    public string Accent = "";
+    public string Title = "";
+    public readonly HashSet<string> AccessTags = new();
+    public readonly List<GizmoWidget> Elements = new();
     public readonly Dictionary<string, GizmoWidget> Inputs = new();
     public readonly HashSet<string> Bindings = new();
     public readonly HashSet<string> Pages = new();
@@ -146,6 +183,7 @@ public sealed class GizmoLayout
     public string Dock = "";
     public string Mode = "shared";
     public string Theme = "station";
+    public string Skin = "";
     public string Background = "";
     public bool PublicWall = true;
     public bool Glow = true;
@@ -154,6 +192,38 @@ public sealed class GizmoLayout
     public int Height = 1;
     private static readonly Regex Name = new(@"^[a-z][a-z0-9_]{0,23}\z", RegexOptions.CultureInvariant);
     private static readonly Regex Attr = new("\\G\\s+([a-z]+)=\"([^\"<>\\r\\n]{0,96})\"", RegexOptions.CultureInvariant);
+
+    private static readonly Regex Definition = new(@"<component id=""([a-z][a-z0-9_]{0,23})"">([\s\S]*?)</component>", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private static readonly Regex Instance = new(@"<use component=""([a-z][a-z0-9_]{0,23})"" prefix=""([a-z][a-z0-9_]{0,23})""(?: label=""([^""<>]{0,48})"")?\s*/>", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    private static bool Expand(ref string source)
+    {
+        var templates = new Dictionary<string, string>();
+        foreach (Match m in Definition.Matches(source))
+        {
+            var body = m.Groups[2].Value;
+            if (templates.Count >= 12 || body.Length > 4096 || body.Contains("<use") || body.Contains("<component") ||
+                !templates.TryAdd(m.Groups[1].Value, body))
+                return false;
+        }
+        var rest = Definition.Replace(source, "");
+        var result = new System.Text.StringBuilder();
+        var cursor = 0;
+        foreach (Match m in Instance.Matches(rest))
+        {
+            if (!templates.TryGetValue(m.Groups[1].Value, out var body) || !PlainText(m.Groups[3].Value))
+                return false;
+            result.Append(rest, cursor, m.Index - cursor);
+            result.Append(body.Replace("$id", m.Groups[2].Value).Replace("$label", m.Groups[3].Value));
+            if (result.Length > Limit)
+                return false;
+            cursor = m.Index + m.Length;
+        }
+        source = result.Append(rest, cursor, rest.Length - cursor).ToString();
+        return source.Length <= Limit;
+    }
+
+    public static bool Hex(string s) => s.Length == 7 && s[0] == '#' && s.AsSpan(1).IndexOfAnyExcept("0123456789ABCDEFabcdef") < 0;
 
     public static bool PlainText(string text)
     {
@@ -175,6 +245,8 @@ public sealed class GizmoLayout
         line = 1;
         if (source is not { Length: > 0 and <= Limit } || source.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')))
             return false;
+        if (!game && source.Contains("<component", StringComparison.Ordinal) && !Expand(ref source))
+            return false;
         var stack = new Stack<GizmoWidget>();
         stack.Push(result.Root);
         var pos = 0;
@@ -194,7 +266,7 @@ public sealed class GizmoLayout
             if (source[pos] != '<')
             {
                 var end = source.IndexOf('<', pos);
-                if (end < 0 || end - pos > 96 || parent.Kind is not ("text" or "button" or "switch" or "heading" or "lamp"))
+                if (end < 0 || end - pos > 96 || parent.Kind is not ("text" or "button" or "switch" or "heading" or "lamp" or "verb" or "inspect" or "action" or "drop" or "drag" or "notice" or "dialog" or "slot"))
                     return false;
                 parent.Caption = source[pos..end].Trim();
                 if (!PlainText(parent.Caption))
@@ -224,7 +296,7 @@ public sealed class GizmoLayout
             if (stack.Count >= 9 || ++total > (graphics ? 192 : 128) ||
                 parent.Kind is not ("root" or "screen" or "column" or "row" or "page" or "table" or "scroll" or "grid" or "when") ||
                 (parent == result.Root) != (kind == "screen") || parent == result.Root && parent.Children.Count != 0 ||
-                !(game && kind == "cells") && kind is not ("screen" or "column" or "row" or "text" or "heading" or "button" or "progress" or "page"
+                !(game && kind == "cells") && !(!game && kind is "verb" or "inspect" or "action" or "palette" or "notice" or "dialog" or "ledger" or "slot" or "sprite" or "portrait" or "drag" or "drop" or "map" or "camera" or "pilot") && kind is not ("screen" or "column" or "row" or "text" or "heading" or "button" or "progress" or "page"
                     or "style" or "switch" or "slider" or "input" or "select" or "icon" or "chart" or "table" or "scroll" or "meter"
                     or "grid" or "when" or "number" or "stepper" or "dpad" or "keypad" or "tabs" or "list"
                     or "lamp" or "readout" or "log"))
@@ -234,6 +306,7 @@ public sealed class GizmoLayout
             var node = new GizmoWidget(kind)
             {
                 Page = parent.Page,
+                Access = parent.Access,
                 Condition = parent.Kind == "when" ? parent : parent.Condition,
             };
             var attrs = new HashSet<string>();
@@ -249,6 +322,38 @@ public sealed class GizmoLayout
                 at += match.Length;
                 switch (key)
                 {
+                    case "mode" when kind == "pilot" && s is "robot" or "keys":
+                        node.Direct = s == "robot";
+                        break;
+                    case "title" when kind == "screen" && !game && s.Length <= 48 && PlainText(s):
+                        result.Title = s;
+                        break;
+                    case "tip" when !game && PlainText(s):
+                        node.Tip = s;
+                        break;
+                    case "confirm" when !game && kind is "button" or "slot" && PlainText(s):
+                        node.Confirm = s;
+                        break;
+                    case "access" when !game && parent.Access == "" && kind is not ("screen" or "style") &&
+                        s.Length is > 0 and <= 40 && s.All(char.IsAsciiLetterOrDigit):
+                        node.Access = s;
+                        result.AccessTags.Add(s);
+                        if (result.AccessTags.Count > 12)
+                            return false;
+                        break;
+                    case "effect" when !game && s is "blink" or "fade" or "smooth":
+                        node.Effect = s;
+                        break;
+                    case "icon" when kind is "verb" or "action" && s is "button" or "light" or "motor" or "speaker" or "display" or "sensor" or "battery":
+                        node.Source = s;
+                        break;
+                    case "source" when kind is "slot" or "sprite" or "portrait" or "map" && s.Length is > 0 and <= 64 &&
+                        s.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'):
+                        node.Source = s;
+                        break;
+                    case "accent" when !game && kind == "screen" && Hex(s):
+                        result.Accent = s;
+                        break;
                     case "dock" when game && kind == "screen" && s is "top" or "bottom" or "full" or "overlay":
                         result.Dock = s;
                         break;
@@ -303,6 +408,9 @@ public sealed class GizmoLayout
                     case "height" when kind == "scroll" && int.TryParse(s, out var height) && height is >= 48 and <= 480:
                         node.Height = height;
                         break;
+                    case "height" when kind == "sprite" && result.Skin != "" && int.TryParse(s, out var pixels) && pixels is >= 64 and <= 192:
+                        node.Height = pixels;
+                        break;
                     case "lines" when kind == "log" && int.TryParse(s, out var lines) && lines is >= 2 and <= 12:
                         node.Lines = lines;
                         break;
@@ -316,12 +424,12 @@ public sealed class GizmoLayout
                     case "equals" when kind is "when" or "lamp" && s != "" && PlainText(s):
                         node.Match = s;
                         break;
-                    case "unit" when kind == "readout" && s.Length <= 12 && PlainText(s):
+                    case "unit" when kind is "readout" or "inspect" && s.Length <= 12 && PlainText(s):
                         node.Unit = s;
                         break;
-                    case "options" when kind is "select" or "tabs":
+                    case "options" when kind is "select" or "tabs" or "drop" or "dialog":
                         node.Choices = s.Split('|');
-                        if (node.Choices.Length > 10 || node.Choices.Any(choice => !PlainText(choice)))
+                        if (node.Choices.Length > (kind == "select" ? 24 : 10) || node.Choices.Any(choice => !PlainText(choice)))
                             return false;
                         break;
                     case "name" when kind == "icon" && s is "ok" or "alert" or "power" or "robot" or "lock" or "heart" or "arrow":
@@ -330,11 +438,14 @@ public sealed class GizmoLayout
                     case "theme" when kind == "screen" && s is "station" or "engineering" or "medical" or "mono" or "industrial":
                         result.Theme = s;
                         break;
+                    case "skin" when !game && kind == "screen" && s is "orbit" or "foundry" or "phosphor":
+                        result.Skin = s;
+                        break;
                     case "mode" when kind == "screen" && s is "shared" or "personal" or "exclusive" or "observe":
                         result.Mode = s;
                         break;
                     case "background" when kind is "screen" or "row" or "column" or "style" &&
-                        s is "red" or "green" or "blue" or "gold" or "black":
+                        (s is "red" or "green" or "blue" or "gold" or "black" || !game && Hex(s)):
                         if (kind == "screen")
                             result.Background = s;
                         else
@@ -347,7 +458,7 @@ public sealed class GizmoLayout
                         result.Width = s[0] - '0';
                         result.Height = s[2] - '0';
                         break;
-                    case "color" when s is "red" or "green" or "gold" or "blue" or "white": node.Color = s; break;
+                    case "color" when s is "red" or "green" or "gold" or "blue" or "white" || !game && Hex(s): node.Color = s; break;
                     case "align" when s is "left" or "center" or "right": node.Align = s; break;
                     case "gap" when int.TryParse(s, out var gap) && gap is >= 0 and <= 24: node.Gap = gap; break;
                     case "style" when styles.TryGetValue(s, out var style):
@@ -385,6 +496,18 @@ public sealed class GizmoLayout
                     result.FirstPage = node.Id;
                 node.Page = node.Id;
             }
+            if (kind is "verb" or "action" or "inspect" && (parent.Kind is not ("screen" or "when") || node.Page != "") ||
+                kind is "camera" or "pilot" && result.Elements.Any(n => n.Kind == kind) ||
+                kind is "sprite" or "slot" && node.Source == "" ||
+                kind == "slot" && !GizmoWidget.IsBay(node.Source) && node.Source is not ("gizmo_in" or "gizmo_out" or "gizmo_aux" or "gizmo_disk") ||
+                kind == "slot" && result.Elements.Any(n => n.Kind == "slot" && n.Source == node.Source) ||
+                kind == "portrait" && node.Source is not ("self" or "target" or "passenger") ||
+                kind == "drop" && node.Choices.Length == 0 ||
+                kind == "drag" && (node.Id == "" || result.Elements.Any(n => n.Kind == "drag" && n.Id == node.Id)) ||
+                kind is "action" or "verb" or "inspect" or "map" or "portrait" or "slot" or "ledger" &&
+                    result.Elements.Count(n => n.Kind == kind) >= (kind is "map" or "ledger" ? 1 : kind == "slot" ? 8 : 6))
+                return false;
+            result.Elements.Add(node);
             if (node.Input)
             {
                 controls += kind switch
@@ -403,7 +526,12 @@ public sealed class GizmoLayout
             if (!single)
                 stack.Push(node);
         }
-        return stack.Count == 1 && result.Root.Children.Count == 1;
+        if (result.AccessTags.Count != 0)
+            result.PublicWall = false;
+        var parsed = result;
+        return stack.Count == 1 && result.Root.Children.Count == 1 &&
+            parsed.Elements.Where(n => n.Kind is "action" or "verb" or "drop" or "drag" or "dialog").All(n => n.Caption.Length is > 0 and <= 48) &&
+            parsed.Elements.Where(n => n.Kind == "drop").All(n => n.Choices.All(id => parsed.Elements.Any(d => d.Kind == "drag" && d.Id == id)));
     }
 }
 

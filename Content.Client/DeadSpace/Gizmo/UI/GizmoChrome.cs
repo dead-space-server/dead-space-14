@@ -77,6 +77,16 @@ public sealed class GizmoLabButton : Button
     private static readonly StyleBoxFlat Confirm = GizmoChrome.Frame(GizmoChrome.Mint, GizmoChrome.Mint);
     private static readonly StyleBoxFlat ConfirmHover = GizmoChrome.Frame(Color.FromHex("#afffea"), GizmoChrome.Mint);
     private readonly bool _primary;
+    private readonly GizmoPanelSkin? _skin;
+
+    internal GizmoLabButton(bool primary, GizmoPanelSkin? skin) : this(primary)
+    {
+        _skin = skin;
+        if (skin == null)
+            return;
+        Label.Margin = new Thickness(8, 7);
+        DrawModeChanged();
+    }
 
     public GizmoLabButton(bool primary = false)
     {
@@ -90,6 +100,11 @@ public sealed class GizmoLabButton : Button
         base.DrawModeChanged();
         if (Label == null)
             return;
+        if (_skin != null)
+        {
+            _skin.PaintKey(this, _primary, DrawMode);
+            return;
+        }
 
         StyleBoxOverride = DrawMode switch
         {

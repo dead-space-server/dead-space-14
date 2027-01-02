@@ -86,13 +86,13 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
     }
 
     public void Paint(DrawingHandleScreen h, GizmoWallFace face, (int Width, int Height) size,
-        int step, IReadOnlyList<int> history)
+        int step, IReadOnlyList<int> history, Color? led = null)
     {
         var w = size.Width * Cell;
         var height = size.Height * Cell;
         var tall = size.Height >= 2;
         var portrait = size.Height > size.Width;
-        var pad = 6;
+        const int pad = 12;
         var accent = face.Theme switch
         {
             "engineering" => Color.FromHex("#ffbf49"),
@@ -119,15 +119,18 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
         void Rect(float x, float y, float width, float length, Color color) =>
             h.DrawRect(new UIBox2(x, y, x + width, y + length), color);
 
-        Rect(0, 0, w, height, Color.FromHex("#101823"));
-        Rect(1, 1, w - 2, height - 2, Color.FromHex("#566475"));
-        Rect(2, 2, w - 4, height - 4, Color.FromHex("#182333"));
-        Rect(3, 3, w - 6, height - 6, backdrop);
-        Rect(4, 3, w - 8, 1, accent.WithAlpha(0.7f));
-        Rect(5, height - 3, 4, 2, accent);
-        Rect(11, height - 3, 2, 2, accent.WithAlpha(0.5f));
-        for (var x = w - 17; x < w - 5; x += 3)
-            Rect(x, height - 3, 2, 2, Color.FromHex("#0b1019"));
+        if (face.Grid != null || face.Figures != null)
+        {
+            Rect(0, 0, w, height, Color.FromHex("#101823"));
+            Rect(1, 1, w - 2, height - 2, Color.FromHex("#566475"));
+            Rect(2, 2, w - 4, height - 4, Color.FromHex("#182333"));
+            Rect(3, 3, w - 6, height - 6, backdrop);
+            Rect(4, 3, w - 8, 1, accent.WithAlpha(0.7f));
+            Rect(5, height - 3, 4, 2, accent);
+            Rect(11, height - 3, 2, 2, accent.WithAlpha(0.5f));
+            for (var x = w - 17; x < w - 5; x += 3)
+                Rect(x, height - 3, 2, 2, Color.FromHex("#0b1019"));
+        }
         if (face.Grid is { } board)
         {
             var cell = Math.Min((w - 8) / board.Columns, (height - 8) / board.Rows);
@@ -201,28 +204,29 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
             return;
         }
 
+        Rect(6, 8, w - 12, height - 20, backdrop);
         var title = face.Heading != "" || face.Icon != "";
-        var top = portrait ? 46 : tall ? 33 : 18;
+        var top = portrait ? 50 : tall ? 38 : 24;
         if (title)
         {
-            Rect(4, 5, w - 8, top - 4, accent.WithAlpha(0.14f));
+            Rect(6, 8, w - 12, top - 8, accent.WithAlpha(0.17f));
             var icon = Icon(face.Icon);
             var stacked = portrait && icon.Length > 0 && face.Heading.Length > 0;
             var scale = stacked ? 2 : tall ? 3 : 1;
-            var iconTop = stacked ? 9 : (top + 5 - 7 * scale) / 2;
-            var iconLeft = stacked || face.Heading.Length == 0 ? (w - 7 * scale) / 2 : 7;
+            var iconTop = stacked ? 14 : (top + 11 - 7 * scale) / 2;
+            var iconLeft = stacked || face.Heading.Length == 0 ? (w - 7 * scale) / 2 : pad;
             for (var y = 0; y < icon.Length; y++)
             for (var x = 0; x < icon[y].Length; x++)
                 if (icon[y][x] == '#')
                     Rect(iconLeft + x * scale, iconTop + y * scale, scale, scale, accent);
-            var left = !stacked && icon.Length > 0 ? 9 + scale * 7 : pad;
-            Text(h, face.Heading, left, w - pad, stacked ? 34 : (top + 5) / 2, tall ? 14 : 8,
+            var left = !stacked && icon.Length > 0 ? pad + 1 + scale * 7 : 10;
+            Text(h, face.Heading, left, w - 10, stacked ? 38 : (top + 10) / 2, tall ? 14 : 8,
                 Ink(face.HeadingColor, accent), face.Marquee ? step : -1);
         }
-        var baseY = height - pad;
+        var baseY = height - 16;
         if (face.Percent >= 0)
         {
-            var bar = face.Chart ? tall ? Math.Min(50, height / 5) : 12 : tall ? 10 : 6;
+            var bar = face.Chart ? tall ? Math.Min(50, height / 5) : 9 : tall ? 10 : 4;
             baseY -= bar;
             var width = w - pad * 2;
             Rect(pad, baseY, width, bar, accent.WithAlpha(0.16f));
@@ -242,15 +246,71 @@ internal sealed class GizmoWallPainter(IResourceCache resources, IPrototypeManag
                 for (var x = 1; x < 10; x++)
                     Rect(pad + x * width / 10, baseY, 1, bar, backdrop);
             }
-            baseY -= 2;
         }
-        var start = title ? top + 1 : pad;
+        else
+            baseY += 2;
+        var start = title ? top : pad;
         if (tall && face.Detail.Length > 0)
         {
             Text(h, face.Detail, pad, w - pad, baseY - 10, 10, accent);
             baseY -= 20;
         }
-        Text(h, face.Value, pad, w - pad, (start + baseY) / 2,
-            Math.Clamp((baseY - start) / 2, 9, 29), Ink(face.ValueColor, Color.White));
+        Text(h, face.Value, 10, w - 10, (start + baseY) / 2,
+            Math.Clamp((baseY - start) * 5 / 8, 9, 29), Ink(face.ValueColor, Color.White));
+        Frame(h, w / 2, height / 2, led ?? accent);
+    }
+
+    internal static void Frame(DrawingHandleScreen h, int width, int height, Color led)
+    {
+        var ink = Color.FromHex("#212330");
+        var glass = Color.FromHex("#10131e");
+        var dark = Color.FromHex("#474a5b");
+        var metal = Color.FromHex("#606375");
+        var lip = Color.FromHex("#9497ab");
+        var shine = Color.FromHex("#c5c7d4");
+
+        void Band(int x, int y, int w, int rows, Color color) =>
+            h.DrawRect(new UIBox2(2 * x, 2 * y, 2 * (x + w), 2 * (y + rows)), color);
+
+        void Both(int x, int y, int w, int rows, Color color)
+        {
+            Band(x, y, w, rows, color);
+            Band(width - x - w, y, w, rows, color);
+        }
+
+        Band(3, 1, width - 6, 1, ink);
+        Band(2, 2, width - 4, 1, ink);
+        Band(1, 3, width - 2, 2, ink);
+        Band(3, 2, width - 6, 1, lip);
+        Band(5, 2, 7, 1, shine);
+        Band(width - 10, 2, 5, 1, shine);
+        Band(2, 3, width - 4, 1, metal);
+        Band(5, 4, width - 10, 1, glass);
+        Both(0, 5, 4, height - 12, ink);
+        Both(1, 5, 2, height - 12, metal);
+        Band(1, 5, 1, height / 2 - 5, lip);
+        Band(width - 2, 5, 1, height - 12, dark);
+        Both(3, 6, 1, height - 14, glass);
+        Both(2, 4, 1, 1, shine);
+        Both(3, 4, 1, 1, metal);
+        Both(4, 5, 2, 1, ink);
+        Both(4, 6, 1, 1, ink);
+        Both(4, height - 9, 1, 1, ink);
+        Both(4, height - 8, 2, 1, ink);
+        Band(1, height - 7, width - 2, 4, ink);
+        Band(2, height - 3, width - 4, 1, ink);
+        Band(3, height - 2, width - 6, 1, ink);
+        Both(2, height - 7, 2, 1, metal);
+        Band(2, height - 6, width - 4, 3, metal);
+        Band(5, height - 6, width - 10, 1, lip);
+        Band(3, height - 3, width - 6, 1, dark);
+        Both(2, height - 5, 1, 2, dark);
+        Both(2, height - 6, 1, 1, lip);
+        for (var i = 0; i < 4; i++)
+            Both(5 + i * 2, height - 5, 1, 2, ink);
+        Band(width / 2 - 2, height - 5, 4, 2, ink);
+        Band(width / 2 - 1, height - 5, 2, 1, led);
+        Band(6, 5, width - 12, 1, glass.WithAlpha(0.35f));
+        Both(4, 7, 1, height - 16, glass.WithAlpha(0.20f));
     }
 }

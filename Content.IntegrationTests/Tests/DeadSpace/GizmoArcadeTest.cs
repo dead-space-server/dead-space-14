@@ -1266,7 +1266,7 @@ public sealed partial class GizmoAssemblyTest
 
     private static void VerifyStudio()
     {
-        const string example = GizmoStudioExamples.Sample;
+        var example = GizmoStudioExamples.Sample;
         foreach (var (hp, wanted) in new[] { (0, 1), (10, 1), (11, 2), (40, 2), (41, 3), (70, 3), (71, 4), (100, 4) })
         {
             var code = ":map\n###\n#PX\n###\n:script\non start\nHealth = " + hp +
@@ -1548,7 +1548,7 @@ public sealed partial class GizmoAssemblyTest
         Assert.Throws<GizmoScriptException>(() => Open(blank.AddRoom("normal 0 120 200 BROWN1",
             [new(0, 0), new(112, 80), new(0, 72), new(80, 0)])));
         Assert.Throws<GizmoScriptException>(() => Open(example.Replace("256,0", "4097,0")));
-        const string suffix = "\n:script\non start\nscore 15\nend\n:hud\n" + GizmoStudioExamples.Dashboard;
+        var suffix = "\n:script\non start\nscore 15\nend\n:hud\n" + GizmoStudioExamples.Dashboard;
         var draft = Open(example + suffix);
         var junction = Open(draft.Move(new(320, -112), new(304, -112)));
         Assert.That(junction.Level!.Edges.Count(edge => edge.Action == 1), Is.EqualTo(2));

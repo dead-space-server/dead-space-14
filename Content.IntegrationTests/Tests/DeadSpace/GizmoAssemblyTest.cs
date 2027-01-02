@@ -53,13 +53,13 @@ using Content.Shared.Lock;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Storage.EntitySystems;
-using Content.Shared.Storage;
-using Content.Shared.Paper;
 using Content.Shared.Pinpointer;
 using Content.Shared.Warps;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Input;
+using Robust.Shared.Input;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Gravity;
@@ -67,6 +67,7 @@ using Content.Shared.Conveyor;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeadSpace.Gizmo;
+using Content.Shared.DeadSpace.Gizmo.Arcade;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.Verbs;
@@ -127,7 +128,7 @@ public sealed partial class GizmoAssemblyTest
                 y += 2;
                 continue;
             }
-            if (id == "Usb")
+            if (id is "Usb" or "Light")
             {
                 board.Layout.Traces.Add(new GizmoTrace(1, 0, 0, 1, y));
                 board.Layout.Traces.Add(new GizmoTrace(1, 1, 0, 2, y));
@@ -136,6 +137,13 @@ public sealed partial class GizmoAssemblyTest
                 continue;
             }
             board.Layout.Traces.Add(new GizmoTrace(1, 0, 0, 0, y));
+            if (id == "Display")
+            {
+                board.Layout.Traces.Add(new GizmoTrace(1, 1, 0, 3, y));
+                board.Layout.Traces.Add(new GizmoTrace(0, 2, 3, 0, y + 1));
+                y += 2;
+                continue;
+            }
             if (id == "StationLink")
             {
                 board.Layout.Traces.Add(new GizmoTrace(1, 1, 0, 2, y));
@@ -354,6 +362,97 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
+    public async Task MedicReversesWithoutTurningAndLightsOnlyWhileBackingUp()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid;
+        var entities = server.EntMan;
+        var robot = EntityUid.Invalid;
+        NetEntity net = default;
+        EntityCoordinates Cell(int x, int y) => new(grid.Owner, x + 0.5f, y + 0.5f);
+        await server.WaitAssertion(() =>
+        {
+            server.System<GravitySystem>().EnableGravity(grid, entities.EnsureComponent<GravityComponent>(grid));
+            for (var x = -1; x <= 2; x++)
+            for (var y = -7; y <= 1; y++)
+                server.System<SharedMapSystem>().SetTile(grid.Owner, grid.Comp, Cell(x, y), map.Tile.Tile);
+            var user = entities.SpawnAtPosition("MobHuman", Cell(1, 0));
+            server.PlayerMan.SetAttachedEntity(pair.Player, user);
+            robot = entities.SpawnAtPosition("GizmoRobotMedic", Cell(0, 0));
+            net = entities.GetNetEntity(robot);
+            server.System<SharedTransformSystem>().SetWorldRotation(robot, Robust.Shared.Maths.Angle.FromDegrees(180));
+            var board = Board(entities, Cell(0, 0), "on press btn1 ok = move(\"back\", 6) end",
+                ("Motor", "motor1"), ("Button", "btn1"));
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(robot, "gizmo_board", board, user), Is.True);
+        });
+        void CheckLights(bool expected)
+        {
+            var uid = client.EntMan.GetEntity(net);
+            client.System<GizmoItemVisualsSystem>().FrameUpdate(0f);
+            var sprite = client.EntMan.GetComponent<Robust.Client.GameObjects.SpriteComponent>(uid);
+            var sprites = client.System<Robust.Client.GameObjects.SpriteSystem>();
+            Assert.That(sprites.LayerMapTryGet((uid, sprite), "gizmo-reverse", out var index, false), Is.True);
+            Assert.That(sprite.LayerData[index].State.Name, Is.EqualTo("reverse"));
+            Assert.That(sprite.LayerData[index].Visible, Is.EqualTo(expected),
+                client.EntMan.GetComponent<PhysicsComponent>(uid).LinearVelocity.ToString());
+            var transform = client.System<SharedTransformSystem>();
+            var children = client.EntMan.GetComponent<TransformComponent>(uid).ChildEnumerator;
+            var count = 0;
+            while (children.MoveNext(out var child))
+            {
+                if (!client.EntMan.TryGetComponent<Robust.Client.GameObjects.PointLightComponent>(child, out var lamp) ||
+                    !lamp.Enabled)
+                    continue;
+                count++;
+                Assert.That(lamp.Color.R, Is.GreaterThan(lamp.Color.G));
+                Assert.That(lamp.Radius, Is.InRange(1f, 1.5f));
+                var offset = transform.GetWorldPosition(child) - transform.GetWorldPosition(uid);
+                var forward = transform.GetWorldRotation(uid).ToWorldVec();
+                Assert.That(System.Numerics.Vector2.Dot(offset, forward), Is.LessThan(-0.4f));
+            }
+            Assert.That(count, Is.EqualTo(expected ? 1 : 0));
+        }
+        await pair.RunTicksSync(20);
+        await client.WaitAssertion(() => CheckLights(false));
+        await server.WaitAssertion(() =>
+        {
+            var live = entities.GetComponent<GizmoRuntimeComponent>(robot);
+            Assert.That(live.Vm.Fire(GizmoEventKind.Press, "btn1"), Is.Null);
+        });
+        await pair.RunTicksSync(50);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<PhysicsComponent>(robot).LinearVelocity.Y, Is.LessThan(-0.1f));
+            Assert.That(server.System<SharedTransformSystem>().GetWorldRotation(robot).ToWorldVec().Y, Is.GreaterThan(0.99f));
+        });
+        await client.WaitAssertion(() => CheckLights(true));
+        await pair.RunTicksSync(170);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<GizmoRuntimeComponent>(robot).Arrived, Is.True);
+            Assert.That(entities.HasComponent<Content.Shared.Movement.Components.NoRotateOnMoveComponent>(robot), Is.False);
+        });
+        await client.WaitAssertion(() =>
+        {
+            CheckLights(false);
+            var uid = client.EntMan.GetEntity(net);
+            var physics = client.System<SharedPhysicsSystem>();
+            physics.SetLinearVelocity(uid, System.Numerics.Vector2.UnitY);
+            CheckLights(false);
+            physics.SetLinearVelocity(uid, System.Numerics.Vector2.UnitX);
+            CheckLights(false);
+            client.System<SharedTransformSystem>().SetWorldRotation(uid, Robust.Shared.Maths.Angle.FromDegrees(-90));
+            CheckLights(true);
+            physics.SetLinearVelocity(uid, System.Numerics.Vector2.Zero);
+            CheckLights(false);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task HatLayerAppearsOnAllChassis()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -400,6 +499,8 @@ public sealed partial class GizmoAssemblyTest
                 Assert.That(index, Is.GreaterThan(0), prototype);
                 if (prototype == "GizmoRobotMedic")
                 {
+                    var back = -client.System<SharedTransformSystem>().GetWorldRotation(robot).ToWorldVec();
+                    client.System<SharedPhysicsSystem>().SetLinearVelocity(robot, back);
                     client.System<Content.Client.DeadSpace.Gizmo.GizmoItemVisualsSystem>().FrameUpdate(0f);
                     var children = client.EntMan.GetComponent<TransformComponent>(robot).ChildEnumerator;
                     Assert.That(sprite.LayerData[index].Visible, Is.False);
@@ -414,9 +515,13 @@ public sealed partial class GizmoAssemblyTest
                             visible = true;
                             Assert.That(sprites.LayerMapTryGet((child, front), "gizmo-siren", out var lights, false), Is.True);
                             Assert.That(front.LayerData[lights].Visible, Is.True);
+                            Assert.That(sprites.LayerMapTryGet((child, front), "gizmo-reverse", out var reverse, false), Is.True);
+                            Assert.That(front.LayerData[reverse].Visible, Is.True);
+                            Assert.That(front.LayerData[reverse].State.Name, Is.EqualTo("reverse"));
                         }
                     }
                     Assert.That(visible, Is.True, "medic belt");
+                    client.System<SharedPhysicsSystem>().SetLinearVelocity(robot, System.Numerics.Vector2.Zero);
                 }
             }
         });
@@ -441,9 +546,21 @@ public sealed partial class GizmoAssemblyTest
             var id = client.EntMan.GetEntity(robots.Last().Id);
             var medic = client.EntMan.GetComponent<GizmoMedicComponent>(id);
             Assert.That(medic.Reclined, Is.True);
+            var back = -client.System<SharedTransformSystem>().GetWorldRotation(id).ToWorldVec();
+            client.System<SharedPhysicsSystem>().SetLinearVelocity(id, back);
             client.System<Content.Client.DeadSpace.Gizmo.GizmoItemVisualsSystem>().FrameUpdate(0f);
             var sprites = client.System<Robust.Client.GameObjects.SpriteSystem>();
             var sprite = client.EntMan.GetComponent<Robust.Client.GameObjects.SpriteComponent>(id);
+            var children = client.EntMan.GetComponent<TransformComponent>(id).ChildEnumerator;
+            var lit = false;
+            while (children.MoveNext(out var child))
+            {
+                if (client.EntMan.TryGetComponent<Robust.Client.GameObjects.SpriteComponent>(child, out var front) &&
+                    sprites.LayerMapTryGet((child, front), "gizmo-reverse", out var reverse, false))
+                    lit |= front.LayerData[reverse].Visible && front.LayerData[reverse].State.Name == "reverse-bed";
+            }
+            Assert.That(lit, Is.True);
+            client.System<SharedPhysicsSystem>().SetLinearVelocity(id, System.Numerics.Vector2.Zero);
             Assert.That(sprites.LayerMapTryGet((id, sprite), "gizmo-seat", out var baseLayer, false), Is.True);
             Assert.That(sprite.LayerData[baseLayer].State.Name, Is.EqualTo("flat"));
             Assert.That(sprites.LayerMapTryGet((id, sprite), "head-0", out var head, false), Is.True);
@@ -1978,7 +2095,7 @@ public sealed partial class GizmoAssemblyTest
 
 
     [Test]
-    public async Task GizmoUiBookCounterAnswersWallPanel()
+    public async Task GizmoWikiCounterAnswersWallPanel()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var server = pair.Server;
@@ -1987,9 +2104,7 @@ public sealed partial class GizmoAssemblyTest
         EntityUid screen = default;
         await server.WaitAssertion(() =>
         {
-            var book = entities.SpawnAtPosition("BookGizmoUI", map.GridCoords);
-            var samples = entities.GetComponent<PaperComponent>(book).Content.Split("[mono]").Skip(1)
-                .Select(s => s.Split("[/mono]")[0]).ToArray();
+            var samples = GizmoWikiSamples.Examples.Values.SelectMany(e => new[] { e.Source, e.Layout }).ToArray();
             EntityUid Panel(int x, string address, string button)
             {
                 var coords = new EntityCoordinates(map.Grid.Owner, x + 0.5f, 0.5f);
@@ -2035,26 +2150,165 @@ public sealed partial class GizmoAssemblyTest
     }
 
     [Test]
-    public async Task RoboticsBookSet()
+    public async Task GizmoWikiNavigationAndLessons()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, PreloadClientResources = true });
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            var prototypes = client.ResolveDependency<IPrototypeManager>();
+            var catalog = new GizmoWikiCatalog(prototypes, []);
+            foreach (var page in catalog.Pages.Values)
+            {
+                Assert.That(page.Title, Is.Not.Empty.And.Not.StartsWith("gizmo-"), page.Id);
+                Assert.That(page.Body, Is.Not.Empty.And.Not.StartsWith("gizmo-"), page.Id);
+                foreach (var target in page.Links)
+                    Assert.That(catalog.Pages.ContainsKey(target), Is.True, $"{page.Id} -> {target}");
+            }
+            Assert.That(catalog.In("parts").Count(), Is.EqualTo(prototypes.EnumeratePrototypes<GizmoPartPrototype>().Count()));
+            Assert.That(catalog.In("widgets").Count(), Is.EqualTo(GizmoPartHelp.Widgets.Count()));
+            Assert.That(catalog.In("samples").Select(p => p.Id), Is.EquivalentTo(GizmoWikiSamples.Examples.Keys));
+            Assert.That(catalog.In("lessons").Where(p => p.Category == 1).Select(p => p.Lesson),
+                Is.EquivalentTo(GizmoExamples.Library.Keys));
+            var modules = prototypes.EnumeratePrototypes<GizmoPartPrototype>().ToArray();
+            var roles = modules.ToDictionary(p => p.Prefix + "1", p => p.Role);
+            var harmful = modules.ToDictionary(p => p.Prefix + "1", p => p.Harmful);
+            var reference = new GizmoWikiWindow();
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (var page in catalog.In("parts"))
+                {
+                    Assert.That(page.Body.Split('\n'), Has.Length.GreaterThanOrEqualTo(2), page.Id);
+                    Assert.That(page.Component, Is.Not.Null, page.Id);
+                    Assert.That(prototypes.HasIndex<EntityPrototype>(page.Component.Type.Item), Is.True, page.Id);
+                    Assert.That(GizmoWikiWindow.ItemIcon(page.Component.Type.Item, out _), Is.Not.Null, page.Id);
+                }
+                foreach (var name in GizmoParser.Functions.Concat(GizmoParser.Extra))
+                {
+                    var page = catalog.Pages[catalog.Resolve(name + "()")];
+                    Assert.That(page.Id, Is.EqualTo("fn-" + name));
+                    Assert.That(page.Group, Is.EqualTo("functions"), name);
+                    Assert.That(catalog.In(page.Family), Does.Contain(page), name);
+                    Assert.That(page.Body.Split('\n'), Has.Length.GreaterThanOrEqualTo(2), name);
+                    Assert.That(page.Signature, Does.StartWith(name + "("), name);
+                    Assert.That(page.Source, Does.Contain(name + "("), name);
+                    GizmoParser.Parse(page.Source, roles, harmful, out var errors);
+                    Assert.That(errors, Is.Empty, $"{name}\n{page.Source}");
+                }
+                foreach (var page in catalog.In("widgets").Concat(catalog.In("ui")))
+                {
+                    Assert.That(page.Body.Split('\n').Any(line => line.Trim().StartsWith('<') && line.Trim().EndsWith('>')),
+                        Is.False, page.Id);
+                    var valid = GizmoLayout.TryParse(page.Layout, out var layout, out var lineNumber, true);
+                    Assert.That(valid, Is.True, $"{page.Id}, line {lineNumber}\n{page.Layout}");
+                    Assert.That(layout.Root.Children, Is.Not.Empty, page.Id);
+                    reference.Navigate(page.Id);
+                    Assert.That(reference.Current, Is.EqualTo(page.Id));
+                }
+            }
+            Assert.That(catalog.Search("round").First().Id, Is.EqualTo("fn-round"));
+            Assert.That(catalog.Search("round()").First().Id, Is.EqualTo("fn-round"));
+            Assert.That(catalog.Resolve("ООП"), Is.EqualTo("oop"));
+            Assert.That(catalog.Resolve("нагетсы"), Is.EqualTo("nuggets"));
+            var library = catalog.Pages["nuggets"].Source;
+            Assert.That(GizmoLibrary.Nugget("points", library), Is.True);
+            foreach (var (id, variable, expected) in new (string, string, int)[]
+                     {
+                         ("procedures", "result", 15), ("scope", "result", 12), ("scope", "total", 10),
+                         ("oop", "result", 2), ("records", "result", 0), ("states", "state", 1),
+                         ("callbacks", "result", 2), ("include", "result", 10), ("versions", "result", 10),
+                         ("libraries", "result", 10), ("loops", "result", 1), ("settings", "result", 2),
+                         ("waiting", "result", 0), ("statemachine", "result", 2),
+                     })
+            {
+                var source = GizmoLibrary.Pack(catalog.Pages[id].Source, [new("points", 3, "id", "A", "B", library)], false);
+                var program = GizmoParser.Parse(source, roles, harmful, out var errors);
+                Assert.That(errors, Is.Empty, $"{id}\n{source}");
+                var vm = new GizmoInterpreter(program, new QuietHost());
+                Assert.That(vm.Fire(GizmoEventKind.Start), Is.Null, id);
+                if (id == "statemachine")
+                {
+                    Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+                    Assert.That(vm.Variables[variable].AsNumber(), Is.EqualTo(1));
+                    Assert.That(vm.Fire(GizmoEventKind.Tick), Is.Null);
+                }
+                Assert.That(vm.Variables[variable].AsNumber(), Is.EqualTo(expected), id);
+                reference.Navigate(id);
+            }
+            Assert.That(catalog.In("gamequeries").Select(p => p.Id), Is.EquivalentTo(new[]
+            {
+                "fn-x", "fn-y", "fn-hit", "fn-partat", "fn-cargoat", "fn-turnat", "fn-floorat", "fn-valueat",
+                "fn-selectedat", "fn-pathstate", "fn-visibleat", "fn-seenat",
+            }));
+            foreach (var page in catalog.In("gamequeries").Append(catalog.Pages["gamekeys"]))
+            {
+                var source = page.Source.StartsWith("on tap")
+                    ? GizmoStudioExamples.TopBlank + "\n:script\n" + page.Source
+                    : page.Source;
+                Assert.That(GizmoProject.Check(source, prototypes), Is.Empty, $"{page.Id}\n{page.Source}");
+                reference.Navigate(page.Id);
+            }
+            foreach (var page in catalog.In("lessons"))
+            {
+                var lesson = GizmoHubWindow.LessonData(page.Category, page.Lesson, []);
+                Assert.That(lesson.Text, Is.Not.Empty, page.Id);
+                if (page.Category != 0)
+                    continue;
+                var layout = lesson.Layout;
+                Assert.That(layout, Is.Not.Null, page.Id);
+                Assert.That(GizmoNetlist.Validate(layout, 16, 12, 120, 8, prototypes), Is.EqualTo(GizmoLayoutError.None), page.Id);
+                var net = new GizmoNetlist(layout, 16, 12, prototypes);
+                Assert.That(net.HasShort, Is.False, page.Id);
+                Assert.That(net.Powered.Skip(1), Is.All.True, page.Id);
+                for (var i = 2; i < layout.Parts.Count; i++)
+                    Assert.That(net.LinkedToProcessor(i), Is.True, layout.Parts[i].Name);
+                var installed = layout.Parts.ToDictionary(p => p.Name, p => prototypes.Index<GizmoPartPrototype>(p.Part));
+                GizmoParser.Parse(lesson.Text, installed.ToDictionary(p => p.Key, p => p.Value.Role),
+                    installed.ToDictionary(p => p.Key, p => p.Value.Harmful), out var errors);
+                Assert.That(errors, Is.Empty, $"{page.Id}\n{lesson.Text}");
+                reference.Navigate(page.Id);
+            }
+            Assert.That(catalog.Search("wifi1").First().Id, Is.EqualTo("part-wifi"));
+            Assert.That(catalog.Search(":flash").First().Id, Is.EqualTo("flash"));
+            Assert.That(catalog.Resolve("ui pilot"), Is.EqualTo("widget-pilot"));
+            Assert.That(catalog.Resolve(":example remote"), Is.EqualTo("lesson-1-remote"));
+            Assert.That(catalog.Search("offlamp").Select(p => p.Id), Does.Contain("delay"));
+            Assert.That(catalog.Search("nosuchgizmo987654").Any(), Is.False);
+            var wiki = new GizmoWikiWindow(topic: "vim");
+            wiki.Navigate("editor");
+            wiki.Move(-1);
+            Assert.That(wiki.Current, Is.EqualTo("vim"));
+            wiki.Move(1);
+            Assert.That(wiki.Current, Is.EqualTo("editor"));
+            wiki.Move(-1);
+            wiki.Navigate("delay");
+            wiki.Move(1);
+            Assert.That(wiki.Current, Is.EqualTo("delay"));
+            wiki.Navigate("?wifi1");
+            wiki.Navigate("part-wifi");
+            wiki.Move(-1);
+            Assert.That(wiki.Current, Is.EqualTo("?wifi1"));
+            foreach (var topic in new[] { "first", "wiring", "solder", "flash", "lesson-1-remote", "counter",
+                         "saved", "parts", "lessons", "?nosuchgizmo987654" })
+            {
+                wiki.Navigate(topic);
+                Assert.That(wiki.Current, Is.EqualTo(topic));
+            }
+            wiki.Dispose();
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RoboticsWikiExamples()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
         var server = pair.Server;
-        var entities = server.EntMan;
         var prototypes = server.ResolveDependency<IPrototypeManager>();
-        var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var stock = prototypes.Index(Robotics).StartingInventory;
-            Assert.That(stock["BoxGizmoBooks"], Is.EqualTo(1));
-            var box = entities.SpawnEntity("BoxGizmoBooks", map.GridCoords);
-            var books = entities.GetComponent<StorageComponent>(box).Container.ContainedEntities;
-            Assert.That(books.Select(id => entities.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID),
-                Is.EquivalentTo(new[] { "BookGizmoCircuits", "BookGizmoLanguage", "BookGizmoReference", "BookGizmoViruses",
-                    "BookGizmoParts", "BookGizmoSensors", "BookGizmoFunctions", "BookGizmoRobots", "BookGizmoUI",
-                    "BookGizmoHub", "BookGizmoVim" }));
-
-            var vimBook = books.Single(id => entities.GetComponent<MetaDataComponent>(id).EntityPrototype?.ID == "BookGizmoVim");
-            var sample = entities.GetComponent<PaperComponent>(vimBook).Content.Split("[mono]")[1].Split("[/mono]")[0].ReplaceLineEndings("\n");
+            Assert.That(prototypes.Index(Robotics).StartingInventory.ContainsKey("BoxGizmoBooks"), Is.False);
+            var sample = GizmoWikiSamples.Examples["lamp"].Source.ReplaceLineEndings("\n");
             var editor = new GizmoVimBuffer();
             Assert.That(editor.Load(sample), Is.True);
             Assert.That(editor.Ex("2"), Is.True);
@@ -2155,39 +2409,33 @@ public sealed partial class GizmoAssemblyTest
             Assert.That(GizmoOs.Command(storage, log, "load helpers").Single(), Does.Not.Contain("Loaded"));
             Assert.That(storage.LoadedName, Is.Empty);
             Assert.That(GizmoOs.Find(storage, "helpers"), Does.Contain("function f"));
-            Assert.That(GizmoExamples.Library.Count, Is.EqualTo(9));
+            Assert.That(GizmoExamples.Library.Count, Is.EqualTo(24));
             foreach (var (name, example) in GizmoExamples.Library)
             {
                 GizmoParser.Parse(example.Source, parts, harmful, out var issues);
-                Assert.That(issues, Is.Empty, name);
+                Assert.That(issues, Is.Empty, name + " " + string.Join(", ", issues));
                 Assert.That(GizmoLayout.TryParse(example.Layout, out _, out var atLine), Is.True, $"{name} {atLine}");
             }
             var examples = 0;
             var layouts = 0;
-            foreach (var book in books)
+            foreach (var (source, layout) in GizmoWikiSamples.Examples.Values)
             {
-                var paper = entities.GetComponent<PaperComponent>(book);
-                Assert.That(paper.Content.Length, Is.InRange(1000, paper.ContentSize),
-                    entities.GetComponent<MetaDataComponent>(book).EntityName);
-                foreach (var section in paper.Content.Split("[mono]").Skip(1))
+                if (layout != "")
                 {
-                    Assert.That(section, Does.Contain("[/mono]"));
-                    var code = section.Split("[/mono]")[0];
-                    if (code.StartsWith("<screen", StringComparison.Ordinal))
-                    {
-                        Assert.That(GizmoLayout.TryParse(code, out var panel, out var row), Is.True, $"{row} {code}");
-                        if (panel.Inputs.ContainsKey("add"))
-                            Assert.That(panel.Bindings, Does.Contain("count"));
-                        layouts++;
-                        continue;
-                    }
-                    GizmoParser.Parse(code, parts, harmful, out var errors);
-                    Assert.That(errors, Is.Empty, code);
-                    Assert.That(GizmoSafety.Restricted(code), Is.False, code);
-                    examples++;
+                    Assert.That(GizmoLayout.TryParse(layout, out var panel, out var row), Is.True, $"{row} {layout}");
+                    if (panel.Inputs.ContainsKey("add"))
+                        Assert.That(panel.Bindings, Does.Contain("count"));
+                    layouts++;
                 }
+
+                if (source == "")
+                    continue;
+                GizmoParser.Parse(source, parts, harmful, out var errors);
+                Assert.That(errors, Is.Empty, source);
+                Assert.That(GizmoSafety.Restricted(source), Is.False, source);
+                examples++;
             }
-            Assert.That(examples, Is.GreaterThanOrEqualTo(9));
+            Assert.That(examples, Is.GreaterThanOrEqualTo(25));
             Assert.That(layouts, Is.EqualTo(5));
         });
         await pair.CleanReturnAsync();
@@ -3840,8 +4088,154 @@ public sealed partial class GizmoAssemblyTest
         panel.Mode = "shared";
         panel.PublicWall = false;
         Assert.That(GizmoWallFace.Read(panel, "status", Read), Is.Null);
-        Assert.That(GizmoLayout.TryParse("<screen background=\"#ff00aa\"/>", out _, out _), Is.False);
+        Assert.That(GizmoLayout.TryParse("<screen background=\"#ff00aa\"/>", out _, out _), Is.True);
+        Assert.That(GizmoLayout.TryParse("<screen background=\"#ff00ag\"/>", out _, out _), Is.False);
         Assert.That(GizmoLayout.TryParse("<screen glow=\"maybe\"/>", out _, out _), Is.False);
+    }
+
+    [Test]
+    public async Task WallPanelLoadsStaticLayoutOnEitherTileAndReopen()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid user = default, left = default, right = default;
+        NetEntity controller = default;
+        await server.WaitAssertion(() =>
+        {
+            var origin = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+            var south = -System.Numerics.Vector2.UnitY;
+            user = entities.SpawnAtPosition("MobHuman", origin.Offset(south));
+            server.PlayerMan.SetAttachedEntity(pair.Player, user);
+            EntityUid Display(EntityCoordinates at)
+            {
+                server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, at, map.Tile.Tile);
+                server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, at.Offset(south), map.Tile.Tile);
+                server.System<SharedTransformSystem>().SetCoordinates(user, at.Offset(south));
+                var wall = entities.SpawnAtPosition("WallSolid", at);
+                var tile = entities.SpawnAtPosition("GizmoWallPanel", at);
+                Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, tile), Is.True);
+                entities.EventBus.RaiseLocalEvent(tile, new AfterInteractEvent(user, tile, wall, at, true));
+                Assert.That(entities.HasComponent<WallMountComponent>(tile), Is.True);
+                return tile;
+            }
+            left = Display(origin);
+            right = Display(origin.Offset(new System.Numerics.Vector2(1, 0)));
+            controller = entities.GetNetEntity(left);
+            var board = Board(entities, origin, """on start count = 17 ok = led("#32ae74") end""");
+            entities.GetComponent<GizmoBoardComponent>(board).Interface =
+                """<screen tiles="2x1"><heading>TEST</heading><text value="{count}"/></screen>""";
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(left, "gizmo_board", board, user), Is.True);
+        });
+        await pair.RunTicksSync(20);
+        foreach (var tile in new[] { left, right, left })
+        {
+            NetEntity net = default;
+            await server.WaitAssertion(() =>
+            {
+                var at = entities.GetComponent<TransformComponent>(tile).Coordinates;
+                server.System<SharedTransformSystem>().SetCoordinates(user, at.Offset(-System.Numerics.Vector2.UnitY));
+                net = entities.GetNetEntity(tile);
+            });
+            await pair.RunTicksSync(5);
+            foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+            {
+                await client.WaitPost(() =>
+                {
+                    var uid = client.EntMan.GetEntity(net);
+                    var timing = client.ResolveDependency<Robust.Shared.Timing.IGameTiming>();
+                    var key = ContentKeyFunctions.ActivateItemInWorld;
+                    var fn = client.ResolveDependency<Robust.Client.Input.IInputManager>().NetworkBindMap.KeyFunctionID(key);
+                    var msg = new ClientFullInputCmdMessage(timing.CurTick, timing.TickFraction, fn)
+                    {
+                        State = state,
+                        Coordinates = client.EntMan.GetComponent<TransformComponent>(uid).Coordinates,
+                        Uid = uid,
+                        ScreenCoordinates = default,
+                    };
+                    client.System<Robust.Client.GameObjects.InputSystem>().HandleInputCommand(client.Session, key, msg);
+                });
+                await pair.RunTicksSync(1);
+            }
+            await pair.RunTicksSync(30);
+            await client.WaitAssertion(() =>
+            {
+                var ui = client.ResolveDependency<Robust.Client.UserInterface.IUserInterfaceManager>();
+                var window = ui.WindowRoot.Children.OfType<GizmoPanelWindow>().Single();
+                Assert.That(window.Title, Does.Contain("1280 × 360"));
+                static bool HasReading(Robust.Client.UserInterface.Control node) =>
+                    node is Robust.Client.UserInterface.Controls.Label { Text: "17" } || node.Children.Any(HasReading);
+                Assert.That(HasReading(window), Is.True);
+                var panel = client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(controller));
+                Assert.That(panel.Led, Is.EqualTo(Robust.Shared.Maths.Color.FromHex("#32ae74")));
+            });
+            await server.WaitAssertion(() =>
+                server.System<UserInterfaceSystem>().CloseUi(tile, GizmoPanelKey.Screen, user));
+            await pair.RunTicksSync(12);
+            await client.WaitAssertion(() =>
+            {
+                var ui = client.ResolveDependency<Robust.Client.UserInterface.IUserInterfaceManager>();
+                Assert.That(ui.WindowRoot.Children.OfType<GizmoPanelWindow>(), Is.Empty);
+            });
+        }
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PanelLedWorksWithoutPublishingTheInterface()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid panel = default;
+        NetEntity net = default;
+        await server.WaitAssertion(() =>
+        {
+            var at = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+            var user = entities.SpawnAtPosition("MobHuman", at);
+            server.PlayerMan.SetAttachedEntity(pair.Player, user);
+            panel = entities.SpawnAtPosition("GizmoWallPanel", at);
+            server.System<SharedTransformSystem>().AnchorEntity(panel);
+            entities.EnsureComponent<WallMountComponent>(panel);
+            net = entities.GetNetEntity(panel);
+            var board = Board(entities, at, """
+                on start
+                  ok = led("red")
+                  invalid = led("oops")
+                end
+                on press btn1
+                  ok = led("auto")
+                end
+                """, ("Button", "btn1"));
+            entities.GetComponent<GizmoBoardComponent>(board).Interface =
+                """<screen wall="off"><heading>PRIVATE</heading></screen>""";
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(panel, "gizmo_board", board, user), Is.True);
+        });
+        await pair.RunTicksSync(24);
+        GizmoPanelComponent Display() => client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net));
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Display().Face, Is.Null);
+            Assert.That(Display().Led, Is.EqualTo(Robust.Shared.Maths.Color.FromHex("#ff514b")));
+        });
+        await server.WaitAssertion(() =>
+        {
+            var vm = entities.GetComponent<GizmoRuntimeComponent>(panel).Vm;
+            Assert.That(vm.Variables["ok"].AsNumber(), Is.EqualTo(1));
+            Assert.That(vm.Variables["invalid"].AsNumber(), Is.Zero);
+            Assert.That(vm.Fire(GizmoEventKind.Press, "btn1"), Is.Null);
+        });
+        await pair.RunTicksSync(24);
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(Display().Face, Is.Null);
+            Assert.That(Display().Led, Is.Null);
+        });
+        await pair.CleanReturnAsync();
     }
 
     [TestCase(2, 1)]
@@ -3874,7 +4268,7 @@ public sealed partial class GizmoAssemblyTest
             main = Display(a);
             neighbor = Display(b);
             net = entities.GetNetEntity(main);
-            var board = Board(entities, a, "on start count = 17 end on tick count = 18 end");
+            var board = Board(entities, a, """on start count = 17 ok = led("green") end on tick count = 18 ok = led(0) end""");
             entities.GetComponent<GizmoBoardComponent>(board).Interface = $$"""
                 <screen tiles="{{width}}x{{height}}"><heading>TEST</heading><text value="{count}"/></screen>
                 """;
@@ -3888,10 +4282,13 @@ public sealed partial class GizmoAssemblyTest
             Assert.That((Face().Width, Face().Height), Is.EqualTo((width, height)));
             Assert.That(Face().Value, Is.EqualTo("17"));
             Assert.That(entities.GetComponent<GizmoPanelComponent>(neighbor).Face, Is.Null);
+            Assert.That(entities.GetComponent<GizmoPanelComponent>(neighbor).Led, Is.Null);
         });
         await client.WaitAssertion(() =>
         {
-            var face = client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net)).Face;
+            var panel = client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net));
+            Assert.That(panel.Led, Is.EqualTo(Robust.Shared.Maths.Color.FromHex("#62f6ac")));
+            var face = panel.Face;
             Assert.That((face.Width, face.Height), Is.EqualTo((width, height)));
             Assert.That(face.Value, Is.EqualTo("17"));
         });
@@ -3901,12 +4298,17 @@ public sealed partial class GizmoAssemblyTest
         {
             Assert.That((Face().Width, Face().Height), Is.EqualTo((1, 1)));
             Assert.That(Face().Value, Is.EqualTo("18"));
+            Assert.That(entities.GetComponent<GizmoPanelComponent>(main).Led, Is.EqualTo(Robust.Shared.Maths.Color.FromHex("#212330")));
             RemoveBoard(entities, server.System<ItemSlotsSystem>(), main, map.GridCoords);
         });
         await pair.RunTicksSync(16);
         await server.WaitAssertion(() => Assert.That(Face(), Is.Null));
         await client.WaitAssertion(() =>
-            Assert.That(client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net)).Face, Is.Null));
+        {
+            var panel = client.EntMan.GetComponent<GizmoPanelComponent>(client.EntMan.GetEntity(net));
+            Assert.That(panel.Face, Is.Null);
+            Assert.That(panel.Led, Is.Null);
+        });
         await server.WaitAssertion(() =>
         {
             var cart = entities.SpawnAtPosition("GizmoGameCartridge", map.GridCoords);

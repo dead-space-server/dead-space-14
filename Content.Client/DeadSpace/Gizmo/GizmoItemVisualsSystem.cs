@@ -8,6 +8,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Utility;
 using System.Numerics;
 using Robust.Client.ResourceManagement;
@@ -17,6 +18,7 @@ namespace Content.Client.DeadSpace.Gizmo;
 public sealed partial class GizmoItemVisualsSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private PointLightSystem _lights = default!;
 
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _players = default!;
@@ -87,6 +89,7 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
     private static readonly ResPath MedicPath = new("_DeadSpace/Objects/Gizmo/medic.rsi");
     private static readonly ResPath EquipmentPath = new("_DeadSpace/Objects/Gizmo/equipment.rsi");
     private readonly Dictionary<EntityUid, EntityUid> _restraints = new();
+    private readonly Dictionary<EntityUid, EntityUid> _reverseLights = new();
     private readonly HashSet<EntityUid> _pendingSeats = new();
 
     private void RemoveRestraint(EntityUid uid)
@@ -100,6 +103,7 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
     private void OnSeatStart(Entity<GizmoMedicComponent> ent, ref ComponentStartup args)
     {
         _medics.TryAdd(ent.Owner, new());
+        _pendingSeats.Add(ent.Owner);
     }
 
     private void OnSeatState(Entity<GizmoMedicComponent> ent, ref AfterAutoHandleStateEvent args)
@@ -114,12 +118,43 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
         _medics.Remove(ent.Owner);
         _pendingSeats.Remove(ent.Owner);
         RemoveRestraint(ent.Owner);
+        if (_reverseLights.Remove(ent.Owner, out var light) && !TerminatingOrDeleted(light))
+            QueueDel(light);
     }
 
-    private void UpdateMedicHats()
+    private void UpdateReverseLight(EntityUid uid, bool reversing)
+    {
+        if (_reverseLights.TryGetValue(uid, out var light) && TryComp<PointLightComponent>(light, out var lamp))
+        {
+            if (lamp.Enabled != reversing)
+                _lights.SetEnabled(light, reversing, lamp);
+            return;
+        }
+
+        if (!reversing)
+            return;
+
+        light = SpawnAttachedTo(null, new EntityCoordinates(uid, new Vector2(0, 0.55f)));
+        _reverseLights[uid] = light;
+        lamp = EnsureComp<PointLightComponent>(light);
+        _lights.SetColor(light, Color.FromHex("#ff3226"), lamp);
+        _lights.SetRadius(light, 1.25f, lamp);
+        _lights.SetEnergy(light, 1.2f, lamp);
+    }
+
+    private void UpdateMedicVisuals()
     {
         foreach (var (uid, saved) in _medics)
         {
+            var reversing = TryComp<PhysicsComponent>(uid, out var body) && body.LinearVelocity != Vector2.Zero &&
+                Vector2.Dot(body.LinearVelocity, _xform.GetWorldRotation(uid).ToWorldVec()) < -0.05f;
+            UpdateReverseLight(uid, reversing);
+            var target = _restraints.GetValueOrDefault(uid, uid);
+            if (TryComp<SpriteComponent>(target, out var lights) &&
+                _sprite.LayerMapTryGet((target, lights), "gizmo-reverse", out var reverse, false) &&
+                lights.LayerData[reverse].Visible != reversing)
+                _sprite.LayerSetVisible((target, lights), reverse, reversing);
+
             if (!TryComp<InventorySlotsComponent>(uid, out var inventory) ||
                 !inventory.VisualLayerKeys.TryGetValue("head", out var keys) || keys.Count == 0 ||
                 !TryComp<SpriteComponent>(uid, out var sprite) || !TryComp<GizmoMedicComponent>(uid, out var medic))
@@ -152,10 +187,12 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite))
             return;
-        if (!TryComp<GizmoMedicComponent>(uid, out var seat) || !seat.Occupied)
+        if (!TryComp<GizmoMedicComponent>(uid, out var seat))
+            return;
+        if (!seat.Occupied)
         {
             RemoveRestraint(uid);
-            UpdateBeacon(uid, sprite, "medic", body.SirenLights);
+            SetMedicLights(uid, sprite, seat.Reclined, body.SirenLights);
             return;
         }
 
@@ -176,7 +213,22 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
         if (body.Eyes != "")
             _sprite.LayerSetRsi(robot, index, FacePath, "medic-" + body.Eyes);
         UpdateBeacon(uid, sprite, "medic", "");
-        UpdateBeacon(rest, Comp<SpriteComponent>(rest), "medic", body.SirenLights);
+        if (_sprite.LayerMapTryGet((uid, sprite), "gizmo-reverse", out var reverse, false))
+            _sprite.LayerSetVisible((uid, sprite), reverse, false);
+        SetMedicLights(rest, Comp<SpriteComponent>(rest), seat.Reclined, body.SirenLights);
+    }
+
+    private void SetMedicLights(EntityUid uid, SpriteComponent sprite, bool reclined, string siren)
+    {
+        Entity<SpriteComponent?> robot = (uid, sprite);
+        var index = _sprite.LayerMapReserve(robot, "gizmo-reverse");
+        var state = reclined ? "reverse-bed" : "reverse";
+        if (sprite.LayerData[index].State.Name != state)
+        {
+            _sprite.LayerSetRsi(robot, index, MedicPath, state);
+            sprite.LayerSetShader(index, "unshaded");
+        }
+        UpdateBeacon(uid, sprite, "medic", siren);
     }
 
     private void UpdateBeacon(EntityUid uid, SpriteComponent sprite, string profile, string lights)
@@ -275,7 +327,7 @@ public sealed partial class GizmoItemVisualsSystem : EntitySystem
                 UpdateRestraint(uid, seatBody);
         }
         _pendingSeats.Clear();
-        UpdateMedicHats();
+        UpdateMedicVisuals();
         if (_bobbing.Count > 0)
         {
             _finished.Clear();

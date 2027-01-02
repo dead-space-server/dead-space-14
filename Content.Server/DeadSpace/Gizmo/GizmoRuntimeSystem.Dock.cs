@@ -38,7 +38,7 @@ public sealed partial class GizmoRuntimeSystem
             Cargo(dev) is not { } item)
             return V.Zero;
         var pos = Facing(dev, index);
-        if (_interact.UnobstructedDistance(_transform.GetMapCoordinates(dev), _transform.ToMapCoordinates(pos),
+        if (At(dev, pos, Loose) != null || _interact.UnobstructedDistance(_transform.GetMapCoordinates(dev), _transform.ToMapCoordinates(pos),
             predicate: other => other == dev.Owner) < 0.85f)
             return V.Zero;
         return Flag(ReleaseCargo(dev, item, pos));

@@ -110,6 +110,32 @@ internal sealed partial class GizmoHubWindow
         }
     }
 
+    internal static Dictionary<string, string> SampleValues(GizmoLayout panel)
+    {
+        var values = new Dictionary<string, string>();
+        void Populate(GizmoWidget widget)
+        {
+            if (widget.Binding != "")
+            {
+                values[widget.Binding] = widget.Kind switch
+                {
+                    "when" => widget.Match,
+                    "lamp" or "switch" => "1",
+                    "tabs" or "select" => widget.Choices.FirstOrDefault() ?? "",
+                    "progress" or "slider" or "meter" or "readout" or "number" =>
+                        ((int) (widget.Min * 0.3 + widget.Max * 0.7)).ToString(),
+                    "list" => L("list"),
+                    "chart" => "1,4,8,7,5,6,9,13,16",
+                    _ => widget.Caption.Length > 0 ? widget.Caption : L("sample-value"),
+                };
+            }
+            foreach (var child in widget.Children)
+                Populate(child);
+        }
+        Populate(panel.Root);
+        return values;
+    }
+
     private void Preview(GizmoHubResult result, GizmoHubFile item)
     {
         var tabs = Row(_detail);
@@ -149,27 +175,7 @@ internal sealed partial class GizmoHubWindow
                 var widgets = new GizmoWidgetPane { Margin = new Thickness(6) };
                 var sample = true;
                 var page = panel.FirstPage;
-                var values = new Dictionary<string, string>();
-                void Populate(GizmoWidget widget)
-                {
-                    if (widget.Binding != "")
-                    {
-                        values[widget.Binding] = widget.Kind switch
-                        {
-                            "when" => widget.Match,
-                            "lamp" or "switch" => "1",
-                            "tabs" or "select" => widget.Choices.FirstOrDefault() ?? "",
-                            "progress" or "slider" or "meter" or "readout" or "number" =>
-                                ((int) (widget.Min * 0.3 + widget.Max * 0.7)).ToString(),
-                            "list" => L("list"),
-                            "chart" => "1,4,8,7,5,6,9,13,16",
-                            _ => widget.Caption.Length > 0 ? widget.Caption : L("sample-value"),
-                        };
-                    }
-                    foreach (var child in widget.Children)
-                        Populate(child);
-                }
-                Populate(panel.Root);
+                var values = SampleValues(panel);
                 void DrawPage() => widgets.Display(new GizmoPanelView(ui, page, sample ? values : new(), false, 0), panel);
                 if (values.Count != 0)
                 {
@@ -224,7 +230,7 @@ internal sealed partial class GizmoHubWindow
         Show(0);
     }
 
-    private static Control Circuit(GizmoBoardLayout layout)
+    internal static PcbBoardControl Circuit(GizmoBoardLayout layout)
     {
         var proto = IoCManager.Resolve<IPrototypeManager>();
         var width = 12;

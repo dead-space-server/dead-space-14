@@ -1,6 +1,7 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Content.Server.SurveillanceCamera;
+using System.Linq;
 using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.SurveillanceCamera.Components;
@@ -18,6 +19,9 @@ public sealed partial class GizmoTerminalSystem
     private readonly Dictionary<EntityUid, (EntityUid User, EntityUid Robot)> _feeds = new();
 
     private readonly List<EntityUid> _staleFeeds = new();
+
+    internal bool WatchingCamera(EntityUid robot, EntityUid user) =>
+        _feeds.Values.Any(feed => feed.Robot == robot && feed.User == user);
 
     private bool CanWatch(EntityUid terminal, EntityUid user, EntityUid robot) =>
         !TerminatingOrDeleted(robot) && HasComp<ActorComponent>(user) &&
@@ -62,7 +66,12 @@ public sealed partial class GizmoTerminalSystem
         if (!_feeds.Remove(terminal, out var feed))
             return;
         if (TryComp<SurveillanceCameraComponent>(feed.Robot, out var camera))
+        {
             _cameras.RemoveActiveViewer(feed.Robot, feed.User, terminal, camera, session: session);
+            if (HasComp<ActorComponent>(feed.User) && (WatchingCamera(feed.Robot, feed.User) ||
+                EntityManager.System<GizmoRuntimeSystem>().WatchingCamera(feed.Robot, feed.User)))
+                _cameras.AddActiveViewer(feed.Robot, feed.User);
+        }
         if (notify && !TerminatingOrDeleted(terminal) && HasComp<ActorComponent>(feed.User))
             _ui.ServerSendUiMessage(terminal, GizmoTerminalUiKey.Key, new GizmoCameraFeedMessage(null), feed.User);
     }

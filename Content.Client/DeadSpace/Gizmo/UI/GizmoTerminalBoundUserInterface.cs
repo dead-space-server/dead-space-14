@@ -228,9 +228,13 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
         };
         barRow.AddChild(_close);
 
+        var wiki = new GizmoLabButton { Text = "Wiki", ToolTip = "GizmosWiki" };
+        wiki.OnPressed += _ => OpenWiki();
+        barRow.AddChild(wiki);
         barRow.AddChild(new GizmoHubButton(() => OpenHub(), true));
         OnClose += () =>
         {
+            _wiki?.Close();
             _hub?.Close();
             _previewPanel?.Close();
             foreach (var window in _antivirusWindows.ToArray())
@@ -477,6 +481,7 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
             _watching = _cover.Visible = watching;
             if (watching)
             {
+                _wiki?.Close();
                 _hub?.Close();
                 ForgetGit();
                 CloseStudio();
@@ -818,7 +823,7 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
             return;
         }
 
-        if (GitCommand(line))
+        if (WikiCommand(line) || GitCommand(line))
             return;
         if (line == "learn")
         {
@@ -930,6 +935,25 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
 
     public event Action<GizmoHubRequest>? OnHub;
     private GizmoHubWindow? _hub;
+    private GizmoWikiWindow? _wiki;
+
+    private bool WikiCommand(string line)
+    {
+        if (line != "wiki" && !line.StartsWith("wiki ", StringComparison.Ordinal))
+            return false;
+        OpenWiki(line[4..].Trim());
+        return true;
+    }
+
+    private void OpenWiki(string topic = "")
+    {
+        _wiki?.Close();
+        _wiki = new GizmoWikiWindow(_watching ? null : (category, key) => OpenHub(lesson: (category, key)),
+            _parts, topic, _watching ? null : () => OpenHub(nuggets: true));
+        _wiki.OnClose += () => _wiki = null;
+        _wiki.OpenCentered();
+    }
+
     internal void HubResult(GizmoHubResult result)
     {
         if (_watching)
@@ -976,7 +1000,7 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
         return true;
     }
 
-    private void OpenHub(string name = "", bool nuggets = false, bool learn = false)
+    private void OpenHub(string name = "", bool nuggets = false, bool learn = false, (int Category, string Key)? lesson = null)
     {
         if (_watching)
             return;
@@ -995,12 +1019,15 @@ public sealed partial class GizmoTerminalWindow : DefaultWindow
         _hub.OnClose += () => _hub = null;
         _hub.OpenCentered();
         _hub.Parts = _parts;
-        _hub.Start(learn ? "learn" : nuggets ? "lib" : "", nuggets ? name : "");
+        if (lesson is { } target)
+            _hub.Learn(target.Category, target.Key);
+        else
+            _hub.Start(learn ? "learn" : nuggets ? "lib" : "", nuggets ? name : "");
     }
 
     internal void OnEditor(string line)
     {
-        if (StudioCommand(line))
+        if (WikiCommand(line) || StudioCommand(line))
             return;
         if (line is "q" or "q!" or "quit")
         {

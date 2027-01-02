@@ -37,6 +37,44 @@ public sealed partial class GizmoRuntimeSystem
         (!TryComp<GizmoRuntimeComponent>(robot, out var runtime) ||
             !PilotedByMind(robot) && (runtime.Operator == user || Researcher(robot, user)));
 
+    private void AddCardControls(Robot robot, GizmoRuntimeComponent runtime, GetVerbsEvent<AlternativeVerb> args)
+    {
+        var user = args.User;
+        bool CanService() => !TerminatingOrDeleted(robot) && TryComp<GizmoRuntimeComponent>(robot, out var current) &&
+            current == runtime && InReach(user, robot) && (runtime.Operator == user || _caseAccess.IsOpenFor(robot.Comp, user));
+
+        if (CanService() && (Attached(robot, RobotCard) != null ||
+            robot.Comp.Kind == GizmoCaseKind.Robot && Has((robot, runtime), GizmoPartRole.DoorControl, out _) ||
+            Has((robot, runtime), GizmoPartRole.Machine, out _) || Has((robot, runtime), GizmoPartRole.StationLink, out _)))
+        {
+            if (Attached(robot, RobotCard) is { } inserted)
+            {
+                args.Verbs.Add(new AlternativeVerb
+                {
+                    Text = Loc.GetString("gizmo-robot-eject-id"),
+                    Act = () =>
+                    {
+                        if (CanService() && Attached(robot, RobotCard) == inserted &&
+                            _container.TryGetContainer(robot, RobotCard, out var bin) && _container.Remove(inserted, bin))
+                            _hands.TryPickupAnyHand(user, inserted);
+                    },
+                });
+            }
+            else if (_hands.GetActiveItem(user) is { } held && HasComp<IdCardComponent>(held))
+            {
+                args.Verbs.Add(new AlternativeVerb
+                {
+                    Text = Loc.GetString("gizmo-robot-load-id"),
+                    Act = () =>
+                    {
+                        if (CanService() && _hands.GetActiveItem(user) == held && Attached(robot, RobotCard) == null)
+                            _container.Insert(held, _container.EnsureContainer<ContainerSlot>(robot, RobotCard));
+                    },
+                });
+            }
+        }
+    }
+
     private void AddRobotControls(Robot robot, GetVerbsEvent<AlternativeVerb> args)
     {
         if (!TryComp<GizmoRuntimeComponent>(robot, out var runtime))
@@ -65,35 +103,6 @@ public sealed partial class GizmoRuntimeSystem
         }
         if (runtime.Operator != user && !_caseAccess.IsOpenFor(robot.Comp, user))
             return;
-
-        if (Has((robot, runtime), GizmoPartRole.DoorControl, out _))
-        {
-            if (Attached(robot, RobotCard) is { } inserted)
-            {
-                args.Verbs.Add(new AlternativeVerb
-                {
-                    Text = Loc.GetString("gizmo-robot-eject-id"),
-                    Act = () =>
-                    {
-                        if (CanService() && Attached(robot, RobotCard) == inserted &&
-                            _container.TryGetContainer(robot, RobotCard, out var bin) && _container.Remove(inserted, bin))
-                            _hands.TryPickupAnyHand(user, inserted);
-                    },
-                });
-            }
-            else if (_hands.GetActiveItem(user) is { } held && HasComp<IdCardComponent>(held))
-            {
-                args.Verbs.Add(new AlternativeVerb
-                {
-                    Text = Loc.GetString("gizmo-robot-load-id"),
-                    Act = () =>
-                    {
-                        if (CanService() && _hands.GetActiveItem(user) == held && Attached(robot, RobotCard) == null)
-                            _container.Insert(held, _container.EnsureContainer<ContainerSlot>(robot, RobotCard));
-                    },
-                });
-            }
-        }
 
         if (Attached(robot, RobotCard) != null)
             return;
@@ -138,7 +147,7 @@ public sealed partial class GizmoRuntimeSystem
         r.Timers.Clear();
         r.Delays.Clear();
         r.Blink = 0;
-        _light.SetEnabled(ent, false);
+        _light.SetEnabled(r.Beam ?? ent.Owner, false);
         r.ArmAction = "";
         r.FinishArm = TimeSpan.Zero;
         _steering.Unregister(ent);

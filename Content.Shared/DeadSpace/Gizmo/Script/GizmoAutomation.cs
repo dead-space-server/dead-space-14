@@ -40,7 +40,7 @@ public static partial class GizmoParser
 {
     public static readonly IReadOnlySet<string> Extra = new HashSet<string>
     {
-        "rotate", "direction", "normalize", "project", "inside", "localpos", "worldpos", "length", "raise",
+        "sleep", "notify", "music", "eventitem", "eventuser", "rotate", "direction", "normalize", "project", "inside", "localpos", "worldpos", "length", "raise",
         "atomic", "compare", "emote", "eyes", "mood", "pet", "note", "siren", "rhythm", "magnet", "shield", "beaconalert",
         "offer", "equip", "cancel", "touch", "alternate", "actions", "verb", "strap", "unstrap", "hitch", "unhitch",
         "station", "machine", "lightgroup", "paint", "zone", "finish", "stage", "pilot", "bay", "port", "child",
@@ -49,7 +49,7 @@ public static partial class GizmoParser
         "distance", "valid", "property", "actor", "access", "page", "face", "speed", "task", "schedule",
         "network", "publish", "fetch", "call", "reply", "attach", "queue", "dock", "pda", "divert", "alarm", "remember", "recall",
         "lidar", "weigh", "inspect", "openbox", "stow", "retrieve", "charge", "tone", "picture",
-        "screen", "beacon", "mark", "tag", "listen", "profile", "bus", "wire", "seek", "input",
+        "screen", "led", "beacon", "mark", "tag", "listen", "profile", "bus", "wire", "seek", "input",
     };
 
     private static bool Portable(string name) => name is

@@ -167,6 +167,12 @@ public sealed partial class GizmoRuntimeSystem
             case Role.PressurePlate:
                 return field == "count" ? new V(r.Contacts.Count) : Flag(r.Contacts.Count != 0);
             case Role.Touch:
+                if (field is "id" or "type")
+                {
+                    if (r.TouchObject is not { } touched || TerminatingOrDeleted(touched))
+                        return new V("");
+                    return new V(field == "id" ? GetNetEntity(touched).ToString() : MetaData(touched).EntityPrototype?.ID ?? "");
+                }
                 return new V(field == "item" ? r.TouchItem : r.TouchUser);
             case Role.Acoustic:
                 return field switch { "angle" => new V(r.NoiseAngle), "kind" => new V(r.Noise), _ => new V(r.NoiseLevel) };
@@ -318,6 +324,8 @@ public sealed partial class GizmoRuntimeSystem
                     return new V(r.ReceivedSequence);
                 return new V(field switch { "address" => r.Address, "sender" => r.Sender, "channel" => r.Channel, _ => r.Message });
             case Role.DoorControl:
+                if (field == "result")
+                    return new V(r.DoorResult);
                 if (field == "auto")
                     return Flag(r.AutoDoors);
                 var selectedDoor = body.Kind == KindId.Robot ? r.Target ?? body.LinkedDoor : body.LinkedDoor;

@@ -7,9 +7,11 @@ using Content.Shared.DeadSpace.Gizmo;
 using Content.Shared.DeadSpace.Gizmo.Components;
 using Content.Shared.DeadSpace.Gizmo.Script;
 using Content.Shared.Wall;
+using Content.Shared.Hands;
 using Robust.Shared.Player;
 using Robust.Shared.Map.Components;
 using System.Numerics;
+using Content.Shared.Buckle.Components;
 using Device = Robust.Shared.GameObjects.Entity<Content.Server.DeadSpace.Gizmo.GizmoRuntimeComponent>;
 using V = Content.Shared.DeadSpace.Gizmo.Script.GizmoValue;
 
@@ -24,10 +26,15 @@ public sealed partial class GizmoRuntimeSystem
         public string Page = device.Comp.PanelPage;
         public bool Locked;
         public TimeSpan NextInput;
+        public TimeSpan NextPilot;
         public TimeSpan NextRefresh;
         public string LastPage = "";
         public Dictionary<string, string> Last = new();
+        public Dictionary<string, string> Personal = new();
+        public bool Ready;
+        public int Probes;
         public bool Sent;
+        public Pilot? Control;
     }
 
     [Dependency] private Robust.Shared.ContentPack.IResourceManager _arcadeResources = default!;
@@ -37,12 +44,22 @@ public sealed partial class GizmoRuntimeSystem
 
     private void InitializePanels()
     {
+        SubscribeLocalEvent<GizmoProgramComponent, Content.Shared.CartridgeLoader.CartridgeUiReadyEvent>(
+            (_, _, ev) => RefreshPrograms(ev.Loader));
+        SubscribeLocalEvent<GizmoProgramComponent, Content.Shared.CartridgeLoader.CartridgeMessageEvent>(OnProgram);
+        SubscribeLocalEvent<GizmoRuntimeComponent, GizmoShortcutEvent>(OnShortcut);
+        SubscribeLocalEvent<GizmoPanelComponent, GotUnequippedHandEvent>((Entity<GizmoPanelComponent> panel, ref GotUnequippedHandEvent ev) =>
+        {
+            if ((panel.Comp.Portable || panel.Comp.FromDisplay) && _scopeUi.IsUiOpen(panel.Owner, GizmoPanelKey.Screen, ev.User))
+                _scopeUi.CloseUi(panel.Owner, GizmoPanelKey.Screen, ev.User);
+        });
         SubscribeNetworkEvent<GizmoConfigSave>(OnConfigSave);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnPanelUserDetached);
+        SubscribeLocalEvent<GizmoPanelComponent, GizmoPanelReady>(OnPanelReady);
         SubscribeLocalEvent<GizmoPanelComponent, GizmoPanelInput>(OnInput);
         SubscribeLocalEvent<GizmoPanelComponent, BoundUIClosedEvent>((uid, _, ev) =>
         {
-            _viewers.Remove((uid, ev.Actor));
+            CloseViewer(uid, ev.Actor);
             if (_matches.TryGetValue(uid, out var game))
                 game.Leave(ev.Actor);
         });
@@ -50,6 +67,7 @@ public sealed partial class GizmoRuntimeSystem
 
     private void OnPanelUserDetached(PlayerDetachedEvent args)
     {
+        RemoveCameraUser(args.Entity);
         _forms.Remove(args.Entity);
         _scopeUi.CloseUserUis<GizmoPanelKey>(args.Entity);
         _scopeUi.CloseUserUis<GizmoScopeKey>(args.Entity);
@@ -132,16 +150,59 @@ public sealed partial class GizmoRuntimeSystem
         _popup.PopupEntity(Loc.GetString("gizmo-config-ok"), form.Device, user);
     }
 
-    private bool PanelActive(EntityUid uid) => Transform(uid).Anchored &&
-        TryComp<GizmoPanelComponent>(uid, out var panel) && (!panel.Wall || HasComp<WallMountComponent>(uid));
+    private void InstallDisplay(Device device)
+    {
+        var live = device.Comp;
+        if (HasComp<GizmoPanelComponent>(device) || Comp<GizmoCaseComponent>(device).Deploys != null ||
+            !live.Roles.TryGetValue(GizmoPartRole.Display, out var displays) ||
+            !displays.Any(name => live.Net.LinkedToProcessor(live.Parts[name])))
+            return;
+
+        var panel = AddComp<GizmoPanelComponent>(device);
+        panel.Wall = false;
+        panel.FromDisplay = true;
+        Dirty(device.Owner, panel);
+        if (!_scopeUi.HasUi(device.Owner, GizmoPanelKey.Screen))
+            _scopeUi.SetUi(device.Owner, GizmoPanelKey.Screen, new InterfaceData("GizmoPanelBoundUserInterface"));
+    }
+
+    private bool PanelActive(EntityUid uid) =>
+        TryComp<GizmoPanelComponent>(uid, out var panel) &&
+        (panel.Mobile || Transform(uid).Anchored && (!panel.Wall || HasComp<WallMountComponent>(uid)));
+
+    private bool PanelAccess(EntityUid tile, EntityUid user)
+    {
+        if (TerminatingOrDeleted(user) || !TryComp<GizmoPanelComponent>(tile, out var panel))
+            return false;
+        if (HasComp<Content.Shared.PDA.PdaComponent>(tile))
+            return CarriesPda(user, tile);
+        if (panel.Portable)
+            return _hands.IsHolding(user, tile);
+        if (panel.Passenger)
+            return TryComp<StrapComponent>(tile, out var strap) && Enumerable.Contains(strap.BuckledEntities, user);
+        if (panel.FromDisplay && _container.IsEntityInContainer(tile))
+            return Holder(tile) == user;
+        return InReach(user, tile);
+    }
+
+    private bool HasPanelContent(EntityUid uid) =>
+        TryComp<GizmoRuntimeComponent>(uid, out var runtime) && runtime.Layout != null ||
+        _itemSlots.GetItemOrNull(uid, "gizmo_game") != null;
+
+    private bool PanelPowered(Device device) =>
+        PanelActive(device) && TryComp<GizmoCaseComponent>(device, out var body) && Operational(device, body) &&
+        !device.Comp.Tripped && !device.Comp.OutOfPower && !device.Comp.Suspended;
 
     private bool TileOf(EntityUid tile, Device device)
     {
-        if (!PanelActive(tile) || !PanelActive(device) || device.Comp.Layout is not { } layout ||
-            device.Comp.Tripped || device.Comp.OutOfPower || device.Comp.Suspended)
+        if (HasComp<Content.Shared.PDA.PdaComponent>(tile))
+            return PdaApplication(tile, device);
+        if (!PanelActive(tile) || !PanelPowered(device) || device.Comp.Layout is not { } layout)
             return false;
         if (tile == device.Owner)
             return true;
+        if (!Comp<GizmoPanelComponent>(tile).Wall || !Comp<GizmoPanelComponent>(device).Wall)
+            return false;
         var part = Transform(tile);
         var origin = Transform(device);
         var delta = part.LocalPosition - origin.LocalPosition;
@@ -153,6 +214,8 @@ public sealed partial class GizmoRuntimeSystem
     {
         if (TryComp<GizmoRuntimeComponent>(tile, out var own))
             return (tile, own);
+        if (!Comp<GizmoPanelComponent>(tile).Wall)
+            return null;
         var xform = Transform(tile);
         if (xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var map))
             return null;
@@ -177,7 +240,7 @@ public sealed partial class GizmoRuntimeSystem
                 !TryComp<GizmoGameCartridgeComponent>(game.Cartridge, out var cart) || !cart.Portraits.Contains(key) ||
                 _itemSlots.GetItemOrNull(tile, "gizmo_game") != game.Cartridge)
                 continue;
-            if (game.Seats.ContainsKey(viewer) && _scopeUi.IsUiOpen(tile, GizmoPanelKey.Screen, viewer) && InReach(viewer, tile))
+            if (game.Seats.ContainsKey(viewer) && _scopeUi.IsUiOpen(tile, GizmoPanelKey.Screen, viewer) && PanelAccess(tile, viewer))
                 return true;
             if (TryComp<GizmoPanelComponent>(tile, out var panel) && panel.Face is { } face &&
                 (face.Figures?.Any(figure => figure.Image == key) == true || face.Arcade != null) &&
@@ -190,11 +253,11 @@ public sealed partial class GizmoRuntimeSystem
     private readonly Dictionary<EntityUid, TimeSpan> _matchCooldown = new();
     private TimeSpan _nextMatch;
 
-    private void OpenPanel(EntityUid tile, EntityUid user)
+    private void OpenPanel(EntityUid tile, EntityUid user, Device? application = null)
     {
         if (_itemSlots.GetItemOrNull(tile, "gizmo_game") is { } cart && TryComp<GizmoGameCartridgeComponent>(cart, out var cartridge))
         {
-            if (!PanelActive(tile) || !InReach(user, tile) || _viewers.Keys.Any(k => k.Panel == tile))
+            if (!PanelActive(tile) || !PanelAccess(tile, user) || _viewers.Keys.Any(k => k.Panel == tile))
                 return;
             if (!_matches.TryGetValue(tile, out var game))
             {
@@ -213,15 +276,15 @@ public sealed partial class GizmoRuntimeSystem
                 }
                 _matches[tile] = game;
             }
-            if (game.Seats.Count >= 8 || game.Seats.ContainsKey(user))
+            if (game.Cartridge != cart || game.Seats.Count >= 8 || game.Seats.ContainsKey(user))
                 return;
             _scopeUi.OpenUi(tile, GizmoPanelKey.Screen, user);
             if (_scopeUi.IsUiOpen(tile, GizmoPanelKey.Screen, user))
                 game.Seats[user] = !game.Seats.ContainsValue(1) ? 1 : !game.SinglePlayer && !game.Seats.ContainsValue(2) ? 2 : 0;
             return;
         }
-        if (!PanelActive(tile) || !InReach(user, tile) || _viewers.Count >= 128 ||
-            _viewers.ContainsKey((tile, user)) || Controller(tile) is not { } device ||
+        if (!PanelActive(tile) || !PanelAccess(tile, user) || _viewers.Count >= 128 ||
+            _viewers.ContainsKey((tile, user)) || (application ?? Controller(tile)) is not { } device ||
             !TileOf(tile, device) || device.Comp.Layout is not { } layout ||
             _viewers.Any(pair => pair.Value.Device.Owner == device.Owner && pair.Key.User == user))
             return;
@@ -235,6 +298,16 @@ public sealed partial class GizmoRuntimeSystem
         {
             Locked = other > 0 && layout.Mode == "observe",
         };
+    }
+
+    private void OnPanelReady(Entity<GizmoPanelComponent> panel, ref GizmoPanelReady ev)
+    {
+        if (!_viewers.TryGetValue((panel.Owner, ev.Actor), out var viewer) || viewer.Ready)
+            return;
+
+        viewer.Ready = true;
+        viewer.NextRefresh = TimeSpan.Zero;
+        Interaction(viewer.Device, "use", ev.Actor);
         _nextPanel = TimeSpan.Zero;
     }
 
@@ -252,7 +325,7 @@ public sealed partial class GizmoRuntimeSystem
         if (_matches.TryGetValue(panel.Owner, out var match))
         {
             if (ev.Revision != match.Revision || ev.Value is not { Length: <= 80 } || ev.Id is not { Length: > 0 and <= 26 } ||
-                !PanelActive(panel.Owner) || !InReach(user, panel.Owner) ||
+                !PanelActive(panel.Owner) || !PanelAccess(panel.Owner, user) ||
                 !_scopeUi.IsUiOpen(panel.Owner, GizmoPanelKey.Screen, user))
                 return;
             if (ev.Id[0] is '@' or '!')
@@ -261,29 +334,43 @@ public sealed partial class GizmoRuntimeSystem
                 match.Key(user, ev.Id, ev.Value == "down", _timing.CurTime);
             return;
         }
-        if (!_viewers.TryGetValue((panel.Owner, user), out var viewer) || viewer.Locked || ev.Revision != viewer.Revision ||
+        if (!_viewers.TryGetValue((panel.Owner, user), out var viewer) || !viewer.Ready || viewer.Locked || ev.Revision != viewer.Revision ||
             ev.Id is not { Length: > 0 and <= 24 } || ev.Value is not { Length: <= 80 } ||
-            viewer.NextInput > _timing.CurTime || !PanelActive(panel) || !InReach(user, panel) ||
+            !PanelActive(panel) || !PanelAccess(panel, user) ||
             !_scopeUi.IsUiOpen(panel.Owner, GizmoPanelKey.Screen, user) ||
             !TryComp<GizmoRuntimeComponent>(viewer.Device.Owner, out var live) || !TileOf(panel, viewer.Device) || live != viewer.Device.Comp || live.Layout is not { } layout ||
             !layout.Inputs.TryGetValue(ev.Id, out var input) ||
             input.Page != "" && input.Page != (layout.Mode == "personal" ? viewer.Page : live.PanelPage))
             return;
-        viewer.NextInput = _timing.CurTime + TimeSpan.FromSeconds(0.15);
         var text = ev.Value;
-        if (!input.Accepts(text, name => PanelValue(live, name)))
+        var device = viewer.Device;
+        if (!Permitted(device, user, input.Access) || !_panelBlocker.CanInteract(user, panel.Owner) ||
+            !input.VisibleFor(name => ViewerValue(viewer, name)))
             return;
-        live.PanelInput = text;
-        live.PanelUser = user;
-        try
+        if (input.Kind == "pilot")
         {
-            Fire(viewer.Device, GizmoEventKind.Click, ev.Id);
+            if (!ev.Cancelled)
+                PilotInput(panel.Owner, viewer, user, input, text);
+            return;
         }
-        finally
+        if (viewer.NextInput > _timing.CurTime)
+            return;
+        viewer.NextInput = _timing.CurTime + TimeSpan.FromSeconds(0.15);
+        if (input.Kind == "verb" || (ev.Cancelled
+                ? input.Kind != "dialog" || text != "" || !input.VisibleFor(name => ViewerValue(viewer, name))
+                : !input.Accepts(text, name => ViewerValue(viewer, name))))
+            return;
+        if (input.Kind == "drop" && !layout.Elements.Any(n => n.Kind == "drag" && n.Id == text &&
+            (n.Page == "" || n.Page == (layout.Mode == "personal" ? viewer.Page : live.PanelPage)) &&
+            Permitted(device, user, n.Access) && n.VisibleFor(key => ViewerValue(viewer, key))))
+            return;
+        if (input.Kind == "slot")
         {
-            live.PanelUser = null;
-            live.PanelInput = "";
+            if (HasComp<Content.Shared.PDA.PdaComponent>(panel.Owner) || !TransferSlot(device, user, input, text))
+                return;
+            text = text == "" ? "insert" : "remove";
         }
+        PanelClick(device, user, ev.Id, text, ev.Cancelled);
     }
 
     private void UpdateMatches(TimeSpan now)
@@ -300,13 +387,15 @@ public sealed partial class GizmoRuntimeSystem
                 _itemSlots.GetItemOrNull(tile, "gizmo_game") == game.Cartridge;
             foreach (var user in game.Seats.Keys.ToArray())
             {
-                if (valid && !TerminatingOrDeleted(user) && InReach(user, tile) &&
+                if (valid && !TerminatingOrDeleted(user) && PanelAccess(tile, user) &&
                     _scopeUi.IsUiOpen(tile, GizmoPanelKey.Screen, user))
                     continue;
                 if (!TerminatingOrDeleted(tile) && !TerminatingOrDeleted(user))
                     _scopeUi.CloseUi(tile, GizmoPanelKey.Screen, user);
                 game.Leave(user);
             }
+            if (valid && game.Seats.Count == 0 && _matchCooldown.ContainsKey(tile) && Comp<GizmoPanelComponent>(tile).Portable)
+                continue;
             if (game.Seats.Count == 0 || !TryComp<GizmoGameCartridgeComponent>(game.Cartridge, out var cart))
             {
                 _matches.Remove(tile);
@@ -322,8 +411,12 @@ public sealed partial class GizmoRuntimeSystem
             if (cart.Source == game.Source && game.Progress != null)
                 cart.Checkpoint = game.Progress;
             var view = game.Snapshot(0, cart.BestScore);
-            var (width, height) = ScreenSize(tile);
-            PublishFace(tile, Comp<GizmoPanelComponent>(tile), game.HudFace(width, height) ?? GizmoWallFace.Game(view, width, height));
+            var display = Comp<GizmoPanelComponent>(tile);
+            if (!display.Mobile)
+            {
+                var (width, height) = ScreenSize(tile);
+                PublishFace(tile, display, game.HudFace(width, height) ?? GizmoWallFace.Game(view, width, height));
+            }
             if (cart.BestSource != game.Source)
             {
                 cart.BestSource = game.Source;
@@ -348,16 +441,17 @@ public sealed partial class GizmoRuntimeSystem
         }
         UpdateMatches(now);
         RefreshWallFaces(now);
+        UpdateRemotes(now);
         if (_viewers.Count == 0 || now < _nextPanel)
             return;
         _nextPanel = now + TimeSpan.FromSeconds(0.15);
         foreach (var ((uid, user), view) in _viewers.ToArray())
         {
             if (TerminatingOrDeleted(uid) || !TryComp<GizmoRuntimeComponent>(view.Device.Owner, out var live) || !TileOf(uid, view.Device) || live != view.Device.Comp || live.Layout is not { } layout ||
-                TerminatingOrDeleted(user) || !PanelActive(uid) || !InReach(user, uid) ||
+                TerminatingOrDeleted(user) || !PanelActive(uid) || !PanelAccess(uid, user) ||
                 !_scopeUi.IsUiOpen(uid, GizmoPanelKey.Screen, user))
             {
-                _viewers.Remove((uid, user));
+                CloseViewer(uid, user);
                 if (!TerminatingOrDeleted(uid) && !TerminatingOrDeleted(user))
                     _scopeUi.CloseUi(uid, GizmoPanelKey.Screen, user);
                 continue;
@@ -370,17 +464,19 @@ public sealed partial class GizmoRuntimeSystem
             }
             if (now < view.NextRefresh)
                 continue;
+            if (!view.Ready)
+            {
+                view.NextRefresh = now + TimeSpan.FromSeconds(0.5);
+                if (++view.Probes > 12)
+                    _scopeUi.CloseUi(uid, GizmoPanelKey.Screen, user);
+                else
+                    _scopeUi.ServerSendUiMessage(uid, GizmoPanelKey.Screen, new GizmoPanelReady(), user);
+                continue;
+            }
             view.NextRefresh = now + TimeSpan.FromSeconds(live.Hardware.Contains("GraphicsCpu") ? 0.15 : 0.3);
             var page = layout.Mode == "personal" ? view.Page : live.PanelPage;
             var updated = page != view.LastPage || !view.Sent;
-            foreach (var name in layout.Bindings)
-            {
-                var value = PanelValue(live, name);
-                if (view.Last.GetValueOrDefault(name) == value)
-                    continue;
-                view.Last[name] = value;
-                updated = true;
-            }
+            updated |= UpdateViewer(view, user, layout, uid);
             if (!updated)
                 continue;
             _scopeUi.ServerSendUiMessage(uid, GizmoPanelKey.Screen,

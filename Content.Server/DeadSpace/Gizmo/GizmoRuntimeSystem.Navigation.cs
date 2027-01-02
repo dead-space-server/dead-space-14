@@ -21,6 +21,22 @@ public sealed partial class GizmoRuntimeSystem
 {
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
 
+    private void SetMedicReverse(Device ent, bool reverse)
+    {
+        if (reverse)
+        {
+            if (HasComp<GizmoMedicComponent>(ent) && !HasComp<NoRotateOnMoveComponent>(ent))
+                ent.Comp.ReverseLock = AddComp<NoRotateOnMoveComponent>(ent);
+            return;
+        }
+
+        if (ent.Comp.ReverseLock is not { } rotation)
+            return;
+        ent.Comp.ReverseLock = null;
+        if (!rotation.Deleted)
+            RemComp(ent.Owner, rotation);
+    }
+
     private void OnFlightMovement(Device ent, ref RefreshWeightlessModifiersEvent args)
     {
         if (!ent.Comp.Flying)

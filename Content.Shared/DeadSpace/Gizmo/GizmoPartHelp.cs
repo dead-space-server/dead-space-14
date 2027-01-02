@@ -47,6 +47,8 @@ public static class GizmoPartHelp
     private static string[] Topic(string name) =>
         Loc.GetString("gizmo-guide-" + name).Replace("\r", "").Split('\n');
 
+    public static IEnumerable<string> Widgets => PanelTopics.OrderBy(key => key);
+
     private static readonly HashSet<string> PanelTopics =
     [
         "screen", "page", "row", "column", "table", "scroll", "style",
@@ -57,10 +59,20 @@ public static class GizmoPartHelp
         "when", "number", "stepper", "dpad", "keypad", "tabs", "list",
         "lamp", "readout", "log", "cols", "weights", "height", "lines",
         "min", "step", "equals", "unit", "mount", "limits", "network",
+        "access", "verb", "action", "inspect", "component", "sprite", "portrait", "map",
+        "drag", "dialog", "palette", "slot", "ledger", "notice", "effect", "tip",
+        "pilot", "camera", "pda",
     ];
 
     private static List<string> PanelHelp(string topic)
     {
+        topic = topic switch
+        {
+            "use" => "component",
+            "confirm" => "tip",
+            "drop" => "drag",
+            _ => topic,
+        };
         if (PanelTopics.Contains(topic))
             return Topic("ui-" + topic).ToList();
         var result = Topic("ui").ToList();
@@ -279,10 +291,11 @@ public static class GizmoPartHelp
         return result;
     }
 
-    private static string[] Details(string topic) => topic switch
+    public static string[] Details(string topic) => topic switch
     {
         "injector" => Topic("injector"),
         "siren" => Topic("siren"),
+        "led" => Topic("led"),
         "alarm" => Topic("alarm"),
         "picture" or "photo" => Topic("photo"),
         "eyes" or "animator" => Topic("eyes"),
@@ -293,7 +306,7 @@ public static class GizmoPartHelp
         "station" or "stationlink" => Topic("station"),
         "arm" => Topic("arm"),
         "watchdog" or "listen" => Topic("watchdog"),
-        "note" or "synth" => Topic("note"),
+        "music" or "note" or "synth" => Topic("note"),
         "gps" => Topic("gps"),
         "motor" => [.. Topic("motion"), .. Topic("seat")],
         "move" => Topic("motion"),
@@ -305,9 +318,10 @@ public static class GizmoPartHelp
         "read" => "read(part, \"field\")",
         "in" => "in(part)",
         "time" or "weigh" or "charge" or "actions" or "cancel" or "pilot" or "schedule" or "dict" or
-            "actor" or "input" or "beaconalert" or "attach" or "strap" or "unstrap" or "hitch" or "unhitch" or
+            "eventuser" or "eventitem" or "actor" or "beaconalert" or "attach" or "strap" or "unstrap" or "hitch" or "unhitch" or
             "touch" or "alternate" or "offer" or "openbox" or "stow" or "retrieve" => name + "()",
         "picture" => "picture()   picture(\"clear\")",
+        "input" => "input()   input(\"cancelled\")",
         "upper" or "lower" or "fromhex" => name + "(text)",
         "contains" => "contains(text, part)   contains(set, value)",
         "replace" => "replace(text, from, to)",
@@ -329,6 +343,9 @@ public static class GizmoPartHelp
         "atomic" => "atomic(key, delta)",
         "compare" => "compare(key, expected, replacement)",
         "emote" => "emote(\"wave|salute|hat|dance|bow|jump\")",
+        "sleep" => "sleep(\"click,press,signal\")",
+        "notify" => "notify(\"chime\", seconds, 0..100)",
+        "music" => "music(notes, repeat, volume, instrument)  music(\"stop\")",
         "rhythm" => "rhythm()   rhythm(bpm)",
         "magnet" or "shield" => name + "(0|1)",
         "equip" => "equip(\"Wrench\")",
@@ -357,7 +374,8 @@ public static class GizmoPartHelp
         "lidar" => "lidar(\"forward|left|right|back\")",
         "inspect" => "inspect(field)",
         "tone" => "tone(sound)",
-        "screen" => "screen(binding, value)",
+        "screen" => "screen(binding, value)   screen(binding, value, \"personal\")",
+        "led" => "led(color)   led(1)   led(0)   led(\"auto\")",
         "beacon" or "seek" => name + "(name)",
         "tag" => "tag()   tag(key)",
         "profile" => "profile(name)",
@@ -365,7 +383,7 @@ public static class GizmoPartHelp
         "wire" => "wire(value)",
         "move" => "move(object)   move(vector(x, y))   move(\"forward|back|left|right\", tiles)",
         "note" => "note(-12..12, \"ding\", seconds, 0..100)",
-        "stage" => "stage(\"cat|flag|warning|heart|star|off\", slot, x, y, angle)",
+        "stage" => "stage(\"cat|flag|warning|heart|star|off\", slot, x, y)",
         "paint" => "paint(\"panel|stripe|number|badge\", value)",
         "eyes" => "eyes(\"normal|happy|alert|sleep|left|right|blink|surprise|sad|angry|squint|love|off\")",
         "mood" => "mood(\"joy|curiosity|friendliness|irritation\", 0..100)",
@@ -373,7 +391,7 @@ public static class GizmoPartHelp
         "bay" => "bay(\"name\", capacity)",
         "listen" => "listen(\"restart|stop|backup\")",
         "station" => "station(\"crew|orders|watch|fire|evac|cycle|cycleState|seat\", ...)",
-        "machine" => "machine(\"recipes|materials|jobs|queue|print|pressure|count|ready|mail|watch|recipient|forward|busy|cook\", ...)",
+        "machine" => "machine(\"recipes|materials|jobs|queue|print|state|batch|stock|pressure|count|ready|mail|watch|recipient|forward|busy|cook|tank|fill|reclaim\", ...)",
         "lightgroup" => "lightgroup(\"on|off|color|brightness\", value)",
         "mark" => "mark(\"key\", value)",
         "finish" => "finish(\"gate|post|finish|round|winner|top|start|check|end\", number)",
@@ -387,7 +405,9 @@ public static class GizmoPartHelp
         "sort" => "sort(set)   sort(set, function)",
         "filter" => "filter(set, function)   filter(set, field, value)",
         "call" => "call(address, event, value)",
-        "atan2" or "min" or "max" or "rand" => name + "(a, b)",
+        "atan2" => "atan2(y, x)",
+        "rand" => "rand(a, b)   rand()",
+        "min" or "max" => name + "(a, b)",
         "abs" or "round" or "sin" or "cos" or "ceil" or "floor" or "sqrt" or "len" or "num" or "str" => name + "(value)",
         _ => name + "(...)",
     };
@@ -403,7 +423,7 @@ public static class GizmoPartHelp
         Role.Injector => "volume capacity reagents target result last status",
         Role.Arm => "holding item id count busy error direction result",
         Role.Motor => "speed arrived flying charge capacity error seat occupied reclined result",
-        Role.DoorControl => "state auto open bolted powered welded access",
+        Role.DoorControl => "state auto open bolted powered welded access result",
         Role.Machine => "ready busy name powered full",
         Role.Gps => "room x y gridx gridy distance angle count beacon result grid:1 map:1 gridx:1 gridy:1 x:1 y:1 exists:1",
         Role.HealthScanner => "present name temp blood bleeding organs damagedorgans",
@@ -414,12 +434,16 @@ public static class GizmoPartHelp
         Role.SpeciesScanner => "name",
         Role.Direction => "present distance relative",
         Role.ViewSensor => "objects name kind id distance dx dy crit selected names",
-        Role.Usb => "name broken",
+        Role.Usb => "name broken held charge count count:ID",
         Role.Keyboard => "status",
-        Role.Microphone => "source operator",
+        Role.Microphone => "source operator passenger",
         Role.Sensor or Role.EmpSensor or Role.PressurePlate => "count",
         Role.Presence => "count name direction",
-        Role.Touch => "item",
+        Role.Touch => "item id type",
+        Role.Light => "color brightness direction fade blink",
+        Role.StationRadio => "channels channel ready listen signal volume sender message",
+        Role.Intake => "type",
+        Role.StackControl => "count issued result",
         Role.Acoustic => "angle kind",
         Role.Accelerometer => "acceleration impact thrown",
         Role.Dosimeter => "dose",
@@ -452,7 +476,7 @@ public static class GizmoPartHelp
         _ => "",
     };
 
-    private static string Commands(GizmoPartPrototype p, string name) => p.Role switch
+    public static string Commands(GizmoPartPrototype p, string name) => p.Role switch
     {
         Role.Button => $"on press {name}   in({name})",
         Role.Sensor => $"on sense {name}",

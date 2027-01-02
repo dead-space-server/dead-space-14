@@ -113,6 +113,28 @@ public sealed partial class GizmoRuntimeSystem
         return new V(time);
     }
 
+    internal string ProductionState(EntityUid machine, LatheComponent lathe, string? recipeId, bool blocked)
+    {
+        if (lathe.CurrentRecipe != null)
+            return "running";
+        if (blocked)
+            return "blocked";
+        if (lathe.Queue.Count > 0)
+            return "waiting";
+        if (string.IsNullOrEmpty(recipeId))
+            return "idle";
+        if (!_lathes.TryGetAvailableRecipes(machine, out var recipes, lathe) ||
+            !recipes.Any(p => p.Id == recipeId) || !_proto.TryIndex<LatheRecipePrototype>(recipeId, out var recipe))
+            return "unavailable";
+        foreach (var (material, cost) in recipe.Materials)
+        {
+            var needed = SharedLatheSystem.AdjustMaterial(cost, recipe.ApplyMaterialDiscount, lathe.MaterialUseMultiplier);
+            if (_materials.GetMaterialAmount(machine, material) < needed)
+                return $"missing:{material}";
+        }
+        return "idle";
+    }
+
     private V StationCall(Device dev, string command, V[] args)
     {
         if (Restricted(dev, "station") || !Module(dev, command == "machine" ? Role.Machine : Role.StationLink, out _) ||
@@ -289,8 +311,36 @@ public sealed partial class GizmoRuntimeSystem
             _microwave.Wzhzhzh(id, oven, dev.Owner);
             return Flag(HasComp<Content.Server.Kitchen.Components.ActiveMicrowaveComponent>(id));
         }
+        if (TryComp<MaterialReclaimerComponent>(id, out var reclaimer) &&
+            key is "reclaim" or "composition" or "reclaimstate")
+            return Reclaim(dev, id, reclaimer, key);
         if (TryComp<LatheComponent>(id, out var printer))
         {
+            if (key == "output")
+                return MachineOutput(dev, id) is { } product ? new V(product) : V.Zero;
+            if (key == "stock" && TryComp<MaterialStorageComponent>(id, out var stock))
+                return new V(_materials.GetMaterialAmount(id, text, stock));
+            if (key == "state")
+                return new V(ProductionState(id, printer, args.Length > 1 ? text : null, MachineOutput(dev, id) != null));
+            if (key is "pause" or "resume")
+            {
+                if (!Permit("Engineering") && !Permit("Cargo") || !Ready(dev, "production", 2))
+                    return V.Zero;
+                if (key == "resume")
+                    return Flag(printer.CurrentRecipe == null && MachineOutput(dev, id) == null &&
+                        _lathes.TryStartProducing(id, printer));
+                if (printer.CurrentRecipe == null)
+                    return V.Zero;
+                _lathes.AbortProduction(id, printer);
+                _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(dev):gizmo} paused {ToPrettyString(id):machine}");
+                return V.One;
+            }
+            if (key == "batch")
+            {
+                if (printer.Queue.Count > 0 || printer.CurrentRecipe != null || MachineOutput(dev, id) != null)
+                    return V.Zero;
+                key = "print";
+            }
             if (key == "materials" && TryComp<MaterialStorageComponent>(id, out var storage))
                 return ListValues(storage.Storage.Skip(Math.Clamp((int) amount, 0, 1024)).Select(p => $"{p.Key} {p.Value}"));
             if (key == "jobs")
@@ -345,6 +395,10 @@ public sealed partial class GizmoRuntimeSystem
         }
         if (!Permit("Atmospherics") || !Ready(dev, "atmos", 1))
             return V.Zero;
+        if (key is "pipe" or "supply" or "tank" or "canister" or "fill")
+            return GasControl(dev, id, args);
+        if (!float.IsFinite(amount))
+            return V.Zero;
         if (args.Length < 2)
         {
             if (TryComp<GasValveComponent>(id, out var valve))
@@ -352,7 +406,12 @@ public sealed partial class GizmoRuntimeSystem
             if (TryComp<GasPressurePumpComponent>(id, out var pump))
                 return key == "pressure" ? new V(pump.TargetPressure) : Flag(pump.Enabled);
             if (TryComp<GasMixerComponent>(id, out var mixer))
-                return key == "ratio" ? new V(mixer.InletOneConcentration * 100) : Flag(mixer.Enabled);
+                return key switch
+                {
+                    "ratio" => new V(mixer.InletOneConcentration * 100),
+                    "pressure" => new V(mixer.TargetPressure),
+                    _ => Flag(mixer.Enabled),
+                };
             if (TryComp<GasFilterComponent>(id, out var filter))
                 return key == "gas" ? new V(filter.FilteredGas?.ToString() ?? "") : Flag(filter.Enabled);
             return V.Zero;
@@ -367,10 +426,12 @@ public sealed partial class GizmoRuntimeSystem
                 p.TargetPressure = Math.Min(amount, p.MaxTargetPressure);
             Dirty(id, p);
         }
-        else if (TryComp<GasMixerComponent>(id, out var m) && key is "enabled" or "ratio")
+        else if (TryComp<GasMixerComponent>(id, out var m) && key is "enabled" or "ratio" or "pressure")
         {
             if (key == "enabled")
                 m.Enabled = amount != 0;
+            else if (key == "pressure")
+                m.TargetPressure = Math.Min(amount, m.MaxTargetPressure);
             else
             {
                 m.InletOneConcentration = Math.Min(amount, 100) / 100;

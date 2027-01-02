@@ -82,7 +82,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     public string Command => "ds14_ui_render";
     public string Description => "Render a deterministic DS14 UI fixture to user data and quit.";
-    public string Help => "ds14_ui_render <gizmo-dispatch|gizmo-batch|gizmo-pilot|gizmo-wall|gizmo-wall-size|gizmo-panel|gizmo-med|gizmo-beacon|gizmo-demo|gizmo-arcade|gizmo-sprites|gizmo-crew|gizmo-ian|gizmo-rescue|gizmo-picnic|gizmo-pairs|gizmo-snake|gizmo-sudoku|gizmo-config|gizmo-dashboard|gizmo-workshop|gizmo-codepage|gizmo-logic|gizmo-actors|gizmo-uipage|gizmo-mappage|gizmo-topmap|gizmo-stations|gizmo-featured|gizmo-learn|gizmo-issues|gizmo-about|gizmo-hub|gizmo-repo|gizmo-nuggets|gizmo-scouts|gizmo-factory|gizmo-sidepage|gizmo-platform|gizmo-platformedit|gizmo-blast|gizmo-rooms|gizmo-hangaredit|gizmo-firstroom|gizmo-mapedit|gizmo-scenario|gizmo-game|gizmo-bench|gizmo-solder|gizmo-vim|gizmo-blocks|gizmo-help|gizmo-button|gizmo-make|gizmo-git|gizmo-files|gizmo-save|gizmo-layout|gizmo-save-help|gizmo-library|gizmo-compare|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
+    public string Help => "ds14_ui_render <gizmo-wiki|gizmo-wiki-example|gizmo-wiki-hub|gizmo-dispatch|gizmo-batch|gizmo-pilot|gizmo-wall|gizmo-wall-size|gizmo-panel|gizmo-med|gizmo-beacon|gizmo-demo|gizmo-arcade|gizmo-sprites|gizmo-crew|gizmo-ian|gizmo-rescue|gizmo-picnic|gizmo-pairs|gizmo-snake|gizmo-sudoku|gizmo-config|gizmo-dashboard|gizmo-workshop|gizmo-codepage|gizmo-logic|gizmo-actors|gizmo-uipage|gizmo-mappage|gizmo-topmap|gizmo-stations|gizmo-featured|gizmo-learn|gizmo-issues|gizmo-about|gizmo-hub|gizmo-repo|gizmo-nuggets|gizmo-scouts|gizmo-factory|gizmo-sidepage|gizmo-platform|gizmo-platformedit|gizmo-blast|gizmo-rooms|gizmo-hangaredit|gizmo-firstroom|gizmo-mapedit|gizmo-scenario|gizmo-game|gizmo-bench|gizmo-solder|gizmo-vim|gizmo-blocks|gizmo-help|gizmo-button|gizmo-make|gizmo-git|gizmo-files|gizmo-save|gizmo-layout|gizmo-save-help|gizmo-library|gizmo-compare|palette|dropdowns|list-container|vending|smart-fridge|store|lathe|reagent-dispenser|cargo|atmos-power|pda|pda-overflow|photocopier|admin|ahelp|debug-console|appearance-traits|server-list|late-join|role-priorities|options-general|options-footer|ert-admin|ert-admin-pending|ert-admin-manual|ert-admin-codes|fax|communications|centcomm-transfer|chat|vampire-clans|vampire-grimoire|vampire-grimoire-wards|vampire-grimoire-brujah|vampire-grimoire-nosferatu> [output-name]";
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -117,9 +117,25 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         // Keep factories explicit: content assemblies run in the Robust sandbox and cannot use Activator.
         return fixture switch
         {
+            "gizmo-wiki" => new GizmoWikiWindow(),
+            "gizmo-wiki-scheme" => new GizmoWikiWindow((_, _) => { }, topic: "lesson-0-alarm"),
+            "gizmo-wiki-guard" => new GizmoWikiWindow(topic: "lesson-0-guard"),
+            "gizmo-wiki-oop" => new GizmoWikiWindow(topic: "oop"),
+            "gizmo-wiki-nuggets" => new GizmoWikiWindow(topic: "nuggets"),
+            "gizmo-wiki-hit" => new GizmoWikiWindow(topic: "hit()"),
+            "gizmo-wiki-part" => new GizmoWikiWindow(topic: "part-wifi"),
+            "gizmo-wiki-parts" => new GizmoWikiWindow(topic: "parts"),
+            "gizmo-wiki-math" => new GizmoWikiWindow(topic: "math"),
+            "gizmo-wiki-round" => new GizmoWikiWindow(topic: "round()"),
+            "gizmo-wiki-widget" => new GizmoWikiWindow(topic: "widget-screen"),
+            "gizmo-wiki-first" => new GizmoWikiWindow(topic: "first"),
+            "gizmo-wiki-search" => new GizmoWikiWindow(topic: "пульт"),
+            "gizmo-wiki-small" => new GizmoWikiWindow { SetSize = new Vector2(824, 560) },
+            "gizmo-wiki-example" => new GizmoWikiWindow(topic: "delay"),
+            "gizmo-wiki-hub" => new GizmoWikiWindow((_, _) => { }, topic: "lesson-1-remote"),
             "palette" or "dropdowns" or "list-container" => new DeadSpaceUiFixtureWindow(fixture),
             "gizmo-wall" or "gizmo-wall-size" or "gizmo-panel" or "gizmo-med" or "gizmo-game" or "gizmo-bench" or "gizmo-solder" or "gizmo-vim" or "gizmo-blocks" or
-                "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot" or
+                "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot" or "gizmo-remote" or "gizmo-pda" or
                 "gizmo-stations" or "gizmo-featured" or "gizmo-learn" or "gizmo-issues" or "gizmo-about" or "gizmo-hub" or "gizmo-repo" or "gizmo-nuggets" or "gizmo-beacon" or "gizmo-crew" or "gizmo-dashboard" or "gizmo-ian" or "gizmo-rescue" or "gizmo-picnic" or "gizmo-pairs" or "gizmo-snake" or "gizmo-sudoku" or "gizmo-config" or "gizmo-workshop" or "gizmo-codepage" or "gizmo-logic" or "gizmo-actors" or "gizmo-uipage" or "gizmo-mappage" or "gizmo-topmap" or "gizmo-sidepage" or "gizmo-scouts" or "gizmo-factory" or "gizmo-platform" or "gizmo-platformedit" or "gizmo-blast" or "gizmo-rooms" or "gizmo-hangaredit" or "gizmo-firstroom" or "gizmo-mapedit" or "gizmo-scenario" or "gizmo-arcade" or "gizmo-sprites" or "gizmo-help" or "gizmo-demo" or "gizmo-button" or "gizmo-make" or "gizmo-git" or "gizmo-files" or "gizmo-save" or "gizmo-layout" or "gizmo-save-help" or
                 "gizmo-library" or "gizmo-compare" => CreateGizmoFixture(fixture),
             "vending" => CreateVendingFixture(),
@@ -193,7 +209,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
         var window = new VendingMachineMenu();
         window.PopulateRenderFixture(
         [
-            new VendingMachineRenderListData("[4] Банка колы — выдача в правую руку", false),
+            new VendingMachineRenderListData("[4] Банка колы - выдача в правую руку", false),
             new VendingMachineRenderListData("[1] Очень длинное название товара для проверки сжатия", false),
             new VendingMachineRenderListData("[0] Товар закончился", true),
         ]);
@@ -217,7 +233,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateLatheFixture()
     {
-        var window = FixtureWindow("Протолат — производственный интерфейс", new Vector2(750, 500));
+        var window = FixtureWindow("Протолат - производственный интерфейс", new Vector2(750, 500));
         var root = Horizontal(8);
         root.VerticalExpand = true;
 
@@ -256,7 +272,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             StyleClasses = { StyleClass.Positive },
             Children = { new Label { Text = "Изготавливается: лист стали", Margin = new Thickness(8, 5) } },
         });
-        queue.AddChild(InsetList("2× стекло — ожидает", "1× кабель — ожидает"));
+        queue.AddChild(InsetList("2× стекло - ожидает", "1× кабель - ожидает"));
         queue.AddChild(SectionLabel("Материалы"));
         queue.AddChild(new PanelContainer
         {
@@ -521,7 +537,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateAHelpFixture()
     {
-        var window = FixtureWindow("AHelp — transcript, ввод и действия", new Vector2(760, 500));
+        var window = FixtureWindow("AHelp - transcript, ввод и действия", new Vector2(760, 500));
         var root = Vertical(8);
         var panel = new BwoinkPanel(_ => { })
         {
@@ -565,7 +581,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateDebugConsoleFixture()
     {
-        var window = FixtureWindow("F1-консоль — служебные цвета", new Vector2(900, 420));
+        var window = FixtureWindow("F1-консоль - служебные цвета", new Vector2(900, 420));
         var console = new DebugConsole
         {
             HorizontalExpand = true,
@@ -679,15 +695,15 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateOptionsFooterFixture()
     {
-        var window = FixtureWindow("Настройки — состояния нижней панели", new Vector2(1040, 300));
+        var window = FixtureWindow("Настройки - состояния нижней панели", new Vector2(1040, 300));
         var root = Vertical(14);
-        root.AddChild(SectionLabel("Без изменений — кнопки отключены"));
+        root.AddChild(SectionLabel("Без изменений - кнопки отключены"));
 
         var disabled = new OptionsTabControlRow();
         SetOptionsFooterDisabled(disabled, true);
         root.AddChild(disabled);
 
-        root.AddChild(SectionLabel("После изменения — кнопки включены, высота не меняется"));
+        root.AddChild(SectionLabel("После изменения - кнопки включены, высота не меняется"));
         var enabled = new OptionsTabControlRow();
         SetOptionsFooterDisabled(enabled, false);
         root.AddChild(enabled);
@@ -814,7 +830,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateOptionsGeneralFixture()
     {
-        var window = FixtureWindow("Настройки — общие", new Vector2(720, 620));
+        var window = FixtureWindow("Настройки - общие", new Vector2(720, 620));
         window.Contents.AddChild(new MiscTab
         {
             HorizontalExpand = true,
@@ -849,7 +865,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private BaseWindow CreateCommunicationsFixture()
     {
-        var window = FixtureWindow("Консоль связи — экран", new Vector2(500, 460));
+        var window = FixtureWindow("Консоль связи - экран", new Vector2(500, 460));
         var messaging = new MessagingControls(renderFixture: true)
         {
             CurrentTab = 1,
@@ -888,7 +904,7 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
 
     private static BaseWindow CreateChatFixture()
     {
-        var window = FixtureWindow("Чат — прозрачность transcript 22%", new Vector2(650, 520));
+        var window = FixtureWindow("Чат - прозрачность transcript 22%", new Vector2(650, 520));
         var stage = new LayoutContainer
         {
             HorizontalExpand = true,
@@ -1176,16 +1192,25 @@ public sealed partial class DeadSpaceUiRenderCommand : IConsoleCommand
             return game;
         }
 
-        if (fixture is "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot")
+        if (fixture is "gizmo-dispatch" or "gizmo-batch" or "gizmo-pilot" or "gizmo-remote" or "gizmo-pda")
         {
             var sample = GizmoExamples.Library[fixture[6..]];
             var panelWindow = new GizmoPanelWindow();
+            if (fixture == "gizmo-pda")
+            {
+                var rsi = IoCManager.Resolve<Robust.Client.ResourceManagement.IResourceCache>()
+                    .GetResource<Robust.Client.ResourceManagement.RSIResource>(
+                        new Robust.Shared.Utility.ResPath("/Textures/_DeadSpace/Objects/Gizmo/cases.rsi"));
+                panelWindow.SetPreviewIcon("GizmoCaseController", rsi.RSI["controller"].Frame0);
+            }
             panelWindow.Display(new GizmoPanelView(sample.Layout, "", new Dictionary<string, string>
             {
                 ["ready"] = "1", ["area"] = "Грузовой", ["jobs"] = "Склад|Утилизация|Ангар",
                 ["chosen"] = "Ангар", ["picked"] = "1", ["entry"] = "В работе / Склад",
                 ["qty"] = "5", ["boxes"] = "12", ["total"] = "60", ["hint"] = "Итого 60 шт.",
+                ["served"] = "23",
                 ["order"] = "left",
+                ["@owner"] = "1", ["$pilot"] = "1", ["count"] = "8", ["last"] = "Кликните по области управления",
             }, false, 1));
             return panelWindow;
         }
@@ -1585,7 +1610,7 @@ internal sealed partial class DeadSpaceUiFixtureWindow : DefaultWindow
 {
     public DeadSpaceUiFixtureWindow(string fixture)
     {
-        Title = $"DS14 UI fixture — {fixture}";
+        Title = $"DS14 UI fixture - {fixture}";
         MinSize = new Vector2(720, 520);
         SetSize = new Vector2(760, 620);
 
@@ -1655,8 +1680,8 @@ internal sealed partial class DeadSpaceUiFixtureWindow : DefaultWindow
         root.AddChild(option);
 
         var headed = new HeadedOptionButton { HorizontalExpand = true };
-        headed.AddItem("Headed option — обычная строка");
-        headed.AddItem("Headed option — длинная строка локализации");
+        headed.AddItem("Headed option - обычная строка");
+        headed.AddItem("Headed option - длинная строка локализации");
         root.AddChild(headed);
 
         root.AddChild(Section("Popup row states (same global Button baseline)"));
@@ -1685,12 +1710,12 @@ internal sealed partial class DeadSpaceUiFixtureWindow : DefaultWindow
         var checkBoxes = HorizontalRow();
         checkBoxes.AddChild(new CheckBox
         {
-            Text = "False — выключено",
+            Text = "False - выключено",
             HorizontalExpand = true,
         });
         checkBoxes.AddChild(new CheckBox
         {
-            Text = "True — включено",
+            Text = "True - включено",
             Pressed = true,
             HorizontalExpand = true,
         });

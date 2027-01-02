@@ -41,7 +41,7 @@ using Content.Shared.DeadSpace.Languages.Components;
 using Content.Shared.DeadSpace.Heartbeat;
 using Content.Server.DeadSpace.Languages;
 using Content.Server.Audio;
-using Content.Server.DeadSpace.Psychiatry; //DS-14
+using Content.Server.DeadSpace.Psychiatry; //DS14
 
 namespace Content.Server.Chat.Systems;
 
@@ -69,8 +69,8 @@ public sealed partial class ChatSystem : SharedChatSystem
     [Dependency] private ExamineSystemShared _examineSystem = default!;
     [Dependency] private LanguageSystem _language = default!; // DS14-Languages
     [Dependency] private ServerGlobalSoundSystem _sound = default!; // DS14
-    [Dependency] private PsychiatrySystem _psychiatry = default!; //DS-14
-    [Dependency] private ListeningSystem _listening = default!; // DS-14
+    [Dependency] private PsychiatrySystem _psychiatry = default!; //DS14
+    [Dependency] private ListeningSystem _listening = default!; // DS14
     private IServerChatFilter? _chatFilter; // DS14-chat-filter
 
     // DS14: last words must remain visible to their speaker despite critical hearing suppression.
@@ -906,6 +906,10 @@ public sealed partial class ChatSystem : SharedChatSystem
             return;
 
         SendInVoiceRange(ChatChannel.Emotes, action, wrappedMessage, source, range, author);
+        //DS14 start
+        if (range != ChatTransmitRange.HideChat && author != null)
+            RaiseLocalEvent(new Content.Server.DeadSpace.Gizmo.GizmoExpression(source, action));
+        //DS14 end
         if (!hideLog)
             if (name != Name(source))
                 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Emote from {source} as {name}: {action}");
@@ -935,11 +939,11 @@ public sealed partial class ChatSystem : SharedChatSystem
         SendInVoiceRange(ChatChannel.LOOC, message, wrappedMessage, source, hideChat ? ChatTransmitRange.HideChat : ChatTransmitRange.Normal, player.UserId);
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"LOOC from {source}: {message}");
 
-        // DS-14
+        // DS14
         _listening.PingListeners(source, message, null, default, true);
     }
 
-    // DS-14
+    // DS14
     public void SendLooc(EntityUid source, string message, ChatTransmitRange range, string name)
     {
         var wrappedMessage = Loc.GetString("chat-manager-entity-looc-wrap-message",
@@ -1058,7 +1062,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             if (entRange == MessageRangeCheckResult.Disallowed)
                 continue;
             var entHideChat = entRange == MessageRangeCheckResult.HideChat;
-            //DS-14 start
+            //DS14 start
             if (channel is ChatChannel.Local or ChatChannel.Whisper
                 && listener != source
                 && _psychiatry.TryGarbleSpeech(listener, totalMessage, totalWrappedMessage, out var heard, out var heardWrapped))
@@ -1066,7 +1070,7 @@ public sealed partial class ChatSystem : SharedChatSystem
                 totalMessage = heard;
                 totalWrappedMessage = heardWrapped;
             }
-            //DS-14 end
+            //DS14 end
             if (IsCriticalHearingBlocked(listener, source, channel)) // DS14: pass the speaker into the targeted bypass check.
             {
                 var hearingMessage = GetCriticalHearingMessage(listener, source);

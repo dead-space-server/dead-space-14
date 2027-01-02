@@ -13,59 +13,16 @@ internal sealed partial class GizmoHubWindow
 {
     internal IReadOnlyList<GizmoTerminalPartInfo> Parts = [];
 
-    internal static GizmoBoardLayout Flashlight()
-    {
-        var board = new GizmoBoardLayout();
-        board.Parts.Add(new("Battery", "bat1", 2, 1));
-        board.Parts.Add(new("Processor", "cpu1", 2, 3));
-        board.Parts.Add(new("Light", "light1", 8, 4));
-        board.Parts.Add(new("Button", "button1", 8, 7));
-        void Track(int x, int y, int endX, int endY)
-        {
-            while (x != endX || y != endY)
-            {
-                var nextX = x + Math.Sign(endX - x);
-                var nextY = y + Math.Sign(endY - y);
-                board.Traces.Add(new GizmoTrace(0, x, y, nextX, nextY));
-                (x, y) = (nextX, nextY);
-            }
-        }
-        Track(2, 3, 2, 0);
-        Track(2, 0, 11, 0);
-        Track(11, 0, 11, 6);
-        Track(11, 6, 8, 6);
-        Track(8, 6, 8, 7);
-        Track(9, 6, 9, 4);
-        Track(3, 1, 10, 1);
-        Track(10, 1, 10, 4);
-        Track(4, 1, 4, 3);
-        Track(4, 4, 8, 4);
-        Track(4, 5, 5, 5);
-        Track(5, 5, 5, 9);
-        Track(5, 9, 9, 9);
-        Track(9, 9, 9, 8);
-        return board;
-    }
+    internal static readonly string[] LessonTabs = ["basic", "panels", "games"];
 
-    private void Learn(int category = -1, string lesson = "")
+    internal static List<(string Key, string Title, string Kind, int Mode)> Lessons(int category)
     {
-        if (_pending != null)
-            return;
-        Navigation("learn");
-        if (category < 0)
-            category = _mode is "pixel" or "" or "map" ? 2 : 0;
-        var tabs = new[] { "basic", "panels", "games" };
-        for (var i = 0; i < tabs.Length; i++)
-        {
-            var index = i;
-            Tab(_filters, L(tabs[i]), () => Learn(index), index == category);
-        }
         var entries = new List<(string Key, string Title, string Kind, int Mode)>();
         switch (category)
         {
             case 0:
                 foreach (var key in GizmoBlockEditor.Templates)
-                    entries.Add((key, Loc.GetString("gizmo-template-" + key), key == "flashlight" ? "board" : "code", -1));
+                    entries.Add((key, Loc.GetString("gizmo-template-" + key), "board", -1));
                 entries.Add(("beacon", L("title-beacon"), "ui", -1));
                 break;
             case 1:
@@ -83,6 +40,50 @@ internal sealed partial class GizmoHubWindow
                 }
                 break;
         }
+        return entries;
+    }
+
+    internal static string LessonDescription(int category, string key) =>
+        L("lesson-" + (category == 1 && key == "flashlight" ? "embedded" : key));
+
+    internal static GizmoHubResult LessonData(int category, string key, IReadOnlyList<GizmoTerminalPartInfo> parts)
+    {
+        var data = new GizmoHubResult("learn");
+        if (category == 2)
+            data.Text = GizmoWorkshop.LessonTemplate(key);
+        else if (key == "beacon")
+            (data.Text, data.Panel) = (GizmoExamples.BeaconProgram, GizmoExamples.BeaconPanel);
+        else if (category == 1)
+            (data.Text, data.Panel) = GizmoExamples.Library[key];
+        else
+        {
+            var blocks = GizmoBlockEditor.Template(key, parts);
+            data.Text = GizmoBlocks.Generate(blocks);
+            data.Blocks = GizmoBlocks.Serialize(blocks);
+        }
+        if (category == 0)
+        {
+            data.Layout = LessonCircuit(key, parts);
+            if (key == "beacon")
+                data.Text = data.Text.Replace("button1", data.Layout.Parts[2].Name).Replace("siren1", data.Layout.Parts[3].Name);
+        }
+        return data;
+    }
+
+    internal void Learn(int category = -1, string lesson = "")
+    {
+        if (_pending != null)
+            return;
+        Navigation("learn");
+        if (category < 0)
+            category = _mode is "pixel" or "" or "map" ? 2 : 0;
+        var tabs = LessonTabs;
+        for (var i = 0; i < tabs.Length; i++)
+        {
+            var index = i;
+            Tab(_filters, L(tabs[i]), () => Learn(index), index == category);
+        }
+        var entries = Lessons(category);
         var selected = entries.FindIndex(e => e.Key == lesson);
         if (selected < 0)
             selected = 0;
@@ -116,24 +117,10 @@ internal sealed partial class GizmoHubWindow
         var head = Row(_detail);
         head.AddChild(Line(entry.Title, Paper, true, _heading));
         head.AddChild(Line((selected + 1) + " / " + entries.Count, Orange, false, _mono));
-        var data = new GizmoHubResult("learn");
-        if (entry.Kind == "game")
-            data.Text = GizmoWorkshop.LessonTemplate(entry.Key);
-        else if (entry.Key == "beacon")
-            (data.Text, data.Panel) = (GizmoExamples.BeaconProgram, GizmoExamples.BeaconPanel);
-        else if (category == 1)
-            (data.Text, data.Panel) = GizmoExamples.Library[entry.Key];
-        else
-        {
-            var blocks = GizmoBlockEditor.Template(entry.Key, Parts);
-            data.Text = GizmoBlocks.Generate(blocks);
-            data.Blocks = GizmoBlocks.Serialize(blocks);
-            if (entry.Key == "flashlight")
-                data.Layout = Flashlight();
-        }
+        var data = LessonData(category, entry.Key, Parts);
         var item = new GizmoHubFile(entry.Kind == "game" ? "game" : "board", entry.Key, 1, data.Text.Length);
         data.Item = item;
-        Paragraph(_detail, L("lesson-" + entry.Key), Paper);
+        Paragraph(_detail, LessonDescription(category, entry.Key), Paper);
         Preview(data, item);
         var actions = Row(_detail);
         var bench = _mode == "scheme";

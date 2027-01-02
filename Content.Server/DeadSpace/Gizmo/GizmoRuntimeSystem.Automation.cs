@@ -36,11 +36,13 @@ public sealed partial class GizmoRuntimeSystem
     {
         var r = device.Comp;
         ConfigureHardware(device, board);
-        if (board.Interface.Length != 0 && HasComp<GizmoPanelComponent>(device) &&
+        if (board.Interface.Length != 0 &&
             GizmoLayout.TryParse(board.Interface, out var panel, out _, r.Hardware.Contains("GraphicsCpu")))
         {
             r.Layout = panel;
+            r.Shortcuts = panel.Elements.Where(n => n.Kind == "action").ToArray();
             r.PanelPage = panel.FirstPage;
+            InstallDisplay(device);
         }
         if (r.Vm is not { } vm)
             return;
@@ -119,7 +121,7 @@ public sealed partial class GizmoRuntimeSystem
         }
     }
 
-    private void MoveTo(Device dev, EntityUid? target, EntityCoordinates? coordinates)
+    private void MoveTo(Device dev, EntityUid? target, EntityCoordinates? coordinates, bool reverse = false)
     {
         var r = dev.Comp;
         if (r.Motor == "" || !Module(dev, Role.Motor, out var motor) || PilotedByMind(dev) || Restricted(dev, "move"))
@@ -130,6 +132,7 @@ public sealed partial class GizmoRuntimeSystem
         r.Arrived = false;
         r.NextDrive = TimeSpan.Zero;
         Drive(dev, motor, GizmoDriveMode.Selected);
+        SetMedicReverse(dev, reverse && r.Drive == GizmoDriveMode.Selected);
     }
 
     private static V Vector(Vector2 pos)
@@ -233,9 +236,16 @@ public sealed partial class GizmoRuntimeSystem
         var here = _transform.GetWorldPosition(dev);
         switch (command)
         {
+            case "sleep": return Sleep(r, text);
+            case "notify": return Notify(dev, text, b, args.Length > 2 ? c : new V(100));
+            case "eventuser":
+                return (r.EventUser ?? r.PanelUser) is { } actor && !TerminatingOrDeleted(actor) && !Restricted(dev, "people")
+                    ? new V(actor) : V.Zero;
+            case "eventitem":
+                return r.EventItem is { } objectId && !TerminatingOrDeleted(objectId) ? new V(objectId) : V.Zero;
             case "actor":
                 return r.PanelUser is { } user ? new V(user) : V.Zero;
-            case "input": return new V(r.PanelInput);
+            case "input": return text == "cancelled" ? Flag(r.PanelCancelled) : new V(r.PanelInput);
             case "access":
                 var person = r.PanelUser;
                 return Flag(person != null && a.Object == person && _idCard.TryFindIdCard(person.Value, out var card) &&
@@ -251,7 +261,18 @@ public sealed partial class GizmoRuntimeSystem
                 else
                     r.PanelPage = page;
                 return V.One;
+            case "led" when args.Length == 1 && TryComp<GizmoPanelComponent>(dev, out var display) && display.Wall:
+                return SetPanelLed(r, text);
             case "screen" when r.Layout?.Bindings.Contains(text) == true:
+                if (args.Length > 2)
+                {
+                    if (c.ToString() != "personal" || r.PanelUser is not { } visitor || key.Length > 96 ||
+                        !GizmoLayout.PlainText(key) || _viewers.FirstOrDefault(pair => pair.Value.Device.Owner == dev.Owner &&
+                            pair.Key.User == visitor).Value is not { } window)
+                        return V.Zero;
+                    window.Personal[text] = key;
+                    return V.One;
+                }
                 r.Fields[text] = key;
                 return V.One;
             case "task":
@@ -301,18 +322,21 @@ public sealed partial class GizmoRuntimeSystem
                 else
                 {
                     var dest = Pos(a);
+                    var reverse = false;
                     if (text is "left" or "right" or "back" or "forward")
                     {
                         var angle = _transform.GetWorldRotation(dev) + Angle.FromDegrees(text switch
                         {
                             "left" => 90, "right" => -90, "back" => 180, _ => 0,
                         });
-                        dest = here + angle.ToWorldVec() * Math.Clamp((float) b.AsNumber(), -12, 12);
+                        var distance = Math.Clamp((float) b.AsNumber(), -12, 12);
+                        reverse = text == "back" && distance > 0 || text == "forward" && distance < 0;
+                        dest = here + angle.ToWorldVec() * distance;
                     }
                     if (dest is not { } point || !float.IsFinite(point.X) || !float.IsFinite(point.Y) ||
                         Vector2.DistanceSquared(here, point) > 225)
                         return V.Zero;
-                    MoveTo(dev, null, NavigationPoint(new MapCoordinates(point, Transform(dev).MapID)));
+                    MoveTo(dev, null, NavigationPoint(new MapCoordinates(point, Transform(dev).MapID)), reverse);
                 }
                 return V.One;
             case "valid": return Flag(a.Object is { } obj && Visible(obj));

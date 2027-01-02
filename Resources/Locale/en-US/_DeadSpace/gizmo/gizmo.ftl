@@ -340,6 +340,19 @@ gizmo-part-reagent-scanner = Reagent scanner
 gizmo-part-material-scanner = Material scanner
 gizmo-part-species-scanner = Biometrics
 gizmo-part-id-reader = ID reader
+gizmo-pda-title = Gizmos
+gizmo-pda-empty = No available apps within 10 tiles.
+gizmo-pda-refresh = Refresh list
+gizmo-pda-installed = The Gizmos app was installed on the PDA.
+gizmo-pda-full = Could not install Gizmos. Check your PDA storage.
+gizmo-pair-ok = { CAPITALIZE($device) } is now linked to { $target }.
+gizmo-pair-clear = Unpair Wi-Fi
+gizmo-pair-cleared = Wi-Fi link removed.
+gizmo-pilot-help = Click to control · WASD · mouse · E Q F · 1-4 · space · Esc to leave
+gizmo-camera-off = NO VIDEO
+gizmo-pilot-off = CONTROL UNAVAILABLE
+gizmo-pilot-idle = READY
+gizmo-pilot-active = CONTROL ACTIVE
 gizmo-part-direction = Direction finder
 gizmo-part-view-sensor = Optical sensor
 gizmo-part-radio = Radio
@@ -417,6 +430,14 @@ gizmo-mmi-no-interface = The board has no powered MMI interface.
 gizmo-airlock-linked = Module linked to { $door }.
 gizmo-scanner-scanned = Scanned: { $target }.
 gizmo-keyboard-title = Gizmo keyboard
+gizmo-open-controls = Open controls
+gizmo-ui-maximize = Full screen
+gizmo-ui-restore = Restore window
+gizmo-ui-apply = Apply
+gizmo-ui-reset = Reset
+gizmo-reading-stale = readings are out of date
+gizmo-dialog-ok = Apply
+gizmo-dialog-cancel = Cancel
 gizmo-keyboard-prompt = Text
 gizmo-laser-dot = A red dot dances on { $target }.
 gizmo-press-verb = Press { $button }
@@ -450,10 +471,10 @@ gizmo-game-sprite-berries = Berries
 gizmo-game-sprite-hamster = Hamster
 gizmo-game-sprite-pipe = Pipe
 
-gizmo-os-booted = Shell ready. Commands: help, motd, hub, edit, blocks, play, disk.
+gizmo-os-booted = Shell ready. Commands: wiki, help, motd, hub, edit, blocks, play, disk.
 gizmo-os-booting = Still booting.
 gizmo-os-not-found = No such command.
-gizmo-os-editor = Use i to type and Esc to exit. :hub opens projects, :nuggets opens libraries, :make checks your code.
+gizmo-os-editor = Open :wiki for the Gizmos manual. Use i to type and Esc to exit. :hub opens projects, :nuggets opens libraries, :make checks your code.
 gizmo-os-help = help   help parts   help save   help git   help bench   help siren   help robots   help functions   edit   hub   nuggets   blocks   play   disk
 gizmo-os-launched = Started { $name }. A tag only switches to something already open.
 gizmo-os-tag-empty = Tag { $tag } is empty. From the shell, type { $name }.
@@ -932,6 +953,7 @@ gizmo-guide-events = Specify an event after on. For sensors delta sets the chang
 gizmo-guide-functions = Arguments appear in parentheses. An ellipsis indicates an operation-specific argument list.
 gizmo-guide-ui =
     GizmoUI
+    Power the display and connect its signal pin to the processor. Flash the layout, then use the case in hand or select Open controls from its context menu. Only a wall display shows GizmoUI in the world.
     Look up a tag or attribute with :help ui slider or :help GizmoUI tiles.
     :ui   :preview   :board   :make   :flash
     screen page row column grid table scroll when
@@ -941,6 +963,7 @@ gizmo-guide-ui =
     theme color background size align gap cols weights height
     mode wall tiles glow marquee mount network limits
     :example dispatch   :example batch   :example pilot
+    :example remote   :example video   :example pda
     Mount with the display in hand by clicking a wall. Remove with a wrench.
     Volume 9 covers all tags and example panels. Use :example air to load the program and layout.
 gizmo-guide-game = Use :game, add handlers, compile and run with :run. Use :flashcart to write the cartridge.
@@ -1247,7 +1270,12 @@ gizmo-guide-ui-name =
 gizmo-guide-ui-theme =
     theme   Theme
     The default station accent is mint. medical uses sky blue, mono white, engineering and industrial gold. Override individual labels with color.
-    <screen theme="medical"><text>OK</text></screen>
+    The skin setting styles the open window. Choose orbit, foundry or phosphor. The theme setting still controls the wall sign.
+    <screen theme="medical" skin="orbit">
+      <sprite source="GizmoRobotWalker" height="128"/>
+      <meter value="{ "{" }charge{ "}" }"/>
+    </screen>
+    Set the sprite height from 64 to 192. Groups with a black background use the panel surface and buttons with color="green" use the accent.
     :help ui color   :help ui background
 
 gizmo-guide-ui-color =
@@ -1286,6 +1314,13 @@ gizmo-guide-ui-mode =
     <screen mode="personal"><text>OK</text></screen>
     :help ui page   :help ui wall
 
+gizmo-guide-led =
+    The wall display has an LED in its bottom frame. The main board controls one shared LED on a tiled screen.
+    ok = led("green")   Turn the LED green. Use red, green, blue, amber, yellow, white or #RRGGBB.
+    ok = led(1)   White light. Use led(0) to switch it off and led("auto") to restore the theme color.
+    With wall="off" the LED works independently while window content stays hidden.
+    Returns 1 on success and 0 for an invalid color or an unsupported device.
+
 gizmo-guide-ui-wall =
     wall   Wall output
     Defaults to on. Wall output requires shared. With off the window remains available. The wall shows a heading, main reading, detail, icon and bar. Use controls in the window.
@@ -1293,7 +1328,7 @@ gizmo-guide-ui-wall =
       <heading>O2</heading>
       <text value="{ "{" }oxygen{ "}" }"/>
     </screen>
-    :help ui tiles   :help ui glow   :help ui marquee
+    :help ui tiles   :help ui glow   :help ui marquee   :help led
 
 gizmo-guide-ui-tiles =
     tiles   Tile size
@@ -1339,6 +1374,27 @@ gizmo-guide-ui-stepper =
     <stepper id="set" value="{ "{" }rate{ "}" }" max="60" step="5"/>
     :help ui min   :help ui max   :help ui step
 
+gizmo-guide-ui-pilot =
+    pilot   Keyboard and mouse
+    <pilot id="drive" mode="robot" access="owner"/>
+    Connect Wi-Fi to both devices and touch your motorized robot with the controller.
+    Click to drive with WASD, turn with the mouse and press Esc to release.
+    on click "drive" receives w:down, w:up and aim:90 through input(). Angles are counterclockwise from east.
+    Keys include w a s d space e q f 1 2 3 4 mouse1 mouse2. The default mode="keys" only sends events.
+    :example remote
+gizmo-guide-ui-camera =
+    camera   Robot video
+    <camera/> shows a live feed. Shared wall screens also display it in the world.
+    Touch the robot with a controller, then touch the display. Each device requires Wi-Fi.
+    Wi-Fi reaches 10 tiles. A grid server extends video range to 15 tiles.
+    Use <camera access="owner"/> for private viewing or wall="off" on screen to disable world output.
+    :example video
+gizmo-guide-ui-pda =
+    PDA   Custom applications
+    Connect a PDA link and save a program with GizmoUI.
+    Touch your device with the PDA. Open Gizmos on the PDA in your hand or ID slot.
+    Your apps within 10 tiles are listed by screen title.
+    :example pda
 gizmo-guide-ui-dpad =
     dpad   Direction pad
     Each press sends one of up, left, stop, right, down. Read input() in on click "drive". The program handles movement or sends the order.
@@ -1489,3 +1545,84 @@ gizmo-guide-injector =
     read(injector1,"volume")   remaining units. capacity gives the tank size and reagents lists up to eight components.
     result is 1 on success. last gives the delivered dose. status reports the outcome.
     idle, ok, empty, dose, cooldown, no_target, range, denied, blocked.
+
+gizmo-guide-ui-access =
+    access   Permissions
+    Use owner, passenger or an access ID. Child controls inherit this rule. The server checks each press. Use personal mode for input.
+    <row access="Engineering"><button id="fix">Service</button></row>
+
+gizmo-guide-ui-verb =
+    verb   Context menu action
+    Put it inside when to check a condition. Selecting the action triggers on click "status".
+    <verb id="status" icon="display">Check</verb>
+
+gizmo-guide-ui-action =
+    action   Quick action
+    Quick actions appear while holding the device or riding it. Handle presses with on click.
+    <action id="brake" icon="motor" access="passenger">Stop</action>
+
+gizmo-guide-ui-inspect =
+    inspect   Examination
+    Show a hint or a reading with units when examining the device. Update the value in your program.
+    <inspect value="{ "{" }level{ "}" }" unit="%">Charge</inspect>
+
+gizmo-guide-ui-component =
+    component   Reusable controls
+    Insert a template with use. The prefix replaces $id and the caption replaces $label. Templates cannot nest.
+    <component id="key"><button id="$id">$label</button></component>
+    <use component="key" prefix="go" label="Go"/>
+
+gizmo-guide-ui-sprite =
+    sprite   Item image
+    Specify a prototype ID or an available slot. Use slot to transfer items.
+    <sprite source="Wrench"/>
+
+gizmo-guide-ui-portrait =
+    portrait   Portrait
+    Choose self for the user, passenger for the rider or target for the visible target.
+    <portrait source="self"/>
+
+gizmo-guide-ui-map =
+    map   Map
+    Drag to pan. A click supplies local x,y coordinates through input(). Use 3,2|5,7 for two markers.
+    <map id="where" value="{ "{" }points{ "}" }"/>
+
+gizmo-guide-ui-drag =
+    drag   Drag and drop
+    Move a drag control onto a drop target. Read the source ID with input() in on click "dst".
+    <drag id="src">Key</drag><drop id="dst" options="src">Target</drop>
+
+gizmo-guide-ui-dialog =
+    dialog   Dialog
+    Use options to offer a choice. Omit options for text input. Cancelling sets input("cancelled") to 1.
+    <dialog id="pick" options="A|B">Select a sector</dialog>
+
+gizmo-guide-ui-palette =
+    palette   Colour picker
+    Preview locally. Confirm to read a #RRGGBB colour with input().
+    <palette id="tone" value="{ "{" }tint{ "}" }"/>
+
+gizmo-guide-ui-slot =
+    slot   Item slot
+    Click to transfer an item between your hand and gizmo_in, gizmo_out, gizmo_aux or gizmo_disk. Safes support bay1 through bay8.
+    <slot id="inlet" source="gizmo_in">Transfer</slot>
+
+gizmo-guide-ui-ledger =
+    ledger   Tool log
+    Shows your own loans and returns. The board installer and quartermaster see the full log. Try :example locker.
+    <ledger/>
+
+gizmo-guide-ui-notice =
+    notice   Message
+    Appears when the value changes. To reply to one user, call screen("msg", text, "personal") in on click.
+    <notice value="{ "{" }msg{ "}" }"/>
+
+gizmo-guide-ui-effect =
+    effect   Animation
+    Use blink to flash, fade to appear gradually or smooth for a gradual change in a reading.
+    <progress value="{ "{" }qty{ "}" }" max="100" effect="smooth"/>
+
+gizmo-guide-ui-tip =
+    tip   Hint and confirmation
+    Use tip for a hint. Set confirm on a button or slot to require a second click.
+    <button id="halt" tip="Stop the motor" confirm="Confirm">Stop</button>

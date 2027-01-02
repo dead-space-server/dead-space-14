@@ -182,6 +182,12 @@ gizmo-hub-try-hint = Урок открывается как черновик. Д
 gizmo-hub-title-beacon = Проблесковые маяки
 gizmo-hub-title-dispatch = Диспетчерская
 gizmo-hub-title-pilot = Пульт пилота
+gizmo-hub-title-remote = Пульт робота с камерой
+gizmo-hub-title-video = Видеостена
+gizmo-hub-title-pda = Приложение для КПК
+gizmo-hub-lesson-remote = Установите Wi-Fi на пульт и робота. Подключите к роботу мотор и камеру. Коснитесь робота пультом и откройте пульт. Нажмите на видео для управления. Пробел отправляет команду action на робота.
+gizmo-hub-lesson-video = Приложите связанный с роботом пульт к настенному дисплею с Wi-Fi. Картинку увидят прохожие. Для приватного просмотра задайте wall="off" и access="owner" у камеры.
+gizmo-hub-lesson-pda = Подключите модуль связи с КПК и приложите КПК к устройству. Откройте «Гизмосы» и выберите счётчик. Каждый клик добавляет заказ.
 gizmo-hub-title-batch = Сортировка
 gizmo-hub-title-grid = Энергосеть
 gizmo-hub-title-air = Атмосфера
